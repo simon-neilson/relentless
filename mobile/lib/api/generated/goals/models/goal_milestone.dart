@@ -5,24 +5,26 @@ import 'goal_milestone_state.dart';
 class GoalMilestone {
   const GoalMilestone({
     this.daysEarly,
-    required this.due,
+    this.due,
     required this.last,
     required this.number,
     this.reachedOn,
-    required this.state,
+    this.state,
     required this.value,
     this.additionalProperties = const {},
   });
 
   factory GoalMilestone.fromJson(Map<String, Object?> json) => GoalMilestone(
     daysEarly: json.containsKey("daysEarly") ? json["daysEarly"] as int? : null,
-    due: json["due"] as String,
+    due: json.containsKey("due") ? json["due"] as String : null,
     last: json["last"] as bool,
     number: json["number"] as int,
     reachedOn: json.containsKey("reachedOn")
         ? json["reachedOn"] as String?
         : null,
-    state: GoalMilestoneState.fromJson(json["state"]),
+    state: json.containsKey("state")
+        ? GoalMilestoneState.fromJson(json["state"])
+        : null,
     value: json["value"] as num,
     additionalProperties: {
       for (final entry in json.entries)
@@ -32,7 +34,7 @@ class GoalMilestone {
 
   final int? daysEarly;
 
-  final String due;
+  final String? due;
 
   final bool last;
 
@@ -40,7 +42,7 @@ class GoalMilestone {
 
   final String? reachedOn;
 
-  final GoalMilestoneState state;
+  final GoalMilestoneState? state;
 
   final num value;
 
@@ -60,11 +62,11 @@ class GoalMilestone {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.daysEarly != null) "daysEarly": this.daysEarly,
-    "due": this.due,
+    if (this.due != null) "due": this.due,
     "last": this.last,
     "number": this.number,
     if (this.reachedOn != null) "reachedOn": this.reachedOn,
-    "state": this.state.toJson(),
+    if (this.state != null) "state": this.state?.toJson(),
     "value": this.value,
   };
 }

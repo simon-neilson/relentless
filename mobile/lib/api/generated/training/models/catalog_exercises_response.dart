@@ -4,14 +4,14 @@ import 'catalog_exercise_item.dart';
 
 class CatalogExercisesResponse {
   const CatalogExercisesResponse({
-    required this.credit,
+    this.credit,
     required this.exercises,
     this.additionalProperties = const {},
   });
 
   factory CatalogExercisesResponse.fromJson(Map<String, Object?> json) =>
       CatalogExercisesResponse(
-        credit: json["credit"] as String,
+        credit: json.containsKey("credit") ? json["credit"] as String : null,
         exercises: (json["exercises"] as List<Object?>)
             .map(
               (item) =>
@@ -24,7 +24,7 @@ class CatalogExercisesResponse {
         },
       );
 
-  final String credit;
+  final String? credit;
 
   final List<CatalogExerciseItem> exercises;
 
@@ -35,7 +35,7 @@ class CatalogExercisesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "credit": this.credit,
+    if (this.credit != null) "credit": this.credit,
     "exercises": this.exercises.map((item) => item.toJson()).toList(),
   };
 }

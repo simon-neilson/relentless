@@ -2,16 +2,16 @@
 
 class PersonSummaryLastSession {
   const PersonSummaryLastSession({
-    required this.day,
-    required this.name,
+    this.day,
+    this.name,
     this.startedAt,
     this.additionalProperties = const {},
   });
 
   factory PersonSummaryLastSession.fromJson(Map<String, Object?> json) =>
       PersonSummaryLastSession(
-        day: json["day"] as String,
-        name: json["name"] as String,
+        day: json.containsKey("day") ? json["day"] as String : null,
+        name: json.containsKey("name") ? json["name"] as String : null,
         startedAt: json.containsKey("startedAt")
             ? json["startedAt"] == null
                   ? null
@@ -23,9 +23,9 @@ class PersonSummaryLastSession {
         },
       );
 
-  final String day;
+  final String? day;
 
-  final String name;
+  final String? name;
 
   final DateTime? startedAt;
 
@@ -36,8 +36,8 @@ class PersonSummaryLastSession {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "day": this.day,
-    "name": this.name,
+    if (this.day != null) "day": this.day,
+    if (this.name != null) "name": this.name,
     if (this.startedAt != null)
       "startedAt": this.startedAt?.toUtc().toIso8601String(),
   };

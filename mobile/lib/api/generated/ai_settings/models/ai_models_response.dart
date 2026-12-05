@@ -3,23 +3,22 @@
 import 'ai_model.dart';
 
 class AiModelsResponse {
-  const AiModelsResponse({
-    required this.models,
-    this.additionalProperties = const {},
-  });
+  const AiModelsResponse({this.models, this.additionalProperties = const {}});
 
   factory AiModelsResponse.fromJson(Map<String, Object?> json) =>
       AiModelsResponse(
-        models: (json["models"] as List<Object?>)
-            .map((item) => AiModel.fromJson(item as Map<String, Object?>))
-            .toList(),
+        models: json.containsKey("models")
+            ? (json["models"] as List<Object?>)
+                  .map((item) => AiModel.fromJson(item as Map<String, Object?>))
+                  .toList()
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<AiModel> models;
+  final List<AiModel>? models;
 
   static const _knownKeys = <String>{"models"};
 
@@ -28,6 +27,7 @@ class AiModelsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "models": this.models.map((item) => item.toJson()).toList(),
+    if (this.models != null)
+      "models": this.models?.map((item) => item.toJson()).toList(),
   };
 }

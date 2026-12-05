@@ -106,7 +106,7 @@ class _AppUsagePanelState extends ConsumerState<AppUsagePanel>
               ? l10n.sourceUsageChooseApps
               : l10n.sourceUsageChangeApps,
           onPressed: () =>
-              context.push(AppRoutes.sourceApps(widget.source.key)),
+              context.push(AppRoutes.sourceApps(widget.source.key ?? '')),
         ),
         if (widget.source.connection != null) ...[
           const SizedBox(height: TokenSpace.s8),
@@ -129,7 +129,7 @@ class _AppUsagePanelState extends ConsumerState<AppUsagePanel>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              l10n.sourceDisconnectTitle(widget.source.name),
+              l10n.sourceDisconnectTitle(widget.source.name ?? ''),
               style: TokenText.title,
             ),
             const SizedBox(height: TokenSpace.s8),
@@ -153,7 +153,7 @@ class _AppUsagePanelState extends ConsumerState<AppUsagePanel>
         .read(apiProvider)
         .sources
         .deleteSourcesByKeyConnection(
-          key: widget.source.key,
+          key: widget.source.key ?? '',
           deleteData: delete,
         );
     ref.invalidate(sourcesProvider);
@@ -319,7 +319,10 @@ class _AppUsageAppsScreenState extends ConsumerState<AppUsageAppsScreen> {
       items: [
         DropdownMenuItem<String?>(child: Text(l10n.sourceUsageNotRead)),
         for (final type in types)
-          DropdownMenuItem<String?>(value: type.id, child: Text(type.name)),
+          DropdownMenuItem<String?>(
+            value: type.id,
+            child: Text(type.name ?? ''),
+          ),
       ],
     ),
   );

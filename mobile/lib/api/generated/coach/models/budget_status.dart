@@ -4,39 +4,43 @@ import 'budget_status_state.dart';
 
 class BudgetStatus {
   const BudgetStatus({
-    required this.limitAud,
-    required this.monthStart,
+    this.limitAud,
+    this.monthStart,
     required this.percentUsed,
-    required this.resetsOn,
-    required this.spentAud,
-    required this.state,
+    this.resetsOn,
+    this.spentAud,
+    this.state,
     this.additionalProperties = const {},
   });
 
   factory BudgetStatus.fromJson(Map<String, Object?> json) => BudgetStatus(
-    limitAud: json["limitAud"] as num,
-    monthStart: json["monthStart"] as String,
+    limitAud: json.containsKey("limitAud") ? json["limitAud"] as num : null,
+    monthStart: json.containsKey("monthStart")
+        ? json["monthStart"] as String
+        : null,
     percentUsed: json["percentUsed"] as int,
-    resetsOn: json["resetsOn"] as String,
-    spentAud: json["spentAud"] as num,
-    state: BudgetStatusState.fromJson(json["state"]),
+    resetsOn: json.containsKey("resetsOn") ? json["resetsOn"] as String : null,
+    spentAud: json.containsKey("spentAud") ? json["spentAud"] as num : null,
+    state: json.containsKey("state")
+        ? BudgetStatusState.fromJson(json["state"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final num limitAud;
+  final num? limitAud;
 
-  final String monthStart;
+  final String? monthStart;
 
   final int percentUsed;
 
-  final String resetsOn;
+  final String? resetsOn;
 
-  final num spentAud;
+  final num? spentAud;
 
-  final BudgetStatusState state;
+  final BudgetStatusState? state;
 
   static const _knownKeys = <String>{
     "limitAud",
@@ -52,11 +56,11 @@ class BudgetStatus {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "limitAud": this.limitAud,
-    "monthStart": this.monthStart,
+    if (this.limitAud != null) "limitAud": this.limitAud,
+    if (this.monthStart != null) "monthStart": this.monthStart,
     "percentUsed": this.percentUsed,
-    "resetsOn": this.resetsOn,
-    "spentAud": this.spentAud,
-    "state": this.state.toJson(),
+    if (this.resetsOn != null) "resetsOn": this.resetsOn,
+    if (this.spentAud != null) "spentAud": this.spentAud,
+    if (this.state != null) "state": this.state?.toJson(),
   };
 }

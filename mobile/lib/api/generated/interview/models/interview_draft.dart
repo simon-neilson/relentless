@@ -4,17 +4,17 @@ import 'draft_target.dart';
 
 class InterviewDraft {
   const InterviewDraft({
-    required this.bodyMd,
-    required this.covered,
-    required this.missing,
+    this.bodyMd,
+    this.covered,
+    this.missing,
     required this.targets,
     this.additionalProperties = const {},
   });
 
   factory InterviewDraft.fromJson(Map<String, Object?> json) => InterviewDraft(
-    bodyMd: json["bodyMd"] as String,
-    covered: json["covered"] as String,
-    missing: json["missing"] as String,
+    bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
+    covered: json.containsKey("covered") ? json["covered"] as String : null,
+    missing: json.containsKey("missing") ? json["missing"] as String : null,
     targets: (json["targets"] as List<Object?>)
         .map((item) => DraftTarget.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -24,11 +24,11 @@ class InterviewDraft {
     },
   );
 
-  final String bodyMd;
+  final String? bodyMd;
 
-  final String covered;
+  final String? covered;
 
-  final String missing;
+  final String? missing;
 
   final List<DraftTarget> targets;
 
@@ -39,9 +39,9 @@ class InterviewDraft {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "bodyMd": this.bodyMd,
-    "covered": this.covered,
-    "missing": this.missing,
+    if (this.bodyMd != null) "bodyMd": this.bodyMd,
+    if (this.covered != null) "covered": this.covered,
+    if (this.missing != null) "missing": this.missing,
     "targets": this.targets.map((item) => item.toJson()).toList(),
   };
 }

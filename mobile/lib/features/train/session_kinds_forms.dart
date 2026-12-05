@@ -81,7 +81,7 @@ class _CategoryFormState extends State<_CategoryForm> {
         Text(
           category == null
               ? l10n.kindsNewCategory
-              : l10n.kindsEditTitle(category.name),
+              : l10n.kindsEditTitle(category.name ?? ''),
           style: TokenText.title,
         ),
         const SizedBox(height: TokenSpace.s16),
@@ -307,8 +307,8 @@ class _TypeFormState extends State<_TypeForm> {
       children: [
         Text(
           type == null
-              ? l10n.kindsNewType(widget.category.name)
-              : l10n.kindsEditTitle(type.name),
+              ? l10n.kindsNewType(widget.category.name ?? '')
+              : l10n.kindsEditTitle(type.name ?? ''),
           style: TokenText.title,
         ),
         const SizedBox(height: TokenSpace.s16),
@@ -323,7 +323,7 @@ class _TypeFormState extends State<_TypeForm> {
             decoration: InputDecoration(labelText: l10n.kindsCategory),
             items: [
               for (final c in widget.categories)
-                DropdownMenuItem(value: c.id, child: Text(c.name)),
+                DropdownMenuItem(value: c.id, child: Text(c.name ?? '')),
             ],
             onChanged: (id) => setState(() => _categoryId = id ?? _categoryId),
           ),

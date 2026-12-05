@@ -325,14 +325,7 @@ void main() {
 
     test('is empty for a goal without a date', () {
       final ongoing = GoalProgress.fromJson(
-        apiJson(
-          'GoalProgress',
-          apiJson('GoalProgress', {
-            ...weight,
-            'cadence': 'ONGOING',
-            'due': null,
-          }),
-        ),
+        apiJson('GoalProgress', {...weight, 'cadence': 'ONGOING', 'due': null}),
       );
 
       expect(goalCorridor(ongoing), isEmpty);

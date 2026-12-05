@@ -8,19 +8,19 @@ class MeasurementTypeView {
     required this.accepts,
     required this.aliases,
     this.archivedAt,
-    required this.definition,
+    this.definition,
     required this.definitionConfirmed,
     required this.definitionVersion,
-    required this.id,
-    required this.key,
-    required this.label,
+    this.id,
+    this.key,
+    this.label,
 
     /// What a seeded type is for, such as which estimate uses it
     this.purpose,
     required this.seeded,
     required this.sensitive,
-    required this.unit,
-    required this.valueKind,
+    this.unit,
+    this.valueKind,
     this.additionalProperties = const {},
   });
 
@@ -37,21 +37,25 @@ class MeasurementTypeView {
                   ? null
                   : DateTime.parse(json["archivedAt"] as String).toUtc()
             : null,
-        definition: MeasurementDefinition.fromJson(
-          json["definition"] as Map<String, Object?>,
-        ),
+        definition: json.containsKey("definition")
+            ? MeasurementDefinition.fromJson(
+                json["definition"] as Map<String, Object?>,
+              )
+            : null,
         definitionConfirmed: json["definitionConfirmed"] as bool,
         definitionVersion: json["definitionVersion"] as int,
-        id: json["id"] as String,
-        key: json["key"] as String,
-        label: json["label"] as String,
+        id: json.containsKey("id") ? json["id"] as String : null,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        label: json.containsKey("label") ? json["label"] as String : null,
         purpose: json.containsKey("purpose")
             ? json["purpose"] as String?
             : null,
         seeded: json["seeded"] as bool,
         sensitive: json["sensitive"] as bool,
-        unit: json["unit"] as String,
-        valueKind: MeasurementTypeViewValueKind.fromJson(json["valueKind"]),
+        unit: json.containsKey("unit") ? json["unit"] as String : null,
+        valueKind: json.containsKey("valueKind")
+            ? MeasurementTypeViewValueKind.fromJson(json["valueKind"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -64,17 +68,17 @@ class MeasurementTypeView {
 
   final DateTime? archivedAt;
 
-  final MeasurementDefinition definition;
+  final MeasurementDefinition? definition;
 
   final bool definitionConfirmed;
 
   final int definitionVersion;
 
-  final String id;
+  final String? id;
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
   /// What a seeded type is for, such as which estimate uses it
   final String? purpose;
@@ -83,9 +87,9 @@ class MeasurementTypeView {
 
   final bool sensitive;
 
-  final String unit;
+  final String? unit;
 
-  final MeasurementTypeViewValueKind valueKind;
+  final MeasurementTypeViewValueKind? valueKind;
 
   static const _knownKeys = <String>{
     "accepts",
@@ -113,16 +117,16 @@ class MeasurementTypeView {
     "aliases": this.aliases.map((item) => item).toList(),
     if (this.archivedAt != null)
       "archivedAt": this.archivedAt?.toUtc().toIso8601String(),
-    "definition": this.definition.toJson(),
+    if (this.definition != null) "definition": this.definition?.toJson(),
     "definitionConfirmed": this.definitionConfirmed,
     "definitionVersion": this.definitionVersion,
-    "id": this.id,
-    "key": this.key,
-    "label": this.label,
+    if (this.id != null) "id": this.id,
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
     if (this.purpose != null) "purpose": this.purpose,
     "seeded": this.seeded,
     "sensitive": this.sensitive,
-    "unit": this.unit,
-    "valueKind": this.valueKind.toJson(),
+    if (this.unit != null) "unit": this.unit,
+    if (this.valueKind != null) "valueKind": this.valueKind?.toJson(),
   };
 }

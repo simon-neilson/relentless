@@ -2,7 +2,7 @@
 
 class HistoryDay {
   const HistoryDay({
-    required this.date,
+    this.date,
     required this.flagged,
     required this.logged,
     this.value,
@@ -10,7 +10,7 @@ class HistoryDay {
   });
 
   factory HistoryDay.fromJson(Map<String, Object?> json) => HistoryDay(
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     flagged: json["flagged"] as bool,
     logged: json["logged"] as bool,
     value: json.containsKey("value") ? json["value"] as num? : null,
@@ -20,7 +20,7 @@ class HistoryDay {
     },
   );
 
-  final String date;
+  final String? date;
 
   final bool flagged;
 
@@ -35,7 +35,7 @@ class HistoryDay {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     "flagged": this.flagged,
     "logged": this.logged,
     if (this.value != null) "value": this.value,

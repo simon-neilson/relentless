@@ -2,26 +2,28 @@
 
 class AgentEventNavigation {
   const AgentEventNavigation({
-    required this.params,
-    required this.screen,
+    this.params,
+    this.screen,
     this.additionalProperties = const {},
   });
 
   factory AgentEventNavigation.fromJson(Map<String, Object?> json) =>
       AgentEventNavigation(
-        params: (json["params"] as Map<String, Object?>).map(
-          (key, item) => MapEntry(key, item as String),
-        ),
-        screen: json["screen"] as String,
+        params: json.containsKey("params")
+            ? (json["params"] as Map<String, Object?>).map(
+                (key, item) => MapEntry(key, item as String),
+              )
+            : null,
+        screen: json.containsKey("screen") ? json["screen"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final Map<String, String> params;
+  final Map<String, String>? params;
 
-  final String screen;
+  final String? screen;
 
   static const _knownKeys = <String>{"params", "screen"};
 
@@ -30,7 +32,8 @@ class AgentEventNavigation {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "params": this.params.map((key, item) => MapEntry(key, item)),
-    "screen": this.screen,
+    if (this.params != null)
+      "params": this.params?.map((key, item) => MapEntry(key, item)),
+    if (this.screen != null) "screen": this.screen,
   };
 }

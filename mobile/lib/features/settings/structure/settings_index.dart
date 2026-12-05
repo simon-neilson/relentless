@@ -54,7 +54,7 @@ List<SettingsEntry> buildSettingsIndex({
   );
   final phone = [
     for (final s in settings)
-      if (onPhone(s)) s,
+      if (onPhone(s) && s.key != null && s.category != null) s,
   ];
   final homes = {
     for (final s in phone)
@@ -164,7 +164,7 @@ class _SettingsIndex {
   /// A server setting: at its home place, in its category's More, or under
   /// Every setting; null when it's hidden.
   SettingsEntry? setting(SettingValue s) {
-    if (!_categoryShown(s.category)) return null;
+    if (!_categoryShown(s.category!)) return null;
     if (s.home case final home?) {
       final place = placeAt(home);
       if (place == null || place.hiddenFor(reach)) return null;
@@ -179,14 +179,14 @@ class _SettingsIndex {
     if (everyday(s)) {
       return _entry(
         s,
-        place: '${_categoryTitle(s.category)} › ${l10n.settingsMore}',
-        location: categoryDef(s.category).route(at: moreAnchor(s.key)),
+        place: '${_categoryTitle(s.category!)} › ${l10n.settingsMore}',
+        location: categoryDef(s.category!).route(at: moreAnchor(s.key!)),
       );
     }
     return SettingsEntry(
       id: 'setting.${s.key}',
       icon: LucideIcons.slidersHorizontal,
-      name: s.title,
+      name: s.title ?? s.key!,
       also: s.also,
       place:
           '${_categoryTitle(SettingValueCategory.help)} › '
@@ -208,7 +208,7 @@ class _SettingsIndex {
   }) => SettingsEntry(
     id: 'setting.${s.key}',
     icon: icon,
-    name: s.title,
+    name: s.title ?? s.key!,
     also: s.also,
     place: place,
     description: plainDescription(s.description),
@@ -229,30 +229,32 @@ List<OwnThing> ownThings({
   List<SharingEntry> shares = const [],
 }) => [
   for (final c in categories)
-    if (c.id != null)
+    if (c.name != null && c.id != null)
       OwnThing(
         id: 'own.category.${c.id}',
         icon: LucideIcons.shapes,
-        name: c.name,
+        name: c.name!,
         place: '${l10n.settingsCatTraining} › ${l10n.settingsPlaceSession}',
         location: AppRoutes.trainKinds,
       ),
   for (final s in sources)
-    OwnThing(
-      id: 'own.source.${s.key}',
-      icon: LucideIcons.plug,
-      name: s.name,
-      place: '${l10n.settingsCatDevices} › ${l10n.settingsPlaceSource}',
-      location: AppRoutes.source(s.key),
-    ),
+    if (s.name != null && s.key != null)
+      OwnThing(
+        id: 'own.source.${s.key}',
+        icon: LucideIcons.plug,
+        name: s.name!,
+        place: '${l10n.settingsCatDevices} › ${l10n.settingsPlaceSource}',
+        location: AppRoutes.source(s.key!),
+      ),
   for (final f in feeds)
-    OwnThing(
-      id: 'own.feed.${f.id}',
-      icon: LucideIcons.calendarRange,
-      name: f.name,
-      place: '${l10n.settingsCatDevices} › ${l10n.settingsPlaceFeed}',
-      location: AppRoutes.calendarFeed(f.id),
-    ),
+    if (f.name != null && f.id != null)
+      OwnThing(
+        id: 'own.feed.${f.id}',
+        icon: LucideIcons.calendarRange,
+        name: f.name!,
+        place: '${l10n.settingsCatDevices} › ${l10n.settingsPlaceFeed}',
+        location: AppRoutes.calendarFeed(f.id!),
+      ),
   for (final (id, name) in reminders)
     OwnThing(
       id: 'own.reminder.$id',
@@ -262,7 +264,7 @@ List<OwnThing> ownThings({
       location: placeAt('reminders.own')!.location,
     ),
   for (final share in shares)
-    if (share.manager.displayName case final name)
+    if (share.manager?.displayName case final name? when share.id != null)
       OwnThing(
         id: 'own.person.${share.id}',
         icon: LucideIcons.users,

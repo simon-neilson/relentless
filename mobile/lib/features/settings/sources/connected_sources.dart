@@ -135,12 +135,12 @@ class ConnectedSourcesScreen extends ConsumerWidget {
                 ))
                   ListTile(
                     leading: Icon(_icon(s.route)),
-                    title: Text(s.name),
+                    title: Text(s.name ?? ''),
                     subtitle: Text(
                       sourceStatus(l10n, s, hubConnected: hubConnected),
                     ),
                     trailing: const Icon(LucideIcons.chevronRight),
-                    onTap: () => context.push(AppRoutes.source(s.key)),
+                    onTap: () => context.push(AppRoutes.source(s.key ?? '')),
                   ),
               ],
             ),
@@ -192,11 +192,11 @@ class SourceScreen extends ConsumerWidget {
         children: [
           SectionLabel(l10n.sourceReads),
           const SizedBox(height: TokenSpace.s8),
-          Text(source.reads, style: TokenText.body),
+          Text(source.reads ?? '', style: TokenText.body),
           const SizedBox(height: TokenSpace.s16),
           SectionLabel(l10n.sourceWhy),
           const SizedBox(height: TokenSpace.s8),
-          Text(source.why, style: TokenText.body),
+          Text(source.why ?? '', style: TokenText.body),
           const SizedBox(height: TokenSpace.s16),
           SectionLabel(l10n.sourceRecords),
           const SizedBox(height: TokenSpace.s8),
@@ -244,7 +244,7 @@ class SourceScreen extends ConsumerWidget {
   ) => switch (source.route) {
     SourceViewRoute.hub => [
       GradientButton(
-        label: l10n.sourceOpen(source.name),
+        label: l10n.sourceOpen(source.name ?? ''),
         onPressed: () => context.push(AppRoutes.healthConnect),
       ),
     ],

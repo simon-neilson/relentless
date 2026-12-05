@@ -22,7 +22,7 @@ class SetView {
     this.last,
     this.loadCounted,
     this.loadEntered,
-    required this.notes,
+    this.notes,
     this.reps,
     required this.restOff,
     required this.restSeconds,
@@ -82,7 +82,7 @@ class SetView {
     loadEntered: json.containsKey("loadEntered")
         ? json["loadEntered"] as num?
         : null,
-    notes: json["notes"] as String,
+    notes: json.containsKey("notes") ? json["notes"] as String : null,
     reps: json.containsKey("reps") ? json["reps"] as int? : null,
     restOff: json["restOff"] as bool,
     restSeconds: json["restSeconds"] as int,
@@ -135,7 +135,7 @@ class SetView {
 
   final num? loadEntered;
 
-  final String notes;
+  final String? notes;
 
   final int? reps;
 
@@ -201,7 +201,7 @@ class SetView {
     if (this.last != null) "last": this.last?.toJson(),
     if (this.loadCounted != null) "loadCounted": this.loadCounted,
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
-    "notes": this.notes,
+    if (this.notes != null) "notes": this.notes,
     if (this.reps != null) "reps": this.reps,
     "restOff": this.restOff,
     "restSeconds": this.restSeconds,

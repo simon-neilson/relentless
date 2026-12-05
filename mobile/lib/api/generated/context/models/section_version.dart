@@ -5,12 +5,12 @@ import 'section_version_status.dart';
 
 class SectionVersion {
   const SectionVersion({
-    required this.bodyMd,
-    required this.changedAt,
-    required this.changedBy,
-    required this.status,
+    this.bodyMd,
+    this.changedAt,
+    this.changedBy,
+    this.status,
     required this.taskScope,
-    required this.title,
+    this.title,
     this.validFrom,
     this.validTo,
     required this.version,
@@ -18,14 +18,20 @@ class SectionVersion {
   });
 
   factory SectionVersion.fromJson(Map<String, Object?> json) => SectionVersion(
-    bodyMd: json["bodyMd"] as String,
-    changedAt: DateTime.parse(json["changedAt"] as String).toUtc(),
-    changedBy: SectionVersionChangedBy.fromJson(json["changedBy"]),
-    status: SectionVersionStatus.fromJson(json["status"]),
+    bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
+    changedAt: json.containsKey("changedAt")
+        ? DateTime.parse(json["changedAt"] as String).toUtc()
+        : null,
+    changedBy: json.containsKey("changedBy")
+        ? SectionVersionChangedBy.fromJson(json["changedBy"])
+        : null,
+    status: json.containsKey("status")
+        ? SectionVersionStatus.fromJson(json["status"])
+        : null,
     taskScope: (json["taskScope"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    title: json["title"] as String,
+    title: json.containsKey("title") ? json["title"] as String : null,
     validFrom: json.containsKey("validFrom")
         ? json["validFrom"] as String?
         : null,
@@ -37,17 +43,17 @@ class SectionVersion {
     },
   );
 
-  final String bodyMd;
+  final String? bodyMd;
 
-  final DateTime changedAt;
+  final DateTime? changedAt;
 
-  final SectionVersionChangedBy changedBy;
+  final SectionVersionChangedBy? changedBy;
 
-  final SectionVersionStatus status;
+  final SectionVersionStatus? status;
 
   final List<String> taskScope;
 
-  final String title;
+  final String? title;
 
   final String? validFrom;
 
@@ -72,12 +78,13 @@ class SectionVersion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "bodyMd": this.bodyMd,
-    "changedAt": this.changedAt.toUtc().toIso8601String(),
-    "changedBy": this.changedBy.toJson(),
-    "status": this.status.toJson(),
+    if (this.bodyMd != null) "bodyMd": this.bodyMd,
+    if (this.changedAt != null)
+      "changedAt": this.changedAt?.toUtc().toIso8601String(),
+    if (this.changedBy != null) "changedBy": this.changedBy?.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
     "taskScope": this.taskScope.map((item) => item).toList(),
-    "title": this.title,
+    if (this.title != null) "title": this.title,
     if (this.validFrom != null) "validFrom": this.validFrom,
     if (this.validTo != null) "validTo": this.validTo,
     "version": this.version,

@@ -21,7 +21,7 @@ class _DaysCard extends StatelessWidget {
     final open = count(BmrDayKind.open);
     // With an answer of their own, the filled squares are the days that count
     // in it. With none, they're only the days that are logged.
-    final sum = b.equation.resting != null;
+    final sum = b.equation?.resting != null;
     return [
       if (logged > 0)
         _KeyItem(
@@ -101,10 +101,10 @@ class _DaySquares extends StatelessWidget {
     final squares = [
       for (final day in days)
         _DaySquare(
-          kind: day.kind,
-          label: compact
+          kind: day.kind ?? BmrDayKind.notLogged,
+          label: compact || day.date == null
               ? ''
-              : weekday.format(ApiDate.parse(day.date)).substring(0, 1),
+              : weekday.format(ApiDate.parse(day.date!)).substring(0, 1),
         ),
     ];
     if (!compact) {

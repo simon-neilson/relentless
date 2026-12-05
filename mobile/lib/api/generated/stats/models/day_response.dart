@@ -12,21 +12,21 @@ class DayResponse {
   const DayResponse({
     this.activeKcal,
     this.activeParts,
-    required this.activeSource,
+    this.activeSource,
     this.balance,
     this.balanceSmoothed,
     this.budget,
-    required this.date,
-    required this.estimatedBmr,
+    this.date,
+    this.estimatedBmr,
     this.intake,
     this.out,
-    required this.paramsHash,
+    this.paramsHash,
     required this.partial,
-    required this.status,
+    this.status,
     this.steps,
     required this.targets,
-    required this.waist,
-    required this.weight,
+    this.waist,
+    this.weight,
     this.additionalProperties = const {},
   });
 
@@ -41,7 +41,9 @@ class DayResponse {
                   json["activeParts"] as Map<String, Object?>,
                 )
         : null,
-    activeSource: json["activeSource"] as String,
+    activeSource: json.containsKey("activeSource")
+        ? json["activeSource"] as String
+        : null,
     balance: json.containsKey("balance") ? json["balance"] as num? : null,
     balanceSmoothed: json.containsKey("balanceSmoothed")
         ? json["balanceSmoothed"] as num?
@@ -53,10 +55,10 @@ class DayResponse {
                   json["budget"] as Map<String, Object?>,
                 )
         : null,
-    date: json["date"] as String,
-    estimatedBmr: BmrView.fromJson(
-      json["estimatedBmr"] as Map<String, Object?>,
-    ),
+    date: json.containsKey("date") ? json["date"] as String : null,
+    estimatedBmr: json.containsKey("estimatedBmr")
+        ? BmrView.fromJson(json["estimatedBmr"] as Map<String, Object?>)
+        : null,
     intake: json.containsKey("intake")
         ? json["intake"] == null
               ? null
@@ -65,15 +67,23 @@ class DayResponse {
                 )
         : null,
     out: json.containsKey("out") ? json["out"] as num? : null,
-    paramsHash: json["paramsHash"] as String,
+    paramsHash: json.containsKey("paramsHash")
+        ? json["paramsHash"] as String
+        : null,
     partial: json["partial"] as bool,
-    status: DayResponseStatus.fromJson(json["status"]),
+    status: json.containsKey("status")
+        ? DayResponseStatus.fromJson(json["status"])
+        : null,
     steps: json.containsKey("steps") ? json["steps"] as num? : null,
     targets: (json["targets"] as List<Object?>)
         .map((item) => TargetView.fromJson(item as Map<String, Object?>))
         .toList(),
-    waist: MeasureView.fromJson(json["waist"] as Map<String, Object?>),
-    weight: MeasureView.fromJson(json["weight"] as Map<String, Object?>),
+    waist: json.containsKey("waist")
+        ? MeasureView.fromJson(json["waist"] as Map<String, Object?>)
+        : null,
+    weight: json.containsKey("weight")
+        ? MeasureView.fromJson(json["weight"] as Map<String, Object?>)
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -84,7 +94,7 @@ class DayResponse {
 
   final DayResponseActiveParts? activeParts;
 
-  final String activeSource;
+  final String? activeSource;
 
   final num? balance;
 
@@ -92,27 +102,27 @@ class DayResponse {
 
   final DayResponseBudget? budget;
 
-  final String date;
+  final String? date;
 
-  final BmrView estimatedBmr;
+  final BmrView? estimatedBmr;
 
   final DayResponseIntake? intake;
 
   final num? out;
 
-  final String paramsHash;
+  final String? paramsHash;
 
   final bool partial;
 
-  final DayResponseStatus status;
+  final DayResponseStatus? status;
 
   final num? steps;
 
   final List<TargetView> targets;
 
-  final MeasureView waist;
+  final MeasureView? waist;
 
-  final MeasureView weight;
+  final MeasureView? weight;
 
   static const _knownKeys = <String>{
     "activeKcal",
@@ -141,20 +151,20 @@ class DayResponse {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.activeKcal != null) "activeKcal": this.activeKcal,
     if (this.activeParts != null) "activeParts": this.activeParts?.toJson(),
-    "activeSource": this.activeSource,
+    if (this.activeSource != null) "activeSource": this.activeSource,
     if (this.balance != null) "balance": this.balance,
     if (this.balanceSmoothed != null) "balanceSmoothed": this.balanceSmoothed,
     if (this.budget != null) "budget": this.budget?.toJson(),
-    "date": this.date,
-    "estimatedBmr": this.estimatedBmr.toJson(),
+    if (this.date != null) "date": this.date,
+    if (this.estimatedBmr != null) "estimatedBmr": this.estimatedBmr?.toJson(),
     if (this.intake != null) "intake": this.intake?.toJson(),
     if (this.out != null) "out": this.out,
-    "paramsHash": this.paramsHash,
+    if (this.paramsHash != null) "paramsHash": this.paramsHash,
     "partial": this.partial,
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
     if (this.steps != null) "steps": this.steps,
     "targets": this.targets.map((item) => item.toJson()).toList(),
-    "waist": this.waist.toJson(),
-    "weight": this.weight.toJson(),
+    if (this.waist != null) "waist": this.waist?.toJson(),
+    if (this.weight != null) "weight": this.weight?.toJson(),
   };
 }

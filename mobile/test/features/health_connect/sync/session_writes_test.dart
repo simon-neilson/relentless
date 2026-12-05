@@ -50,50 +50,44 @@ class _FakeSink implements SessionSink {
 // doesn't.
 final _categories = [
   SessionCategoryView.fromJson(
-    apiJson(
-      'SessionCategoryView',
-      apiJson('SessionCategoryView', {
-        'id': 'c-move',
-        'key': 'workout',
-        'exercise': true,
-        'types': [
-          {
-            'id': 't-lift',
-            'key': 'lifting',
-            'exercise': true,
-            'aliases': [
-              'lifting',
-              'strength_training',
-              'traditional_strength_training',
-            ],
-            'setRecords': ['weight', 'reps'],
-          },
-          {
-            'id': 't-row',
-            'key': 'row',
-            'exercise': true,
-            'aliases': ['rowing_machine', 'rowing'],
-          },
-        ],
-      }),
-    ),
+    apiJson('SessionCategoryView', {
+      'id': 'c-move',
+      'key': 'workout',
+      'exercise': true,
+      'types': [
+        {
+          'id': 't-lift',
+          'key': 'lifting',
+          'exercise': true,
+          'aliases': [
+            'lifting',
+            'strength_training',
+            'traditional_strength_training',
+          ],
+          'setRecords': ['weight', 'reps'],
+        },
+        {
+          'id': 't-row',
+          'key': 'row',
+          'exercise': true,
+          'aliases': ['rowing_machine', 'rowing'],
+        },
+      ],
+    }),
   ),
   SessionCategoryView.fromJson(
-    apiJson(
-      'SessionCategoryView',
-      apiJson('SessionCategoryView', {
-        'id': 'c-learn',
-        'key': 'learning',
-        'exercise': false,
-        'types': [
-          {
-            'id': 't-study',
-            'key': 'study',
-            'aliases': ['study'],
-          },
-        ],
-      }),
-    ),
+    apiJson('SessionCategoryView', {
+      'id': 'c-learn',
+      'key': 'learning',
+      'exercise': false,
+      'types': [
+        {
+          'id': 't-study',
+          'key': 'study',
+          'aliases': ['study'],
+        },
+      ],
+    }),
   ),
 ];
 
@@ -103,18 +97,15 @@ WorkoutItem _session(
   DateTime start, {
   String? name,
 }) => WorkoutItem.fromJson(
-  apiJson(
-    'WorkoutItem',
-    apiJson('WorkoutItem', {
-      'id': id,
-      'name': name ?? 'Session $id',
-      'status': 'FINISHED',
-      'sessionTypeId': typeId,
-      'occurredOn': start.toIso8601String().substring(0, 10),
-      'startedAt': start.toUtc().toIso8601String(),
-      'endedAt': start.add(const Duration(hours: 1)).toUtc().toIso8601String(),
-    }),
-  ),
+  apiJson('WorkoutItem', {
+    'id': id,
+    'name': name ?? 'Session $id',
+    'status': 'FINISHED',
+    'sessionTypeId': typeId,
+    'occurredOn': start.toIso8601String().substring(0, 10),
+    'startedAt': start.toUtc().toIso8601String(),
+    'endedAt': start.add(const Duration(hours: 1)).toUtc().toIso8601String(),
+  }),
 );
 
 void main() {

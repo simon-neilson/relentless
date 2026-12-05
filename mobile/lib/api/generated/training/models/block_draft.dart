@@ -4,14 +4,14 @@ import 'block_draft_session.dart';
 
 class BlockDraft {
   const BlockDraft({
-    required this.name,
+    this.name,
     required this.sessions,
     required this.weeks,
     this.additionalProperties = const {},
   });
 
   factory BlockDraft.fromJson(Map<String, Object?> json) => BlockDraft(
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     sessions: (json["sessions"] as List<Object?>)
         .map((item) => BlockDraftSession.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -22,7 +22,7 @@ class BlockDraft {
     },
   );
 
-  final String name;
+  final String? name;
 
   final List<BlockDraftSession> sessions;
 
@@ -35,7 +35,7 @@ class BlockDraft {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     "sessions": this.sessions.map((item) => item.toJson()).toList(),
     "weeks": this.weeks,
   };

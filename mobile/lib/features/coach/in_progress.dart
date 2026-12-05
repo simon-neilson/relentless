@@ -55,9 +55,9 @@ class InProgress extends ConsumerWidget {
             _Row(
               icon: LucideIcons.clockAlert,
               iconColor: TokenColors.statusWarning,
-              title: suggestion.sectionTitle,
-              detail: suggestion.message,
-              onTap: () => open(AppRoutes.coachSection(suggestion.sectionId)),
+              title: suggestion.sectionTitle ?? '',
+              detail: suggestion.message ?? '',
+              onTap: () => open(AppRoutes.coachSection(suggestion.sectionId!)),
             ),
             const SizedBox(height: TokenSpace.s8),
           ],
@@ -86,11 +86,11 @@ class InProgress extends ConsumerWidget {
     for (final interview in interviews) ...[
       _Row(
         icon: LucideIcons.messagesSquare,
-        title: interview.sectionTitle,
+        title: interview.sectionTitle ?? '',
         detail: interviewStatusLabel(l10n, interview),
         onTap: () => open(
           AppRoutes.coachInterview(
-            interview.sectionId,
+            interview.sectionId!,
             itemKey: interview.focusItemKey,
           ),
         ),
@@ -100,9 +100,11 @@ class InProgress extends ConsumerWidget {
     for (final upload in uploads) ...[
       _Row(
         icon: LucideIcons.fileUp,
-        title: (upload.fileName).isEmpty ? l10n.uploadPending : upload.fileName,
+        title: (upload.fileName ?? '').isEmpty
+            ? l10n.uploadPending
+            : upload.fileName!,
         detail: l10n.uploadPending,
-        onTap: () => open(AppRoutes.coachUpload(upload.id)),
+        onTap: () => open(AppRoutes.coachUpload(upload.id!)),
       ),
       const SizedBox(height: TokenSpace.s8),
     ],

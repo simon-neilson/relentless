@@ -12,17 +12,17 @@ class Entry {
     this.activity,
     required this.assumptions,
     this.confidence,
-    required this.createdAt,
+    this.createdAt,
     required this.deleted,
-    required this.description,
+    this.description,
     required this.excluded,
     this.food,
-    required this.id,
-    required this.kind,
+    this.id,
+    this.kind,
     this.measurement,
-    required this.occurredOn,
+    this.occurredOn,
     this.provenance,
-    required this.source,
+    this.source,
     this.time,
     this.additionalProperties = const {},
   });
@@ -39,17 +39,21 @@ class Entry {
     confidence: json.containsKey("confidence")
         ? json["confidence"] as num?
         : null,
-    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+    createdAt: json.containsKey("createdAt")
+        ? DateTime.parse(json["createdAt"] as String).toUtc()
+        : null,
     deleted: json["deleted"] as bool,
-    description: json["description"] as String,
+    description: json.containsKey("description")
+        ? json["description"] as String
+        : null,
     excluded: json["excluded"] as bool,
     food: json.containsKey("food")
         ? json["food"] == null
               ? null
               : EntryFood.fromJson(json["food"] as Map<String, Object?>)
         : null,
-    id: json["id"] as String,
-    kind: EntryKind.fromJson(json["kind"]),
+    id: json.containsKey("id") ? json["id"] as String : null,
+    kind: json.containsKey("kind") ? EntryKind.fromJson(json["kind"]) : null,
     measurement: json.containsKey("measurement")
         ? json["measurement"] == null
               ? null
@@ -57,13 +61,17 @@ class Entry {
                   json["measurement"] as Map<String, Object?>,
                 )
         : null,
-    occurredOn: json["occurredOn"] as String,
+    occurredOn: json.containsKey("occurredOn")
+        ? json["occurredOn"] as String
+        : null,
     provenance: json.containsKey("provenance")
         ? json["provenance"] == null
               ? null
               : EntryProvenance.fromJson(json["provenance"])
         : null,
-    source: EntrySource.fromJson(json["source"]),
+    source: json.containsKey("source")
+        ? EntrySource.fromJson(json["source"])
+        : null,
     time: json.containsKey("time") ? json["time"] as String? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -77,27 +85,27 @@ class Entry {
 
   final num? confidence;
 
-  final DateTime createdAt;
+  final DateTime? createdAt;
 
   final bool deleted;
 
-  final String description;
+  final String? description;
 
   final bool excluded;
 
   final EntryFood? food;
 
-  final String id;
+  final String? id;
 
-  final EntryKind kind;
+  final EntryKind? kind;
 
   final EntryMeasurement? measurement;
 
-  final String occurredOn;
+  final String? occurredOn;
 
   final EntryProvenance? provenance;
 
-  final EntrySource source;
+  final EntrySource? source;
 
   final String? time;
 
@@ -127,17 +135,18 @@ class Entry {
     if (this.activity != null) "activity": this.activity?.toJson(),
     "assumptions": this.assumptions.map((item) => item).toList(),
     if (this.confidence != null) "confidence": this.confidence,
-    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    if (this.createdAt != null)
+      "createdAt": this.createdAt?.toUtc().toIso8601String(),
     "deleted": this.deleted,
-    "description": this.description,
+    if (this.description != null) "description": this.description,
     "excluded": this.excluded,
     if (this.food != null) "food": this.food?.toJson(),
-    "id": this.id,
-    "kind": this.kind.toJson(),
+    if (this.id != null) "id": this.id,
+    if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.measurement != null) "measurement": this.measurement?.toJson(),
-    "occurredOn": this.occurredOn,
+    if (this.occurredOn != null) "occurredOn": this.occurredOn,
     if (this.provenance != null) "provenance": this.provenance?.toJson(),
-    "source": this.source.toJson(),
+    if (this.source != null) "source": this.source?.toJson(),
     if (this.time != null) "time": this.time,
   };
 }

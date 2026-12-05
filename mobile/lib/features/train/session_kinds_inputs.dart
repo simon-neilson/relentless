@@ -48,7 +48,10 @@ class PromptRows {
   PromptRows(List<SessionCategoryPrompt>? start)
     : rows = [
         for (final p in start ?? const <SessionCategoryPrompt>[])
-          (text: TextEditingController(text: p.text), every: p.everyMinutes),
+          (
+            text: TextEditingController(text: p.text ?? ''),
+            every: p.everyMinutes,
+          ),
       ];
 
   final List<({TextEditingController text, int every})> rows;

@@ -2,8 +2,8 @@
 
 class PersonRepsAtLoad {
   const PersonRepsAtLoad({
-    required this.day,
-    required this.load,
+    this.day,
+    this.load,
     required this.reps,
     this.sessionId,
     this.additionalProperties = const {},
@@ -11,8 +11,8 @@ class PersonRepsAtLoad {
 
   factory PersonRepsAtLoad.fromJson(Map<String, Object?> json) =>
       PersonRepsAtLoad(
-        day: json["day"] as String,
-        load: json["load"] as num,
+        day: json.containsKey("day") ? json["day"] as String : null,
+        load: json.containsKey("load") ? json["load"] as num : null,
         reps: json["reps"] as int,
         sessionId: json.containsKey("sessionId")
             ? json["sessionId"] as String?
@@ -23,9 +23,9 @@ class PersonRepsAtLoad {
         },
       );
 
-  final String day;
+  final String? day;
 
-  final num load;
+  final num? load;
 
   final int reps;
 
@@ -38,8 +38,8 @@ class PersonRepsAtLoad {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "day": this.day,
-    "load": this.load,
+    if (this.day != null) "day": this.day,
+    if (this.load != null) "load": this.load,
     "reps": this.reps,
     if (this.sessionId != null) "sessionId": this.sessionId,
   };

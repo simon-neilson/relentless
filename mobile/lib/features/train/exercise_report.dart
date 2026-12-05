@@ -47,7 +47,7 @@ class _Report extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final history = report.history;
     final records = report.records;
-    final reps = records.mostRepsAtLoad;
+    final reps = records?.mostRepsAtLoad ?? const <RepsAtLoad>[];
     final weights = isWeightAndReps(quantities);
     // Records and volumes are worked out in kg and shown in the exercise's
     // unit; a record set typed in it shows as typed (FR-TRN-49).
@@ -58,8 +58,8 @@ class _Report extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (weights && records.heaviestLoad != null) ...[
-          _recordsCard(context, ref, records, unit),
+        if (weights && records?.heaviestLoad != null) ...[
+          _recordsCard(context, ref, records!, unit),
           const SizedBox(height: TokenLayout.cardGap),
         ],
         if (weights && reps.isNotEmpty) ...[
@@ -195,7 +195,7 @@ class _Report extends ConsumerWidget {
   Widget _overTime(AppLocalizations l10n, List<ExerciseSession> history) {
     final counted = [
       for (final h in history)
-        if ((h.volume) > 0) h,
+        if ((h.volume ?? 0) > 0) h,
     ];
     return ReportCard(
       label: l10n.trainOverTime,
@@ -227,7 +227,7 @@ class _Report extends ConsumerWidget {
         child: CustomPaint(
           painter: LinesPainter([
             [for (final h in counted) h.bestE1rm?.toDouble()],
-            [for (final h in counted) h.volume.toDouble()],
+            [for (final h in counted) h.volume?.toDouble()],
           ]),
         ),
       ),
@@ -284,7 +284,7 @@ class _Report extends ConsumerWidget {
           if (i > 0) const ReportDivider(),
           _SessionBlock(
             session: h,
-            exercise: item.name,
+            exercise: item.name ?? '',
             previous: history.length - 2 - i >= 0
                 ? history[history.length - 2 - i]
                 : null,
@@ -292,8 +292,9 @@ class _Report extends ConsumerWidget {
             unit: item.unit,
             weightUnit: unit,
             records: report.records,
-            onOpenSession: () =>
-                context.push(AppRoutes.trainSessionView(h.workoutId)),
+            onOpenSession: h.workoutId == null
+                ? null
+                : () => context.push(AppRoutes.trainSessionView(h.workoutId!)),
             onSet: (set) => _openSet(context, ref, h.workoutId, set.id),
           ),
         ],

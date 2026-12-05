@@ -152,7 +152,7 @@ class _ConnectedState extends ConsumerState<_Connected> {
 
   Future<void> _disconnect() async {
     final l10n = AppLocalizations.of(context);
-    final provider = widget.connection.providerLabel;
+    final provider = widget.connection.providerLabel ?? '';
     final sure =
         await showDialog<bool>(
           context: context,
@@ -195,7 +195,7 @@ class _ConnectedState extends ConsumerState<_Connected> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final c = widget.connection;
-    final label = c.providerLabel;
+    final label = c.providerLabel ?? c.provider ?? '';
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     final busy = _checking || _disconnecting;
 
@@ -258,7 +258,7 @@ class _ConnectedState extends ConsumerState<_Connected> {
   }
 
   bool _readsDocuments(OwnAiStatusConnection c) =>
-      (widget.status.providers)
+      (widget.status.providers ?? const [])
           .where((p) => p.id == c.provider)
           .firstOrNull
           ?.documents ??
@@ -294,7 +294,7 @@ class _ConnectedState extends ConsumerState<_Connected> {
           if (i > 0) const Divider(height: 1),
           _TierAbilities(
             tier: tier,
-            model: c.models.model(tier),
+            model: c.models?.model(tier) ?? '',
             abilities: c.checks?.of(tier),
           ),
         ],

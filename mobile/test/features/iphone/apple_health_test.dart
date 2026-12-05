@@ -358,16 +358,11 @@ void main() {
       final backend = FakeSyncBackend(
         types: [
           const TypeStatus(
-            aggregation: TypeStatusAggregation.sum,
             claudeSees: false,
             count: 0,
             countLast7Days: 0,
-            defaultState: TypeStatusDefaultState.enabled,
-            health: TypeStatusHealth.off,
             ignored: false,
-            record: '',
             sources: [],
-            storedAs: TypeStatusStoredAs.dailyActivity,
             key: 'steps',
             enabled: true,
             importable: true,

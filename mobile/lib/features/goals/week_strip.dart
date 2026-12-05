@@ -25,7 +25,8 @@ GoalDay goalDay(List<GoalProgress> goals) {
     switch (goal.status) {
       case GoalProgressStatus.paused ||
           GoalProgressStatus.noData ||
-          GoalProgressStatus.tooEarly:
+          GoalProgressStatus.tooEarly ||
+          null:
         continue;
       default:
         judged++;

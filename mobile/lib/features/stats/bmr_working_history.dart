@@ -79,7 +79,7 @@ class _HistoryPainter extends CustomPainter {
 
   static List<BmrHistoryDay> _days(ExplanationBmr b) => [
     for (final d in b.history)
-      if (d.estimate != null) d,
+      if (d.date != null && d.estimate != null) d,
   ];
 
   /// The figure's range over the days, give or take included.
@@ -147,8 +147,8 @@ class _HistoryPainter extends CustomPainter {
     (double, double) range,
     double? start,
   ) {
-    final first = _dayNumber(ApiDate.parse(days.first.date));
-    final last = _dayNumber(ApiDate.parse(days.last.date));
+    final first = _dayNumber(ApiDate.parse(days.first.date!));
+    final last = _dayNumber(ApiDate.parse(days.last.date!));
     var (lo, hi) = range;
     if (start != null) {
       lo = math.min(lo, start);
@@ -288,7 +288,7 @@ class _HistoryScale {
 
   double x(BmrHistoryDay d) =>
       _HistoryPainter._left +
-      w * (_dayNumber(ApiDate.parse(d.date)) - first) / span;
+      w * (_dayNumber(ApiDate.parse(d.date!)) - first) / span;
 
   double y(num v) => _HistoryPainter._top + h - (v - lo) / (hi - lo) * h;
 }

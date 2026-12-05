@@ -6,12 +6,8 @@ void main() {
   test('"Rest after each set" is kept, and sent only when off (FR-TRN-05)', () {
     final saved = PlannedExercise.saved(
       TemplateExerciseItem(
-        notes: '',
         ord: 0,
         supersetWithNext: false,
-        weightRule: TemplateExerciseItemWeightRule.asShown,
-        weightStep: 0,
-        weightUnit: TemplateExerciseItemWeightUnit.kg,
         id: 't1',
         exerciseId: 'e1',
         exerciseName: 'Press',

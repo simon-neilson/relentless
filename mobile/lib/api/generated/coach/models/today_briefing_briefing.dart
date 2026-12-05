@@ -9,20 +9,20 @@ import 'stat_ref.dart';
 class TodayBriefingBriefing {
   const TodayBriefingBriefing({
     required this.alerts,
-    required this.bodyMd,
+    this.bodyMd,
     required this.charts,
     this.failure,
     this.finishedAt,
-    required this.id,
-    required this.periodEnd,
-    required this.periodStart,
+    this.id,
+    this.periodEnd,
+    this.periodStart,
     required this.proposals,
     this.question,
-    required this.startedAt,
+    this.startedAt,
     required this.stats,
-    required this.status,
+    this.status,
     this.subjectId,
-    required this.task,
+    this.task,
     required this.uncitedFigures,
     this.additionalProperties = const {},
   });
@@ -33,7 +33,7 @@ class TodayBriefingBriefing {
     alerts: (json["alerts"] as List<Object?>)
         .map((item) => MedicalAlert.fromJson(item as Map<String, Object?>))
         .toList(),
-    bodyMd: json["bodyMd"] as String,
+    bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
     charts: (json["charts"] as List<Object?>)
         .map((item) => EmbeddedChart.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -43,22 +43,32 @@ class TodayBriefingBriefing {
               ? null
               : DateTime.parse(json["finishedAt"] as String).toUtc()
         : null,
-    id: json["id"] as String,
-    periodEnd: json["periodEnd"] as String,
-    periodStart: json["periodStart"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
+    periodEnd: json.containsKey("periodEnd")
+        ? json["periodEnd"] as String
+        : null,
+    periodStart: json.containsKey("periodStart")
+        ? json["periodStart"] as String
+        : null,
     proposals: (json["proposals"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
     question: json.containsKey("question") ? json["question"] as String? : null,
-    startedAt: DateTime.parse(json["startedAt"] as String).toUtc(),
+    startedAt: json.containsKey("startedAt")
+        ? DateTime.parse(json["startedAt"] as String).toUtc()
+        : null,
     stats: (json["stats"] as List<Object?>)
         .map((item) => StatRef.fromJson(item as Map<String, Object?>))
         .toList(),
-    status: CoachOutputStatus.fromJson(json["status"]),
+    status: json.containsKey("status")
+        ? CoachOutputStatus.fromJson(json["status"])
+        : null,
     subjectId: json.containsKey("subjectId")
         ? json["subjectId"] as String?
         : null,
-    task: CoachOutputTask.fromJson(json["task"]),
+    task: json.containsKey("task")
+        ? CoachOutputTask.fromJson(json["task"])
+        : null,
     uncitedFigures: (json["uncitedFigures"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
@@ -70,7 +80,7 @@ class TodayBriefingBriefing {
 
   final List<MedicalAlert> alerts;
 
-  final String bodyMd;
+  final String? bodyMd;
 
   final List<EmbeddedChart> charts;
 
@@ -78,25 +88,25 @@ class TodayBriefingBriefing {
 
   final DateTime? finishedAt;
 
-  final String id;
+  final String? id;
 
-  final String periodEnd;
+  final String? periodEnd;
 
-  final String periodStart;
+  final String? periodStart;
 
   final List<String> proposals;
 
   final String? question;
 
-  final DateTime startedAt;
+  final DateTime? startedAt;
 
   final List<StatRef> stats;
 
-  final CoachOutputStatus status;
+  final CoachOutputStatus? status;
 
   final String? subjectId;
 
-  final CoachOutputTask task;
+  final CoachOutputTask? task;
 
   final List<String> uncitedFigures;
 
@@ -125,21 +135,22 @@ class TodayBriefingBriefing {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "alerts": this.alerts.map((item) => item.toJson()).toList(),
-    "bodyMd": this.bodyMd,
+    if (this.bodyMd != null) "bodyMd": this.bodyMd,
     "charts": this.charts.map((item) => item.toJson()).toList(),
     if (this.failure != null) "failure": this.failure,
     if (this.finishedAt != null)
       "finishedAt": this.finishedAt?.toUtc().toIso8601String(),
-    "id": this.id,
-    "periodEnd": this.periodEnd,
-    "periodStart": this.periodStart,
+    if (this.id != null) "id": this.id,
+    if (this.periodEnd != null) "periodEnd": this.periodEnd,
+    if (this.periodStart != null) "periodStart": this.periodStart,
     "proposals": this.proposals.map((item) => item).toList(),
     if (this.question != null) "question": this.question,
-    "startedAt": this.startedAt.toUtc().toIso8601String(),
+    if (this.startedAt != null)
+      "startedAt": this.startedAt?.toUtc().toIso8601String(),
     "stats": this.stats.map((item) => item.toJson()).toList(),
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
     if (this.subjectId != null) "subjectId": this.subjectId,
-    "task": this.task.toJson(),
+    if (this.task != null) "task": this.task?.toJson(),
     "uncitedFigures": this.uncitedFigures.map((item) => item).toList(),
   };
 }

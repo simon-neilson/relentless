@@ -5,11 +5,11 @@ class MetricNormal {
     required this.days,
     required this.high,
     required this.highest,
-    required this.label,
+    this.label,
     required this.low,
     required this.lowest,
     required this.median,
-    required this.metric,
+    this.metric,
     this.unit,
     this.value,
     this.additionalProperties = const {},
@@ -19,11 +19,11 @@ class MetricNormal {
     days: json["days"] as int,
     high: json["high"] as num,
     highest: json["highest"] as num,
-    label: json["label"] as String,
+    label: json.containsKey("label") ? json["label"] as String : null,
     low: json["low"] as num,
     lowest: json["lowest"] as num,
     median: json["median"] as num,
-    metric: json["metric"] as String,
+    metric: json.containsKey("metric") ? json["metric"] as String : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
@@ -38,7 +38,7 @@ class MetricNormal {
 
   final num highest;
 
-  final String label;
+  final String? label;
 
   final num low;
 
@@ -46,7 +46,7 @@ class MetricNormal {
 
   final num median;
 
-  final String metric;
+  final String? metric;
 
   final String? unit;
 
@@ -73,11 +73,11 @@ class MetricNormal {
     "days": this.days,
     "high": this.high,
     "highest": this.highest,
-    "label": this.label,
+    if (this.label != null) "label": this.label,
     "low": this.low,
     "lowest": this.lowest,
     "median": this.median,
-    "metric": this.metric,
+    if (this.metric != null) "metric": this.metric,
     if (this.unit != null) "unit": this.unit,
     if (this.value != null) "value": this.value,
   };

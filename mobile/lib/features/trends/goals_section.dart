@@ -59,7 +59,7 @@ class GoalsSection extends ConsumerWidget {
 /// one.
 List<GoalProgressStatus> goalStrip(GoalProgress goal) => [
   for (final item in goal.history) GoalProgressStatus.fromJson(item.value),
-  goal.status,
+  ?goal.status,
 ];
 
 /// How many of a goal's judged periods were on track, and of how many. An
@@ -105,10 +105,10 @@ class _GoalTrend extends StatelessWidget {
         ? l10n.trendsGoalsStreak(goal.streak)
         : null;
     final caption = [hitText, ?streak].join(' · ');
-    final name = goal.name;
+    final name = goal.name ?? '';
     final metric = goal.metric;
     final id = goal.id;
-    final VoidCallback? open = openPage
+    final VoidCallback? open = openPage && id != null
         ? () => context.push(AppRoutes.goal(id))
         : metric == null
         ? null

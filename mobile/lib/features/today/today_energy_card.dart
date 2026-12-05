@@ -86,7 +86,7 @@ class EnergyFigures {
   });
 
   factory EnergyFigures.of(DayResponse day, double share) {
-    final fullBmr = day.estimatedBmr.value?.toDouble();
+    final fullBmr = day.estimatedBmr?.value?.toDouble();
     final notYet = fullBmr == null ? 0.0 : fullBmr * (1 - share);
     return EnergyFigures(
       share: share,
@@ -264,7 +264,9 @@ class _RingAndLines extends StatelessWidget {
                 unit: l10n.kcal,
                 note: note,
                 warning: warning,
-                onTap: bmr.value == null ? null : () => working('bmr.estimate'),
+                onTap: bmr?.value == null
+                    ? null
+                    : () => working('bmr.estimate'),
               ),
             ],
           ),

@@ -6,11 +6,11 @@ import 'entry_input.dart';
 class DraftItemView {
   const DraftItemView({
     this.committedEntryId,
-    required this.entry,
-    required this.id,
+    this.entry,
+    this.id,
     this.note,
     this.sourceRef,
-    required this.status,
+    this.status,
     this.additionalProperties = const {},
   });
 
@@ -18,13 +18,17 @@ class DraftItemView {
     committedEntryId: json.containsKey("committedEntryId")
         ? json["committedEntryId"] as String?
         : null,
-    entry: EntryInput.fromJson(json["entry"] as Map<String, Object?>),
-    id: json["id"] as String,
+    entry: json.containsKey("entry")
+        ? EntryInput.fromJson(json["entry"] as Map<String, Object?>)
+        : null,
+    id: json.containsKey("id") ? json["id"] as String : null,
     note: json.containsKey("note") ? json["note"] as String? : null,
     sourceRef: json.containsKey("sourceRef")
         ? json["sourceRef"] as String?
         : null,
-    status: DraftItemViewStatus.fromJson(json["status"]),
+    status: json.containsKey("status")
+        ? DraftItemViewStatus.fromJson(json["status"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -33,15 +37,15 @@ class DraftItemView {
 
   final String? committedEntryId;
 
-  final EntryInput entry;
+  final EntryInput? entry;
 
-  final String id;
+  final String? id;
 
   final String? note;
 
   final String? sourceRef;
 
-  final DraftItemViewStatus status;
+  final DraftItemViewStatus? status;
 
   static const _knownKeys = <String>{
     "committedEntryId",
@@ -59,10 +63,10 @@ class DraftItemView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.committedEntryId != null)
       "committedEntryId": this.committedEntryId,
-    "entry": this.entry.toJson(),
-    "id": this.id,
+    if (this.entry != null) "entry": this.entry?.toJson(),
+    if (this.id != null) "id": this.id,
     if (this.note != null) "note": this.note,
     if (this.sourceRef != null) "sourceRef": this.sourceRef,
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
   };
 }

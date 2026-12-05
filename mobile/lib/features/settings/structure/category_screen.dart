@@ -194,9 +194,9 @@ class SettingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return SettingAnchor(
-      id: moreAnchor(setting.key),
+      id: moreAnchor(setting.key!),
       child: ListTile(
-        title: Text(setting.title),
+        title: Text(setting.title ?? setting.key!),
         trailing: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 140),
           child: Text(
@@ -220,7 +220,7 @@ String weekdayName(String locale, UpdateProfileRequestWeekStart day) =>
     );
 
 UpdateProfileRequestWeekStart? _weekStartOf(ProfileResponse? profile) =>
-    switch (profile?.weekStart.value) {
+    switch (profile?.weekStart?.value) {
       final value? =>
         UpdateProfileRequestWeekStart.values
             .where((d) => d.value == value)
@@ -381,7 +381,9 @@ class _CoachSection extends ConsumerWidget {
           title: l10n.ownAiTitle,
           subtitle: switch (ref.watch(ownAiStatusProvider).value?.connection) {
             null => l10n.ownAiSettingsOff,
-            final connection => l10n.ownAiSettingsOn(connection.providerLabel),
+            final connection => l10n.ownAiSettingsOn(
+              connection.providerLabel ?? '',
+            ),
           },
           route: AppRoutes.ownAi,
         ),

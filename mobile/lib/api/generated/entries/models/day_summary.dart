@@ -4,31 +4,33 @@ import 'day_summary_status.dart';
 
 class DaySummary {
   const DaySummary({
-    required this.date,
+    this.date,
     required this.entryCount,
-    required this.kcal,
-    required this.status,
+    this.kcal,
+    this.status,
     this.additionalProperties = const {},
   });
 
   factory DaySummary.fromJson(Map<String, Object?> json) => DaySummary(
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     entryCount: json["entryCount"] as int,
-    kcal: json["kcal"] as num,
-    status: DaySummaryStatus.fromJson(json["status"]),
+    kcal: json.containsKey("kcal") ? json["kcal"] as num : null,
+    status: json.containsKey("status")
+        ? DaySummaryStatus.fromJson(json["status"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String date;
+  final String? date;
 
   final int entryCount;
 
-  final num kcal;
+  final num? kcal;
 
-  final DaySummaryStatus status;
+  final DaySummaryStatus? status;
 
   static const _knownKeys = <String>{"date", "entryCount", "kcal", "status"};
 
@@ -37,9 +39,9 @@ class DaySummary {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     "entryCount": this.entryCount,
-    "kcal": this.kcal,
-    "status": this.status.toJson(),
+    if (this.kcal != null) "kcal": this.kcal,
+    if (this.status != null) "status": this.status?.toJson(),
   };
 }

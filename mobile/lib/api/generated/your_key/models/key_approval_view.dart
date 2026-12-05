@@ -9,7 +9,7 @@ class KeyApprovalView {
     this.sealedCopy,
 
     /// Where a request to approve a device stands
-    required this.status,
+    this.status,
     this.additionalProperties = const {},
   });
 
@@ -18,7 +18,9 @@ class KeyApprovalView {
         sealedCopy: json.containsKey("sealedCopy")
             ? json["sealedCopy"] as String?
             : null,
-        status: KeyApprovalViewStatus.fromJson(json["status"]),
+        status: json.containsKey("status")
+            ? KeyApprovalViewStatus.fromJson(json["status"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -29,7 +31,7 @@ class KeyApprovalView {
   final String? sealedCopy;
 
   /// Where a request to approve a device stands
-  final KeyApprovalViewStatus status;
+  final KeyApprovalViewStatus? status;
 
   static const _knownKeys = <String>{"sealedCopy", "status"};
 
@@ -39,6 +41,6 @@ class KeyApprovalView {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.sealedCopy != null) "sealedCopy": this.sealedCopy,
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
   };
 }

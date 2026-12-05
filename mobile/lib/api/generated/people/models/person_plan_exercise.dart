@@ -6,8 +6,8 @@ class PersonPlanExercise {
   const PersonPlanExercise({
     required this.bodyweightLeftOut,
     required this.cells,
-    required this.exerciseId,
-    required this.name,
+    this.exerciseId,
+    this.name,
     this.additionalProperties = const {},
   });
 
@@ -20,8 +20,10 @@ class PersonPlanExercise {
                   PersonPlanExerciseCell.fromJson(item as Map<String, Object?>),
             )
             .toList(),
-        exerciseId: json["exerciseId"] as String,
-        name: json["name"] as String,
+        exerciseId: json.containsKey("exerciseId")
+            ? json["exerciseId"] as String
+            : null,
+        name: json.containsKey("name") ? json["name"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -32,9 +34,9 @@ class PersonPlanExercise {
 
   final List<PersonPlanExerciseCell> cells;
 
-  final String exerciseId;
+  final String? exerciseId;
 
-  final String name;
+  final String? name;
 
   static const _knownKeys = <String>{
     "bodyweightLeftOut",
@@ -50,7 +52,7 @@ class PersonPlanExercise {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "bodyweightLeftOut": this.bodyweightLeftOut,
     "cells": this.cells.map((item) => item.toJson()).toList(),
-    "exerciseId": this.exerciseId,
-    "name": this.name,
+    if (this.exerciseId != null) "exerciseId": this.exerciseId,
+    if (this.name != null) "name": this.name,
   };
 }

@@ -80,7 +80,7 @@ List<SessionMetricOf> liveSessionMetrics(
 /// What [metric] means: itself, or the figure an older name stands for.
 String sessionMetricMeaning(SessionCategoriesResponse? catalog, String metric) {
   for (final alias in catalog?.olderMetrics ?? const <SessionMetricAlias>[]) {
-    if (alias.metric == metric) return alias.means;
+    if (alias.metric == metric && alias.means != null) return alias.means!;
   }
   return metric;
 }

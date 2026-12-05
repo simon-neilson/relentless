@@ -181,8 +181,8 @@ class _BudgetCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final budget = usage.budget;
-    final percent = budget.percentUsed;
-    final state = budget.state.toJson();
+    final percent = budget?.percentUsed ?? 0;
+    final state = budget?.state?.toJson();
     return GlassCard(
       hero: true,
       child: Column(
@@ -191,7 +191,7 @@ class _BudgetCard extends ConsumerWidget {
           SectionLabel(l10n.usageBudgetTitle),
           const SizedBox(height: TokenSpace.s8),
           Text(
-            l10n.usageSpentOf(_aud(budget.spentAud), _aud(budget.limitAud)),
+            l10n.usageSpentOf(_aud(budget?.spentAud), _aud(budget?.limitAud)),
             style: TokenText.displayM,
           ),
           const SizedBox(height: TokenSpace.s10),
@@ -211,14 +211,14 @@ class _BudgetCard extends ConsumerWidget {
           ),
           const SizedBox(height: TokenSpace.s8),
           Text(switch (state) {
-            'PAUSED' => l10n.usagePaused(budget.resetsOn),
+            'PAUSED' => l10n.usagePaused(budget?.resetsOn ?? ''),
             'WARNING' => l10n.coachBudgetWarning(percent),
-            _ => l10n.usageResets(budget.resetsOn),
+            _ => l10n.usageResets(budget?.resetsOn ?? ''),
           }, style: TokenText.bodyS.copyWith(color: TokenColors.textMuted)),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
-              onPressed: () => _change(context, ref, budget.limitAud),
+              onPressed: () => _change(context, ref, budget?.limitAud),
               child: Text(l10n.usageChangeBudget),
             ),
           ),
@@ -419,7 +419,7 @@ class _SavingsCard extends StatelessWidget {
                         child: Text(switch (saving.task) {
                           'nutritionist' => l10n.usageSavedFood,
                           'session_burn' => l10n.usageSavedBurns,
-                          final task => taskLabel(l10n, task),
+                          final task => taskLabel(l10n, task ?? ''),
                         }, style: TokenText.body),
                       ),
                       Text(
@@ -482,9 +482,9 @@ class _OwnAiCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          (row.model).isEmpty
-                              ? row.providerLabel
-                              : '${row.providerLabel} · ${row.model}',
+                          (row.model ?? '').isEmpty
+                              ? row.providerLabel ?? row.provider ?? ''
+                              : '${row.providerLabel ?? row.provider} · ${row.model}',
                           style: TokenText.body,
                         ),
                       ),
@@ -540,8 +540,8 @@ class _HistoryCard extends StatelessWidget {
     num saved = 0;
     var calls = 0;
     for (final month in months) {
-      cost += month.costAud;
-      saved += month.savedAud;
+      cost += month.costAud ?? 0;
+      saved += month.savedAud ?? 0;
       calls += month.calls;
     }
     return GlassCard(
@@ -552,11 +552,11 @@ class _HistoryCard extends StatelessWidget {
           const SizedBox(height: TokenSpace.s4),
           for (final month in months)
             _HistoryRow(
-              label: _monthName(month.month),
+              label: _monthName(month.month ?? ''),
               costAud: month.costAud,
               line: l10n.usageHistoryLine(month.calls, _aud(month.savedAud)),
               selected: month.month == selected,
-              onTap: () => onSelected(month.month),
+              onTap: () => onSelected(month.month ?? ''),
             ),
           const Divider(),
           _HistoryRow(

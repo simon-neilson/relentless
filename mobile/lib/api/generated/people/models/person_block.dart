@@ -2,8 +2,8 @@
 
 class PersonBlock {
   const PersonBlock({
-    required this.blockId,
-    required this.name,
+    this.blockId,
+    this.name,
     required this.sessionsDone,
     required this.sessionsPlanned,
     required this.week,
@@ -12,8 +12,8 @@ class PersonBlock {
   });
 
   factory PersonBlock.fromJson(Map<String, Object?> json) => PersonBlock(
-    blockId: json["blockId"] as String,
-    name: json["name"] as String,
+    blockId: json.containsKey("blockId") ? json["blockId"] as String : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
     sessionsDone: json["sessionsDone"] as int,
     sessionsPlanned: json["sessionsPlanned"] as int,
     week: json["week"] as int,
@@ -24,9 +24,9 @@ class PersonBlock {
     },
   );
 
-  final String blockId;
+  final String? blockId;
 
-  final String name;
+  final String? name;
 
   final int sessionsDone;
 
@@ -50,8 +50,8 @@ class PersonBlock {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "blockId": this.blockId,
-    "name": this.name,
+    if (this.blockId != null) "blockId": this.blockId,
+    if (this.name != null) "name": this.name,
     "sessionsDone": this.sessionsDone,
     "sessionsPlanned": this.sessionsPlanned,
     "week": this.week,

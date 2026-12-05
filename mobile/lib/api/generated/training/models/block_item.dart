@@ -7,11 +7,11 @@ class BlockItem {
   const BlockItem({
     this.copiedFromBlockId,
     this.endedAt,
-    required this.id,
-    required this.name,
+    this.id,
+    this.name,
     required this.sessions,
     this.startDate,
-    required this.status,
+    this.status,
     required this.weeks,
     this.additionalProperties = const {},
   });
@@ -25,15 +25,17 @@ class BlockItem {
               ? null
               : DateTime.parse(json["endedAt"] as String).toUtc()
         : null,
-    id: json["id"] as String,
-    name: json["name"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
     sessions: (json["sessions"] as List<Object?>)
         .map((item) => SessionItem.fromJson(item as Map<String, Object?>))
         .toList(),
     startDate: json.containsKey("startDate")
         ? json["startDate"] as String?
         : null,
-    status: BlockItemStatus.fromJson(json["status"]),
+    status: json.containsKey("status")
+        ? BlockItemStatus.fromJson(json["status"])
+        : null,
     weeks: json["weeks"] as int,
     additionalProperties: {
       for (final entry in json.entries)
@@ -45,15 +47,15 @@ class BlockItem {
 
   final DateTime? endedAt;
 
-  final String id;
+  final String? id;
 
-  final String name;
+  final String? name;
 
   final List<SessionItem> sessions;
 
   final String? startDate;
 
-  final BlockItemStatus status;
+  final BlockItemStatus? status;
 
   final int weeks;
 
@@ -77,11 +79,11 @@ class BlockItem {
       "copiedFromBlockId": this.copiedFromBlockId,
     if (this.endedAt != null)
       "endedAt": this.endedAt?.toUtc().toIso8601String(),
-    "id": this.id,
-    "name": this.name,
+    if (this.id != null) "id": this.id,
+    if (this.name != null) "name": this.name,
     "sessions": this.sessions.map((item) => item.toJson()).toList(),
     if (this.startDate != null) "startDate": this.startDate,
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
     "weeks": this.weeks,
   };
 }

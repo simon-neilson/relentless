@@ -3,9 +3,9 @@
 class MoneyRuleView {
   const MoneyRuleView({
     this.accountId,
-    required this.categoryId,
-    required this.id,
-    required this.matchText,
+    this.categoryId,
+    this.id,
+    this.matchText,
     this.maxCents,
     this.minCents,
     required this.position,
@@ -16,9 +16,13 @@ class MoneyRuleView {
     accountId: json.containsKey("accountId")
         ? json["accountId"] as String?
         : null,
-    categoryId: json["categoryId"] as String,
-    id: json["id"] as String,
-    matchText: json["matchText"] as String,
+    categoryId: json.containsKey("categoryId")
+        ? json["categoryId"] as String
+        : null,
+    id: json.containsKey("id") ? json["id"] as String : null,
+    matchText: json.containsKey("matchText")
+        ? json["matchText"] as String
+        : null,
     maxCents: json.containsKey("maxCents") ? json["maxCents"] as int? : null,
     minCents: json.containsKey("minCents") ? json["minCents"] as int? : null,
     position: json["position"] as int,
@@ -30,11 +34,11 @@ class MoneyRuleView {
 
   final String? accountId;
 
-  final String categoryId;
+  final String? categoryId;
 
-  final String id;
+  final String? id;
 
-  final String matchText;
+  final String? matchText;
 
   final int? maxCents;
 
@@ -58,9 +62,9 @@ class MoneyRuleView {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.accountId != null) "accountId": this.accountId,
-    "categoryId": this.categoryId,
-    "id": this.id,
-    "matchText": this.matchText,
+    if (this.categoryId != null) "categoryId": this.categoryId,
+    if (this.id != null) "id": this.id,
+    if (this.matchText != null) "matchText": this.matchText,
     if (this.maxCents != null) "maxCents": this.maxCents,
     if (this.minCents != null) "minCents": this.minCents,
     "position": this.position,

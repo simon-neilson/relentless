@@ -384,7 +384,7 @@ class _LastActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final noGoals = recap.next.kind == RecapNextKind.setGoals;
+    final noGoals = recap.next?.kind == RecapNextKind.setGoals;
     return BottomActionBar(
       child: Column(
         mainAxisSize: MainAxisSize.min,

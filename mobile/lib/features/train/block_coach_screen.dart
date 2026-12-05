@@ -193,7 +193,7 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
     if (request == null) return;
     final view = await _run(
       null,
-      () => _api.postBlockInterviewsByIdAnswer(id: _view!.id, body: request),
+      () => _api.postBlockInterviewsByIdAnswer(id: _view!.id!, body: request),
     );
     if (view == null || !mounted) return;
     _skip();
@@ -221,7 +221,7 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
     final l10n = AppLocalizations.of(context);
     await _run(
       l10n.blockCoachDrafting,
-      () => _api.postBlockInterviewsByIdDraft(id: _view!.id, options: aiCall),
+      () => _api.postBlockInterviewsByIdDraft(id: _view!.id!, options: aiCall),
       draft: true,
     );
   }
@@ -236,7 +236,7 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
     if (request == null || !mounted) return;
     await _run(
       null,
-      () => _api.postBlockInterviewsByIdAnswer(id: _view!.id, body: request),
+      () => _api.postBlockInterviewsByIdAnswer(id: _view!.id!, body: request),
     );
   }
 
@@ -252,7 +252,7 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
     await _run(
       l10n.blockCoachRefining,
       () => _api.postBlockInterviewsByIdRefine(
-        id: _view!.id,
+        id: _view!.id!,
         options: aiCall,
         body: RefineBlockRequest(text: text),
       ),
@@ -263,7 +263,7 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
   Future<void> _undo() async {
     await _run(
       null,
-      () => _api.postBlockInterviewsByIdUndo(id: _view!.id),
+      () => _api.postBlockInterviewsByIdUndo(id: _view!.id!),
       draft: true,
     );
   }
@@ -275,7 +275,7 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
     final router = GoRouter.of(context);
     setState(() => _busy = true);
     try {
-      final draft = await _api.postBlockInterviewsByIdUse(id: _view!.id);
+      final draft = await _api.postBlockInterviewsByIdUse(id: _view!.id!);
       // Starter exercises joined the library.
       ref.invalidate(exercisesProvider);
       unawaited(router.pushReplacement(AppRoutes.trainBlockNew, extra: draft));
@@ -293,7 +293,7 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
     try {
-      await _api.deleteBlockInterviewsById(id: _view!.id);
+      await _api.deleteBlockInterviewsById(id: _view!.id!);
       router.pop();
     } on Object catch (error) {
       messenger.showSnackBar(
@@ -476,11 +476,11 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
         ],
       ),
       const SizedBox(height: TokenSpace.s12),
-      Text(item.prompt, style: TokenText.title),
-      if ((item.why).isNotEmpty) ...[
+      Text(item.prompt ?? '', style: TokenText.title),
+      if ((item.why ?? '').isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s8),
         Text(
-          item.why,
+          item.why!,
           style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
         ),
       ],
@@ -501,14 +501,14 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
         _changedCard(l10n, draft, changed, muted),
         const SizedBox(height: TokenLayout.cardGap),
       ],
-      if ((draft.question).isNotEmpty) ...[
+      if ((draft.question ?? '').isNotEmpty) ...[
         _ReviewCard(
           label: l10n.blockCoachCoachAsks,
-          lines: [Text(draft.question, style: TokenText.bodyS)],
+          lines: [Text(draft.question!, style: TokenText.bodyS)],
         ),
         const SizedBox(height: TokenLayout.cardGap),
       ],
-      Text(draft.name, style: TokenText.displayM),
+      Text(draft.name ?? '', style: TokenText.displayM),
       const SizedBox(height: TokenSpace.s4),
       Text(l10n.blockCoachShape(draft.weeks, sessions.length), style: muted),
       const SizedBox(height: TokenSpace.s16),
@@ -556,7 +556,7 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionLabel(l10n.blockCoachWhatChanged),
-        if ((draft.request).isNotEmpty) ...[
+        if ((draft.request ?? '').isNotEmpty) ...[
           const SizedBox(height: TokenSpace.s4),
           Text('“${draft.request}”', style: muted),
         ],

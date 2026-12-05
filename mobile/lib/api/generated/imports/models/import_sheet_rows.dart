@@ -7,7 +7,7 @@ class ImportSheetRows {
     required this.headers,
     required this.more,
     required this.rows,
-    required this.sheet,
+    this.sheet,
     this.additionalProperties = const {},
   });
 
@@ -22,7 +22,7 @@ class ImportSheetRows {
               (item) => ImportSheetRow.fromJson(item as Map<String, Object?>),
             )
             .toList(),
-        sheet: json["sheet"] as String,
+        sheet: json.containsKey("sheet") ? json["sheet"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -35,7 +35,7 @@ class ImportSheetRows {
 
   final List<ImportSheetRow> rows;
 
-  final String sheet;
+  final String? sheet;
 
   static const _knownKeys = <String>{"headers", "more", "rows", "sheet"};
 
@@ -47,6 +47,6 @@ class ImportSheetRows {
     "headers": this.headers.map((item) => item).toList(),
     "more": this.more,
     "rows": this.rows.map((item) => item.toJson()).toList(),
-    "sheet": this.sheet,
+    if (this.sheet != null) "sheet": this.sheet,
   };
 }

@@ -31,7 +31,7 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
 
   static List<ChartPoint> _points(TrendResponse? t) => [
     for (final p in t?.series ?? const <TrendPoint>[])
-      if (DateTime.tryParse(p.date) case final date?)
+      if (DateTime.tryParse(p.date ?? '') case final date?)
         ChartPoint(
           date: date,
           value: p.value?.toDouble(),
@@ -116,7 +116,7 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
             format: _figure,
             formatDate: _day.format,
             colour: goalStatusColour(goal.status, goal.severity),
-            target: flipped ? null : goal.target.toDouble(),
+            target: flipped ? null : goal.target?.toDouble(),
             corridor: flipped ? const [] : goalCorridor(goal),
             markers: flipped ? const [] : milestoneMarkers(goal),
             comparison: hasLastYear ? lastYear : const [],
@@ -128,7 +128,7 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
               readingAndTrend: l10n.chartReadingAndTrend,
             ),
             semanticsLabel: l10n.metricChartSemantics(
-              t.label,
+              t.label ?? widget.metric,
               StatsFormat.inUnit(t.latest, t.unit),
               StatsFormat.change(t.change),
             ),
@@ -138,7 +138,7 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
             _AtThisRate(
               goal: goal,
               projection: projection,
-              unit: t.unit ?? goal.unit,
+              unit: t.unit ?? goal.unit ?? '',
               figure: _figure,
             ),
         ],
@@ -170,7 +170,7 @@ class _AtThisRate extends StatelessWidget {
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
     final p = projection;
     final rate = StatsFormat.change(p.perWeek, places: 2);
-    final target = goal.target.toDouble();
+    final target = goal.target?.toDouble();
     final start = (goal.start ?? goal.value)?.toDouble();
     final words = !p.reachesDate
         ? l10n.goalRateShown(
@@ -185,7 +185,7 @@ class _AtThisRate extends StatelessWidget {
               figure(p.toValue),
               _date.format(p.to),
             ),
-            if (start != null)
+            if (target != null && start != null)
               p.lands(target, start)
                   ? l10n.goalAtThisRateReaches
                   : l10n.goalAtThisRateShort(
@@ -257,13 +257,14 @@ List<CorridorPoint> goalCorridor(GoalProgress goal) {
   // With milestones, the corridor runs to the next one (FR-GOAL-20).
   final next = nextMilestone(goal);
   final due = DateTime.tryParse(next?.due ?? goal.due ?? '');
-  final to = DateTime.tryParse(goal.periodTo);
-  final target = (next?.value ?? goal.target).toDouble();
+  final to = DateTime.tryParse(goal.periodTo ?? '');
+  final target = (next?.value ?? goal.target)?.toDouble();
   final value = goal.value?.toDouble();
   final expected = goal.expected?.toDouble() ?? value;
   if (goal.cadence != GoalProgressCadence.byDate ||
       due == null ||
       to == null ||
+      target == null ||
       value == null ||
       expected == null ||
       !due.isAfter(to)) {
@@ -284,7 +285,10 @@ List<CorridorPoint> goalCorridor(GoalProgress goal) {
 List<ChartMarker> milestoneMarkers(GoalProgress goal) => [
   for (final m in goal.milestones?.items ?? const <GoalMilestone>[])
     if (!(m.last))
-      if ((DateTime.tryParse(m.due), m.value) case (final date?, final value))
+      if ((DateTime.tryParse(m.due ?? ''), m.value) case (
+        final date?,
+        final value,
+      ))
         (
           date: date,
           value: value.toDouble(),

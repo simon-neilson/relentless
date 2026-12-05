@@ -35,8 +35,8 @@ class BmrWorkingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = explanation.bmr!;
-    final about = b.about;
-    final next = b.next;
+    final about = b.about ?? '';
+    final next = b.next ?? '';
     final sure = b.flag != null || b.confidenceLabel != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -82,7 +82,7 @@ class BmrPictures extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = explanation.bmr!;
     final cards = <Widget>[
-      _EquationCard(b: b),
+      if (b.equation != null) _EquationCard(b: b),
       if (b.daysTitle != null && (b.days).isNotEmpty) _DaysCard(b: b),
       if (_WeighIns.of(explanation).worthDrawing)
         _WeighInsCard(explanation: explanation),

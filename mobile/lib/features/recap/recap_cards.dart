@@ -65,7 +65,7 @@ final class RecapGoalCard extends RecapCard {
     return switch (goal.figure) {
       RecapGoalFigure.changeByDate ||
       RecapGoalFigure.changeOngoing => RecapMood.level,
-      RecapGoalFigure.noData => RecapMood.plain,
+      RecapGoalFigure.noData || null => RecapMood.plain,
       _ => RecapMood.good,
     };
   }
@@ -130,7 +130,7 @@ List<RecapCard> recapCards(WeekRecap recap) {
     if (sessions != null && (sessions.count) > 0) RecapSessionsCard(sessions),
     if (figures.isNotEmpty) RecapFiguresCard(figures),
     if (food != null && (food.daysLogged) > 0) RecapFoodCard(food),
-    RecapNextCard(recap.next),
+    RecapNextCard(recap.next ?? const RecapNext(kind: RecapNextKind.keepGoing)),
   ];
 }
 
@@ -213,16 +213,16 @@ class RecapCardView extends StatelessWidget {
   ) {
     final (hero, sub, picture, line) = _goalFigure(l10n, goal, animate);
     return _Layout(
-      label: goal.name,
+      label: goal.name ?? '',
       hero: hero,
       sub: sub,
       picture: picture,
       line: line,
       chips: _goalChips(l10n, goal),
-      action: forImage
+      action: goal.id == null || forImage
           ? null
           : TextButton(
-              onPressed: () => context.push(AppRoutes.todayGoal(goal.id)),
+              onPressed: () => context.push(AppRoutes.todayGoal(goal.id!)),
               child: Text(l10n.recapOpenGoal),
             ),
     );
@@ -235,7 +235,7 @@ class RecapCardView extends StatelessWidget {
     RecapGoal goal,
     bool animate,
   ) {
-    final unit = goal.unit;
+    final unit = goal.unit ?? '';
     final days = goal.days;
     final target = _target(l10n, goal, unit);
     return switch (goal.figure) {
@@ -273,7 +273,7 @@ class RecapCardView extends StatelessWidget {
       ),
       RecapGoalFigure.changeByDate ||
       RecapGoalFigure.changeOngoing => _changeFigure(l10n, goal, animate),
-      RecapGoalFigure.noData => (
+      RecapGoalFigure.noData || null => (
         const _Hero(value: 0, text: StatsFormat.missing, animate: false),
         l10n.recapNoDataSub,
         null,
@@ -286,7 +286,7 @@ class RecapCardView extends StatelessWidget {
   static String _target(AppLocalizations l10n, RecapGoal goal, String unit) =>
       recapTarget(
         l10n,
-        comparator: goal.comparator.value,
+        comparator: goal.comparator?.value ?? 'AT_LEAST',
         target: goal.target,
         targetHigh: goal.targetHigh,
         unit: unit,
@@ -317,7 +317,7 @@ class RecapCardView extends StatelessWidget {
           : StatsFormat.change(goal.change),
       animate: false,
     ),
-    l10n.recapChangeSub(goal.unit).trim(),
+    l10n.recapChangeSub(goal.unit ?? '').trim(),
     RecapLevelLine(days: goal.days, play: animate),
     goal.figure == RecapGoalFigure.changeByDate ? _lineText(l10n, goal) : null,
   );
@@ -349,7 +349,7 @@ class RecapCardView extends StatelessWidget {
   String? _lineText(AppLocalizations l10n, RecapGoal goal) {
     final ahead = goal.aheadOfLine;
     if (ahead == null) return null;
-    final unit = goal.unit;
+    final unit = goal.unit ?? '';
     final due = recapDue(goal.due);
     if (ahead.abs() < 0.05) return l10n.recapOnTheLine(due);
     final amount = goalAmount(ahead.abs(), unit);
@@ -363,7 +363,7 @@ class RecapCardView extends StatelessWidget {
     final heroText = switch (first.kind) {
       RecapMomentKind.streak => '${first.count ?? 0}',
       RecapMomentKind.goalReached => null,
-      _ => goalAmount(first.value, first.unit),
+      _ => goalAmount(first.value, first.unit ?? ''),
     };
     return _Layout(
       label: l10n.recapMomentsTitle,
@@ -381,7 +381,7 @@ class RecapCardView extends StatelessWidget {
 
   Widget _sessionsCard(AppLocalizations l10n, WeekRecapSessions sessions) {
     final count = sessions.count;
-    final start = DateTime.tryParse(recap.weekStart);
+    final start = DateTime.tryParse(recap.weekStart ?? '');
     return _Layout(
       label: l10n.recapSessionsTitle,
       hero: _Hero(value: count, animate: play),
@@ -393,7 +393,7 @@ class RecapCardView extends StatelessWidget {
         for (final c in sessions.categories)
           _Row(
             icon: sessionIcon(c.icon),
-            name: c.name,
+            name: c.name ?? '',
             value: l10n.recapSessionLine(
               c.count,
               recapDuration(l10n, c.minutes),
@@ -405,12 +405,12 @@ class RecapCardView extends StatelessWidget {
 
   Widget _figuresCard(AppLocalizations l10n, List<RecapFigure> figures) {
     String against(RecapFigure f) {
-      final amount = goalAmount(f.change?.abs(), f.unit);
+      final amount = goalAmount(f.change?.abs(), f.unit ?? '');
       return switch (f.against) {
         RecapFigureAgainst.above => l10n.recapAboveUsual(amount),
         RecapFigureAgainst.below => l10n.recapBelowUsual(amount),
         RecapFigureAgainst.within => l10n.recapWithinUsual,
-        RecapFigureAgainst.unknown => l10n.recapUsualUnknown,
+        RecapFigureAgainst.unknown || null => l10n.recapUsualUnknown,
       };
     }
 
@@ -419,16 +419,19 @@ class RecapCardView extends StatelessWidget {
       label: l10n.recapFiguresTitle,
       hero: _Hero(
         value: first.average,
-        text: goalAmount(first.average, first.unit),
+        text: goalAmount(first.average, first.unit ?? ''),
         animate: false,
       ),
-      sub: '${first.name} · ${against(first)}',
+      sub: '${first.name ?? ''} · ${against(first)}',
       rows: [
         for (final f in figures.skip(1))
           _Row(
-            name: f.name,
+            name: f.name ?? '',
             value: l10n
-                .recapFigureADay(goalAmount(f.average, f.unit), f.unit)
+                .recapFigureADay(
+                  goalAmount(f.average, f.unit ?? ''),
+                  f.unit ?? '',
+                )
                 .replaceAll('  ', ' '),
             note: against(f),
           ),

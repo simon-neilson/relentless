@@ -6,27 +6,31 @@ import 'coverage_item_status.dart';
 class CoverageItem {
   const CoverageItem({
     required this.custom,
-    required this.hint,
-    required this.importance,
-    required this.key,
-    required this.label,
-    required this.note,
+    this.hint,
+    this.importance,
+    this.key,
+    this.label,
+    this.note,
     this.reviewIntervalDays,
-    required this.status,
+    this.status,
     this.additionalProperties = const {},
   });
 
   factory CoverageItem.fromJson(Map<String, Object?> json) => CoverageItem(
     custom: json["custom"] as bool,
-    hint: json["hint"] as String,
-    importance: CoverageItemImportance.fromJson(json["importance"]),
-    key: json["key"] as String,
-    label: json["label"] as String,
-    note: json["note"] as String,
+    hint: json.containsKey("hint") ? json["hint"] as String : null,
+    importance: json.containsKey("importance")
+        ? CoverageItemImportance.fromJson(json["importance"])
+        : null,
+    key: json.containsKey("key") ? json["key"] as String : null,
+    label: json.containsKey("label") ? json["label"] as String : null,
+    note: json.containsKey("note") ? json["note"] as String : null,
     reviewIntervalDays: json.containsKey("reviewIntervalDays")
         ? json["reviewIntervalDays"] as int?
         : null,
-    status: CoverageItemStatus.fromJson(json["status"]),
+    status: json.containsKey("status")
+        ? CoverageItemStatus.fromJson(json["status"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -35,19 +39,19 @@ class CoverageItem {
 
   final bool custom;
 
-  final String hint;
+  final String? hint;
 
-  final CoverageItemImportance importance;
+  final CoverageItemImportance? importance;
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
-  final String note;
+  final String? note;
 
   final int? reviewIntervalDays;
 
-  final CoverageItemStatus status;
+  final CoverageItemStatus? status;
 
   static const _knownKeys = <String>{
     "custom",
@@ -66,13 +70,13 @@ class CoverageItem {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "custom": this.custom,
-    "hint": this.hint,
-    "importance": this.importance.toJson(),
-    "key": this.key,
-    "label": this.label,
-    "note": this.note,
+    if (this.hint != null) "hint": this.hint,
+    if (this.importance != null) "importance": this.importance?.toJson(),
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
+    if (this.note != null) "note": this.note,
     if (this.reviewIntervalDays != null)
       "reviewIntervalDays": this.reviewIntervalDays,
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
   };
 }

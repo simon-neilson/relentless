@@ -259,11 +259,11 @@ List<String> doneLines(AppLocalizations l10n, WorkoutView session) => [
 String planRecordText(AppLocalizations l10n, PlanRecord record) {
   final plan = record.plan;
   final out = StringBuffer()
-    ..writeln(record.name)
-    ..writeln(l10n.planSetBy(plan.setBy));
-  if (plan.setOn != null) out.writeln(l10n.planSetOn(planDay(plan.setOn)));
-  if (plan.reviewOn != null) {
-    out.writeln(l10n.planReviewOn(planDay(plan.reviewOn)));
+    ..writeln(record.name ?? '')
+    ..writeln(l10n.planSetBy(plan?.setBy ?? ''));
+  if (plan?.setOn != null) out.writeln(l10n.planSetOn(planDay(plan!.setOn)));
+  if (plan?.reviewOn != null) {
+    out.writeln(l10n.planReviewOn(planDay(plan!.reviewOn)));
   }
   out
     ..writeln()
@@ -346,20 +346,20 @@ class PlanRecordScreen extends ConsumerWidget {
         TokenSpace.s24,
       ).clearSystemBar(context),
       children: [
-        Text(value.name, style: TokenText.title),
+        Text(value.name ?? '', style: TokenText.title),
         const SizedBox(height: TokenSpace.s4),
-        Text(l10n.planSetBy(value.plan.setBy), style: muted),
-        if (value.plan.setOn != null)
-          Text(l10n.planSetOn(planDay(value.plan.setOn)), style: muted),
-        if (value.plan.reviewOn != null)
-          Text(l10n.planReviewOn(planDay(value.plan.reviewOn)), style: muted),
+        Text(l10n.planSetBy(value.plan?.setBy ?? ''), style: muted),
+        if (value.plan?.setOn != null)
+          Text(l10n.planSetOn(planDay(value.plan!.setOn)), style: muted),
+        if (value.plan?.reviewOn != null)
+          Text(l10n.planReviewOn(planDay(value.plan!.reviewOn)), style: muted),
         const SizedBox(height: TokenSpace.s16),
         SectionLabel(l10n.planPlanned),
         for (final e in value.planned)
           ListTile(
             contentPadding: EdgeInsets.zero,
             dense: true,
-            title: Text(e.exerciseName),
+            title: Text(e.exerciseName ?? ''),
             subtitle: Text(plannedLine(l10n, e)),
           ),
         const SizedBox(height: TokenSpace.s12),

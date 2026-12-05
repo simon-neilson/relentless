@@ -5,23 +5,23 @@ import 'meal_template_view_meal_slot.dart';
 
 class MealTemplateView {
   const MealTemplateView({
-    required this.id,
+    this.id,
     required this.items,
-    required this.kcal,
+    this.kcal,
     this.lastUsedAt,
     this.mealSlot,
-    required this.name,
+    this.name,
     required this.useCount,
     this.additionalProperties = const {},
   });
 
   factory MealTemplateView.fromJson(Map<String, Object?> json) =>
       MealTemplateView(
-        id: json["id"] as String,
+        id: json.containsKey("id") ? json["id"] as String : null,
         items: (json["items"] as List<Object?>)
             .map((item) => MealItem.fromJson(item as Map<String, Object?>))
             .toList(),
-        kcal: json["kcal"] as num,
+        kcal: json.containsKey("kcal") ? json["kcal"] as num : null,
         lastUsedAt: json.containsKey("lastUsedAt")
             ? json["lastUsedAt"] == null
                   ? null
@@ -32,7 +32,7 @@ class MealTemplateView {
                   ? null
                   : MealTemplateViewMealSlot.fromJson(json["mealSlot"])
             : null,
-        name: json["name"] as String,
+        name: json.containsKey("name") ? json["name"] as String : null,
         useCount: json["useCount"] as int,
         additionalProperties: {
           for (final entry in json.entries)
@@ -40,17 +40,17 @@ class MealTemplateView {
         },
       );
 
-  final String id;
+  final String? id;
 
   final List<MealItem> items;
 
-  final num kcal;
+  final num? kcal;
 
   final DateTime? lastUsedAt;
 
   final MealTemplateViewMealSlot? mealSlot;
 
-  final String name;
+  final String? name;
 
   final int useCount;
 
@@ -69,13 +69,13 @@ class MealTemplateView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "id": this.id,
+    if (this.id != null) "id": this.id,
     "items": this.items.map((item) => item.toJson()).toList(),
-    "kcal": this.kcal,
+    if (this.kcal != null) "kcal": this.kcal,
     if (this.lastUsedAt != null)
       "lastUsedAt": this.lastUsedAt?.toUtc().toIso8601String(),
     if (this.mealSlot != null) "mealSlot": this.mealSlot?.toJson(),
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     "useCount": this.useCount,
   };
 }

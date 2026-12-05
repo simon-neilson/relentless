@@ -72,7 +72,7 @@ class _StallTile extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  s.name,
+                  s.name ?? '',
                   style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -154,17 +154,18 @@ class _StallTile extends ConsumerWidget {
     return Wrap(
       spacing: TokenSpace.s4,
       children: [
-        TextButton.icon(
-          onPressed: () => onShowExercise(s.exerciseId),
-          icon: const Icon(LucideIcons.history, size: 16),
-          label: Text(l10n.trainSeeHistory),
-        ),
+        if (s.exerciseId != null)
+          TextButton.icon(
+            onPressed: () => onShowExercise(s.exerciseId!),
+            icon: const Icon(LucideIcons.history, size: 16),
+            label: Text(l10n.trainSeeHistory),
+          ),
         if (router != null)
           TextButton.icon(
             onPressed: () => router.push(
               AppRoutes.coachAsk(
                 l10n.trainStallQuestion(
-                  s.name,
+                  s.name ?? '',
                   s.weeks,
                   best == null
                       ? '–'

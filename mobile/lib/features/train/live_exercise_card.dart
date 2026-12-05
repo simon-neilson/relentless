@@ -59,7 +59,7 @@ class LiveExerciseCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _header(context, l10n),
-          if ((exercise.notes.trim()).isNotEmpty) ...[
+          if ((exercise.notes?.trim() ?? '').isNotEmpty) ...[
             const SizedBox(height: 8),
             ExerciseNote(exercise: exercise),
           ],
@@ -95,13 +95,16 @@ class LiveExerciseCard extends ConsumerWidget {
           // The name opens the exercise's page (FR-TRN-47).
           child: InkWell(
             borderRadius: BorderRadius.circular(TokenRadius.chip),
-            onTap: () =>
-                context.push(AppRoutes.trainExercise(exercise.exerciseId)),
+            onTap: exercise.exerciseId == null
+                ? null
+                : () => context.push(
+                    AppRoutes.trainExercise(exercise.exerciseId!),
+                  ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  exercise.name,
+                  exercise.name ?? '',
                   style: TokenText.title.copyWith(fontSize: 16),
                 ),
                 const SizedBox(height: 2),
@@ -147,9 +150,9 @@ class LiveExerciseCard extends ConsumerWidget {
           ],
         ),
       ),
-      if (exercise.pace.percent != null)
+      if (exercise.pace?.percent != null)
         Text(
-          l10n.trainSameSets(TrainFormat.percent(exercise.pace.percent)),
+          l10n.trainSameSets(TrainFormat.percent(exercise.pace!.percent)),
           style: TokenText.caption.copyWith(
             fontSize: 11,
             fontWeight: FontWeight.w700,
@@ -200,7 +203,7 @@ class LiveExerciseCard extends ConsumerWidget {
 
   /// Every set: the current one expanded, the rest as rows to tap.
   List<Widget> _setRows(LiveSessionController controller, List<SetView> sets) {
-    final rule = WeightRule.parse(exercise.weightRule.value);
+    final rule = WeightRule.parse(exercise.weightRule?.value);
     final current = state.currentSetNo;
     return [
       for (final s in sets) ...[

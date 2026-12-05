@@ -9,9 +9,9 @@ class _EquationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final equation = b.equation;
+    final equation = b.equation!;
     final known = equation.known;
-    final caption = equation.caption;
+    final caption = equation.caption ?? '';
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,8 +49,8 @@ class BmrEquationHeading extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: SectionLabel(equation.heading)),
-        if (equation.known) ...[
+        Expanded(child: SectionLabel(equation?.heading ?? '')),
+        if (equation?.known ?? false) ...[
           const SizedBox(width: TokenSpace.s8),
           Text(
             l10n.workingPerDay,
@@ -78,7 +78,7 @@ class BmrEquationRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     // The server gives the weights in the body-weight unit (FR-MEAS-02).
     final weightUnit = ref.watch(bodyWeightUnitProvider).symbol(l10n);
-    final e = b.equation;
+    final e = b.equation!;
     EquationTerm term(
       String? value,
       String label,
@@ -97,7 +97,7 @@ class BmrEquationRow extends ConsumerWidget {
     );
     final resting = term(
       e.resting == null ? null : _kcal(e.resting),
-      e.restingLabel,
+      e.restingLabel ?? l10n.workingTermResting,
       _doubted(b) ? TokenColors.statusWarning : TokenColors.accentLight,
     );
     final active = term(

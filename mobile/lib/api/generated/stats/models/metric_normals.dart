@@ -4,13 +4,13 @@ import 'metric_normal.dart';
 
 class MetricNormals {
   const MetricNormals({
-    required this.date,
+    this.date,
     required this.normals,
     this.additionalProperties = const {},
   });
 
   factory MetricNormals.fromJson(Map<String, Object?> json) => MetricNormals(
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     normals: (json["normals"] as List<Object?>)
         .map((item) => MetricNormal.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -20,7 +20,7 @@ class MetricNormals {
     },
   );
 
-  final String date;
+  final String? date;
 
   final List<MetricNormal> normals;
 
@@ -31,7 +31,7 @@ class MetricNormals {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     "normals": this.normals.map((item) => item.toJson()).toList(),
   };
 }

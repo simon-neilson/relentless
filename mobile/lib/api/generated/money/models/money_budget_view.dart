@@ -4,25 +4,27 @@ import 'money_budget_limit_view.dart';
 
 class MoneyBudgetView {
   const MoneyBudgetView({
-    required this.id,
+    this.id,
     required this.limits,
-    required this.metric,
-    required this.targetId,
+    this.metric,
+    this.targetId,
     required this.totalCents,
     this.additionalProperties = const {},
   });
 
   factory MoneyBudgetView.fromJson(Map<String, Object?> json) =>
       MoneyBudgetView(
-        id: json["id"] as String,
+        id: json.containsKey("id") ? json["id"] as String : null,
         limits: (json["limits"] as List<Object?>)
             .map(
               (item) =>
                   MoneyBudgetLimitView.fromJson(item as Map<String, Object?>),
             )
             .toList(),
-        metric: json["metric"] as String,
-        targetId: json["targetId"] as String,
+        metric: json.containsKey("metric") ? json["metric"] as String : null,
+        targetId: json.containsKey("targetId")
+            ? json["targetId"] as String
+            : null,
         totalCents: json["totalCents"] as int,
         additionalProperties: {
           for (final entry in json.entries)
@@ -30,13 +32,13 @@ class MoneyBudgetView {
         },
       );
 
-  final String id;
+  final String? id;
 
   final List<MoneyBudgetLimitView> limits;
 
-  final String metric;
+  final String? metric;
 
-  final String targetId;
+  final String? targetId;
 
   final int totalCents;
 
@@ -53,10 +55,10 @@ class MoneyBudgetView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "id": this.id,
+    if (this.id != null) "id": this.id,
     "limits": this.limits.map((item) => item.toJson()).toList(),
-    "metric": this.metric,
-    "targetId": this.targetId,
+    if (this.metric != null) "metric": this.metric,
+    if (this.targetId != null) "targetId": this.targetId,
     "totalCents": this.totalCents,
   };
 }

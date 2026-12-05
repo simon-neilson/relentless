@@ -174,7 +174,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   void _setPrompts(WorkoutView workout) {
     final id = workout.id;
     final start = workout.startedAt;
-    if (_promptsSetFor == id) return;
+    if (id == null || start == null || _promptsSetFor == id) return;
     _promptsSetFor = id;
     final prompts = workout.prompts;
     if (prompts.isEmpty) return;
@@ -184,7 +184,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
           .read(sessionPromptsProvider)
           .schedule(
             duePrompts(prompts, start: start, now: now),
-            title: workout.name,
+            title: workout.name ?? '',
           ),
     );
   }
@@ -309,11 +309,11 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
           .finish(
             totals: checkIn == null
                 ? null
-                : tally.totalsFor([for (final t in checkIn.totals) t.key]),
+                : tally.totalsFor([for (final t in checkIn.totals) ?t.key]),
           );
       ref.read(sessionNoticeProvider).stop();
       ref.read(restTimerProvider.notifier).dismiss();
-      router.go(AppRoutes.trainSummary(finished.id));
+      router.go(AppRoutes.trainSummary(finished.id!));
     } on Object catch (error) {
       _ending = false;
       if (error == LiveSessionController.gone) {
@@ -424,7 +424,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final workout = state.workout;
     if (workout == null) return null;
     if (controller.nextLeft case final nextLeft?) {
-      final name = workout.exercises[nextLeft.exercise].name;
+      final name = workout.exercises[nextLeft.exercise].name ?? '';
       return (
         label: l10n.trainGoToExercise(name),
         icon: LucideIcons.arrowRight,
@@ -566,13 +566,13 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final started = workout?.startedAt.toLocal();
+    final started = workout?.startedAt?.toLocal();
     final elapsed = started == null ? Duration.zero : now.difference(started);
     final title = workout == null
         ? ''
         : workout!.weekNo == null
-        ? workout!.name
-        : l10n.trainSessionTitle(workout!.name, workout!.weekNo!);
+        ? workout!.name ?? ''
+        : l10n.trainSessionTitle(workout!.name ?? '', workout!.weekNo!);
     final subtitle = started == null
         ? ''
         : '${DateFormat('EEE d MMM · h:mm a').format(started).replaceAll('AM', 'am').replaceAll('PM', 'pm')} · '

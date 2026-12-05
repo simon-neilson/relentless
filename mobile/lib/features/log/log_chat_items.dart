@@ -184,7 +184,8 @@ final class ProcessedEntry extends ChatItem {
   List<Entry> get entries => {
     for (final outcome in outcomes)
       if (outcome case AppliedCard(:final applied, undone: false))
-        for (final entry in applied.entries) entry.id: entry,
+        for (final (index, entry) in applied.entries.indexed)
+          entry.id ?? '${outcome.key}-$index': entry,
   }.values.toList();
 
   /// Every change saved from it was undone.
@@ -221,7 +222,7 @@ final class ProcessedEntry extends ChatItem {
     for (final outcome in outcomes)
       if (outcome case AppliedCard(:final applied, undone: false)
           when applied.kind == 'entries_logged')
-        for (final entry in applied.entries) entry.id,
+        for (final entry in applied.entries) ?entry.id,
   };
   final lines = <String>[];
   final ids = <String>{};
@@ -230,7 +231,7 @@ final class ProcessedEntry extends ChatItem {
         when applied.kind == 'entries_changed') {
       final earlier = [
         for (final entry in applied.entries)
-          if (!logged.contains(entry.id)) entry.id,
+          if (entry.id != null && !logged.contains(entry.id)) entry.id!,
       ];
       if (earlier.isEmpty) continue;
       lines.add(applied.summary);

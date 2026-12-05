@@ -2,23 +2,25 @@
 
 class SharingManager {
   const SharingManager({
-    required this.displayName,
-    required this.title,
+    this.displayName,
+    this.title,
     this.additionalProperties = const {},
   });
 
   factory SharingManager.fromJson(Map<String, Object?> json) => SharingManager(
-    displayName: json["displayName"] as String,
-    title: json["title"] as String,
+    displayName: json.containsKey("displayName")
+        ? json["displayName"] as String
+        : null,
+    title: json.containsKey("title") ? json["title"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String displayName;
+  final String? displayName;
 
-  final String title;
+  final String? title;
 
   static const _knownKeys = <String>{"displayName", "title"};
 
@@ -27,7 +29,7 @@ class SharingManager {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "displayName": this.displayName,
-    "title": this.title,
+    if (this.displayName != null) "displayName": this.displayName,
+    if (this.title != null) "title": this.title,
   };
 }

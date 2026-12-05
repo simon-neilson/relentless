@@ -5,10 +5,10 @@ import 'stall.dart';
 
 class SessionReport {
   const SessionReport({
-    required this.blockId,
-    required this.blockName,
+    this.blockId,
+    this.blockName,
     this.blockPercentChange,
-    required this.blockVolume,
+    this.blockVolume,
     this.previousBlockId,
     this.previousBlockName,
     this.previousBlockVolume,
@@ -21,12 +21,16 @@ class SessionReport {
   });
 
   factory SessionReport.fromJson(Map<String, Object?> json) => SessionReport(
-    blockId: json["blockId"] as String,
-    blockName: json["blockName"] as String,
+    blockId: json.containsKey("blockId") ? json["blockId"] as String : null,
+    blockName: json.containsKey("blockName")
+        ? json["blockName"] as String
+        : null,
     blockPercentChange: json.containsKey("blockPercentChange")
         ? json["blockPercentChange"] as num?
         : null,
-    blockVolume: json["blockVolume"] as num,
+    blockVolume: json.containsKey("blockVolume")
+        ? json["blockVolume"] as num
+        : null,
     previousBlockId: json.containsKey("previousBlockId")
         ? json["previousBlockId"] as String?
         : null,
@@ -51,13 +55,13 @@ class SessionReport {
     },
   );
 
-  final String blockId;
+  final String? blockId;
 
-  final String blockName;
+  final String? blockName;
 
   final num? blockPercentChange;
 
-  final num blockVolume;
+  final num? blockVolume;
 
   final String? previousBlockId;
 
@@ -95,11 +99,11 @@ class SessionReport {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "blockId": this.blockId,
-    "blockName": this.blockName,
+    if (this.blockId != null) "blockId": this.blockId,
+    if (this.blockName != null) "blockName": this.blockName,
     if (this.blockPercentChange != null)
       "blockPercentChange": this.blockPercentChange,
-    "blockVolume": this.blockVolume,
+    if (this.blockVolume != null) "blockVolume": this.blockVolume,
     if (this.previousBlockId != null) "previousBlockId": this.previousBlockId,
     if (this.previousBlockName != null)
       "previousBlockName": this.previousBlockName,

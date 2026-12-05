@@ -4,9 +4,9 @@ import 'split_template_session.dart';
 
 class SplitTemplateItem {
   const SplitTemplateItem({
-    required this.description,
-    required this.key,
-    required this.name,
+    this.description,
+    this.key,
+    this.name,
     required this.sessions,
     required this.weeks,
     this.additionalProperties = const {},
@@ -14,9 +14,11 @@ class SplitTemplateItem {
 
   factory SplitTemplateItem.fromJson(Map<String, Object?> json) =>
       SplitTemplateItem(
-        description: json["description"] as String,
-        key: json["key"] as String,
-        name: json["name"] as String,
+        description: json.containsKey("description")
+            ? json["description"] as String
+            : null,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        name: json.containsKey("name") ? json["name"] as String : null,
         sessions: (json["sessions"] as List<Object?>)
             .map(
               (item) =>
@@ -30,11 +32,11 @@ class SplitTemplateItem {
         },
       );
 
-  final String description;
+  final String? description;
 
-  final String key;
+  final String? key;
 
-  final String name;
+  final String? name;
 
   final List<SplitTemplateSession> sessions;
 
@@ -53,9 +55,9 @@ class SplitTemplateItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "description": this.description,
-    "key": this.key,
-    "name": this.name,
+    if (this.description != null) "description": this.description,
+    if (this.key != null) "key": this.key,
+    if (this.name != null) "name": this.name,
     "sessions": this.sessions.map((item) => item.toJson()).toList(),
     "weeks": this.weeks,
   };

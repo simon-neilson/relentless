@@ -4,13 +4,13 @@
 class RecoveryCodeResponse {
   const RecoveryCodeResponse({
     /// 32 letters and digits in groups of 4. Its secret is the letters and digits alone, upper case
-    required this.code,
+    this.code,
     this.additionalProperties = const {},
   });
 
   factory RecoveryCodeResponse.fromJson(Map<String, Object?> json) =>
       RecoveryCodeResponse(
-        code: json["code"] as String,
+        code: json.containsKey("code") ? json["code"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -18,7 +18,7 @@ class RecoveryCodeResponse {
       );
 
   /// 32 letters and digits in groups of 4. Its secret is the letters and digits alone, upper case
-  final String code;
+  final String? code;
 
   static const _knownKeys = <String>{"code"};
 
@@ -27,6 +27,6 @@ class RecoveryCodeResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "code": this.code,
+    if (this.code != null) "code": this.code,
   };
 }

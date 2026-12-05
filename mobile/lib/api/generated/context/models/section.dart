@@ -4,16 +4,16 @@ import 'section_status.dart';
 
 class Section {
   const Section({
-    required this.bodyMd,
+    this.bodyMd,
     this.covers,
     required this.custom,
-    required this.id,
+    this.id,
     required this.sensitive,
-    required this.status,
+    this.status,
     required this.taskScope,
-    required this.title,
-    required this.type,
-    required this.updatedAt,
+    this.title,
+    this.type,
+    this.updatedAt,
     this.validFrom,
     this.validTo,
     required this.version,
@@ -21,18 +21,22 @@ class Section {
   });
 
   factory Section.fromJson(Map<String, Object?> json) => Section(
-    bodyMd: json["bodyMd"] as String,
+    bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
     covers: json.containsKey("covers") ? json["covers"] as String? : null,
     custom: json["custom"] as bool,
-    id: json["id"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
     sensitive: json["sensitive"] as bool,
-    status: SectionStatus.fromJson(json["status"]),
+    status: json.containsKey("status")
+        ? SectionStatus.fromJson(json["status"])
+        : null,
     taskScope: (json["taskScope"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    title: json["title"] as String,
-    type: json["type"] as String,
-    updatedAt: DateTime.parse(json["updatedAt"] as String).toUtc(),
+    title: json.containsKey("title") ? json["title"] as String : null,
+    type: json.containsKey("type") ? json["type"] as String : null,
+    updatedAt: json.containsKey("updatedAt")
+        ? DateTime.parse(json["updatedAt"] as String).toUtc()
+        : null,
     validFrom: json.containsKey("validFrom")
         ? json["validFrom"] as String?
         : null,
@@ -44,25 +48,25 @@ class Section {
     },
   );
 
-  final String bodyMd;
+  final String? bodyMd;
 
   final String? covers;
 
   final bool custom;
 
-  final String id;
+  final String? id;
 
   final bool sensitive;
 
-  final SectionStatus status;
+  final SectionStatus? status;
 
   final List<String> taskScope;
 
-  final String title;
+  final String? title;
 
-  final String type;
+  final String? type;
 
-  final DateTime updatedAt;
+  final DateTime? updatedAt;
 
   final String? validFrom;
 
@@ -91,16 +95,17 @@ class Section {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "bodyMd": this.bodyMd,
+    if (this.bodyMd != null) "bodyMd": this.bodyMd,
     if (this.covers != null) "covers": this.covers,
     "custom": this.custom,
-    "id": this.id,
+    if (this.id != null) "id": this.id,
     "sensitive": this.sensitive,
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
     "taskScope": this.taskScope.map((item) => item).toList(),
-    "title": this.title,
-    "type": this.type,
-    "updatedAt": this.updatedAt.toUtc().toIso8601String(),
+    if (this.title != null) "title": this.title,
+    if (this.type != null) "type": this.type,
+    if (this.updatedAt != null)
+      "updatedAt": this.updatedAt?.toUtc().toIso8601String(),
     if (this.validFrom != null) "validFrom": this.validFrom,
     if (this.validTo != null) "validTo": this.validTo,
     "version": this.version,

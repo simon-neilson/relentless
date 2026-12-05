@@ -2,14 +2,14 @@
 
 class MilestonePace {
   const MilestonePace({
-    required this.due,
+    this.due,
     required this.own,
     required this.perWeek,
     this.additionalProperties = const {},
   });
 
   factory MilestonePace.fromJson(Map<String, Object?> json) => MilestonePace(
-    due: json["due"] as String,
+    due: json.containsKey("due") ? json["due"] as String : null,
     own: json["own"] as bool,
     perWeek: json["perWeek"] as num,
     additionalProperties: {
@@ -18,7 +18,7 @@ class MilestonePace {
     },
   );
 
-  final String due;
+  final String? due;
 
   final bool own;
 
@@ -31,7 +31,7 @@ class MilestonePace {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "due": this.due,
+    if (this.due != null) "due": this.due,
     "own": this.own,
     "perWeek": this.perWeek,
   };

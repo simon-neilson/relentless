@@ -18,7 +18,7 @@ final contextSectionsProvider = FutureProvider.autoDispose<List<Section>>((
 
 extension SectionCopy on Section {
   /// Nothing has been written in the section yet.
-  bool get isEmpty => (bodyMd).trim().isEmpty;
+  bool get isEmpty => (bodyMd ?? '').trim().isEmpty;
 
   /// The status in words. A draft with nothing in it reads "Not started".
   String statusLabel(AppLocalizations l10n) => switch (status) {

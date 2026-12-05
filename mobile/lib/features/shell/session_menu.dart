@@ -94,7 +94,7 @@ class SessionMenuWrites {
   /// The menu as [items] stand, to change and send back.
   static List<SessionMenuEntry> entriesOf(List<SessionMenuItem> items) => [
     for (final item in items)
-      if (item.categoryId case final id)
+      if (item.categoryId case final id?)
         SessionMenuEntry(categoryId: id, mainTypeId: item.mainTypeId),
   ];
 }

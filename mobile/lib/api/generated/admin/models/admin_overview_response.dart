@@ -10,13 +10,13 @@ class AdminOverviewResponse {
     required this.active7,
     required this.activeInPeriod,
     required this.activeToday,
-    required this.ai,
+    this.ai,
     required this.days,
-    required this.from,
+    this.from,
     required this.people,
-    required this.retention,
+    this.retention,
     required this.stickinessPercent,
-    required this.to,
+    this.to,
     this.additionalProperties = const {},
   });
 
@@ -26,17 +26,21 @@ class AdminOverviewResponse {
         active7: json["active7"] as int,
         activeInPeriod: json["activeInPeriod"] as int,
         activeToday: json["activeToday"] as int,
-        ai: AdminAiSummary.fromJson(json["ai"] as Map<String, Object?>),
+        ai: json.containsKey("ai")
+            ? AdminAiSummary.fromJson(json["ai"] as Map<String, Object?>)
+            : null,
         days: (json["days"] as List<Object?>)
             .map((item) => AdminDay.fromJson(item as Map<String, Object?>))
             .toList(),
-        from: json["from"] as String,
+        from: json.containsKey("from") ? json["from"] as String : null,
         people: json["people"] as int,
-        retention: AdminRetentionSummary.fromJson(
-          json["retention"] as Map<String, Object?>,
-        ),
+        retention: json.containsKey("retention")
+            ? AdminRetentionSummary.fromJson(
+                json["retention"] as Map<String, Object?>,
+              )
+            : null,
         stickinessPercent: json["stickinessPercent"] as int,
-        to: json["to"] as String,
+        to: json.containsKey("to") ? json["to"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -51,19 +55,19 @@ class AdminOverviewResponse {
 
   final int activeToday;
 
-  final AdminAiSummary ai;
+  final AdminAiSummary? ai;
 
   final List<AdminDay> days;
 
-  final String from;
+  final String? from;
 
   final int people;
 
-  final AdminRetentionSummary retention;
+  final AdminRetentionSummary? retention;
 
   final int stickinessPercent;
 
-  final String to;
+  final String? to;
 
   static const _knownKeys = <String>{
     "active28",
@@ -88,12 +92,12 @@ class AdminOverviewResponse {
     "active7": this.active7,
     "activeInPeriod": this.activeInPeriod,
     "activeToday": this.activeToday,
-    "ai": this.ai.toJson(),
+    if (this.ai != null) "ai": this.ai?.toJson(),
     "days": this.days.map((item) => item.toJson()).toList(),
-    "from": this.from,
+    if (this.from != null) "from": this.from,
     "people": this.people,
-    "retention": this.retention.toJson(),
+    if (this.retention != null) "retention": this.retention?.toJson(),
     "stickinessPercent": this.stickinessPercent,
-    "to": this.to,
+    if (this.to != null) "to": this.to,
   };
 }

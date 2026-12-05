@@ -5,36 +5,36 @@ import 'admin_problem.dart';
 
 class AdminProblemsResponse {
   const AdminProblemsResponse({
-    required this.from,
+    this.from,
     required this.notes,
     required this.problems,
-    required this.to,
+    this.to,
     this.additionalProperties = const {},
   });
 
   factory AdminProblemsResponse.fromJson(Map<String, Object?> json) =>
       AdminProblemsResponse(
-        from: json["from"] as String,
+        from: json.containsKey("from") ? json["from"] as String : null,
         notes: (json["notes"] as List<Object?>)
             .map((item) => AdminNote.fromJson(item as Map<String, Object?>))
             .toList(),
         problems: (json["problems"] as List<Object?>)
             .map((item) => AdminProblem.fromJson(item as Map<String, Object?>))
             .toList(),
-        to: json["to"] as String,
+        to: json.containsKey("to") ? json["to"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String from;
+  final String? from;
 
   final List<AdminNote> notes;
 
   final List<AdminProblem> problems;
 
-  final String to;
+  final String? to;
 
   static const _knownKeys = <String>{"from", "notes", "problems", "to"};
 
@@ -43,9 +43,9 @@ class AdminProblemsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "from": this.from,
+    if (this.from != null) "from": this.from,
     "notes": this.notes.map((item) => item.toJson()).toList(),
     "problems": this.problems.map((item) => item.toJson()).toList(),
-    "to": this.to,
+    if (this.to != null) "to": this.to,
   };
 }

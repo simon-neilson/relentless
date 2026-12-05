@@ -4,12 +4,12 @@ import 'person_best_set_entered_unit.dart';
 
 class PersonExerciseRecords2HeaviestSet {
   const PersonExerciseRecords2HeaviestSet({
-    required this.day,
+    this.day,
     this.e1rm,
-    required this.enteredAmount,
-    required this.enteredUnit,
+    this.enteredAmount,
+    this.enteredUnit,
     this.loadCounted,
-    required this.loadEntered,
+    this.loadEntered,
     required this.reps,
     this.sessionId,
     this.additionalProperties = const {},
@@ -18,14 +18,20 @@ class PersonExerciseRecords2HeaviestSet {
   factory PersonExerciseRecords2HeaviestSet.fromJson(
     Map<String, Object?> json,
   ) => PersonExerciseRecords2HeaviestSet(
-    day: json["day"] as String,
+    day: json.containsKey("day") ? json["day"] as String : null,
     e1rm: json.containsKey("e1rm") ? json["e1rm"] as num? : null,
-    enteredAmount: json["enteredAmount"] as num,
-    enteredUnit: PersonBestSetEnteredUnit.fromJson(json["enteredUnit"]),
+    enteredAmount: json.containsKey("enteredAmount")
+        ? json["enteredAmount"] as num
+        : null,
+    enteredUnit: json.containsKey("enteredUnit")
+        ? PersonBestSetEnteredUnit.fromJson(json["enteredUnit"])
+        : null,
     loadCounted: json.containsKey("loadCounted")
         ? json["loadCounted"] as num?
         : null,
-    loadEntered: json["loadEntered"] as num,
+    loadEntered: json.containsKey("loadEntered")
+        ? json["loadEntered"] as num
+        : null,
     reps: json["reps"] as int,
     sessionId: json.containsKey("sessionId")
         ? json["sessionId"] as String?
@@ -36,17 +42,17 @@ class PersonExerciseRecords2HeaviestSet {
     },
   );
 
-  final String day;
+  final String? day;
 
   final num? e1rm;
 
-  final num enteredAmount;
+  final num? enteredAmount;
 
-  final PersonBestSetEnteredUnit enteredUnit;
+  final PersonBestSetEnteredUnit? enteredUnit;
 
   final num? loadCounted;
 
-  final num loadEntered;
+  final num? loadEntered;
 
   final int reps;
 
@@ -68,12 +74,12 @@ class PersonExerciseRecords2HeaviestSet {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "day": this.day,
+    if (this.day != null) "day": this.day,
     if (this.e1rm != null) "e1rm": this.e1rm,
-    "enteredAmount": this.enteredAmount,
-    "enteredUnit": this.enteredUnit.toJson(),
+    if (this.enteredAmount != null) "enteredAmount": this.enteredAmount,
+    if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
     if (this.loadCounted != null) "loadCounted": this.loadCounted,
-    "loadEntered": this.loadEntered,
+    if (this.loadEntered != null) "loadEntered": this.loadEntered,
     "reps": this.reps,
     if (this.sessionId != null) "sessionId": this.sessionId,
   };

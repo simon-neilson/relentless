@@ -3,14 +3,14 @@
 class SetTotals {
   const SetTotals({
     required this.count,
-    required this.meters,
+    this.meters,
     required this.seconds,
     this.additionalProperties = const {},
   });
 
   factory SetTotals.fromJson(Map<String, Object?> json) => SetTotals(
     count: json["count"] as int,
-    meters: json["meters"] as num,
+    meters: json.containsKey("meters") ? json["meters"] as num : null,
     seconds: json["seconds"] as int,
     additionalProperties: {
       for (final entry in json.entries)
@@ -20,7 +20,7 @@ class SetTotals {
 
   final int count;
 
-  final num meters;
+  final num? meters;
 
   final int seconds;
 
@@ -32,7 +32,7 @@ class SetTotals {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "count": this.count,
-    "meters": this.meters,
+    if (this.meters != null) "meters": this.meters,
     "seconds": this.seconds,
   };
 }

@@ -412,11 +412,11 @@ describe('Money figures', () => {
   });
 
   it('turns a category orange once it is ahead of the month’s pace', () => {
-    expect(categoryBar(fixture({ spentCents: 600, usualCents: 1_000 }), 600, 0.5)).toEqual({
+    expect(categoryBar({ spentCents: 600, usualCents: 1_000 }, 600, 0.5)).toEqual({
       value: 0.6,
       ahead: true,
     });
-    expect(categoryBar(fixture({ spentCents: 400, usualCents: 1_000 }), 400, 0.5)).toEqual({
+    expect(categoryBar({ spentCents: 400, usualCents: 1_000 }, 400, 0.5)).toEqual({
       value: 0.4,
       ahead: false,
     });

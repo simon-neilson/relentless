@@ -120,8 +120,6 @@ void main() {
     test('typed in lb, shows the figure as typed', () {
       final m = EntryMeasurement(
         definitionVersion: 0,
-        label: '',
-        valueKind: EntryMeasurementValueKind.number,
         typeKey: 'weight',
         value: 99.79,
         unit: 'kg',
@@ -136,8 +134,6 @@ void main() {
     test('from a device in kg, shows converted to 0.1', () {
       final m = EntryMeasurement(
         definitionVersion: 0,
-        label: '',
-        valueKind: EntryMeasurementValueKind.number,
         typeKey: 'weight',
         value: 80,
         unit: 'kg',
@@ -148,8 +144,6 @@ void main() {
     test('anything else stays as it is', () {
       final m = EntryMeasurement(
         definitionVersion: 0,
-        label: '',
-        valueKind: EntryMeasurementValueKind.number,
         typeKey: 'waist',
         value: 90,
         unit: 'cm',
@@ -162,17 +156,14 @@ void main() {
     test('a trend in kg shows in lb', () {
       final out = trendIn(
         TrendResponse.fromJson(
-          apiJson(
-            'TrendResponse',
-            apiJson('TrendResponse', {
-              'unit': 'kg',
-              'latest': 45.359237,
-              'change': -0.45359237,
-              'series': [
-                {'date': '2026-11-01', 'value': 45.359237, 'trend': 45.359237},
-              ],
-            }),
-          ),
+          apiJson('TrendResponse', {
+            'unit': 'kg',
+            'latest': 45.359237,
+            'change': -0.45359237,
+            'series': [
+              {'date': '2026-11-01', 'value': 45.359237, 'trend': 45.359237},
+            ],
+          }),
         ),
         WeightUnit.lb,
       );
@@ -185,25 +176,22 @@ void main() {
     test('the body and energy chart shows its weights in lb', () {
       final out = bodyEnergyIn(
         ChartResponse.fromJson(
-          apiJson(
-            'ChartResponse',
-            apiJson('ChartResponse', {
-              'days': [
-                {'date': '2026-11-01', 'weight': 45.359237, 'waist': 90},
-              ],
-              'summary': {'weightChange': 0.45359237},
-              'targets': [
-                {'metric': 'weight', 'unit': 'kg', 'value': 45.359237},
-              ],
-            }),
-          ),
+          apiJson('ChartResponse', {
+            'days': [
+              {'date': '2026-11-01', 'weight': 45.359237, 'waist': 90},
+            ],
+            'summary': {'weightChange': 0.45359237},
+            'targets': [
+              {'metric': 'weight', 'unit': 'kg', 'value': 45.359237},
+            ],
+          }),
         ),
         WeightUnit.lb,
       );
       final day = out.days.single;
       expect(day.weight!.toDouble(), closeTo(100, 1e-9));
       expect(day.waist, 90);
-      expect(out.summary.weightChange!.toDouble(), closeTo(1, 1e-9));
+      expect(out.summary!.weightChange!.toDouble(), closeTo(1, 1e-9));
       expect(out.targets.single.value.toDouble(), closeTo(100, 1e-9));
       expect(out.targets.single.unit, 'lb');
     });

@@ -18,7 +18,7 @@ class WorkoutCsvImportResult {
     required this.sessionsInFile,
     required this.setsAdded,
     required this.unitFromFile,
-    required this.weightUnit,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
@@ -48,9 +48,9 @@ class WorkoutCsvImportResult {
         sessionsInFile: json["sessionsInFile"] as int,
         setsAdded: json["setsAdded"] as int,
         unitFromFile: json["unitFromFile"] as bool,
-        weightUnit: WorkoutCsvImportResultWeightUnit.fromJson(
-          json["weightUnit"],
-        ),
+        weightUnit: json.containsKey("weightUnit")
+            ? WorkoutCsvImportResultWeightUnit.fromJson(json["weightUnit"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -81,7 +81,7 @@ class WorkoutCsvImportResult {
 
   final bool unitFromFile;
 
-  final WorkoutCsvImportResultWeightUnit weightUnit;
+  final WorkoutCsvImportResultWeightUnit? weightUnit;
 
   static const _knownKeys = <String>{
     "burnsPending",
@@ -116,6 +116,6 @@ class WorkoutCsvImportResult {
     "sessionsInFile": this.sessionsInFile,
     "setsAdded": this.setsAdded,
     "unitFromFile": this.unitFromFile,
-    "weightUnit": this.weightUnit.toJson(),
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

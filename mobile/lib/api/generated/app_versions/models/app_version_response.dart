@@ -7,7 +7,7 @@ import 'app_version_response_watch.dart';
 class AppVersionResponse {
   const AppVersionResponse({
     /// Whether an app's build is up to date, can be updated or must be (FR-UPD-01)
-    required this.app,
+    this.app,
 
     /// The watch app's answer, when its build was given
     this.watch,
@@ -16,7 +16,9 @@ class AppVersionResponse {
 
   factory AppVersionResponse.fromJson(Map<String, Object?> json) =>
       AppVersionResponse(
-        app: AppUpdateAnswer.fromJson(json["app"] as Map<String, Object?>),
+        app: json.containsKey("app")
+            ? AppUpdateAnswer.fromJson(json["app"] as Map<String, Object?>)
+            : null,
         watch: json.containsKey("watch")
             ? json["watch"] == null
                   ? null
@@ -31,7 +33,7 @@ class AppVersionResponse {
       );
 
   /// Whether an app's build is up to date, can be updated or must be (FR-UPD-01)
-  final AppUpdateAnswer app;
+  final AppUpdateAnswer? app;
 
   /// The watch app's answer, when its build was given
   final AppVersionResponseWatch? watch;
@@ -43,7 +45,7 @@ class AppVersionResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "app": this.app.toJson(),
+    if (this.app != null) "app": this.app?.toJson(),
     if (this.watch != null) "watch": this.watch?.toJson(),
   };
 }

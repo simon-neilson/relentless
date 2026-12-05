@@ -56,7 +56,7 @@ class EntrySheet extends ConsumerStatefulWidget {
 
 class _EntrySheetState extends ConsumerState<EntrySheet> {
   late final _description = TextEditingController(
-    text: widget.entry.description,
+    text: widget.entry.description ?? '',
   );
   late final _amount = TextEditingController(text: _amountText());
   late String? _day = widget.entry.occurredOn;
@@ -83,6 +83,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
     EntryKind.food => _entry.food?.kcal,
     EntryKind.activity => _entry.activity?.activeKcal,
     EntryKind.measurement => _reading?.value,
+    null => null,
   };
 
   String _amountText() {
@@ -143,7 +144,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
       () => ref
           .read(apiProvider)
           .entries
-          .patchEntriesById(id: _entry.id, body: patch),
+          .patchEntriesById(id: _entry.id!, body: patch),
       deleted: false,
     );
   }
@@ -198,7 +199,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
       final saved = await ref
           .read(apiProvider)
           .library2
-          .postLibraryFoodsFromEntryByEntryId(entryId: _entry.id);
+          .postLibraryFoodsFromEntryByEntryId(entryId: _entry.id!);
       ref
         ..invalidate(libraryFoodsProvider)
         ..invalidate(librarySuggestionsProvider);
@@ -219,8 +220,8 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
   }
 
   String _savedLine(AppLocalizations l10n, FoodSavedFromEntry saved) {
-    final name = saved.food.name;
-    final basis = switch (saved.food.basis) {
+    final name = saved.food?.name ?? '';
+    final basis = switch (saved.food?.basis) {
       FoodItemViewBasis.per100g => l10n.logFoodPer100g,
       FoodItemViewBasis.per100ml => l10n.logFoodPer100ml,
       FoodItemViewBasis.perPiece => l10n.logFoodPerPiece,
@@ -234,7 +235,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
   }
 
   Future<void> _delete() => _run(
-    () => ref.read(apiProvider).entries.deleteEntriesById(id: _entry.id),
+    () => ref.read(apiProvider).entries.deleteEntriesById(id: _entry.id!),
     deleted: true,
   );
 
@@ -253,7 +254,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
       Navigator.of(context).pop(
         EntryEdit(
           result: result,
-          changed: deleted ? null : result.entries.firstOrNull,
+          changed: deleted ? null : result.entries?.firstOrNull,
           deletedId: deleted ? _entry.id : null,
         ),
       );

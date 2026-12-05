@@ -6,7 +6,7 @@ class BodyPhotoCircumference {
     required this.calibrationPairs,
     required this.cm,
     required this.plusMinus,
-    required this.site,
+    this.site,
     this.additionalProperties = const {},
   });
 
@@ -16,7 +16,7 @@ class BodyPhotoCircumference {
         calibrationPairs: json["calibrationPairs"] as int,
         cm: json["cm"] as num,
         plusMinus: json["plusMinus"] as num,
-        site: json["site"] as String,
+        site: json.containsKey("site") ? json["site"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -31,7 +31,7 @@ class BodyPhotoCircumference {
 
   final num plusMinus;
 
-  final String site;
+  final String? site;
 
   static const _knownKeys = <String>{
     "calibrated",
@@ -50,6 +50,6 @@ class BodyPhotoCircumference {
     "calibrationPairs": this.calibrationPairs,
     "cm": this.cm,
     "plusMinus": this.plusMinus,
-    "site": this.site,
+    if (this.site != null) "site": this.site,
   };
 }

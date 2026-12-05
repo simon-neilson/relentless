@@ -114,8 +114,8 @@ describe('exercises', () => {
     expect(
       musclesLabel({
         muscles: [
-          fixture({ name: 'Quads', role: 'PRIMARY' }),
-          fixture({ name: 'Glutes', role: 'SECONDARY' }),
+          { name: 'Quads', role: 'PRIMARY' },
+          { name: 'Glutes', role: 'SECONDARY' },
         ],
       }),
     ).toEqual({ primary: 'Quads', secondary: 'Glutes' });

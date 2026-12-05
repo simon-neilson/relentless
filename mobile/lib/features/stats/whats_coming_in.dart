@@ -110,19 +110,19 @@ class _KeyMetricRowState extends ConsumerState<_KeyMetricRow> {
         .read(apiProvider)
         .metricStates
         .putMetricsByMetricNotTracked(
-          metric: view.metric,
+          metric: view.metric!,
           body: NotTrackedRequest(notTracked: value),
         ),
   );
 
   List<SyncType> get _types => [
-    for (final t in view.types) ?SyncType.forKey(t.key),
+    for (final t in view.types) ?SyncType.forKey(t.key ?? ''),
   ];
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final name = view.label;
+    final name = view.label ?? view.metric ?? '';
     final notTracked = view.notTracked;
     final (icon, line) = _status(l10n, notTracked: notTracked);
     final fix = _fix(l10n, notTracked: notTracked);
@@ -205,7 +205,7 @@ class _KeyMetricRowState extends ConsumerState<_KeyMetricRow> {
               () => ref
                   .read(apiProvider)
                   .metricStates
-                  .deleteMetricsIgnoredByMetric(metric: view.metric),
+                  .deleteMetricsIgnoredByMetric(metric: view.metric!),
             ),
             MetricStateViewCause.notAllowed ||
             MetricStateViewCause.switchedOff ||

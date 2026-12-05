@@ -81,7 +81,7 @@ class _BodyEnergyChartState extends State<BodyEnergyChart> {
   @override
   void didUpdateWidget(BodyEnergyChart old) {
     super.didUpdateWidget(old);
-    if (old.chart.window.spec != widget.chart.window.spec) {
+    if (old.chart.window?.spec != widget.chart.window?.spec) {
       _start = 0;
       _end = 1;
     }
@@ -283,7 +283,7 @@ class BodyEnergyPainter extends CustomPainter {
     for (final t in f.weightTargets) {
       dashed(
         f.yLeft(t.value),
-        '${t.name} ${StatsFormat.oneDp(t.value)}',
+        '${t.name ?? ''} ${StatsFormat.oneDp(t.value)}',
         onRight: false,
       );
     }
@@ -291,7 +291,7 @@ class BodyEnergyPainter extends CustomPainter {
       for (final t in f.energyTargets) {
         dashed(
           f.yRight(t.value),
-          '${t.name} ${StatsFormat.whole(t.value)}',
+          '${t.name ?? ''} ${StatsFormat.whole(t.value)}',
           onRight: true,
         );
       }
@@ -361,7 +361,7 @@ class BodyEnergyPainter extends CustomPainter {
 
   /// Dates along the bottom, and the units at the top of each axis.
   void _paintDatesAndUnits(Canvas canvas, _Frame f, Size size) {
-    final dates = [for (final d in f.days) DateTime.parse(d.date)];
+    final dates = [for (final d in f.days) DateTime.parse(d.date!)];
     final labelCount = math.min(5, f.n);
     final spanDays = dates.last.difference(dates.first).inDays;
     final format = spanDays > 70

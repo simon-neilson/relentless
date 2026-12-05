@@ -136,7 +136,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       };
       setState(() {
         _fill(block, library, l10n);
-        _savedName = block.name;
+        _savedName = block.name ?? '';
         _copiedFrom = block.copiedFromBlockId;
         _loaded = true;
       });
@@ -153,7 +153,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     AppLocalizations l10n, {
     bool asCopy = false,
   }) {
-    _name.text = block.name;
+    _name.text = block.name ?? '';
     _weeks = block.weeks;
     _sessions.clear();
     for (final s in block.sessions) {
@@ -176,7 +176,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     if (!mounted) return;
     setState(() {
       _fill(block, library, l10n, asCopy: true);
-      _name.text = blockCopyName(block.name);
+      _name.text = blockCopyName(block.name ?? l10n.trainNewBlockName);
       _nameTouched = true;
       _copiedFrom = block.id;
       _copiedFromName = block.name;
@@ -224,10 +224,10 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       final draft = await ref
           .read(apiProvider)
           .training
-          .postBlocksTemplatesByKeyDraft(key: template.key);
+          .postBlocksTemplatesByKeyDraft(key: template.key!);
       ref.invalidate(exercisesProvider);
       setState(() {
-        _fillDraft(draft, template.name, l10n);
+        _fillDraft(draft, template.name ?? '', l10n);
         _fromCoach = false;
       });
     } on Object catch (error) {
@@ -246,7 +246,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     String fallbackName,
     AppLocalizations l10n,
   ) {
-    _name.text = draft.name;
+    _name.text = draft.name ?? fallbackName;
     _nameTouched = true;
     _weeks = draft.weeks;
     _sessions
@@ -254,7 +254,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
       ..addAll([
         for (final s in draft.sessions)
           PlannedSession(
-            name: s.name,
+            name: s.name ?? '',
             typeId: s.sessionTypeId,
             // A clinician's plan the draft kept exactly (FR-TRN-43).
             setBy: s.clinicianPlan?.setBy,
@@ -263,9 +263,9 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
             items: [
               for (final e in s.exercises)
                 PlannedExercise(
-                  exerciseId: e.exerciseId,
-                  name: e.exerciseName,
-                  rule: WeightRule.parse(e.weightRule.value),
+                  exerciseId: e.exerciseId!,
+                  name: e.exerciseName ?? '',
+                  rule: WeightRule.parse(e.weightRule?.value),
                   defaultRest: e.defaultRestSeconds,
                   sets: e.sets,
                   repMin: e.repMin,
@@ -392,9 +392,9 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     setState(() {
       _sessions[_selected].items.add(
         PlannedExercise(
-          exerciseId: picked.id,
-          name: picked.name,
-          rule: WeightRule.parse(picked.weightRule.value),
+          exerciseId: picked.id!,
+          name: picked.name ?? '',
+          rule: WeightRule.parse(picked.weightRule?.value),
           defaultRest: picked.defaultRestSeconds,
           records: libraryRecords(picked),
         ),
@@ -481,7 +481,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
                 ref.read(sessionCategoriesProvider).value ?? const [],
                 _sessions[index].typeId,
               )) {
-                final kind? => Text(kind.type.name),
+                final kind? => Text(kind.type.name ?? ''),
                 null => null,
               },
               onTap: () => Navigator.pop(context, 'type'),
@@ -773,7 +773,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: _StartNowSwitch(
             value: _startNow,
-            runningName: running.name,
+            runningName: running.name ?? '',
             onChanged: (on) => setState(() => _startNow = on),
           ),
         ),

@@ -108,8 +108,8 @@ class EstimateChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final dates = [
-      for (final p in points) DateTime.parse(p.date),
-      for (final s in scans) DateTime.parse(s.date),
+      for (final p in points) DateTime.parse(p.date!),
+      for (final s in scans) DateTime.parse(s.date!),
     ]..sort();
     final scale = _scale(size, dates);
     _paintGrid(canvas, size, scale);
@@ -173,7 +173,7 @@ class EstimateChartPainter extends CustomPainter {
 
   /// The likely range: a band, or a pill on its one day.
   void _paintRange(Canvas canvas, _EstimateScale s) {
-    double x(EstimatePoint p) => s.x(DateTime.parse(p.date));
+    double x(EstimatePoint p) => s.x(DateTime.parse(p.date!));
     final banded = points.where((p) => p.low != null && p.high != null);
     if (banded.length > 1) {
       final band = Path();
@@ -222,7 +222,7 @@ class EstimateChartPainter extends CustomPainter {
       }
       _text(
         canvas,
-        '${_number(line.value, decimals)} · ${line.label}',
+        '${_number(line.value, decimals)} · ${line.label ?? ''}',
         Offset(_left + 4, ly - 15),
       );
     }
@@ -231,7 +231,7 @@ class EstimateChartPainter extends CustomPainter {
   /// The estimates, as a line with a dot on each day.
   void _paintEstimates(Canvas canvas, _EstimateScale s) {
     Offset at(EstimatePoint p) =>
-        Offset(s.x(DateTime.parse(p.date)), s.y((p.value).toDouble()));
+        Offset(s.x(DateTime.parse(p.date!)), s.y((p.value).toDouble()));
     final stroke = Paint()
       ..color = TokenColors.accentLight
       ..strokeWidth = 2.5
@@ -258,7 +258,7 @@ class EstimateChartPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     for (final scan in scans) {
       final o = Offset(
-        s.x(DateTime.parse(scan.date)),
+        s.x(DateTime.parse(scan.date!)),
         s.y((scan.value).toDouble()),
       );
       canvas.drawPath(

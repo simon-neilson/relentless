@@ -5,23 +5,27 @@ import 'recap_moment_kind.dart';
 
 class RecapMoment {
   const RecapMoment({
-    required this.cadence,
+    this.cadence,
     this.count,
-    required this.goalId,
-    required this.kind,
-    required this.name,
-    required this.unit,
+    this.goalId,
+    this.kind,
+    this.name,
+    this.unit,
     this.value,
     this.additionalProperties = const {},
   });
 
   factory RecapMoment.fromJson(Map<String, Object?> json) => RecapMoment(
-    cadence: RecapMomentCadence.fromJson(json["cadence"]),
+    cadence: json.containsKey("cadence")
+        ? RecapMomentCadence.fromJson(json["cadence"])
+        : null,
     count: json.containsKey("count") ? json["count"] as int? : null,
-    goalId: json["goalId"] as String,
-    kind: RecapMomentKind.fromJson(json["kind"]),
-    name: json["name"] as String,
-    unit: json["unit"] as String,
+    goalId: json.containsKey("goalId") ? json["goalId"] as String : null,
+    kind: json.containsKey("kind")
+        ? RecapMomentKind.fromJson(json["kind"])
+        : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
+    unit: json.containsKey("unit") ? json["unit"] as String : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -29,17 +33,17 @@ class RecapMoment {
     },
   );
 
-  final RecapMomentCadence cadence;
+  final RecapMomentCadence? cadence;
 
   final int? count;
 
-  final String goalId;
+  final String? goalId;
 
-  final RecapMomentKind kind;
+  final RecapMomentKind? kind;
 
-  final String name;
+  final String? name;
 
-  final String unit;
+  final String? unit;
 
   final num? value;
 
@@ -58,12 +62,12 @@ class RecapMoment {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "cadence": this.cadence.toJson(),
+    if (this.cadence != null) "cadence": this.cadence?.toJson(),
     if (this.count != null) "count": this.count,
-    "goalId": this.goalId,
-    "kind": this.kind.toJson(),
-    "name": this.name,
-    "unit": this.unit,
+    if (this.goalId != null) "goalId": this.goalId,
+    if (this.kind != null) "kind": this.kind?.toJson(),
+    if (this.name != null) "name": this.name,
+    if (this.unit != null) "unit": this.unit,
     if (this.value != null) "value": this.value,
   };
 }

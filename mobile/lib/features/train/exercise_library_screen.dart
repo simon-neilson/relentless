@@ -138,18 +138,18 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   List<ExerciseItem> _shown(List<ExerciseItem> all) {
     final q = _query.trim().toLowerCase();
     bool inGroup(ExerciseItem e, String group) => (e.muscles).any(
-      (m) => m.groupKey == group && m.role.value == 'PRIMARY',
+      (m) => m.groupKey == group && m.role?.value == 'PRIMARY',
     );
     return all.where((e) {
       if (_group != null && !inGroup(e, _group!)) return false;
       if (q.isEmpty) return true;
-      return (e.name).toLowerCase().contains(q) ||
+      return (e.name ?? '').toLowerCase().contains(q) ||
           (e.aliases).any((a) => a.toLowerCase().contains(q));
     }).toList();
   }
 
   static int _byName(ExerciseItem a, ExerciseItem b) =>
-      (a.name).toLowerCase().compareTo((b.name).toLowerCase());
+      (a.name ?? '').toLowerCase().compareTo((b.name ?? '').toLowerCase());
 
   /// Each section: its label and its exercises, in the order chosen.
   List<(String, List<ExerciseItem>)> _sections(
@@ -187,17 +187,17 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
     final byGroup = <String, List<ExerciseItem>>{};
     for (final e in shown) {
       final primary = (e.muscles)
-          .where((m) => m.role.value == 'PRIMARY')
+          .where((m) => m.role?.value == 'PRIMARY')
           .firstOrNull;
       byGroup.putIfAbsent(primary?.groupKey ?? '', () => []).add(e);
     }
     return [
-      for (final key in [for (final g in groups) g.key, ''])
+      for (final key in [for (final g in groups) g.key ?? '', ''])
         if (byGroup[key] case final items?)
           (
             key.isEmpty
                 ? l10n.trainNoMuscles
-                : groups.firstWhere((g) => g.key == key).name,
+                : groups.firstWhere((g) => g.key == key).name ?? key,
             items,
           ),
     ];
@@ -240,7 +240,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
           ),
           for (final g in groups)
             _FilterChip(
-              label: g.name,
+              label: g.name ?? '',
               selected: _group == g.key,
               onTap: () => setState(() => _group = g.key),
             ),
@@ -308,10 +308,10 @@ class _ExerciseTile extends ConsumerWidget {
   /// Equipment, muscles and how the weight counts.
   String _detail(AppLocalizations l10n) {
     final e = exercise;
-    final rule = WeightRule.parse(e.weightRule.value);
-    final muscles = (e.muscles).map((m) => m.name).join(', ');
+    final rule = WeightRule.parse(e.weightRule?.value);
+    final muscles = (e.muscles).map((m) => m.name ?? '').join(', ');
     return [
-      equipmentLabel(l10n, e.equipment.value),
+      equipmentLabel(l10n, e.equipment?.value),
       if (muscles.isNotEmpty) muscles,
       if (rule != WeightRule.asShown) rule.title(l10n),
     ].join(' · ');
@@ -322,9 +322,11 @@ class _ExerciseTile extends ConsumerWidget {
     final s = summary;
     if (s?.lastDone == null) return l10n.trainNotDoneYet;
     return [
-      _day.format(DateTime.parse(s!.lastDone)),
+      _day.format(DateTime.parse(s!.lastDone!)),
       if (s.lastBest case final best?)
-        l10n.trainBestShort(TrainFormat.set(best.loadEntered, best.reps)),
+        l10n.trainBestShort(
+          TrainFormat.set(best.loadEntered ?? best.loadCounted, best.reps),
+        ),
       l10n.trainSessionsN(s.sessions),
     ].join(' · ');
   }
@@ -335,7 +337,7 @@ class _ExerciseTile extends ConsumerWidget {
     final e = exercise;
     final tile =
         equipmentKinds
-            .where((k) => k.$1 == e.equipment.value)
+            .where((k) => k.$1 == e.equipment?.value)
             .firstOrNull
             ?.$2 ??
         'OTH';
@@ -351,7 +353,7 @@ class _ExerciseTile extends ConsumerWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(TokenRadius.tile),
           onTap: () async {
-            await context.push(AppRoutes.trainExercise(e.id));
+            await context.push(AppRoutes.trainExercise(e.id!));
             ref
               ..invalidate(exercisesProvider)
               ..invalidate(exerciseSummariesProvider);
@@ -367,7 +369,7 @@ class _ExerciseTile extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        e.name,
+                        e.name ?? '',
                         style: TokenText.bodyS.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -471,7 +473,7 @@ class _DuplicatesCard extends ConsumerWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            group.map((e) => e.name).join(' · '),
+            group.map((e) => e.name ?? '').join(' · '),
             style: TokenText.caption.copyWith(color: TokenColors.textMuted),
           ),
           Row(

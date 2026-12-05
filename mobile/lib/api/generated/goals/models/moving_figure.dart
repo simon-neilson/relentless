@@ -5,27 +5,29 @@ import 'moving_figure_verdict.dart';
 class MovingFigure {
   const MovingFigure({
     required this.helpsUp,
-    required this.label,
-    required this.metric,
+    this.label,
+    this.metric,
     required this.ownGoal,
     required this.recent,
     required this.size,
-    required this.unit,
+    this.unit,
     required this.usual,
-    required this.verdict,
+    this.verdict,
     this.additionalProperties = const {},
   });
 
   factory MovingFigure.fromJson(Map<String, Object?> json) => MovingFigure(
     helpsUp: json["helpsUp"] as bool,
-    label: json["label"] as String,
-    metric: json["metric"] as String,
+    label: json.containsKey("label") ? json["label"] as String : null,
+    metric: json.containsKey("metric") ? json["metric"] as String : null,
     ownGoal: json["ownGoal"] as bool,
     recent: json["recent"] as num,
     size: json["size"] as num,
-    unit: json["unit"] as String,
+    unit: json.containsKey("unit") ? json["unit"] as String : null,
     usual: json["usual"] as num,
-    verdict: MovingFigureVerdict.fromJson(json["verdict"]),
+    verdict: json.containsKey("verdict")
+        ? MovingFigureVerdict.fromJson(json["verdict"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -34,9 +36,9 @@ class MovingFigure {
 
   final bool helpsUp;
 
-  final String label;
+  final String? label;
 
-  final String metric;
+  final String? metric;
 
   final bool ownGoal;
 
@@ -44,11 +46,11 @@ class MovingFigure {
 
   final num size;
 
-  final String unit;
+  final String? unit;
 
   final num usual;
 
-  final MovingFigureVerdict verdict;
+  final MovingFigureVerdict? verdict;
 
   static const _knownKeys = <String>{
     "helpsUp",
@@ -68,13 +70,13 @@ class MovingFigure {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "helpsUp": this.helpsUp,
-    "label": this.label,
-    "metric": this.metric,
+    if (this.label != null) "label": this.label,
+    if (this.metric != null) "metric": this.metric,
     "ownGoal": this.ownGoal,
     "recent": this.recent,
     "size": this.size,
-    "unit": this.unit,
+    if (this.unit != null) "unit": this.unit,
     "usual": this.usual,
-    "verdict": this.verdict.toJson(),
+    if (this.verdict != null) "verdict": this.verdict?.toJson(),
   };
 }

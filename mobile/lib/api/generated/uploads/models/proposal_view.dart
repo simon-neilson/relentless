@@ -5,39 +5,47 @@ import 'proposed_item.dart';
 
 class ProposalView {
   const ProposalView({
-    required this.bodyMd,
-    required this.decision,
+    this.bodyMd,
+    this.decision,
     required this.items,
     required this.position,
     required this.sectionHasText,
-    required this.sectionId,
-    required this.sectionTitle,
-    required this.sectionType,
-    required this.summary,
+    this.sectionId,
+    this.sectionTitle,
+    this.sectionType,
+    this.summary,
     this.additionalProperties = const {},
   });
 
   factory ProposalView.fromJson(Map<String, Object?> json) => ProposalView(
-    bodyMd: json["bodyMd"] as String,
-    decision: ProposalViewDecision.fromJson(json["decision"]),
+    bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
+    decision: json.containsKey("decision")
+        ? ProposalViewDecision.fromJson(json["decision"])
+        : null,
     items: (json["items"] as List<Object?>)
         .map((item) => ProposedItem.fromJson(item as Map<String, Object?>))
         .toList(),
     position: json["position"] as int,
     sectionHasText: json["sectionHasText"] as bool,
-    sectionId: json["sectionId"] as String,
-    sectionTitle: json["sectionTitle"] as String,
-    sectionType: json["sectionType"] as String,
-    summary: json["summary"] as String,
+    sectionId: json.containsKey("sectionId")
+        ? json["sectionId"] as String
+        : null,
+    sectionTitle: json.containsKey("sectionTitle")
+        ? json["sectionTitle"] as String
+        : null,
+    sectionType: json.containsKey("sectionType")
+        ? json["sectionType"] as String
+        : null,
+    summary: json.containsKey("summary") ? json["summary"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String bodyMd;
+  final String? bodyMd;
 
-  final ProposalViewDecision decision;
+  final ProposalViewDecision? decision;
 
   final List<ProposedItem> items;
 
@@ -45,13 +53,13 @@ class ProposalView {
 
   final bool sectionHasText;
 
-  final String sectionId;
+  final String? sectionId;
 
-  final String sectionTitle;
+  final String? sectionTitle;
 
-  final String sectionType;
+  final String? sectionType;
 
-  final String summary;
+  final String? summary;
 
   static const _knownKeys = <String>{
     "bodyMd",
@@ -70,14 +78,14 @@ class ProposalView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "bodyMd": this.bodyMd,
-    "decision": this.decision.toJson(),
+    if (this.bodyMd != null) "bodyMd": this.bodyMd,
+    if (this.decision != null) "decision": this.decision?.toJson(),
     "items": this.items.map((item) => item.toJson()).toList(),
     "position": this.position,
     "sectionHasText": this.sectionHasText,
-    "sectionId": this.sectionId,
-    "sectionTitle": this.sectionTitle,
-    "sectionType": this.sectionType,
-    "summary": this.summary,
+    if (this.sectionId != null) "sectionId": this.sectionId,
+    if (this.sectionTitle != null) "sectionTitle": this.sectionTitle,
+    if (this.sectionType != null) "sectionType": this.sectionType,
+    if (this.summary != null) "summary": this.summary,
   };
 }

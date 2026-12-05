@@ -4,29 +4,33 @@ import 'goal_progress.dart';
 
 class PastGoal {
   const PastGoal({
-    required this.goal,
+    this.goal,
     this.reachedOn,
-    required this.retiredOn,
+    this.retiredOn,
     this.additionalProperties = const {},
   });
 
   factory PastGoal.fromJson(Map<String, Object?> json) => PastGoal(
-    goal: GoalProgress.fromJson(json["goal"] as Map<String, Object?>),
+    goal: json.containsKey("goal")
+        ? GoalProgress.fromJson(json["goal"] as Map<String, Object?>)
+        : null,
     reachedOn: json.containsKey("reachedOn")
         ? json["reachedOn"] as String?
         : null,
-    retiredOn: json["retiredOn"] as String,
+    retiredOn: json.containsKey("retiredOn")
+        ? json["retiredOn"] as String
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final GoalProgress goal;
+  final GoalProgress? goal;
 
   final String? reachedOn;
 
-  final String retiredOn;
+  final String? retiredOn;
 
   static const _knownKeys = <String>{"goal", "reachedOn", "retiredOn"};
 
@@ -35,8 +39,8 @@ class PastGoal {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "goal": this.goal.toJson(),
+    if (this.goal != null) "goal": this.goal?.toJson(),
     if (this.reachedOn != null) "reachedOn": this.reachedOn,
-    "retiredOn": this.retiredOn,
+    if (this.retiredOn != null) "retiredOn": this.retiredOn,
   };
 }

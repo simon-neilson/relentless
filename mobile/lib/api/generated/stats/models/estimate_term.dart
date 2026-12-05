@@ -4,8 +4,8 @@ class EstimateTerm {
   const EstimateTerm({
     this.coefficient,
     this.contribution,
-    required this.input,
-    required this.label,
+    this.input,
+    this.label,
     this.measuredOn,
     this.unit,
     required this.value,
@@ -19,8 +19,8 @@ class EstimateTerm {
     contribution: json.containsKey("contribution")
         ? json["contribution"] as num?
         : null,
-    input: json["input"] as String,
-    label: json["label"] as String,
+    input: json.containsKey("input") ? json["input"] as String : null,
+    label: json.containsKey("label") ? json["label"] as String : null,
     measuredOn: json.containsKey("measuredOn")
         ? json["measuredOn"] as String?
         : null,
@@ -36,9 +36,9 @@ class EstimateTerm {
 
   final num? contribution;
 
-  final String input;
+  final String? input;
 
-  final String label;
+  final String? label;
 
   final String? measuredOn;
 
@@ -63,8 +63,8 @@ class EstimateTerm {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.coefficient != null) "coefficient": this.coefficient,
     if (this.contribution != null) "contribution": this.contribution,
-    "input": this.input,
-    "label": this.label,
+    if (this.input != null) "input": this.input,
+    if (this.label != null) "label": this.label,
     if (this.measuredOn != null) "measuredOn": this.measuredOn,
     if (this.unit != null) "unit": this.unit,
     "value": this.value,

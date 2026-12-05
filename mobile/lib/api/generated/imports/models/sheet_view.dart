@@ -6,7 +6,7 @@ class SheetView {
   const SheetView({
     required this.gymGrid,
     required this.headers,
-    required this.name,
+    this.name,
     required this.rows,
     required this.sessions,
     this.additionalProperties = const {},
@@ -17,7 +17,7 @@ class SheetView {
     headers: (json["headers"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     rows: json["rows"] as int,
     sessions: (json["sessions"] as List<Object?>)
         .map((item) => GridSession.fromJson(item as Map<String, Object?>))
@@ -32,7 +32,7 @@ class SheetView {
 
   final List<String> headers;
 
-  final String name;
+  final String? name;
 
   final int rows;
 
@@ -53,7 +53,7 @@ class SheetView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "gymGrid": this.gymGrid,
     "headers": this.headers.map((item) => item).toList(),
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     "rows": this.rows,
     "sessions": this.sessions.map((item) => item.toJson()).toList(),
   };

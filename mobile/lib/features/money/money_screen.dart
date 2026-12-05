@@ -232,7 +232,7 @@ class _Body extends ConsumerWidget {
       for (final c
           in ref.watch(moneyCategoriesProvider).value ??
               const <MoneyCategoryView>[])
-        c.id: c.name,
+        c.id: c.name ?? '',
     };
     const gap = SizedBox(height: TokenLayout.cardGap);
     return ListView(
@@ -300,12 +300,12 @@ class _Month extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final from = DateTime.tryParse(summary.from);
-    final to = DateTime.tryParse(summary.to);
+    final from = DateTime.tryParse(summary.from ?? '');
+    final to = DateTime.tryParse(summary.to ?? '');
     final now = DateUtils.dateOnly(ref.watch(clockProvider)());
     final daysLeft = to == null ? null : to.difference(now).inDays + 1;
     final budget = this.budget;
-    final target = budget?.target.toDouble();
+    final target = budget?.target?.toDouble();
     final missing = summary.missing;
     final judged = DateTime.tryParse(summary.judgedTo ?? '');
     final note = switch ((judged, missing.isEmpty)) {
@@ -394,10 +394,10 @@ class _Goals extends StatelessWidget {
             if (i > 0) const SizedBox(height: TokenSpace.s12),
             Row(
               children: [
-                Expanded(child: Text(g.name)),
+                Expanded(child: Text(g.name ?? '')),
                 Text(
                   '${moneyWhole(g.value == null ? null : g.value! * 100)}'
-                  ' / ${moneyWhole((g.target) * 100)}',
+                  ' / ${moneyWhole((g.target ?? 0) * 100)}',
                   style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
                 ),
                 const SizedBox(width: TokenSpace.s12),
@@ -427,8 +427,8 @@ class _ByCategory extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final from = DateTime.tryParse(summary.from);
-    final to = DateTime.tryParse(summary.to);
+    final from = DateTime.tryParse(summary.from ?? '');
+    final to = DateTime.tryParse(summary.to ?? '');
     final now = DateUtils.dateOnly(ref.watch(clockProvider)());
     final gone = from == null || to == null
         ? 1.0
@@ -448,7 +448,7 @@ class _ByCategory extends ConsumerWidget {
                   SizedBox(
                     width: 104,
                     child: Text(
-                      f.name,
+                      f.name ?? '',
                       overflow: TextOverflow.ellipsis,
                       style: TokenText.bodyS,
                     ),
@@ -533,7 +533,10 @@ class _Accounts extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    [a.name, if (a.last4 != null) '··${a.last4}'].join(' '),
+                    [
+                      a.name ?? '',
+                      if (a.last4 != null) '··${a.last4}',
+                    ].join(' '),
                   ),
                 ),
                 Text(
@@ -602,7 +605,7 @@ class _Records extends StatelessWidget {
               subtitle: Text(
                 [
                   _day.format(
-                    DateTime.tryParse(r.occurredOn) ?? DateTime(2000),
+                    DateTime.tryParse(r.occurredOn ?? '') ?? DateTime(2000),
                   ),
                   if (r.transfer == true)
                     l10n.moneyTransfer

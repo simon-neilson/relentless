@@ -8,28 +8,30 @@ import 'body_photo_region.dart';
 
 class BodyPhotoAnalysisResultAnalysis {
   const BodyPhotoAnalysisResultAnalysis({
-    required this.analysedAt,
+    this.analysedAt,
     this.composition,
     required this.confidence,
     this.daysApart,
     this.earlierBodyFat,
     this.earlierOn,
     this.laterBodyFat,
-    required this.laterOn,
+    this.laterOn,
     required this.limits,
-    required this.pose,
+    this.pose,
     required this.qualityCap,
     required this.regions,
     required this.reused,
-    required this.summary,
-    required this.verdict,
+    this.summary,
+    this.verdict,
     this.additionalProperties = const {},
   });
 
   factory BodyPhotoAnalysisResultAnalysis.fromJson(
     Map<String, Object?> json,
   ) => BodyPhotoAnalysisResultAnalysis(
-    analysedAt: DateTime.parse(json["analysedAt"] as String).toUtc(),
+    analysedAt: json.containsKey("analysedAt")
+        ? DateTime.parse(json["analysedAt"] as String).toUtc()
+        : null,
     composition: json.containsKey("composition")
         ? json["composition"] == null
               ? null
@@ -56,25 +58,27 @@ class BodyPhotoAnalysisResultAnalysis {
                   json["laterBodyFat"] as Map<String, Object?>,
                 )
         : null,
-    laterOn: json["laterOn"] as String,
+    laterOn: json.containsKey("laterOn") ? json["laterOn"] as String : null,
     limits: (json["limits"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    pose: BodyPhotoAnalysisPose.fromJson(json["pose"]),
+    pose: json.containsKey("pose")
+        ? BodyPhotoAnalysisPose.fromJson(json["pose"])
+        : null,
     qualityCap: json["qualityCap"] as num,
     regions: (json["regions"] as List<Object?>)
         .map((item) => BodyPhotoRegion.fromJson(item as Map<String, Object?>))
         .toList(),
     reused: json["reused"] as bool,
-    summary: json["summary"] as String,
-    verdict: json["verdict"] as String,
+    summary: json.containsKey("summary") ? json["summary"] as String : null,
+    verdict: json.containsKey("verdict") ? json["verdict"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final DateTime analysedAt;
+  final DateTime? analysedAt;
 
   final BodyPhotoAnalysisComposition? composition;
 
@@ -88,11 +92,11 @@ class BodyPhotoAnalysisResultAnalysis {
 
   final BodyPhotoAnalysisLaterBodyFat? laterBodyFat;
 
-  final String laterOn;
+  final String? laterOn;
 
   final List<String> limits;
 
-  final BodyPhotoAnalysisPose pose;
+  final BodyPhotoAnalysisPose? pose;
 
   final num qualityCap;
 
@@ -100,9 +104,9 @@ class BodyPhotoAnalysisResultAnalysis {
 
   final bool reused;
 
-  final String summary;
+  final String? summary;
 
-  final String verdict;
+  final String? verdict;
 
   static const _knownKeys = <String>{
     "analysedAt",
@@ -127,7 +131,8 @@ class BodyPhotoAnalysisResultAnalysis {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "analysedAt": this.analysedAt.toUtc().toIso8601String(),
+    if (this.analysedAt != null)
+      "analysedAt": this.analysedAt?.toUtc().toIso8601String(),
     if (this.composition != null) "composition": this.composition?.toJson(),
     "confidence": this.confidence,
     if (this.daysApart != null) "daysApart": this.daysApart,
@@ -135,13 +140,13 @@ class BodyPhotoAnalysisResultAnalysis {
       "earlierBodyFat": this.earlierBodyFat?.toJson(),
     if (this.earlierOn != null) "earlierOn": this.earlierOn,
     if (this.laterBodyFat != null) "laterBodyFat": this.laterBodyFat?.toJson(),
-    "laterOn": this.laterOn,
+    if (this.laterOn != null) "laterOn": this.laterOn,
     "limits": this.limits.map((item) => item).toList(),
-    "pose": this.pose.toJson(),
+    if (this.pose != null) "pose": this.pose?.toJson(),
     "qualityCap": this.qualityCap,
     "regions": this.regions.map((item) => item.toJson()).toList(),
     "reused": this.reused,
-    "summary": this.summary,
-    "verdict": this.verdict,
+    if (this.summary != null) "summary": this.summary,
+    if (this.verdict != null) "verdict": this.verdict,
   };
 }

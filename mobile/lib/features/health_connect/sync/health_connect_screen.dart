@@ -426,7 +426,7 @@ class HealthConnectScreen extends ConsumerWidget {
   static List<(SyncType, TypeStatus)> _types(SyncStatus status) => [
     for (final s in status.types)
       if (s.importable == true)
-        if (SyncType.forKey(s.key) case final type?) (type, s),
+        if (SyncType.forKey(s.key ?? '') case final type?) (type, s),
   ];
 }
 

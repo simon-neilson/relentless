@@ -2,36 +2,38 @@
 
 class OwnAiModelAbilities {
   const OwnAiModelAbilities({
-    required this.answers,
-    required this.images,
-    required this.model,
-    required this.structured,
-    required this.tools,
+    this.answers,
+    this.images,
+    this.model,
+    this.structured,
+    this.tools,
     this.additionalProperties = const {},
   });
 
   factory OwnAiModelAbilities.fromJson(Map<String, Object?> json) =>
       OwnAiModelAbilities(
-        answers: json["answers"] as bool,
-        images: json["images"] as bool,
-        model: json["model"] as String,
-        structured: json["structured"] as bool,
-        tools: json["tools"] as bool,
+        answers: json.containsKey("answers") ? json["answers"] as bool : null,
+        images: json.containsKey("images") ? json["images"] as bool : null,
+        model: json.containsKey("model") ? json["model"] as String : null,
+        structured: json.containsKey("structured")
+            ? json["structured"] as bool
+            : null,
+        tools: json.containsKey("tools") ? json["tools"] as bool : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final bool answers;
+  final bool? answers;
 
-  final bool images;
+  final bool? images;
 
-  final String model;
+  final String? model;
 
-  final bool structured;
+  final bool? structured;
 
-  final bool tools;
+  final bool? tools;
 
   static const _knownKeys = <String>{
     "answers",
@@ -46,10 +48,10 @@ class OwnAiModelAbilities {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "answers": this.answers,
-    "images": this.images,
-    "model": this.model,
-    "structured": this.structured,
-    "tools": this.tools,
+    if (this.answers != null) "answers": this.answers,
+    if (this.images != null) "images": this.images,
+    if (this.model != null) "model": this.model,
+    if (this.structured != null) "structured": this.structured,
+    if (this.tools != null) "tools": this.tools,
   };
 }

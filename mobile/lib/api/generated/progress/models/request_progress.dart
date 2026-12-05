@@ -7,7 +7,7 @@ class RequestProgress {
     this.detail,
     required this.done,
     required this.finished,
-    required this.stage,
+    this.stage,
     required this.step,
     required this.steps,
     required this.total,
@@ -19,7 +19,9 @@ class RequestProgress {
         detail: json.containsKey("detail") ? json["detail"] as String? : null,
         done: json["done"] as int,
         finished: json["finished"] as bool,
-        stage: RequestProgressStage.fromJson(json["stage"]),
+        stage: json.containsKey("stage")
+            ? RequestProgressStage.fromJson(json["stage"])
+            : null,
         step: json["step"] as int,
         steps: json["steps"] as int,
         total: json["total"] as int,
@@ -35,7 +37,7 @@ class RequestProgress {
 
   final bool finished;
 
-  final RequestProgressStage stage;
+  final RequestProgressStage? stage;
 
   final int step;
 
@@ -61,7 +63,7 @@ class RequestProgress {
     if (this.detail != null) "detail": this.detail,
     "done": this.done,
     "finished": this.finished,
-    "stage": this.stage.toJson(),
+    if (this.stage != null) "stage": this.stage?.toJson(),
     "step": this.step,
     "steps": this.steps,
     "total": this.total,

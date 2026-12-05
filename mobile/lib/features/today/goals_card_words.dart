@@ -63,10 +63,10 @@ String goalProgressLabel(AppLocalizations l10n, GoalProgress goal) =>
 /// with its unit ("41 g"). Null when the goal isn't [GoalProgressStatus.toGo]
 /// or nothing is left.
 String? goalToGo(GoalProgress goal) {
-  final target = goal.target.toDouble();
-  if (goal.status != GoalProgressStatus.toGo) return null;
+  final target = goal.target?.toDouble();
+  if (goal.status != GoalProgressStatus.toGo || target == null) return null;
   final left = target - (goal.value?.toDouble() ?? 0);
-  final unit = goal.unit;
+  final unit = goal.unit ?? '';
   final amount = goalAmount(left, unit);
   if (left <= 0 || amount == '0') return null;
   const counts = {'sessions', 'times', 'days', 'workouts'};
@@ -119,7 +119,7 @@ String goalFigure(AppLocalizations l10n, GoalProgress goal) {
 
 String _habitFigure(AppLocalizations l10n, GoalProgress goal) {
   if (goal.cadence == GoalProgressCadence.weekly) {
-    final target = goalAmount(goal.target, goal.unit);
+    final target = goalAmount(goal.target, goal.unit ?? '');
     return l10n.goalHabitWeek((goal.value ?? 0).round(), target);
   }
   if (goal.ticked ?? false) return l10n.goalHabitTicked(goal.streak);
@@ -130,12 +130,12 @@ String _habitFigure(AppLocalizations l10n, GoalProgress goal) {
 
 /// A goal held by its metric's source (FR-MET-07), or null.
 String? _heldFigure(AppLocalizations l10n, GoalProgress goal) {
-  if (goal.source case GoalProgressSource(:final hold, metric: final view)) {
+  if (goal.source case GoalProgressSource(:final hold?, metric: final view?)) {
     if (hold == GoalProgressSourceHold.waitingForData) {
       return l10n.goalFigureWaiting(metricNoSourceLine(l10n, view));
     }
     if (hold == GoalProgressSourceHold.paused) {
-      return l10n.goalFigureSourcePaused(view.label);
+      return l10n.goalFigureSourcePaused(view.label ?? view.metric ?? '');
     }
   }
   return null;
@@ -155,7 +155,7 @@ String _valueFigure(
   String metric,
   num value,
 ) {
-  final unit = goal.unit;
+  final unit = goal.unit ?? '';
   final target = goalAmount(goal.target, unit);
   final shown = goalAmount(value, unit);
   if (goal.cadence == GoalProgressCadence.ongoing &&
@@ -186,6 +186,7 @@ double? paceShare(GoalProgress goal) {
   if (goal.cadence != GoalProgressCadence.byDate ||
       start == null ||
       expected == null ||
+      target == null ||
       target == start) {
     return null;
   }

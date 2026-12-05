@@ -24,6 +24,7 @@ import 'entry_sheet.dart';
 import 'entry_view.dart';
 import 'log_date.dart';
 import 'log_features.dart';
+import 'log_settings.dart';
 import 'undo.dart';
 
 /// One day (§7.4, FR-BACK-01, FR-BACK-02): the day picker and swiping
@@ -268,7 +269,10 @@ class _DayPage extends ConsumerWidget {
       ref,
       message: edit.changed != null ? l10n.logEntrySaved : l10n.logEntryDeleted,
       changesetId: edit.result.changesetId,
-      seconds: edit.result.undoSeconds,
+      seconds:
+          edit.result.undoSeconds ??
+          (ref.read(logSettingsProvider).value ?? const LogSettings())
+              .undoSeconds,
     );
   }
 
@@ -282,15 +286,15 @@ class _DayPage extends ConsumerWidget {
       final result = await ref
           .read(apiProvider)
           .entries
-          .postEntriesByIdRestore(id: entry.id);
+          .postEntriesByIdRestore(id: entry.id!);
       ref.read(entriesChangedProvider.notifier).changed();
       if (!context.mounted) return;
       showUndoToast(
         context,
         ref,
-        message: l10n.dayRestored(entry.description),
+        message: l10n.dayRestored(entry.description ?? ''),
         changesetId: result.changesetId,
-        seconds: result.undoSeconds,
+        seconds: result.undoSeconds ?? const LogSettings().undoSeconds,
       );
     } on Object catch (error) {
       if (!context.mounted) return;
@@ -416,10 +420,8 @@ class _Totals extends StatelessWidget {
         LucideIcons.history,
         l10n.dayStatusReconstructed,
       ),
-      DayViewStatus.unlogged => (
-        LucideIcons.circleDashed,
-        l10n.dayStatusUnlogged,
-      ),
+      DayViewStatus.unlogged ||
+      null => (LucideIcons.circleDashed, l10n.dayStatusUnlogged),
     };
     Widget stat(String label, String value) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -450,7 +452,7 @@ class _Totals extends StatelessWidget {
           ),
           const SizedBox(height: TokenSpace.s10),
           Text(
-            l10n.logKcal(shownNumber((totals.kcal).round())),
+            l10n.logKcal(shownNumber((totals?.kcal ?? 0).round())),
             style: TokenText.displayM,
           ),
           Text(l10n.dayEaten, style: muted),
@@ -459,14 +461,14 @@ class _Totals extends StatelessWidget {
             spacing: TokenSpace.s24,
             runSpacing: TokenSpace.s12,
             children: [
-              stat(l10n.dayProtein, grams(totals.proteinG)),
-              stat(l10n.dayCarbs, grams(totals.carbsG)),
-              stat(l10n.dayFat, grams(totals.fatG)),
+              stat(l10n.dayProtein, grams(totals?.proteinG)),
+              stat(l10n.dayCarbs, grams(totals?.carbsG)),
+              stat(l10n.dayFat, grams(totals?.fatG)),
               stat(
                 l10n.dayActive,
-                l10n.logKcal(shownNumber((totals.activeKcal).round())),
+                l10n.logKcal(shownNumber((totals?.activeKcal ?? 0).round())),
               ),
-              stat(l10n.daySteps, shownNumber(totals.steps)),
+              stat(l10n.daySteps, shownNumber(totals?.steps ?? 0)),
             ],
           ),
         ],

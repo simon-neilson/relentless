@@ -141,7 +141,7 @@ class _CurrentSet extends ConsumerWidget {
     onCount: controller.setCount,
     onValue: controller.setValue,
     timerWords: (
-      title: exercise.name,
+      title: exercise.name ?? l10n.trainTime,
       body: l10n.trainSetN(set.setNo),
       pause: l10n.trainTimerPauseShort,
       resume: l10n.trainTimerResume,
@@ -164,10 +164,11 @@ class _CurrentSet extends ConsumerWidget {
     rpe: state.draftRpe,
     onRpe: controller.setRpe,
     // The unit the exercise's weights are in (FR-TRN-49).
-    unitChip: quantities.contains(SetQuantity.weight)
+    unitChip:
+        quantities.contains(SetQuantity.weight) && exercise.exerciseId != null
         ? WeightUnitChip(
-            exerciseId: exercise.exerciseId,
-            exerciseName: exercise.name,
+            exerciseId: exercise.exerciseId!,
+            exerciseName: exercise.name ?? '',
             unit: weightUnit,
             onChanged: controller.reloadForUnit,
           )

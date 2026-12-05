@@ -155,7 +155,8 @@ class _DefaultMacrosSheetState extends ConsumerState<DefaultMacrosSheet> {
   /// The goals of the person's own on today's macros, in grams.
   Map<String, double> _ownGoals(DayResponse? day) => {
     for (final t in (day?.targets ?? const <TargetView>[]).reversed)
-      if (t.byDefault != true) t.metric: t.value.toDouble(),
+      if (t.byDefault != true && t.metric != null)
+        t.metric!: t.value.toDouble(),
   };
 
   @override

@@ -138,7 +138,7 @@ class ConflictDialog extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: TokenSpace.s4),
                 child: Text(
-                  '• ${conflict.description}',
+                  '• ${conflict.description ?? ''}',
                   style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
                 ),
               ),

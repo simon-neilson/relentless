@@ -4,31 +4,35 @@ import 'own_ai_model_abilities.dart';
 
 class OwnAiChecks {
   const OwnAiChecks({
-    required this.everyday,
-    required this.quick,
-    required this.strongest,
+    this.everyday,
+    this.quick,
+    this.strongest,
     this.additionalProperties = const {},
   });
 
   factory OwnAiChecks.fromJson(Map<String, Object?> json) => OwnAiChecks(
-    everyday: OwnAiModelAbilities.fromJson(
-      json["everyday"] as Map<String, Object?>,
-    ),
-    quick: OwnAiModelAbilities.fromJson(json["quick"] as Map<String, Object?>),
-    strongest: OwnAiModelAbilities.fromJson(
-      json["strongest"] as Map<String, Object?>,
-    ),
+    everyday: json.containsKey("everyday")
+        ? OwnAiModelAbilities.fromJson(json["everyday"] as Map<String, Object?>)
+        : null,
+    quick: json.containsKey("quick")
+        ? OwnAiModelAbilities.fromJson(json["quick"] as Map<String, Object?>)
+        : null,
+    strongest: json.containsKey("strongest")
+        ? OwnAiModelAbilities.fromJson(
+            json["strongest"] as Map<String, Object?>,
+          )
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final OwnAiModelAbilities everyday;
+  final OwnAiModelAbilities? everyday;
 
-  final OwnAiModelAbilities quick;
+  final OwnAiModelAbilities? quick;
 
-  final OwnAiModelAbilities strongest;
+  final OwnAiModelAbilities? strongest;
 
   static const _knownKeys = <String>{"everyday", "quick", "strongest"};
 
@@ -37,8 +41,8 @@ class OwnAiChecks {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "everyday": this.everyday.toJson(),
-    "quick": this.quick.toJson(),
-    "strongest": this.strongest.toJson(),
+    if (this.everyday != null) "everyday": this.everyday?.toJson(),
+    if (this.quick != null) "quick": this.quick?.toJson(),
+    if (this.strongest != null) "strongest": this.strongest?.toJson(),
   };
 }

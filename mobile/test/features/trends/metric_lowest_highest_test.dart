@@ -7,19 +7,8 @@ void main() {
   test('they are the highest and lowest bars, not the smoothed trend', () {
     const trend = TrendResponse(
       available: false,
-      confidence: FigureConfidence(
-        note: '',
-        noun: '',
-        readings: 0,
-        tier: FigureConfidenceTier.none,
-      ),
       coverage: 0,
       daysUsed: 0,
-      label: '',
-      metric: '',
-      paramsHash: '',
-      provenanceMix: Mix(estimated: 0, precise: 0, reconstructed: 0),
-      window: WindowView(days: 0, from: '', spec: '', to: ''),
       lowest: -812,
       highest: 624,
       series: [
@@ -59,19 +48,8 @@ void main() {
   test("with no day's figure in the window, they are the trend's", () {
     const trend = TrendResponse(
       available: false,
-      confidence: FigureConfidence(
-        note: '',
-        noun: '',
-        readings: 0,
-        tier: FigureConfidenceTier.none,
-      ),
       coverage: 0,
       daysUsed: 0,
-      label: '',
-      metric: '',
-      paramsHash: '',
-      provenanceMix: Mix(estimated: 0, precise: 0, reconstructed: 0),
-      window: WindowView(days: 0, from: '', spec: '', to: ''),
       lowest: 88,
       highest: 90,
       series: [

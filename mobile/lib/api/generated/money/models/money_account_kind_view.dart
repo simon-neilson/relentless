@@ -3,8 +3,8 @@
 class MoneyAccountKindView {
   const MoneyAccountKindView({
     required this.byHand,
-    required this.key,
-    required this.name,
+    this.key,
+    this.name,
     required this.owed,
     required this.savings,
     this.additionalProperties = const {},
@@ -13,8 +13,8 @@ class MoneyAccountKindView {
   factory MoneyAccountKindView.fromJson(Map<String, Object?> json) =>
       MoneyAccountKindView(
         byHand: json["byHand"] as bool,
-        key: json["key"] as String,
-        name: json["name"] as String,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        name: json.containsKey("name") ? json["name"] as String : null,
         owed: json["owed"] as bool,
         savings: json["savings"] as bool,
         additionalProperties: {
@@ -25,9 +25,9 @@ class MoneyAccountKindView {
 
   final bool byHand;
 
-  final String key;
+  final String? key;
 
-  final String name;
+  final String? name;
 
   final bool owed;
 
@@ -47,8 +47,8 @@ class MoneyAccountKindView {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "byHand": this.byHand,
-    "key": this.key,
-    "name": this.name,
+    if (this.key != null) "key": this.key,
+    if (this.name != null) "name": this.name,
     "owed": this.owed,
     "savings": this.savings,
   };

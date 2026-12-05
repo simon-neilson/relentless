@@ -2,14 +2,14 @@
 
 class AdminClientUse {
   const AdminClientUse({
-    required this.key,
+    this.key,
     required this.people,
     required this.requests,
     this.additionalProperties = const {},
   });
 
   factory AdminClientUse.fromJson(Map<String, Object?> json) => AdminClientUse(
-    key: json["key"] as String,
+    key: json.containsKey("key") ? json["key"] as String : null,
     people: json["people"] as int,
     requests: json["requests"] as int,
     additionalProperties: {
@@ -18,7 +18,7 @@ class AdminClientUse {
     },
   );
 
-  final String key;
+  final String? key;
 
   final int people;
 
@@ -31,7 +31,7 @@ class AdminClientUse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "key": this.key,
+    if (this.key != null) "key": this.key,
     "people": this.people,
     "requests": this.requests,
   };

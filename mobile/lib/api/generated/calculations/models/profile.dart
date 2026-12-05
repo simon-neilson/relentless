@@ -4,9 +4,9 @@ class Profile {
   const Profile({
     required this.active,
     this.createdAt,
-    required this.hash,
+    this.hash,
     this.id,
-    required this.label,
+    this.label,
     this.lastUsedAt,
     required this.params,
     this.additionalProperties = const {},
@@ -19,9 +19,9 @@ class Profile {
               ? null
               : DateTime.parse(json["createdAt"] as String).toUtc()
         : null,
-    hash: json["hash"] as String,
+    hash: json.containsKey("hash") ? json["hash"] as String : null,
     id: json.containsKey("id") ? json["id"] as String? : null,
-    label: json["label"] as String,
+    label: json.containsKey("label") ? json["label"] as String : null,
     lastUsedAt: json.containsKey("lastUsedAt")
         ? json["lastUsedAt"] == null
               ? null
@@ -40,11 +40,11 @@ class Profile {
 
   final DateTime? createdAt;
 
-  final String hash;
+  final String? hash;
 
   final String? id;
 
-  final String label;
+  final String? label;
 
   final DateTime? lastUsedAt;
 
@@ -68,9 +68,9 @@ class Profile {
     "active": this.active,
     if (this.createdAt != null)
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
-    "hash": this.hash,
+    if (this.hash != null) "hash": this.hash,
     if (this.id != null) "id": this.id,
-    "label": this.label,
+    if (this.label != null) "label": this.label,
     if (this.lastUsedAt != null)
       "lastUsedAt": this.lastUsedAt?.toUtc().toIso8601String(),
     "params": this.params.map((key, item) => MapEntry(key, item)),

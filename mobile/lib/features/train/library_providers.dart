@@ -67,5 +67,8 @@ final exerciseSummariesProvider =
       final summaries =
           (await ref.watch(apiProvider).training.getTrainingReportsExercises())
               .exercises;
-      return {for (final s in summaries) s.exerciseId: s};
+      return {
+        for (final s in summaries)
+          if (s.exerciseId != null) s.exerciseId!: s,
+      };
     }, retry: (_, _) => null);

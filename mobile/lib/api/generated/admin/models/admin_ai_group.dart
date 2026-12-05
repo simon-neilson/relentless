@@ -4,33 +4,35 @@ import 'admin_ai_figures.dart';
 
 class AdminAiGroup {
   const AdminAiGroup({
-    required this.figures,
+    this.figures,
     required this.groups,
-    required this.key,
-    required this.label,
+    this.key,
+    this.label,
     this.additionalProperties = const {},
   });
 
   factory AdminAiGroup.fromJson(Map<String, Object?> json) => AdminAiGroup(
-    figures: AdminAiFigures.fromJson(json["figures"] as Map<String, Object?>),
+    figures: json.containsKey("figures")
+        ? AdminAiFigures.fromJson(json["figures"] as Map<String, Object?>)
+        : null,
     groups: (json["groups"] as List<Object?>)
         .map((item) => AdminAiGroup.fromJson(item as Map<String, Object?>))
         .toList(),
-    key: json["key"] as String,
-    label: json["label"] as String,
+    key: json.containsKey("key") ? json["key"] as String : null,
+    label: json.containsKey("label") ? json["label"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final AdminAiFigures figures;
+  final AdminAiFigures? figures;
 
   final List<AdminAiGroup> groups;
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
   static const _knownKeys = <String>{"figures", "groups", "key", "label"};
 
@@ -39,9 +41,9 @@ class AdminAiGroup {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "figures": this.figures.toJson(),
+    if (this.figures != null) "figures": this.figures?.toJson(),
     "groups": this.groups.map((item) => item.toJson()).toList(),
-    "key": this.key,
-    "label": this.label,
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
   };
 }

@@ -332,12 +332,13 @@ class _ChartCard extends ConsumerWidget {
                     child: Text(l10n.bodyAndEnergy, style: TokenText.title),
                   ),
                 ),
-                Text(
-                  '${dates.format(DateTime.parse(window.from))} – ${dates.format(DateTime.parse(window.to))}',
-                  style: TokenText.caption.copyWith(
-                    color: TokenColors.textMuted,
+                if (window != null)
+                  Text(
+                    '${dates.format(DateTime.parse(window.from!))} – ${dates.format(DateTime.parse(window.to!))}',
+                    style: TokenText.caption.copyWith(
+                      color: TokenColors.textMuted,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -363,12 +364,12 @@ class _ChartCard extends ConsumerWidget {
               newLow: l10n.newLow,
             ),
             semanticLabel: l10n.chartSemantics(
-              StatsFormat.oneDp(summary.weightTrend),
-              StatsFormat.change(summary.weightChange),
-              StatsFormat.oneDp(summary.waistTrend),
-              StatsFormat.change(summary.waistChange),
-              balanceInWords(l10n, summary.balanceSmoothed),
-              StatsFormat.whole(summary.bmr),
+              StatsFormat.oneDp(summary?.weightTrend),
+              StatsFormat.change(summary?.weightChange),
+              StatsFormat.oneDp(summary?.waistTrend),
+              StatsFormat.change(summary?.waistChange),
+              balanceInWords(l10n, summary?.balanceSmoothed),
+              StatsFormat.whole(summary?.bmr),
               weightUnit,
             ),
           ),
@@ -378,8 +379,8 @@ class _ChartCard extends ConsumerWidget {
             child: Text(
               [
                 l10n.coverageLine(
-                  StatsFormat.percent(coverage.intake),
-                  StatsFormat.percent(coverage.weight),
+                  StatsFormat.percent(coverage?.intake),
+                  StatsFormat.percent(coverage?.weight),
                 ),
                 l10n.shadedNotLogged,
                 if (hasReconstructed) l10n.reconstructedMarked,
@@ -419,11 +420,15 @@ List<(String, String, IconData)> chartMetrics(
   ('sleep.duration', l10n.metricSleep, LucideIcons.moon),
   ('heart.avg', l10n.metricHeart, LucideIcons.heartPulse),
   for (final m in liveSessionMetrics(sessions))
-    if (m.metric.metric case final metric)
+    if (m.metric.metric case final metric?)
       if (m.type == null
           ? metric.endsWith('.count')
           : !_sessionMeasures.any((x) => metric.endsWith('.$x')))
-        (metric, m.metric.label, sessionIcon(m.type?.icon ?? m.category.icon)),
+        (
+          metric,
+          m.metric.label ?? metric,
+          sessionIcon(m.type?.icon ?? m.category.icon),
+        ),
   ('alcohol.days', l10n.metricDrinking, LucideIcons.wine),
   ('training.volume', l10n.metricTrainingVolume, LucideIcons.chartColumn),
   ('activity.steps', l10n.steps, LucideIcons.footprints),

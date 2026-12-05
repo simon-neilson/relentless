@@ -129,7 +129,7 @@ class ProfileScreen extends ConsumerWidget {
       case SettingValueCategory.details:
         final profile = ref.watch(profileProvider).value;
         final weekStart = UpdateProfileRequestWeekStart.values
-            .where((d) => d.value == profile?.weekStart.value)
+            .where((d) => d.value == profile?.weekStart?.value)
             .firstOrNull;
         if (profile == null || weekStart == null) {
           return l10n.settingsSumDetailsEmpty;

@@ -20,23 +20,13 @@ GoalProgress _goal({String? due = '2027-01-04', bool byDate = true}) =>
     GoalProgress(
       actions: const [],
       canBreakDown: false,
-      comparator: GoalProgressComparator.atLeast,
       history: const [],
-      id: '',
-      kind: GoalProgressKind.measured,
-      name: '',
       onDeficit: false,
       parts: const [],
-      periodFrom: '',
-      periodTo: '',
       progress: 0,
-      sectionId: '',
       severity: 0,
       showOnToday: false,
-      status: GoalProgressStatus.done,
       streak: 0,
-      summary: '',
-      unit: '',
       cadence: byDate
           ? GoalProgressCadence.byDate
           : GoalProgressCadence.ongoing,

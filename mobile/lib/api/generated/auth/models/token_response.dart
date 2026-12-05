@@ -2,35 +2,41 @@
 
 class TokenResponse {
   const TokenResponse({
-    required this.accessToken,
+    this.accessToken,
     required this.expiresIn,
-    required this.refreshToken,
+    this.refreshToken,
     required this.refreshTokenExpiresIn,
-    required this.tokenType,
+    this.tokenType,
     this.additionalProperties = const {},
   });
 
   factory TokenResponse.fromJson(Map<String, Object?> json) => TokenResponse(
-    accessToken: json["accessToken"] as String,
+    accessToken: json.containsKey("accessToken")
+        ? json["accessToken"] as String
+        : null,
     expiresIn: json["expiresIn"] as int,
-    refreshToken: json["refreshToken"] as String,
+    refreshToken: json.containsKey("refreshToken")
+        ? json["refreshToken"] as String
+        : null,
     refreshTokenExpiresIn: json["refreshTokenExpiresIn"] as int,
-    tokenType: json["tokenType"] as String,
+    tokenType: json.containsKey("tokenType")
+        ? json["tokenType"] as String
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String accessToken;
+  final String? accessToken;
 
   final int expiresIn;
 
-  final String refreshToken;
+  final String? refreshToken;
 
   final int refreshTokenExpiresIn;
 
-  final String tokenType;
+  final String? tokenType;
 
   static const _knownKeys = <String>{
     "accessToken",
@@ -45,10 +51,10 @@ class TokenResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "accessToken": this.accessToken,
+    if (this.accessToken != null) "accessToken": this.accessToken,
     "expiresIn": this.expiresIn,
-    "refreshToken": this.refreshToken,
+    if (this.refreshToken != null) "refreshToken": this.refreshToken,
     "refreshTokenExpiresIn": this.refreshTokenExpiresIn,
-    "tokenType": this.tokenType,
+    if (this.tokenType != null) "tokenType": this.tokenType,
   };
 }

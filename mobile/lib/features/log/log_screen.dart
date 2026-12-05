@@ -300,8 +300,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       gap: gap,
       onReview: () => _reviewBackfill(gap),
       onTellMe: () {
-        final from = parseIsoDate(gap.from);
-        final to = parseIsoDate(gap.to);
+        final from = parseIsoDate(gap.from!);
+        final to = parseIsoDate(gap.to!);
         if (from == to) {
           _fillDay(from);
         } else {

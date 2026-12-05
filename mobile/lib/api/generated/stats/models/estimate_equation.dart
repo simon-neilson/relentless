@@ -5,24 +5,24 @@ import 'estimate_line.dart';
 
 class EstimateEquation {
   const EstimateEquation({
-    required this.about,
+    this.about,
     required this.decimals,
     this.errorNote,
     required this.inputs,
-    required this.key,
-    required this.label,
+    this.key,
+    this.label,
     required this.lines,
-    required this.metric,
+    this.metric,
     this.population,
-    required this.source,
+    this.source,
     this.sourceNote,
-    required this.unit,
+    this.unit,
     this.additionalProperties = const {},
   });
 
   factory EstimateEquation.fromJson(Map<String, Object?> json) =>
       EstimateEquation(
-        about: json["about"] as String,
+        about: json.containsKey("about") ? json["about"] as String : null,
         decimals: json["decimals"] as int,
         errorNote: json.containsKey("errorNote")
             ? json["errorNote"] as String?
@@ -30,27 +30,27 @@ class EstimateEquation {
         inputs: (json["inputs"] as List<Object?>)
             .map((item) => EstimateInput.fromJson(item as Map<String, Object?>))
             .toList(),
-        key: json["key"] as String,
-        label: json["label"] as String,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        label: json.containsKey("label") ? json["label"] as String : null,
         lines: (json["lines"] as List<Object?>)
             .map((item) => EstimateLine.fromJson(item as Map<String, Object?>))
             .toList(),
-        metric: json["metric"] as String,
+        metric: json.containsKey("metric") ? json["metric"] as String : null,
         population: json.containsKey("population")
             ? json["population"] as String?
             : null,
-        source: json["source"] as String,
+        source: json.containsKey("source") ? json["source"] as String : null,
         sourceNote: json.containsKey("sourceNote")
             ? json["sourceNote"] as String?
             : null,
-        unit: json["unit"] as String,
+        unit: json.containsKey("unit") ? json["unit"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String about;
+  final String? about;
 
   final int decimals;
 
@@ -58,21 +58,21 @@ class EstimateEquation {
 
   final List<EstimateInput> inputs;
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
   final List<EstimateLine> lines;
 
-  final String metric;
+  final String? metric;
 
   final String? population;
 
-  final String source;
+  final String? source;
 
   final String? sourceNote;
 
-  final String unit;
+  final String? unit;
 
   static const _knownKeys = <String>{
     "about",
@@ -94,17 +94,17 @@ class EstimateEquation {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "about": this.about,
+    if (this.about != null) "about": this.about,
     "decimals": this.decimals,
     if (this.errorNote != null) "errorNote": this.errorNote,
     "inputs": this.inputs.map((item) => item.toJson()).toList(),
-    "key": this.key,
-    "label": this.label,
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
     "lines": this.lines.map((item) => item.toJson()).toList(),
-    "metric": this.metric,
+    if (this.metric != null) "metric": this.metric,
     if (this.population != null) "population": this.population,
-    "source": this.source,
+    if (this.source != null) "source": this.source,
     if (this.sourceNote != null) "sourceNote": this.sourceNote,
-    "unit": this.unit,
+    if (this.unit != null) "unit": this.unit,
   };
 }

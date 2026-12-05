@@ -2,34 +2,34 @@
 
 class PersonSessionHeadline {
   const PersonSessionHeadline({
-    required this.name,
+    this.name,
     this.previousValue,
-    required this.unit,
-    required this.value,
+    this.unit,
+    this.value,
     this.additionalProperties = const {},
   });
 
   factory PersonSessionHeadline.fromJson(Map<String, Object?> json) =>
       PersonSessionHeadline(
-        name: json["name"] as String,
+        name: json.containsKey("name") ? json["name"] as String : null,
         previousValue: json.containsKey("previousValue")
             ? json["previousValue"] as num?
             : null,
-        unit: json["unit"] as String,
-        value: json["value"] as num,
+        unit: json.containsKey("unit") ? json["unit"] as String : null,
+        value: json.containsKey("value") ? json["value"] as num : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String name;
+  final String? name;
 
   final num? previousValue;
 
-  final String unit;
+  final String? unit;
 
-  final num value;
+  final num? value;
 
   static const _knownKeys = <String>{"name", "previousValue", "unit", "value"};
 
@@ -38,9 +38,9 @@ class PersonSessionHeadline {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     if (this.previousValue != null) "previousValue": this.previousValue,
-    "unit": this.unit,
-    "value": this.value,
+    if (this.unit != null) "unit": this.unit,
+    if (this.value != null) "value": this.value,
   };
 }

@@ -2,17 +2,19 @@
 
 class SettingUsed {
   const SettingUsed({
-    required this.description,
-    required this.key,
-    required this.name,
+    this.description,
+    this.key,
+    this.name,
     this.value,
     this.additionalProperties = const {},
   });
 
   factory SettingUsed.fromJson(Map<String, Object?> json) => SettingUsed(
-    description: json["description"] as String,
-    key: json["key"] as String,
-    name: json["name"] as String,
+    description: json.containsKey("description")
+        ? json["description"] as String
+        : null,
+    key: json.containsKey("key") ? json["key"] as String : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
     value: json.containsKey("value") ? json["value"] : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -20,11 +22,11 @@ class SettingUsed {
     },
   );
 
-  final String description;
+  final String? description;
 
-  final String key;
+  final String? key;
 
-  final String name;
+  final String? name;
 
   final Object? value;
 
@@ -35,9 +37,9 @@ class SettingUsed {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "description": this.description,
-    "key": this.key,
-    "name": this.name,
+    if (this.description != null) "description": this.description,
+    if (this.key != null) "key": this.key,
+    if (this.name != null) "name": this.name,
     if (this.value != null) "value": this.value,
   };
 }

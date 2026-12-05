@@ -3,24 +3,20 @@
 import 'bmr_day_kind.dart';
 
 class BmrDay {
-  const BmrDay({
-    required this.date,
-    required this.kind,
-    this.additionalProperties = const {},
-  });
+  const BmrDay({this.date, this.kind, this.additionalProperties = const {}});
 
   factory BmrDay.fromJson(Map<String, Object?> json) => BmrDay(
-    date: json["date"] as String,
-    kind: BmrDayKind.fromJson(json["kind"]),
+    date: json.containsKey("date") ? json["date"] as String : null,
+    kind: json.containsKey("kind") ? BmrDayKind.fromJson(json["kind"]) : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String date;
+  final String? date;
 
-  final BmrDayKind kind;
+  final BmrDayKind? kind;
 
   static const _knownKeys = <String>{"date", "kind"};
 
@@ -29,7 +25,7 @@ class BmrDay {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
-    "kind": this.kind.toJson(),
+    if (this.date != null) "date": this.date,
+    if (this.kind != null) "kind": this.kind?.toJson(),
   };
 }

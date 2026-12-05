@@ -117,7 +117,7 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
       builder: (_) => _NameSheet(
         title: category == null
             ? l10n.setupKindsSomethingElse
-            : l10n.setupKindsOwnIn(category.name),
+            : l10n.setupKindsOwnIn(category.name ?? ''),
       ),
     );
     if (name == null || !mounted) return;
@@ -236,48 +236,51 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
   ];
 
   /// A category, with a chip to tick for each of its types.
-  Widget _categoryCard(AppLocalizations l10n, SessionCategoryView category) =>
-      GlassCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _categoryCard(
+    AppLocalizations l10n,
+    SessionCategoryView category,
+  ) => GlassCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                Icon(
-                  sessionIcon(category.icon),
-                  size: 20,
-                  color: TokenColors.accentLight,
-                ),
-                const SizedBox(width: TokenSpace.s8),
-                Flexible(child: Text(category.name, style: TokenText.title)),
-              ],
+            Icon(
+              sessionIcon(category.icon),
+              size: 20,
+              color: TokenColors.accentLight,
             ),
-            if (category.description case final about
-                when about.isNotEmpty) ...[
-              const SizedBox(height: TokenSpace.s4),
-              Text(about, style: _muted),
-            ],
-            const SizedBox(height: TokenSpace.s12),
-            Wrap(
-              spacing: TokenSpace.s8,
-              runSpacing: TokenSpace.s8,
-              children: [
-                for (final type in category.types)
-                  if (type.archived != true) _typeChip(l10n, type),
-                ActionChip(
-                  avatar: const Icon(LucideIcons.plus, size: 16),
-                  label: Text(l10n.setupKindsYourOwn),
-                  onPressed: _saving ? null : () => _addOwn(category),
-                ),
-              ],
+            const SizedBox(width: TokenSpace.s8),
+            Flexible(child: Text(category.name ?? '', style: TokenText.title)),
+          ],
+        ),
+        if (category.description case final about? when about.isNotEmpty) ...[
+          const SizedBox(height: TokenSpace.s4),
+          Text(about, style: _muted),
+        ],
+        const SizedBox(height: TokenSpace.s12),
+        Wrap(
+          spacing: TokenSpace.s8,
+          runSpacing: TokenSpace.s8,
+          children: [
+            for (final type in category.types)
+              if (type.archived != true) _typeChip(l10n, type),
+            ActionChip(
+              avatar: const Icon(LucideIcons.plus, size: 16),
+              label: Text(l10n.setupKindsYourOwn),
+              onPressed: _saving ? null : () => _addOwn(category),
             ),
           ],
         ),
-      );
+      ],
+    ),
+  );
 
   Widget _typeChip(AppLocalizations l10n, SessionTypeView type) => FilterChip(
     label: Text(
-      type.id == _main ? l10n.setupKindsMainChip(type.name) : type.name,
+      type.id == _main
+          ? l10n.setupKindsMainChip(type.name ?? '')
+          : type.name ?? '',
     ),
     selected: _ticked.contains(type.id),
     onSelected: _saving ? null : (_) => _toggle(type.id!),
@@ -361,9 +364,9 @@ class _MainSheet extends StatelessWidget {
         for (final kind in kinds)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(sessionIcon(kind.type.icon)),
-            title: Text(kind.type.name),
-            subtitle: Text(kind.category.name),
+            leading: Icon(sessionIcon(kind.type.icon ?? kind.category.icon)),
+            title: Text(kind.type.name ?? ''),
+            subtitle: Text(kind.category.name ?? ''),
             trailing: kind.type.id == selected
                 ? const Icon(LucideIcons.check, color: TokenColors.accentBlue)
                 : null,

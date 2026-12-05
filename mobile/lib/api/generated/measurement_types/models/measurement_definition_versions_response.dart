@@ -4,27 +4,29 @@ import 'measurement_definition_version.dart';
 
 class MeasurementDefinitionVersionsResponse {
   const MeasurementDefinitionVersionsResponse({
-    required this.versions,
+    this.versions,
     this.additionalProperties = const {},
   });
 
   factory MeasurementDefinitionVersionsResponse.fromJson(
     Map<String, Object?> json,
   ) => MeasurementDefinitionVersionsResponse(
-    versions: (json["versions"] as List<Object?>)
-        .map(
-          (item) => MeasurementDefinitionVersion.fromJson(
-            item as Map<String, Object?>,
-          ),
-        )
-        .toList(),
+    versions: json.containsKey("versions")
+        ? (json["versions"] as List<Object?>)
+              .map(
+                (item) => MeasurementDefinitionVersion.fromJson(
+                  item as Map<String, Object?>,
+                ),
+              )
+              .toList()
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<MeasurementDefinitionVersion> versions;
+  final List<MeasurementDefinitionVersion>? versions;
 
   static const _knownKeys = <String>{"versions"};
 
@@ -33,6 +35,7 @@ class MeasurementDefinitionVersionsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "versions": this.versions.map((item) => item.toJson()).toList(),
+    if (this.versions != null)
+      "versions": this.versions?.map((item) => item.toJson()).toList(),
   };
 }

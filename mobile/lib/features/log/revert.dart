@@ -36,7 +36,7 @@ Future<void> putBack(
   try {
     final preview = await history.postRevert(body: request(dryRun: true));
     if (!context.mounted) return;
-    final changes = preview.changes;
+    final changes = preview.changes ?? const [];
     if (changes.isEmpty) {
       messenger.showSnackBar(SnackBar(content: Text(nothing)));
       return;
@@ -46,7 +46,7 @@ Future<void> putBack(
       builder: (_) => RevertPreview(
         title: title,
         changes: changes,
-        conflicts: preview.conflicts,
+        conflicts: preview.conflicts ?? const [],
       ),
     );
     if (mode == null) return;
@@ -101,7 +101,7 @@ class RevertPreview extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: TokenSpace.s4),
                 child: Text(
                   '${changeActionLabel(l10n, change.action)} '
-                  '${change.description}',
+                  '${change.description ?? ''}',
                   style: TokenText.bodyS,
                 ),
               ),
@@ -114,7 +114,7 @@ class RevertPreview extends StatelessWidget {
               const SizedBox(height: TokenSpace.s4),
               Text(l10n.logConflictBody, style: muted),
               for (final conflict in conflicts)
-                Text('• ${conflict.description}', style: muted),
+                Text('• ${conflict.description ?? ''}', style: muted),
             ],
           ],
         ),

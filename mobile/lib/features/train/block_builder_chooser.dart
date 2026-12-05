@@ -78,8 +78,8 @@ extension _Chooser on _BlockBuilderScreenState {
     const SizedBox(height: 12),
     for (final b in yours)
       _StartCard(
-        title: b.name,
-        sessions: [for (final s in b.sessions) s.name],
+        title: b.name ?? '',
+        sessions: [for (final s in b.sessions) s.name ?? ''],
         note: l10n.trainBlockCardDetail(b.weeks, _statusText(b, l10n)),
         busy: false,
         onTap: _drafting == null ? () => _copyFrom(b) : null,
@@ -100,8 +100,8 @@ extension _Chooser on _BlockBuilderScreenState {
       AsyncData(:final value) => [
         for (final t in value)
           _StartCard(
-            title: t.name,
-            sessions: [for (final s in t.sessions) s.name],
+            title: t.name ?? '',
+            sessions: [for (final s in t.sessions) s.name ?? ''],
             note: t.description,
             busy: _drafting == t.key,
             onTap: _drafting == null ? () => _startFrom(t) : null,

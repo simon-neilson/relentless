@@ -5,15 +5,17 @@ import 'moving_figure.dart';
 
 class GoalPage {
   const GoalPage({
-    required this.date,
-    required this.goal,
+    this.date,
+    this.goal,
     required this.moving,
     this.additionalProperties = const {},
   });
 
   factory GoalPage.fromJson(Map<String, Object?> json) => GoalPage(
-    date: json["date"] as String,
-    goal: GoalProgress.fromJson(json["goal"] as Map<String, Object?>),
+    date: json.containsKey("date") ? json["date"] as String : null,
+    goal: json.containsKey("goal")
+        ? GoalProgress.fromJson(json["goal"] as Map<String, Object?>)
+        : null,
     moving: (json["moving"] as List<Object?>)
         .map((item) => MovingFigure.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -23,9 +25,9 @@ class GoalPage {
     },
   );
 
-  final String date;
+  final String? date;
 
-  final GoalProgress goal;
+  final GoalProgress? goal;
 
   final List<MovingFigure> moving;
 
@@ -36,8 +38,8 @@ class GoalPage {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
-    "goal": this.goal.toJson(),
+    if (this.date != null) "date": this.date,
+    if (this.goal != null) "goal": this.goal?.toJson(),
     "moving": this.moving.map((item) => item.toJson()).toList(),
   };
 }

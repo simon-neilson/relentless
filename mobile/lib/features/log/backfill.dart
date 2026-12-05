@@ -35,8 +35,8 @@ String _kcal(num? value) => _number.format((value ?? 0).round());
 
 /// "Fri 20 Nov to Thu 26 Nov", or the one day.
 String backfillRange(AppLocalizations l10n, BackfillGap gap) {
-  final from = parseIsoDate(gap.from);
-  final to = parseIsoDate(gap.to);
+  final from = parseIsoDate(gap.from!);
+  final to = parseIsoDate(gap.to!);
   return from == to
       ? _day.format(from)
       : l10n.backfillRange(_day.format(from), _day.format(to));
@@ -71,8 +71,8 @@ class BackfillCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final from = parseIsoDate(gap.from);
-    final to = parseIsoDate(gap.to);
+    final from = parseIsoDate(gap.from!);
+    final to = parseIsoDate(gap.to!);
     final title = from == to
         ? l10n.backfillCardOneDay(_day.format(from))
         : l10n.backfillCardDays(_day.format(from), _day.format(to));
@@ -189,7 +189,7 @@ class _BackfillReviewState extends ConsumerState<BackfillReview> {
           .read(apiProvider)
           .estimates
           .postEstimates(
-            body: BackfillRequest(from: widget.gap.from, to: widget.gap.to),
+            body: BackfillRequest(from: widget.gap.from!, to: widget.gap.to!),
           );
       navigator.pop(result);
     } on Object catch (error) {
@@ -408,7 +408,7 @@ class _BackfillDayRowState extends State<BackfillDayRow> {
                   SizedBox(
                     width: 92,
                     child: Text(
-                      _day.format(parseIsoDate(day.date)),
+                      _day.format(parseIsoDate(day.date!)),
                       style: TokenText.bodyS.copyWith(
                         fontWeight: FontWeight.w600,
                       ),

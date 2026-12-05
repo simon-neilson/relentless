@@ -10,7 +10,7 @@ class PersonSet {
     this.durationSeconds,
     this.enteredAmount,
     this.enteredUnit,
-    required this.kind,
+    this.kind,
     this.loadCounted,
     this.loadEntered,
     this.reps,
@@ -35,7 +35,9 @@ class PersonSet {
               ? null
               : PersonSetEnteredUnit.fromJson(json["enteredUnit"])
         : null,
-    kind: PersonSetKind.fromJson(json["kind"]),
+    kind: json.containsKey("kind")
+        ? PersonSetKind.fromJson(json["kind"])
+        : null,
     loadCounted: json.containsKey("loadCounted")
         ? json["loadCounted"] as num?
         : null,
@@ -61,7 +63,7 @@ class PersonSet {
 
   final PersonSetEnteredUnit? enteredUnit;
 
-  final PersonSetKind kind;
+  final PersonSetKind? kind;
 
   final num? loadCounted;
 
@@ -97,7 +99,7 @@ class PersonSet {
     if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
     if (this.enteredAmount != null) "enteredAmount": this.enteredAmount,
     if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
-    "kind": this.kind.toJson(),
+    if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.loadCounted != null) "loadCounted": this.loadCounted,
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.reps != null) "reps": this.reps,

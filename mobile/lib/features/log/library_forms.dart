@@ -44,7 +44,7 @@ class _FoodFormState extends State<FoodForm> {
     text: widget.food?.name ?? widget.start?.name ?? '',
   );
   late FoodItemInputBasis _basis = FoodItemInputBasis.fromJson(
-    widget.food?.basis.value ??
+    widget.food?.basis?.value ??
         widget.start?.basis.value ??
         FoodItemInputBasis.perServing.value,
   );
@@ -119,7 +119,7 @@ class _FoodFormState extends State<FoodForm> {
           serveSize: serveSize,
           aliases: widget.food?.aliases,
           provenance: FoodItemInputProvenance.fromJson(
-            widget.food?.provenance.value ??
+            widget.food?.provenance?.value ??
                 FoodItemInputProvenance.precise.value,
           ),
         ),
@@ -145,7 +145,7 @@ class _FoodFormState extends State<FoodForm> {
       onArchive: widget.food == null
           ? null
           : () async {
-              if (await _confirmArchive(context, widget.food!.name) &&
+              if (await _confirmArchive(context, widget.food!.name ?? '') &&
                   context.mounted) {
                 Navigator.of(context).pop(const _Archive<FoodItemInput>());
               }
@@ -233,11 +233,11 @@ Future<void> openMealForm(
   await _save(context, ref, (api) async {
     switch (result) {
       case _Archive():
-        await api.deleteLibraryMealsById(id: meal!.id);
+        await api.deleteLibraryMealsById(id: meal!.id!);
       case _Saved(:final value) when meal == null:
         await api.postLibraryMeals(body: value);
       case _Saved(:final value):
-        await api.putLibraryMealsById(id: meal!.id, body: value);
+        await api.putLibraryMealsById(id: meal!.id!, body: value);
     }
   }, [libraryMealsProvider, librarySuggestionsProvider]);
 }
@@ -325,7 +325,7 @@ class _MealFormState extends State<MealForm> {
       onArchive: widget.meal == null
           ? null
           : () async {
-              if (await _confirmArchive(context, widget.meal!.name) &&
+              if (await _confirmArchive(context, widget.meal!.name ?? '') &&
                   context.mounted) {
                 Navigator.of(context).pop(const _Archive<MealTemplateInput>());
               }
@@ -398,7 +398,7 @@ class _ActivityFormState extends State<ActivityForm> {
   late final _name = TextEditingController(text: widget.activity?.name ?? '');
   late final _type = TextEditingController(text: widget.activity?.type ?? '');
   late ActivityItemInputBasis _basis = ActivityItemInputBasis.fromJson(
-    widget.activity?.basis.value ?? ActivityItemInputBasis.perSession.value,
+    widget.activity?.basis?.value ?? ActivityItemInputBasis.perSession.value,
   );
   late final _kcal = TextEditingController(
     text: _text(widget.activity?.typicalActiveKcal),
@@ -452,7 +452,7 @@ class _ActivityFormState extends State<ActivityForm> {
       onArchive: widget.activity == null
           ? null
           : () async {
-              if (await _confirmArchive(context, widget.activity!.name) &&
+              if (await _confirmArchive(context, widget.activity!.name ?? '') &&
                   context.mounted) {
                 Navigator.of(context).pop(const _Archive<ActivityItemInput>());
               }

@@ -14,20 +14,12 @@ void main() {
 
   MetricStateView view(String state, {bool notTracked = false}) =>
       MetricStateView.fromJson(
-        apiJson(
-          'MetricStateView',
-          apiJson('MetricStateView', {
-            'state': state,
-            'notTracked': notTracked,
-          }),
-        ),
+        apiJson('MetricStateView', {'state': state, 'notTracked': notTracked}),
       );
 
   test('counts late ones as arrived and leaves out I don\'t track this', () {
     final count = keyMetricsCount(
       MetricStates(
-        hub: SyncHub.healthConnect,
-        today: '',
         states: [
           view('COMING_IN'),
           view('LATE'),

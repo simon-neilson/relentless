@@ -83,13 +83,11 @@ describe('show the working as pictures', () => {
   it('compares a balance’s eaten against its burns, and a sum’s parts against the whole', () => {
     expect(barRows(balance.picture!.terms!, 'energy.balance')!.map((r) => r.length)).toEqual([1, 2]);
     const parts = [
-      fixture<Parameters<typeof barRows>[0][number]>({ label: 'steps', value: 300, op: null }),
-      fixture<Parameters<typeof barRows>[0][number]>({ label: 'workouts', value: 200, op: '+' }),
+      { label: 'steps', value: 300, op: null },
+      { label: 'workouts', value: 200, op: '+' },
     ];
     expect(barRows(parts, 'energy.active')).toHaveLength(1);
-    expect(
-      barRows([fixture({ value: 3 }), fixture({ value: 2, op: '÷' })], 'energy.balanceSmoothed'),
-    ).toBeNull();
+    expect(barRows([{ value: 3 }, { value: 2, op: '÷' }], 'energy.balanceSmoothed')).toBeNull();
     expect(historyCaption(history.slice(7, 14), 6, true)).toBe('Weighed in on 6 of 7 days.');
   });
 });

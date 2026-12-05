@@ -71,7 +71,10 @@ Map<String, MetricStateView>? statesOf(WidgetRef ref, List<String> metrics) {
   if (metrics.isEmpty) return const {};
   final states = ref.watch(metricStatesProvider(metrics.join(','))).value;
   if (states == null) return null;
-  return {for (final s in states.states) s.metric: s};
+  return {
+    for (final s in states.states)
+      if (s.metric != null) s.metric!: s,
+  };
 }
 
 extension MetricStateViewShown on MetricStateView {
@@ -138,11 +141,10 @@ String metricSourceLine(
 }
 
 /// The names of the types that feed [view], as Health Connect lists them.
-String metricTypeNames(AppLocalizations l10n, MetricStateView view) =>
-    [for (final t in view.types) SyncType.forKey(t.key)?.label(l10n) ?? t.key]
-        .where((n) => n.isNotEmpty)
-        .toSet()
-        .join(', ');
+String metricTypeNames(AppLocalizations l10n, MetricStateView view) => [
+  for (final t in view.types)
+    SyncType.forKey(t.key ?? '')?.label(l10n) ?? t.key ?? '',
+].where((n) => n.isNotEmpty).toSet().join(', ');
 
 /// Why a metric with no source isn't coming in, and how it would
 /// (FR-MET-03, FR-MET-05): one line for Needs a source and What's coming in.
@@ -183,7 +185,7 @@ String metricLateLine(
   MetricStateView view, {
   String hub = 'Health Connect',
 }) {
-  final name = view.label;
+  final name = view.label ?? view.metric ?? '';
   final last = _day(view.lastOn);
   final who = _who(view);
   return switch (view.cause) {
@@ -292,13 +294,13 @@ class _MetricStateSheetState extends ConsumerState<_MetricStateSheet> {
   }
 
   List<SyncType> get _types => [
-    for (final t in view.types) ?SyncType.forKey(t.key),
+    for (final t in view.types) ?SyncType.forKey(t.key ?? ''),
   ];
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final name = view.label;
+    final name = view.label ?? view.metric ?? '';
     final wrong = widget.wrongValue != null;
     final fix = _fix(l10n, wrong: wrong);
 
@@ -354,7 +356,7 @@ class _MetricStateSheetState extends ConsumerState<_MetricStateSheet> {
     return wrong
         ? (
             l10n.metricSeeWhere,
-            () async => context.push(AppRoutes.trendsMetric(view.metric)),
+            () async => context.push(AppRoutes.trendsMetric(view.metric!)),
           )
         : switch (view.cause) {
             MetricStateViewCause.notAllowed when _types.isNotEmpty => (
@@ -409,7 +411,7 @@ class _MetricStateSheetState extends ConsumerState<_MetricStateSheet> {
     await ref
         .read(apiProvider)
         .metricStates
-        .postMetricsIgnored(body: IgnoreMetricRequest(metric: view.metric));
+        .postMetricsIgnored(body: IgnoreMetricRequest(metric: view.metric!));
     ref.read(metricChoicesChangedProvider.notifier).changed();
   }
 

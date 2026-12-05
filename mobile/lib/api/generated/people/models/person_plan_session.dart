@@ -7,8 +7,8 @@ class PersonPlanSession {
   const PersonPlanSession({
     required this.cells,
     required this.exercises,
-    required this.name,
-    required this.sessionTemplateId,
+    this.name,
+    this.sessionTemplateId,
     this.additionalProperties = const {},
   });
 
@@ -25,8 +25,10 @@ class PersonPlanSession {
                   PersonPlanExercise.fromJson(item as Map<String, Object?>),
             )
             .toList(),
-        name: json["name"] as String,
-        sessionTemplateId: json["sessionTemplateId"] as String,
+        name: json.containsKey("name") ? json["name"] as String : null,
+        sessionTemplateId: json.containsKey("sessionTemplateId")
+            ? json["sessionTemplateId"] as String
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -37,9 +39,9 @@ class PersonPlanSession {
 
   final List<PersonPlanExercise> exercises;
 
-  final String name;
+  final String? name;
 
-  final String sessionTemplateId;
+  final String? sessionTemplateId;
 
   static const _knownKeys = <String>{
     "cells",
@@ -55,7 +57,8 @@ class PersonPlanSession {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "cells": this.cells.map((item) => item.toJson()).toList(),
     "exercises": this.exercises.map((item) => item.toJson()).toList(),
-    "name": this.name,
-    "sessionTemplateId": this.sessionTemplateId,
+    if (this.name != null) "name": this.name,
+    if (this.sessionTemplateId != null)
+      "sessionTemplateId": this.sessionTemplateId,
   };
 }

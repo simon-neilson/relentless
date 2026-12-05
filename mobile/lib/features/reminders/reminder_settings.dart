@@ -220,7 +220,7 @@ class ReminderSettingsController extends Notifier<ReminderSettings> {
       // What the phone has, for any key the server leaves out.
       ...state.toJson(),
       for (final setting in response.settings)
-        if (setting.key case final key when ReminderSettings.isKey(key))
+        if (setting.key case final key? when ReminderSettings.isKey(key))
           key: setting.value,
       for (final setting in response.settings)
         if (setting.key == ReminderSettings.eveningEnabledKey)

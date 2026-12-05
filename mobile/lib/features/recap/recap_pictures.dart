@@ -370,7 +370,7 @@ class _WeekdayRow extends StatelessWidget {
         for (final d in days)
           Expanded(
             child: Text(
-              switch (DateTime.tryParse(d.date)) {
+              switch (DateTime.tryParse(d.date ?? '')) {
                 final day? => _weekday.format(day),
                 null => '',
               },

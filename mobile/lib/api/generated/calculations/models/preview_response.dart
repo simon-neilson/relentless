@@ -5,35 +5,38 @@ import 'preview_response_figure.dart';
 
 class PreviewResponse {
   const PreviewResponse({
-    required this.current,
+    this.current,
     this.figure,
-    required this.proposed,
+    this.proposed,
     this.additionalProperties = const {},
   });
 
-  factory PreviewResponse.fromJson(
-    Map<String, Object?> json,
-  ) => PreviewResponse(
-    current: ChartResponse.fromJson(json["current"] as Map<String, Object?>),
-    figure: json.containsKey("figure")
-        ? json["figure"] == null
-              ? null
-              : PreviewResponseFigure.fromJson(
-                  json["figure"] as Map<String, Object?>,
-                )
-        : null,
-    proposed: ChartResponse.fromJson(json["proposed"] as Map<String, Object?>),
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory PreviewResponse.fromJson(Map<String, Object?> json) =>
+      PreviewResponse(
+        current: json.containsKey("current")
+            ? ChartResponse.fromJson(json["current"] as Map<String, Object?>)
+            : null,
+        figure: json.containsKey("figure")
+            ? json["figure"] == null
+                  ? null
+                  : PreviewResponseFigure.fromJson(
+                      json["figure"] as Map<String, Object?>,
+                    )
+            : null,
+        proposed: json.containsKey("proposed")
+            ? ChartResponse.fromJson(json["proposed"] as Map<String, Object?>)
+            : null,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
-  final ChartResponse current;
+  final ChartResponse? current;
 
   final PreviewResponseFigure? figure;
 
-  final ChartResponse proposed;
+  final ChartResponse? proposed;
 
   static const _knownKeys = <String>{"current", "figure", "proposed"};
 
@@ -42,8 +45,8 @@ class PreviewResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "current": this.current.toJson(),
+    if (this.current != null) "current": this.current?.toJson(),
     if (this.figure != null) "figure": this.figure?.toJson(),
-    "proposed": this.proposed.toJson(),
+    if (this.proposed != null) "proposed": this.proposed?.toJson(),
   };
 }

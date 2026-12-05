@@ -2,23 +2,25 @@
 
 class AiTaskSettings {
   const AiTaskSettings({
-    required this.changed,
+    this.changed,
     this.contextScope,
-    required this.description,
-    required this.effort,
-    required this.enabled,
+    this.description,
+    this.effort,
+    this.enabled,
     this.escalation,
-    required this.maxOutputTokens,
-    required this.model,
-    required this.task,
-    required this.timeoutSeconds,
+    this.maxOutputTokens,
+    this.model,
+    this.task,
+    this.timeoutSeconds,
     this.additionalProperties = const {},
   });
 
   factory AiTaskSettings.fromJson(Map<String, Object?> json) => AiTaskSettings(
-    changed: (json["changed"] as List<Object?>)
-        .map((item) => item as String)
-        .toList(),
+    changed: json.containsKey("changed")
+        ? (json["changed"] as List<Object?>)
+              .map((item) => item as String)
+              .toList()
+        : null,
     contextScope: json.containsKey("contextScope")
         ? json["contextScope"] == null
               ? null
@@ -26,41 +28,47 @@ class AiTaskSettings {
                     .map((item) => item as String)
                     .toList()
         : null,
-    description: json["description"] as String,
-    effort: json["effort"] as String,
-    enabled: json["enabled"] as bool,
+    description: json.containsKey("description")
+        ? json["description"] as String
+        : null,
+    effort: json.containsKey("effort") ? json["effort"] as String : null,
+    enabled: json.containsKey("enabled") ? json["enabled"] as bool : null,
     escalation: json.containsKey("escalation")
         ? json["escalation"] as String?
         : null,
-    maxOutputTokens: json["maxOutputTokens"] as int,
-    model: json["model"] as String,
-    task: json["task"] as String,
-    timeoutSeconds: json["timeoutSeconds"] as int,
+    maxOutputTokens: json.containsKey("maxOutputTokens")
+        ? json["maxOutputTokens"] as int
+        : null,
+    model: json.containsKey("model") ? json["model"] as String : null,
+    task: json.containsKey("task") ? json["task"] as String : null,
+    timeoutSeconds: json.containsKey("timeoutSeconds")
+        ? json["timeoutSeconds"] as int
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<String> changed;
+  final List<String>? changed;
 
   final List<String>? contextScope;
 
-  final String description;
+  final String? description;
 
-  final String effort;
+  final String? effort;
 
-  final bool enabled;
+  final bool? enabled;
 
   final String? escalation;
 
-  final int maxOutputTokens;
+  final int? maxOutputTokens;
 
-  final String model;
+  final String? model;
 
-  final String task;
+  final String? task;
 
-  final int timeoutSeconds;
+  final int? timeoutSeconds;
 
   static const _knownKeys = <String>{
     "changed",
@@ -80,16 +88,17 @@ class AiTaskSettings {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "changed": this.changed.map((item) => item).toList(),
+    if (this.changed != null)
+      "changed": this.changed?.map((item) => item).toList(),
     if (this.contextScope != null)
       "contextScope": this.contextScope?.map((item) => item).toList(),
-    "description": this.description,
-    "effort": this.effort,
-    "enabled": this.enabled,
+    if (this.description != null) "description": this.description,
+    if (this.effort != null) "effort": this.effort,
+    if (this.enabled != null) "enabled": this.enabled,
     if (this.escalation != null) "escalation": this.escalation,
-    "maxOutputTokens": this.maxOutputTokens,
-    "model": this.model,
-    "task": this.task,
-    "timeoutSeconds": this.timeoutSeconds,
+    if (this.maxOutputTokens != null) "maxOutputTokens": this.maxOutputTokens,
+    if (this.model != null) "model": this.model,
+    if (this.task != null) "task": this.task,
+    if (this.timeoutSeconds != null) "timeoutSeconds": this.timeoutSeconds,
   };
 }

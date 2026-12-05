@@ -180,7 +180,7 @@ DataSource? _replacement(List<TypeAndStatus> all, DataSource old) {
         .firstOrNull;
     final started = newest.firstArrivedAt;
     final stopped = before?.lastArrivedAt;
-    if (stopped == null) continue;
+    if (started == null || stopped == null) continue;
     if (!started.isBefore(stopped.subtract(replacedWithin))) return now;
   }
   return null;

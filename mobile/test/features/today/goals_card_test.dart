@@ -439,37 +439,28 @@ void main() {
 
   test('a hit rate counts judged periods only', () {
     final habit = GoalProgress.fromJson(
-      apiJson(
-        'GoalProgress',
-        apiJson('GoalProgress', {
-          'status': 'TO_GO',
-          'history': ['DONE', 'OFF_TRACK', 'NO_DATA', 'ON_TRACK'],
-        }),
-      ),
+      apiJson('GoalProgress', {
+        'status': 'TO_GO',
+        'history': ['DONE', 'OFF_TRACK', 'NO_DATA', 'ON_TRACK'],
+      }),
     );
     expect(goalHits(habit), (hits: 2, total: 3));
   });
 
   test('the pace tick sits where the line is today', () {
     final waist = GoalProgress.fromJson(
-      apiJson(
-        'GoalProgress',
-        apiJson('GoalProgress', {
-          'cadence': 'BY_DATE',
-          'start': 100,
-          'target': 90,
-          'expected': 96,
-        }),
-      ),
+      apiJson('GoalProgress', {
+        'cadence': 'BY_DATE',
+        'start': 100,
+        'target': 90,
+        'expected': 96,
+      }),
     );
     expect(paceShare(waist), closeTo(0.4, 1e-9));
     expect(
       paceShare(
         GoalProgress.fromJson(
-          apiJson(
-            'GoalProgress',
-            apiJson('GoalProgress', {'cadence': 'DAILY', 'target': 1}),
-          ),
+          apiJson('GoalProgress', {'cadence': 'DAILY', 'target': 1}),
         ),
       ),
       isNull,

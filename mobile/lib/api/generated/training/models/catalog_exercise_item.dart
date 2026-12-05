@@ -7,13 +7,13 @@ import 'exercise_muscle_item.dart';
 class CatalogExerciseItem {
   const CatalogExerciseItem({
     required this.aliases,
-    required this.equipment,
-    required this.key,
+    this.equipment,
+    this.key,
     required this.muscles,
-    required this.name,
-    required this.notes,
-    required this.weightRule,
-    required this.weightStep,
+    this.name,
+    this.notes,
+    this.weightRule,
+    this.weightStep,
     this.additionalProperties = const {},
   });
 
@@ -22,18 +22,24 @@ class CatalogExerciseItem {
         aliases: (json["aliases"] as List<Object?>)
             .map((item) => item as String)
             .toList(),
-        equipment: CatalogExerciseItemEquipment.fromJson(json["equipment"]),
-        key: json["key"] as String,
+        equipment: json.containsKey("equipment")
+            ? CatalogExerciseItemEquipment.fromJson(json["equipment"])
+            : null,
+        key: json.containsKey("key") ? json["key"] as String : null,
         muscles: (json["muscles"] as List<Object?>)
             .map(
               (item) =>
                   ExerciseMuscleItem.fromJson(item as Map<String, Object?>),
             )
             .toList(),
-        name: json["name"] as String,
-        notes: json["notes"] as String,
-        weightRule: CatalogExerciseItemWeightRule.fromJson(json["weightRule"]),
-        weightStep: json["weightStep"] as num,
+        name: json.containsKey("name") ? json["name"] as String : null,
+        notes: json.containsKey("notes") ? json["notes"] as String : null,
+        weightRule: json.containsKey("weightRule")
+            ? CatalogExerciseItemWeightRule.fromJson(json["weightRule"])
+            : null,
+        weightStep: json.containsKey("weightStep")
+            ? json["weightStep"] as num
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -42,19 +48,19 @@ class CatalogExerciseItem {
 
   final List<String> aliases;
 
-  final CatalogExerciseItemEquipment equipment;
+  final CatalogExerciseItemEquipment? equipment;
 
-  final String key;
+  final String? key;
 
   final List<ExerciseMuscleItem> muscles;
 
-  final String name;
+  final String? name;
 
-  final String notes;
+  final String? notes;
 
-  final CatalogExerciseItemWeightRule weightRule;
+  final CatalogExerciseItemWeightRule? weightRule;
 
-  final num weightStep;
+  final num? weightStep;
 
   static const _knownKeys = <String>{
     "aliases",
@@ -73,12 +79,12 @@ class CatalogExerciseItem {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "aliases": this.aliases.map((item) => item).toList(),
-    "equipment": this.equipment.toJson(),
-    "key": this.key,
+    if (this.equipment != null) "equipment": this.equipment?.toJson(),
+    if (this.key != null) "key": this.key,
     "muscles": this.muscles.map((item) => item.toJson()).toList(),
-    "name": this.name,
-    "notes": this.notes,
-    "weightRule": this.weightRule.toJson(),
-    "weightStep": this.weightStep,
+    if (this.name != null) "name": this.name,
+    if (this.notes != null) "notes": this.notes,
+    if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
+    if (this.weightStep != null) "weightStep": this.weightStep,
   };
 }

@@ -358,7 +358,7 @@ class HealthSync {
   ) async {
     final types = <SyncType>{};
     for (final typeStatus in status.types) {
-      final type = SyncType.forKey(typeStatus.key);
+      final type = SyncType.forKey(typeStatus.key ?? '');
       if (type == null ||
           type.kind != SyncKind.dailyTotal ||
           typeStatus.enabled != true ||
@@ -467,10 +467,10 @@ class HealthSync {
   /// The types that are on and importable, with their status.
   static List<(SyncType, TypeStatus)> _wanted(SyncStatus status) => [
     for (final typeStatus in status.types)
-      if (SyncType.forKey(typeStatus.key) != null &&
+      if (SyncType.forKey(typeStatus.key ?? '') != null &&
           typeStatus.enabled == true &&
           typeStatus.importable == true)
-        (SyncType.forKey(typeStatus.key)!, typeStatus),
+        (SyncType.forKey(typeStatus.key!)!, typeStatus),
   ];
 
   /// How far back history is read: the server's days, or fewer without the

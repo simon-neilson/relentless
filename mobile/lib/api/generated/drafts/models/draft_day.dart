@@ -5,19 +5,19 @@ import 'draft_item_view.dart';
 class DraftDay {
   const DraftDay({
     required this.committed,
-    required this.date,
+    this.date,
     required this.items,
-    required this.kcal,
+    this.kcal,
     this.additionalProperties = const {},
   });
 
   factory DraftDay.fromJson(Map<String, Object?> json) => DraftDay(
     committed: json["committed"] as bool,
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     items: (json["items"] as List<Object?>)
         .map((item) => DraftItemView.fromJson(item as Map<String, Object?>))
         .toList(),
-    kcal: json["kcal"] as num,
+    kcal: json.containsKey("kcal") ? json["kcal"] as num : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -26,11 +26,11 @@ class DraftDay {
 
   final bool committed;
 
-  final String date;
+  final String? date;
 
   final List<DraftItemView> items;
 
-  final num kcal;
+  final num? kcal;
 
   static const _knownKeys = <String>{"committed", "date", "items", "kcal"};
 
@@ -40,8 +40,8 @@ class DraftDay {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "committed": this.committed,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     "items": this.items.map((item) => item.toJson()).toList(),
-    "kcal": this.kcal,
+    if (this.kcal != null) "kcal": this.kcal,
   };
 }

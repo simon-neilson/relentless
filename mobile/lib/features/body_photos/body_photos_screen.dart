@@ -47,7 +47,7 @@ class _BodyPhotosScreenState extends ConsumerState<BodyPhotosScreen> {
   final _selected = <String>[];
 
   void _toggle(BodyPhotoView photo) {
-    final id = photo.id;
+    final id = photo.id!;
     setState(() {
       if (_selected.remove(id)) return;
       if (_selected.length == 2) _selected.removeAt(0);
@@ -186,7 +186,7 @@ class _BodyPhotosScreenState extends ConsumerState<BodyPhotosScreen> {
           AsyncData(:final value) => _grid(
             l10n,
             value.reversed
-                .where((p) => BodyPose.of(p.pose.value) == _pose)
+                .where((p) => BodyPose.of(p.pose?.value) == _pose)
                 .toList(),
           ),
           AsyncError(:final error) when !all.isLoading => [
@@ -242,7 +242,7 @@ class _BodyPhotosScreenState extends ConsumerState<BodyPhotosScreen> {
               selected: _selected.contains(photo.id),
               onTap: _comparing
                   ? () => _toggle(photo)
-                  : () => context.push(AppRoutes.bodyPhoto(photo.id)),
+                  : () => context.push(AppRoutes.bodyPhoto(photo.id!)),
             ),
         ],
       ),

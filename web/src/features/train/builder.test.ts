@@ -1,4 +1,3 @@
-import { fixture } from '../../test/fixture';
 import { describe, expect, it } from 'vitest';
 import type { BlockItem } from '../../api/types';
 import {
@@ -228,14 +227,14 @@ describe('the block builder', () => {
           {
             name: 'Upper',
             exercises: [
-              fixture({
+              {
                 exerciseId: 'bench',
                 exerciseName: 'Bench press',
                 sets: 3,
                 repMin: 8,
                 repMax: 10,
                 defaultRestSeconds: 120,
-              }),
+              },
             ],
           },
         ],

@@ -161,7 +161,7 @@ class _Item extends ConsumerWidget {
         onPressed: () => context.push(AppRoutes.logDraft(id)),
         child: Text(l10n.toCheckReview),
       ),
-    if (item.target case TodayCheckTarget(:final id, :final version))
+    if (item.target case TodayCheckTarget(:final id?, :final version))
       for (final (answer, label) in [
         (UpdateTargetRequestStatus.confirmed, l10n.toCheckConfirm),
         (UpdateTargetRequestStatus.rejected, l10n.toCheckNoThanks),

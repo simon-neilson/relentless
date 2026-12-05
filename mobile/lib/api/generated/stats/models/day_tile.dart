@@ -3,8 +3,8 @@
 class DayTile {
   const DayTile({
     this.average7,
-    required this.label,
-    required this.metric,
+    this.label,
+    this.metric,
     required this.partial,
     this.readOn,
     this.trend,
@@ -15,8 +15,8 @@ class DayTile {
 
   factory DayTile.fromJson(Map<String, Object?> json) => DayTile(
     average7: json.containsKey("average7") ? json["average7"] as num? : null,
-    label: json["label"] as String,
-    metric: json["metric"] as String,
+    label: json.containsKey("label") ? json["label"] as String : null,
+    metric: json.containsKey("metric") ? json["metric"] as String : null,
     partial: json["partial"] as bool,
     readOn: json.containsKey("readOn") ? json["readOn"] as String? : null,
     trend: json.containsKey("trend") ? json["trend"] as num? : null,
@@ -30,9 +30,9 @@ class DayTile {
 
   final num? average7;
 
-  final String label;
+  final String? label;
 
-  final String metric;
+  final String? metric;
 
   final bool partial;
 
@@ -61,8 +61,8 @@ class DayTile {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.average7 != null) "average7": this.average7,
-    "label": this.label,
-    "metric": this.metric,
+    if (this.label != null) "label": this.label,
+    if (this.metric != null) "metric": this.metric,
     "partial": this.partial,
     if (this.readOn != null) "readOn": this.readOn,
     if (this.trend != null) "trend": this.trend,

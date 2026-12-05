@@ -4,11 +4,11 @@ import 'exercise_summary_last_best.dart';
 
 class ExerciseSummary {
   const ExerciseSummary({
-    required this.exerciseId,
-    required this.firstDone,
+    this.exerciseId,
+    this.firstDone,
     this.heaviestLoad,
     this.lastBest,
-    required this.lastDone,
+    this.lastDone,
     required this.sessions,
     required this.sets,
     this.additionalProperties = const {},
@@ -16,8 +16,12 @@ class ExerciseSummary {
 
   factory ExerciseSummary.fromJson(Map<String, Object?> json) =>
       ExerciseSummary(
-        exerciseId: json["exerciseId"] as String,
-        firstDone: json["firstDone"] as String,
+        exerciseId: json.containsKey("exerciseId")
+            ? json["exerciseId"] as String
+            : null,
+        firstDone: json.containsKey("firstDone")
+            ? json["firstDone"] as String
+            : null,
         heaviestLoad: json.containsKey("heaviestLoad")
             ? json["heaviestLoad"] as num?
             : null,
@@ -28,7 +32,9 @@ class ExerciseSummary {
                       json["lastBest"] as Map<String, Object?>,
                     )
             : null,
-        lastDone: json["lastDone"] as String,
+        lastDone: json.containsKey("lastDone")
+            ? json["lastDone"] as String
+            : null,
         sessions: json["sessions"] as int,
         sets: json["sets"] as int,
         additionalProperties: {
@@ -37,15 +43,15 @@ class ExerciseSummary {
         },
       );
 
-  final String exerciseId;
+  final String? exerciseId;
 
-  final String firstDone;
+  final String? firstDone;
 
   final num? heaviestLoad;
 
   final ExerciseSummaryLastBest? lastBest;
 
-  final String lastDone;
+  final String? lastDone;
 
   final int sessions;
 
@@ -66,11 +72,11 @@ class ExerciseSummary {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "exerciseId": this.exerciseId,
-    "firstDone": this.firstDone,
+    if (this.exerciseId != null) "exerciseId": this.exerciseId,
+    if (this.firstDone != null) "firstDone": this.firstDone,
     if (this.heaviestLoad != null) "heaviestLoad": this.heaviestLoad,
     if (this.lastBest != null) "lastBest": this.lastBest?.toJson(),
-    "lastDone": this.lastDone,
+    if (this.lastDone != null) "lastDone": this.lastDone,
     "sessions": this.sessions,
     "sets": this.sets,
   };

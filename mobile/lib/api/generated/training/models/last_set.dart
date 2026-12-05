@@ -9,8 +9,8 @@ class LastSet {
     this.distanceMeters,
     this.durationSeconds,
     this.enteredAmount,
-    required this.enteredUnit,
-    required this.kind,
+    this.enteredUnit,
+    this.kind,
     this.loadCounted,
     this.loadEntered,
     this.reps,
@@ -30,8 +30,10 @@ class LastSet {
     enteredAmount: json.containsKey("enteredAmount")
         ? json["enteredAmount"] as num?
         : null,
-    enteredUnit: LastSetEnteredUnit.fromJson(json["enteredUnit"]),
-    kind: LastSetKind.fromJson(json["kind"]),
+    enteredUnit: json.containsKey("enteredUnit")
+        ? LastSetEnteredUnit.fromJson(json["enteredUnit"])
+        : null,
+    kind: json.containsKey("kind") ? LastSetKind.fromJson(json["kind"]) : null,
     loadCounted: json.containsKey("loadCounted")
         ? json["loadCounted"] as num?
         : null,
@@ -55,9 +57,9 @@ class LastSet {
 
   final num? enteredAmount;
 
-  final LastSetEnteredUnit enteredUnit;
+  final LastSetEnteredUnit? enteredUnit;
 
-  final LastSetKind kind;
+  final LastSetKind? kind;
 
   final num? loadCounted;
 
@@ -92,8 +94,8 @@ class LastSet {
     if (this.distanceMeters != null) "distanceMeters": this.distanceMeters,
     if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
     if (this.enteredAmount != null) "enteredAmount": this.enteredAmount,
-    "enteredUnit": this.enteredUnit.toJson(),
-    "kind": this.kind.toJson(),
+    if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
+    if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.loadCounted != null) "loadCounted": this.loadCounted,
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.reps != null) "reps": this.reps,

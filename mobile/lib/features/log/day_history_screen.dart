@@ -162,7 +162,7 @@ class DayHistoryScreen extends ConsumerWidget {
                 for (final changeset in value) ...[
                   _ChangesetCard(
                     changeset: changeset,
-                    onUndo: () => undoChange(context, ref, changeset.id),
+                    onUndo: () => undoChange(context, ref, changeset.id!),
                   ),
                   const SizedBox(height: TokenLayout.cardGap),
                 ],
@@ -204,7 +204,7 @@ class _ChangesetCard extends StatelessWidget {
     final at = changeset.createdAt;
     final details = [
       _origin(l10n, changeset.origin),
-      _time.format(at.toLocal()).toLowerCase(),
+      if (at != null) _time.format(at.toLocal()).toLowerCase(),
       if (undone) l10n.logUndone,
     ].join(' · ');
     return GlassCard(
@@ -218,7 +218,7 @@ class _ChangesetCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      changeset.description,
+                      changeset.description ?? '',
                       style: TokenText.bodyS.copyWith(
                         fontWeight: FontWeight.w600,
                         decoration: undone ? TextDecoration.lineThrough : null,
@@ -237,7 +237,7 @@ class _ChangesetCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: TokenSpace.s4),
               child: Text(
-                '${changeActionLabel(l10n, change.action)} ${change.description}',
+                '${changeActionLabel(l10n, change.action)} ${change.description ?? ''}',
                 style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
               ),
             ),

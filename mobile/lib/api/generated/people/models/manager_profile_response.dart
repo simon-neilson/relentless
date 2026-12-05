@@ -2,22 +2,24 @@
 
 class ManagerProfileResponse {
   const ManagerProfileResponse({
-    required this.displayName,
+    this.displayName,
     required this.managerOnly,
     required this.termsAccepted,
     required this.termsVersion,
-    required this.title,
+    this.title,
     required this.titleSuggestions,
     this.additionalProperties = const {},
   });
 
   factory ManagerProfileResponse.fromJson(Map<String, Object?> json) =>
       ManagerProfileResponse(
-        displayName: json["displayName"] as String,
+        displayName: json.containsKey("displayName")
+            ? json["displayName"] as String
+            : null,
         managerOnly: json["managerOnly"] as bool,
         termsAccepted: json["termsAccepted"] as bool,
         termsVersion: json["termsVersion"] as int,
-        title: json["title"] as String,
+        title: json.containsKey("title") ? json["title"] as String : null,
         titleSuggestions: (json["titleSuggestions"] as List<Object?>)
             .map((item) => item as String)
             .toList(),
@@ -27,7 +29,7 @@ class ManagerProfileResponse {
         },
       );
 
-  final String displayName;
+  final String? displayName;
 
   final bool managerOnly;
 
@@ -35,7 +37,7 @@ class ManagerProfileResponse {
 
   final int termsVersion;
 
-  final String title;
+  final String? title;
 
   final List<String> titleSuggestions;
 
@@ -53,11 +55,11 @@ class ManagerProfileResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "displayName": this.displayName,
+    if (this.displayName != null) "displayName": this.displayName,
     "managerOnly": this.managerOnly,
     "termsAccepted": this.termsAccepted,
     "termsVersion": this.termsVersion,
-    "title": this.title,
+    if (this.title != null) "title": this.title,
     "titleSuggestions": this.titleSuggestions.map((item) => item).toList(),
   };
 }

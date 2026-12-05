@@ -3,11 +3,11 @@
 class BodyPhotoRegion {
   const BodyPhotoRegion({
     required this.confidence,
-    required this.definition,
-    required this.fat,
-    required this.muscle,
-    required this.note,
-    required this.region,
+    this.definition,
+    this.fat,
+    this.muscle,
+    this.note,
+    this.region,
     required this.visible,
     this.additionalProperties = const {},
   });
@@ -15,11 +15,13 @@ class BodyPhotoRegion {
   factory BodyPhotoRegion.fromJson(Map<String, Object?> json) =>
       BodyPhotoRegion(
         confidence: json["confidence"] as num,
-        definition: json["definition"] as String,
-        fat: json["fat"] as String,
-        muscle: json["muscle"] as String,
-        note: json["note"] as String,
-        region: json["region"] as String,
+        definition: json.containsKey("definition")
+            ? json["definition"] as String
+            : null,
+        fat: json.containsKey("fat") ? json["fat"] as String : null,
+        muscle: json.containsKey("muscle") ? json["muscle"] as String : null,
+        note: json.containsKey("note") ? json["note"] as String : null,
+        region: json.containsKey("region") ? json["region"] as String : null,
         visible: json["visible"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
@@ -29,15 +31,15 @@ class BodyPhotoRegion {
 
   final num confidence;
 
-  final String definition;
+  final String? definition;
 
-  final String fat;
+  final String? fat;
 
-  final String muscle;
+  final String? muscle;
 
-  final String note;
+  final String? note;
 
-  final String region;
+  final String? region;
 
   final bool visible;
 
@@ -57,11 +59,11 @@ class BodyPhotoRegion {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "confidence": this.confidence,
-    "definition": this.definition,
-    "fat": this.fat,
-    "muscle": this.muscle,
-    "note": this.note,
-    "region": this.region,
+    if (this.definition != null) "definition": this.definition,
+    if (this.fat != null) "fat": this.fat,
+    if (this.muscle != null) "muscle": this.muscle,
+    if (this.note != null) "note": this.note,
+    if (this.region != null) "region": this.region,
     "visible": this.visible,
   };
 }

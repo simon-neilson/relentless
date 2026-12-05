@@ -4,12 +4,12 @@ class BlockInterviewExercise {
   const BlockInterviewExercise({
     this.exerciseId,
     required this.isNew,
-    required this.name,
-    required this.note,
+    this.name,
+    this.note,
     required this.repMax,
     required this.repMin,
     required this.restSeconds,
-    required this.role,
+    this.role,
     required this.sets,
     this.additionalProperties = const {},
   });
@@ -20,12 +20,12 @@ class BlockInterviewExercise {
             ? json["exerciseId"] as String?
             : null,
         isNew: json["isNew"] as bool,
-        name: json["name"] as String,
-        note: json["note"] as String,
+        name: json.containsKey("name") ? json["name"] as String : null,
+        note: json.containsKey("note") ? json["note"] as String : null,
         repMax: json["repMax"] as int,
         repMin: json["repMin"] as int,
         restSeconds: json["restSeconds"] as int,
-        role: json["role"] as String,
+        role: json.containsKey("role") ? json["role"] as String : null,
         sets: json["sets"] as int,
         additionalProperties: {
           for (final entry in json.entries)
@@ -37,9 +37,9 @@ class BlockInterviewExercise {
 
   final bool isNew;
 
-  final String name;
+  final String? name;
 
-  final String note;
+  final String? note;
 
   final int repMax;
 
@@ -47,7 +47,7 @@ class BlockInterviewExercise {
 
   final int restSeconds;
 
-  final String role;
+  final String? role;
 
   final int sets;
 
@@ -70,12 +70,12 @@ class BlockInterviewExercise {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.exerciseId != null) "exerciseId": this.exerciseId,
     "isNew": this.isNew,
-    "name": this.name,
-    "note": this.note,
+    if (this.name != null) "name": this.name,
+    if (this.note != null) "note": this.note,
     "repMax": this.repMax,
     "repMin": this.repMin,
     "restSeconds": this.restSeconds,
-    "role": this.role,
+    if (this.role != null) "role": this.role,
     "sets": this.sets,
   };
 }

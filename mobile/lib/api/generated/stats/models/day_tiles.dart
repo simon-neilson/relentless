@@ -4,13 +4,13 @@ import 'day_tile.dart';
 
 class DayTiles {
   const DayTiles({
-    required this.date,
+    this.date,
     required this.tiles,
     this.additionalProperties = const {},
   });
 
   factory DayTiles.fromJson(Map<String, Object?> json) => DayTiles(
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     tiles: (json["tiles"] as List<Object?>)
         .map((item) => DayTile.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -20,7 +20,7 @@ class DayTiles {
     },
   );
 
-  final String date;
+  final String? date;
 
   final List<DayTile> tiles;
 
@@ -31,7 +31,7 @@ class DayTiles {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     "tiles": this.tiles.map((item) => item.toJson()).toList(),
   };
 }

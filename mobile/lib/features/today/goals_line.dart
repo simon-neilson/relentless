@@ -31,7 +31,7 @@ String? goalsLineText(AppLocalizations l10n, TodayLine? line) {
       ?missing,
     ].join(' '),
     TodayLineKind.waiting => missing,
-    TodayLineKind.noGoals => null,
+    TodayLineKind.noGoals || null => null,
   };
 }
 
@@ -39,7 +39,7 @@ final _due = DateFormat('d MMMM');
 
 /// One goal in the line, with what would put it right today.
 String goalsLineItemText(AppLocalizations l10n, TodayLineItem item) {
-  final name = item.name;
+  final name = item.name ?? '';
   final text =
       _amountText(l10n, item, name) ??
       switch (item.fix) {
@@ -48,7 +48,10 @@ String goalsLineItemText(AppLocalizations l10n, TodayLineItem item) {
         TodayLineItemFix.tooEarly => l10n.todayLineTooEarly(name),
         _ => l10n.todayLineStatus(
           name,
-          goalStatusLabel(l10n, GoalProgressStatus.fromJson(item.status.value)),
+          goalStatusLabel(l10n, switch (item.status) {
+            final s? => GoalProgressStatus.fromJson(s.value),
+            null => null,
+          }),
         ),
       };
   // A goal with no unit leaves no gap.
@@ -57,8 +60,8 @@ String goalsLineItemText(AppLocalizations l10n, TodayLineItem item) {
 
 /// The words for a fix that names an amount, or null for one that doesn't.
 String? _amountText(AppLocalizations l10n, TodayLineItem item, String name) {
-  final amount = goalAmount(item.amount, item.unit);
-  final unit = goalUnit(item.amount, item.unit);
+  final amount = goalAmount(item.amount, item.unit ?? '');
+  final unit = goalUnit(item.amount, item.unit ?? '');
   String due() => switch (DateTime.tryParse(item.due ?? '')) {
     final d? => _due.format(d),
     null => '',
@@ -201,17 +204,19 @@ List<InlineSpan> _itemSpans(
 ) {
   final spans = <InlineSpan>[];
   var rest = text;
-  final name = item.name;
+  final name = item.name ?? '';
   if (watched && name.isNotEmpty && rest.startsWith(name)) {
     spans.addAll(_watchedName(item, name, goals));
     rest = rest.substring(name.length);
   }
-  final amount = item.amount == null ? '' : goalAmount(item.amount, item.unit);
+  final amount = item.amount == null
+      ? ''
+      : goalAmount(item.amount, item.unit ?? '');
   final at = amount.isEmpty ? -1 : rest.indexOf(amount);
   if (at < 0) return spans..add(TextSpan(text: rest));
   final end = at + amount.length;
   // The unit goes with its figure: "1,580 steps".
-  final unit = goalUnit(item.amount, item.unit);
+  final unit = goalUnit(item.amount, item.unit ?? '');
   final withUnit = unit.isNotEmpty && rest.startsWith(' $unit', end)
       ? end + unit.length + 1
       : end;
@@ -227,11 +232,11 @@ List<InlineSpan> _watchedName(
   List<GoalProgress> goals,
 ) {
   final severity = goals
-      .where((g) => g.id == item.goalId)
+      .where((g) => g.id != null && g.id == item.goalId)
       .firstOrNull
       ?.severity;
   final colour = goalStatusColour(
-    GoalProgressStatus.fromJson(item.status.value),
+    GoalProgressStatus.fromJson(item.status!.value),
     severity,
   );
   return [

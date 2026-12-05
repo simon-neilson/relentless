@@ -12,17 +12,17 @@ class MetricStateView {
     this.hiddenOn,
     required this.inputs,
     this.key,
-    required this.label,
+    this.label,
     this.lastApp,
     this.lastDevice,
     this.lastOn,
     this.lateOn,
     required this.logged,
-    required this.metric,
+    this.metric,
     required this.notTracked,
     this.plausibleMax,
     this.plausibleMin,
-    required this.state,
+    this.state,
     required this.types,
     this.additionalProperties = const {},
   });
@@ -44,7 +44,7 @@ class MetricStateView {
         .map((item) => item as String)
         .toList(),
     key: json.containsKey("key") ? json["key"] as int? : null,
-    label: json["label"] as String,
+    label: json.containsKey("label") ? json["label"] as String : null,
     lastApp: json.containsKey("lastApp") ? json["lastApp"] as String? : null,
     lastDevice: json.containsKey("lastDevice")
         ? json["lastDevice"] as String?
@@ -52,7 +52,7 @@ class MetricStateView {
     lastOn: json.containsKey("lastOn") ? json["lastOn"] as String? : null,
     lateOn: json.containsKey("lateOn") ? json["lateOn"] as String? : null,
     logged: json["logged"] as bool,
-    metric: json["metric"] as String,
+    metric: json.containsKey("metric") ? json["metric"] as String : null,
     notTracked: json["notTracked"] as bool,
     plausibleMax: json.containsKey("plausibleMax")
         ? json["plausibleMax"] as num?
@@ -60,7 +60,9 @@ class MetricStateView {
     plausibleMin: json.containsKey("plausibleMin")
         ? json["plausibleMin"] as num?
         : null,
-    state: MetricStateViewState.fromJson(json["state"]),
+    state: json.containsKey("state")
+        ? MetricStateViewState.fromJson(json["state"])
+        : null,
     types: (json["types"] as List<Object?>)
         .map((item) => FeedingType.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -82,7 +84,7 @@ class MetricStateView {
 
   final int? key;
 
-  final String label;
+  final String? label;
 
   final String? lastApp;
 
@@ -94,7 +96,7 @@ class MetricStateView {
 
   final bool logged;
 
-  final String metric;
+  final String? metric;
 
   final bool notTracked;
 
@@ -102,7 +104,7 @@ class MetricStateView {
 
   final num? plausibleMin;
 
-  final MetricStateViewState state;
+  final MetricStateViewState? state;
 
   final List<FeedingType> types;
 
@@ -138,17 +140,17 @@ class MetricStateView {
     if (this.hiddenOn != null) "hiddenOn": this.hiddenOn,
     "inputs": this.inputs.map((item) => item).toList(),
     if (this.key != null) "key": this.key,
-    "label": this.label,
+    if (this.label != null) "label": this.label,
     if (this.lastApp != null) "lastApp": this.lastApp,
     if (this.lastDevice != null) "lastDevice": this.lastDevice,
     if (this.lastOn != null) "lastOn": this.lastOn,
     if (this.lateOn != null) "lateOn": this.lateOn,
     "logged": this.logged,
-    "metric": this.metric,
+    if (this.metric != null) "metric": this.metric,
     "notTracked": this.notTracked,
     if (this.plausibleMax != null) "plausibleMax": this.plausibleMax,
     if (this.plausibleMin != null) "plausibleMin": this.plausibleMin,
-    "state": this.state.toJson(),
+    if (this.state != null) "state": this.state?.toJson(),
     "types": this.types.map((item) => item.toJson()).toList(),
   };
 }

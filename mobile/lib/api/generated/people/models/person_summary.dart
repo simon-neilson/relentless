@@ -8,14 +8,14 @@ class PersonSummary {
     this.label,
     this.lastSession,
     this.lastViewedAt,
-    required this.name,
+    this.name,
     required this.newSinceLook,
     required this.privateAccount,
     required this.recordsThisWeek,
     required this.sessionsThisWeek,
-    required this.shareId,
+    this.shareId,
     required this.shares,
-    required this.since,
+    this.since,
     this.weeklyTarget,
     this.additionalProperties = const {},
   });
@@ -39,16 +39,18 @@ class PersonSummary {
               ? null
               : DateTime.parse(json["lastViewedAt"] as String).toUtc()
         : null,
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     newSinceLook: json["newSinceLook"] as bool,
     privateAccount: json["privateAccount"] as bool,
     recordsThisWeek: json["recordsThisWeek"] as int,
     sessionsThisWeek: json["sessionsThisWeek"] as int,
-    shareId: json["shareId"] as String,
+    shareId: json.containsKey("shareId") ? json["shareId"] as String : null,
     shares: (json["shares"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    since: DateTime.parse(json["since"] as String).toUtc(),
+    since: json.containsKey("since")
+        ? DateTime.parse(json["since"] as String).toUtc()
+        : null,
     weeklyTarget: json.containsKey("weeklyTarget")
         ? json["weeklyTarget"] as int?
         : null,
@@ -66,7 +68,7 @@ class PersonSummary {
 
   final DateTime? lastViewedAt;
 
-  final String name;
+  final String? name;
 
   final bool newSinceLook;
 
@@ -76,11 +78,11 @@ class PersonSummary {
 
   final int sessionsThisWeek;
 
-  final String shareId;
+  final String? shareId;
 
   final List<String> shares;
 
-  final DateTime since;
+  final DateTime? since;
 
   final int? weeklyTarget;
 
@@ -111,14 +113,14 @@ class PersonSummary {
     if (this.lastSession != null) "lastSession": this.lastSession?.toJson(),
     if (this.lastViewedAt != null)
       "lastViewedAt": this.lastViewedAt?.toUtc().toIso8601String(),
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     "newSinceLook": this.newSinceLook,
     "privateAccount": this.privateAccount,
     "recordsThisWeek": this.recordsThisWeek,
     "sessionsThisWeek": this.sessionsThisWeek,
-    "shareId": this.shareId,
+    if (this.shareId != null) "shareId": this.shareId,
     "shares": this.shares.map((item) => item).toList(),
-    "since": this.since.toUtc().toIso8601String(),
+    if (this.since != null) "since": this.since?.toUtc().toIso8601String(),
     if (this.weeklyTarget != null) "weeklyTarget": this.weeklyTarget,
   };
 }

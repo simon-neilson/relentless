@@ -15,20 +15,20 @@ class ExerciseItem {
     this.baseLoad,
     this.catalogKey,
     required this.defaultRestSeconds,
-    required this.equipment,
-    required this.id,
+    this.equipment,
+    this.id,
     this.mergedIntoId,
     required this.muscles,
-    required this.name,
-    required this.notes,
+    this.name,
+    this.notes,
     this.ownWeightUnit,
     required this.records,
     required this.reviewed,
     this.sessionTypeId,
     this.unit,
-    required this.weightRule,
-    required this.weightStep,
-    required this.weightUnit,
+    this.weightRule,
+    this.weightStep,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
@@ -47,8 +47,10 @@ class ExerciseItem {
         ? json["catalogKey"] as String?
         : null,
     defaultRestSeconds: json["defaultRestSeconds"] as int,
-    equipment: ExerciseItemEquipment.fromJson(json["equipment"]),
-    id: json["id"] as String,
+    equipment: json.containsKey("equipment")
+        ? ExerciseItemEquipment.fromJson(json["equipment"])
+        : null,
+    id: json.containsKey("id") ? json["id"] as String : null,
     mergedIntoId: json.containsKey("mergedIntoId")
         ? json["mergedIntoId"] as String?
         : null,
@@ -57,8 +59,8 @@ class ExerciseItem {
           (item) => ExerciseMuscleItem.fromJson(item as Map<String, Object?>),
         )
         .toList(),
-    name: json["name"] as String,
-    notes: json["notes"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
+    notes: json.containsKey("notes") ? json["notes"] as String : null,
     ownWeightUnit: json.containsKey("ownWeightUnit")
         ? json["ownWeightUnit"] == null
               ? null
@@ -72,9 +74,15 @@ class ExerciseItem {
         ? json["sessionTypeId"] as String?
         : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
-    weightRule: ExerciseItemWeightRule.fromJson(json["weightRule"]),
-    weightStep: json["weightStep"] as num,
-    weightUnit: ExerciseItemWeightUnit.fromJson(json["weightUnit"]),
+    weightRule: json.containsKey("weightRule")
+        ? ExerciseItemWeightRule.fromJson(json["weightRule"])
+        : null,
+    weightStep: json.containsKey("weightStep")
+        ? json["weightStep"] as num
+        : null,
+    weightUnit: json.containsKey("weightUnit")
+        ? ExerciseItemWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -93,17 +101,17 @@ class ExerciseItem {
 
   final int defaultRestSeconds;
 
-  final ExerciseItemEquipment equipment;
+  final ExerciseItemEquipment? equipment;
 
-  final String id;
+  final String? id;
 
   final String? mergedIntoId;
 
   final List<ExerciseMuscleItem> muscles;
 
-  final String name;
+  final String? name;
 
-  final String notes;
+  final String? notes;
 
   final ExerciseItemOwnWeightUnit? ownWeightUnit;
 
@@ -115,11 +123,11 @@ class ExerciseItem {
 
   final String? unit;
 
-  final ExerciseItemWeightRule weightRule;
+  final ExerciseItemWeightRule? weightRule;
 
-  final num weightStep;
+  final num? weightStep;
 
-  final ExerciseItemWeightUnit weightUnit;
+  final ExerciseItemWeightUnit? weightUnit;
 
   static const _knownKeys = <String>{
     "aliases",
@@ -156,20 +164,20 @@ class ExerciseItem {
     if (this.baseLoad != null) "baseLoad": this.baseLoad,
     if (this.catalogKey != null) "catalogKey": this.catalogKey,
     "defaultRestSeconds": this.defaultRestSeconds,
-    "equipment": this.equipment.toJson(),
-    "id": this.id,
+    if (this.equipment != null) "equipment": this.equipment?.toJson(),
+    if (this.id != null) "id": this.id,
     if (this.mergedIntoId != null) "mergedIntoId": this.mergedIntoId,
     "muscles": this.muscles.map((item) => item.toJson()).toList(),
-    "name": this.name,
-    "notes": this.notes,
+    if (this.name != null) "name": this.name,
+    if (this.notes != null) "notes": this.notes,
     if (this.ownWeightUnit != null)
       "ownWeightUnit": this.ownWeightUnit?.toJson(),
     "records": this.records.map((item) => item.toJson()).toList(),
     "reviewed": this.reviewed,
     if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
     if (this.unit != null) "unit": this.unit,
-    "weightRule": this.weightRule.toJson(),
-    "weightStep": this.weightStep,
-    "weightUnit": this.weightUnit.toJson(),
+    if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
+    if (this.weightStep != null) "weightStep": this.weightStep,
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

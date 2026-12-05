@@ -6,10 +6,10 @@ class InputDay {
   const InputDay({
     this.active,
     required this.counted,
-    required this.date,
+    this.date,
     this.intake,
-    required this.source,
-    required this.status,
+    this.source,
+    this.status,
     this.trend,
     this.value,
     this.weighIn,
@@ -20,10 +20,12 @@ class InputDay {
   factory InputDay.fromJson(Map<String, Object?> json) => InputDay(
     active: json.containsKey("active") ? json["active"] as num? : null,
     counted: json["counted"] as bool,
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     intake: json.containsKey("intake") ? json["intake"] as num? : null,
-    source: json["source"] as String,
-    status: InputDayStatus.fromJson(json["status"]),
+    source: json.containsKey("source") ? json["source"] as String : null,
+    status: json.containsKey("status")
+        ? InputDayStatus.fromJson(json["status"])
+        : null,
     trend: json.containsKey("trend") ? json["trend"] as num? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
     weighIn: json.containsKey("weighIn") ? json["weighIn"] as num? : null,
@@ -38,13 +40,13 @@ class InputDay {
 
   final bool counted;
 
-  final String date;
+  final String? date;
 
   final num? intake;
 
-  final String source;
+  final String? source;
 
-  final InputDayStatus status;
+  final InputDayStatus? status;
 
   final num? trend;
 
@@ -74,10 +76,10 @@ class InputDay {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.active != null) "active": this.active,
     "counted": this.counted,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     if (this.intake != null) "intake": this.intake,
-    "source": this.source,
-    "status": this.status.toJson(),
+    if (this.source != null) "source": this.source,
+    if (this.status != null) "status": this.status?.toJson(),
     if (this.trend != null) "trend": this.trend,
     if (this.value != null) "value": this.value,
     if (this.weighIn != null) "weighIn": this.weighIn,

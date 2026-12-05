@@ -7,7 +7,7 @@ class ExplanationPicture {
   const ExplanationPicture({
     required this.daysLogged,
     required this.history,
-    required this.result,
+    this.result,
     required this.terms,
     this.untrusted,
     this.additionalProperties = const {},
@@ -19,7 +19,9 @@ class ExplanationPicture {
         history: (json["history"] as List<Object?>)
             .map((item) => HistoryDay.fromJson(item as Map<String, Object?>))
             .toList(),
-        result: Term.fromJson(json["result"] as Map<String, Object?>),
+        result: json.containsKey("result")
+            ? Term.fromJson(json["result"] as Map<String, Object?>)
+            : null,
         terms: (json["terms"] as List<Object?>)
             .map((item) => Term.fromJson(item as Map<String, Object?>))
             .toList(),
@@ -36,7 +38,7 @@ class ExplanationPicture {
 
   final List<HistoryDay> history;
 
-  final Term result;
+  final Term? result;
 
   final List<Term> terms;
 
@@ -57,7 +59,7 @@ class ExplanationPicture {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "daysLogged": this.daysLogged,
     "history": this.history.map((item) => item.toJson()).toList(),
-    "result": this.result.toJson(),
+    if (this.result != null) "result": this.result?.toJson(),
     "terms": this.terms.map((item) => item.toJson()).toList(),
     if (this.untrusted != null) "untrusted": this.untrusted,
   };

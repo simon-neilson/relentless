@@ -9,14 +9,14 @@ class SessionCategoryView {
     required this.archived,
     required this.burnsEnergy,
     required this.clinicianPlans,
-    required this.coachBrief,
-    required this.description,
+    this.coachBrief,
+    this.description,
     required this.exercise,
-    required this.icon,
+    this.icon,
     this.id,
-    required this.key,
+    this.key,
     required this.metrics,
-    required this.name,
+    this.name,
     this.panel,
     required this.prompts,
     required this.types,
@@ -29,16 +29,20 @@ class SessionCategoryView {
     archived: json["archived"] as bool,
     burnsEnergy: json["burnsEnergy"] as bool,
     clinicianPlans: json["clinicianPlans"] as bool,
-    coachBrief: json["coachBrief"] as String,
-    description: json["description"] as String,
+    coachBrief: json.containsKey("coachBrief")
+        ? json["coachBrief"] as String
+        : null,
+    description: json.containsKey("description")
+        ? json["description"] as String
+        : null,
     exercise: json["exercise"] as bool,
-    icon: json["icon"] as String,
+    icon: json.containsKey("icon") ? json["icon"] as String : null,
     id: json.containsKey("id") ? json["id"] as String? : null,
-    key: json["key"] as String,
+    key: json.containsKey("key") ? json["key"] as String : null,
     metrics: (json["metrics"] as List<Object?>)
         .map((item) => SessionMetricView.fromJson(item as Map<String, Object?>))
         .toList(),
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     panel: json.containsKey("panel") ? json["panel"] as String? : null,
     prompts: (json["prompts"] as List<Object?>)
         .map(
@@ -61,21 +65,21 @@ class SessionCategoryView {
 
   final bool clinicianPlans;
 
-  final String coachBrief;
+  final String? coachBrief;
 
-  final String description;
+  final String? description;
 
   final bool exercise;
 
-  final String icon;
+  final String? icon;
 
   final String? id;
 
-  final String key;
+  final String? key;
 
   final List<SessionMetricView> metrics;
 
-  final String name;
+  final String? name;
 
   final String? panel;
 
@@ -108,14 +112,14 @@ class SessionCategoryView {
     "archived": this.archived,
     "burnsEnergy": this.burnsEnergy,
     "clinicianPlans": this.clinicianPlans,
-    "coachBrief": this.coachBrief,
-    "description": this.description,
+    if (this.coachBrief != null) "coachBrief": this.coachBrief,
+    if (this.description != null) "description": this.description,
     "exercise": this.exercise,
-    "icon": this.icon,
+    if (this.icon != null) "icon": this.icon,
     if (this.id != null) "id": this.id,
-    "key": this.key,
+    if (this.key != null) "key": this.key,
     "metrics": this.metrics.map((item) => item.toJson()).toList(),
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     if (this.panel != null) "panel": this.panel,
     "prompts": this.prompts.map((item) => item.toJson()).toList(),
     "types": this.types.map((item) => item.toJson()).toList(),

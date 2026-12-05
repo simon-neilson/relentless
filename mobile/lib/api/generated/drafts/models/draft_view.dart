@@ -10,14 +10,14 @@ class DraftView {
   const DraftView({
     required this.changesets,
     this.conversationId,
-    required this.createdAt,
+    this.createdAt,
     required this.days,
-    required this.id,
+    this.id,
     this.importJobId,
-    required this.origin,
+    this.origin,
     required this.proposals,
-    required this.status,
-    required this.title,
+    this.status,
+    this.title,
     this.additionalProperties = const {},
   });
 
@@ -28,20 +28,26 @@ class DraftView {
     conversationId: json.containsKey("conversationId")
         ? json["conversationId"] as String?
         : null,
-    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+    createdAt: json.containsKey("createdAt")
+        ? DateTime.parse(json["createdAt"] as String).toUtc()
+        : null,
     days: (json["days"] as List<Object?>)
         .map((item) => DraftDay.fromJson(item as Map<String, Object?>))
         .toList(),
-    id: json["id"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
     importJobId: json.containsKey("importJobId")
         ? json["importJobId"] as String?
         : null,
-    origin: DraftViewOrigin.fromJson(json["origin"]),
+    origin: json.containsKey("origin")
+        ? DraftViewOrigin.fromJson(json["origin"])
+        : null,
     proposals: (json["proposals"] as List<Object?>)
         .map((item) => DraftProposal.fromJson(item as Map<String, Object?>))
         .toList(),
-    status: DraftViewStatus.fromJson(json["status"]),
-    title: json["title"] as String,
+    status: json.containsKey("status")
+        ? DraftViewStatus.fromJson(json["status"])
+        : null,
+    title: json.containsKey("title") ? json["title"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -52,21 +58,21 @@ class DraftView {
 
   final String? conversationId;
 
-  final DateTime createdAt;
+  final DateTime? createdAt;
 
   final List<DraftDay> days;
 
-  final String id;
+  final String? id;
 
   final String? importJobId;
 
-  final DraftViewOrigin origin;
+  final DraftViewOrigin? origin;
 
   final List<DraftProposal> proposals;
 
-  final DraftViewStatus status;
+  final DraftViewStatus? status;
 
-  final String title;
+  final String? title;
 
   static const _knownKeys = <String>{
     "changesets",
@@ -88,13 +94,14 @@ class DraftView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "changesets": this.changesets.map((item) => item.toJson()).toList(),
     if (this.conversationId != null) "conversationId": this.conversationId,
-    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    if (this.createdAt != null)
+      "createdAt": this.createdAt?.toUtc().toIso8601String(),
     "days": this.days.map((item) => item.toJson()).toList(),
-    "id": this.id,
+    if (this.id != null) "id": this.id,
     if (this.importJobId != null) "importJobId": this.importJobId,
-    "origin": this.origin.toJson(),
+    if (this.origin != null) "origin": this.origin?.toJson(),
     "proposals": this.proposals.map((item) => item.toJson()).toList(),
-    "status": this.status.toJson(),
-    "title": this.title,
+    if (this.status != null) "status": this.status?.toJson(),
+    if (this.title != null) "title": this.title,
   };
 }

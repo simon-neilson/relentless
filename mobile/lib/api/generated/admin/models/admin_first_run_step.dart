@@ -2,8 +2,8 @@
 
 class AdminFirstRunStep {
   const AdminFirstRunStep({
-    required this.key,
-    required this.label,
+    this.key,
+    this.label,
     this.medianMinutes,
     required this.of2,
     required this.reached,
@@ -12,8 +12,8 @@ class AdminFirstRunStep {
 
   factory AdminFirstRunStep.fromJson(Map<String, Object?> json) =>
       AdminFirstRunStep(
-        key: json["key"] as String,
-        label: json["label"] as String,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        label: json.containsKey("label") ? json["label"] as String : null,
         medianMinutes: json.containsKey("medianMinutes")
             ? json["medianMinutes"] as int?
             : null,
@@ -25,9 +25,9 @@ class AdminFirstRunStep {
         },
       );
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
   final int? medianMinutes;
 
@@ -48,8 +48,8 @@ class AdminFirstRunStep {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "key": this.key,
-    "label": this.label,
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
     if (this.medianMinutes != null) "medianMinutes": this.medianMinutes,
     "of": this.of2,
     "reached": this.reached,

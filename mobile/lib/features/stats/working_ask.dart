@@ -112,8 +112,8 @@ class _WorkingAskScreenState extends ConsumerState<WorkingAskScreen> {
     final run =
         follow(
           streams.askAboutWorking(
-            figure: e.figure,
-            date: e.date,
+            figure: e.figure ?? widget.query.figure,
+            date: e.date ?? widget.query.date,
             question: question,
             followUpOf: followUpOf,
           ),
@@ -251,7 +251,7 @@ class _FigureHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            e.label,
+            e.label ?? '',
             style: TokenText.caption.copyWith(color: TokenColors.textMuted),
           ),
           const SizedBox(height: TokenSpace.s4),
@@ -277,13 +277,13 @@ class _FigureHeader extends StatelessWidget {
             BmrConfidenceLine(b: b),
           ],
           const SizedBox(height: TokenSpace.s12),
-          if (b != null && (b.equation.known)) ...[
+          if (b != null && (b.equation?.known ?? false)) ...[
             BmrEquationHeading(b: b),
             const SizedBox(height: TokenSpace.s8),
             BmrEquationRow(b: b),
           ] else
             Text(
-              e.summary,
+              e.summary ?? '',
               style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
             ),
           const SizedBox(height: TokenSpace.s10),
@@ -335,7 +335,7 @@ class _PreviewButton extends StatelessWidget {
         label: Text(l10n.workingAskPreview(preview.name, value)),
         onPressed: () => openWorkingPreview(
           context,
-          figure: explanation.figure,
+          figure: explanation.figure ?? '',
           date: explanation.date,
           change: (
             key: preview.key,

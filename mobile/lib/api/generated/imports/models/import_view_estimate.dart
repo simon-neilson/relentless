@@ -2,20 +2,20 @@
 
 class ImportViewEstimate {
   const ImportViewEstimate({
-    required this.costAud,
+    this.costAud,
     required this.days,
     required this.inputTokens,
-    required this.model,
+    this.model,
     required this.outputTokens,
     this.additionalProperties = const {},
   });
 
   factory ImportViewEstimate.fromJson(Map<String, Object?> json) =>
       ImportViewEstimate(
-        costAud: json["costAud"] as num,
+        costAud: json.containsKey("costAud") ? json["costAud"] as num : null,
         days: json["days"] as int,
         inputTokens: json["inputTokens"] as int,
-        model: json["model"] as String,
+        model: json.containsKey("model") ? json["model"] as String : null,
         outputTokens: json["outputTokens"] as int,
         additionalProperties: {
           for (final entry in json.entries)
@@ -23,13 +23,13 @@ class ImportViewEstimate {
         },
       );
 
-  final num costAud;
+  final num? costAud;
 
   final int days;
 
   final int inputTokens;
 
-  final String model;
+  final String? model;
 
   final int outputTokens;
 
@@ -46,10 +46,10 @@ class ImportViewEstimate {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "costAud": this.costAud,
+    if (this.costAud != null) "costAud": this.costAud,
     "days": this.days,
     "inputTokens": this.inputTokens,
-    "model": this.model,
+    if (this.model != null) "model": this.model,
     "outputTokens": this.outputTokens,
   };
 }

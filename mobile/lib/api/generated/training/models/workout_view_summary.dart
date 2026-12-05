@@ -18,7 +18,7 @@ class WorkoutViewSummary {
     this.heartRateMax,
     this.kcalSource,
     this.percentChange,
-    required this.quantities,
+    this.quantities,
     required this.records,
     required this.sets,
     this.additionalProperties = const {},
@@ -58,9 +58,9 @@ class WorkoutViewSummary {
         percentChange: json.containsKey("percentChange")
             ? json["percentChange"] as num?
             : null,
-        quantities: SetTotals.fromJson(
-          json["quantities"] as Map<String, Object?>,
-        ),
+        quantities: json.containsKey("quantities")
+            ? SetTotals.fromJson(json["quantities"] as Map<String, Object?>)
+            : null,
         records: (json["records"] as List<Object?>)
             .map((item) => RecordView.fromJson(item as Map<String, Object?>))
             .toList(),
@@ -91,7 +91,7 @@ class WorkoutViewSummary {
 
   final num? percentChange;
 
-  final SetTotals quantities;
+  final SetTotals? quantities;
 
   final List<RecordView> records;
 
@@ -128,7 +128,7 @@ class WorkoutViewSummary {
     if (this.heartRateMax != null) "heartRateMax": this.heartRateMax,
     if (this.kcalSource != null) "kcalSource": this.kcalSource?.toJson(),
     if (this.percentChange != null) "percentChange": this.percentChange,
-    "quantities": this.quantities.toJson(),
+    if (this.quantities != null) "quantities": this.quantities?.toJson(),
     "records": this.records.map((item) => item.toJson()).toList(),
     "sets": this.sets,
   };

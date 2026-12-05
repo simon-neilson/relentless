@@ -5,18 +5,20 @@ import 'metric_state_view.dart';
 
 class GoalProgressSource {
   const GoalProgressSource({
-    required this.hold,
-    required this.metric,
+    this.hold,
+    this.metric,
     this.since,
     this.additionalProperties = const {},
   });
 
   factory GoalProgressSource.fromJson(Map<String, Object?> json) =>
       GoalProgressSource(
-        hold: GoalProgressSourceHold.fromJson(json["hold"]),
-        metric: MetricStateView.fromJson(
-          json["metric"] as Map<String, Object?>,
-        ),
+        hold: json.containsKey("hold")
+            ? GoalProgressSourceHold.fromJson(json["hold"])
+            : null,
+        metric: json.containsKey("metric")
+            ? MetricStateView.fromJson(json["metric"] as Map<String, Object?>)
+            : null,
         since: json.containsKey("since") ? json["since"] as String? : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -24,9 +26,9 @@ class GoalProgressSource {
         },
       );
 
-  final GoalProgressSourceHold hold;
+  final GoalProgressSourceHold? hold;
 
-  final MetricStateView metric;
+  final MetricStateView? metric;
 
   final String? since;
 
@@ -37,8 +39,8 @@ class GoalProgressSource {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "hold": this.hold.toJson(),
-    "metric": this.metric.toJson(),
+    if (this.hold != null) "hold": this.hold?.toJson(),
+    if (this.metric != null) "metric": this.metric?.toJson(),
     if (this.since != null) "since": this.since,
   };
 }

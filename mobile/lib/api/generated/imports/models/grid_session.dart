@@ -3,7 +3,7 @@
 class GridSession {
   const GridSession({
     required this.exercises,
-    required this.name,
+    this.name,
     this.additionalProperties = const {},
   });
 
@@ -11,7 +11,7 @@ class GridSession {
     exercises: (json["exercises"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -20,7 +20,7 @@ class GridSession {
 
   final List<String> exercises;
 
-  final String name;
+  final String? name;
 
   static const _knownKeys = <String>{"exercises", "name"};
 
@@ -30,6 +30,6 @@ class GridSession {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "exercises": this.exercises.map((item) => item).toList(),
-    "name": this.name,
+    if (this.name != null) "name": this.name,
   };
 }

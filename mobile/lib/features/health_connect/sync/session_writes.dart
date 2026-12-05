@@ -246,7 +246,9 @@ class SessionWrites {
     final id = s.id;
     final start = s.startedAt;
     final end = s.endedAt;
-    if (end == null ||
+    if (id == null ||
+        start == null ||
+        end == null ||
         !end.isAfter(start) ||
         s.status != WorkoutItemStatus.finished) {
       return null;
@@ -270,7 +272,7 @@ class SessionWrites {
   ) async {
     final title = s.name;
     final fingerprint =
-        '${type.name}|$title|${start.toUtc().toIso8601String()}|'
+        '${type.name}|${title ?? ''}|${start.toUtc().toIso8601String()}|'
         '${end.toUtc().toIso8601String()}';
     if (written[id] == fingerprint) return false;
     final ok = await sink.write(
@@ -299,7 +301,7 @@ class SessionWrites {
     final exercise = kind.type.exercise;
     if (!exercise) return null;
     return workoutTypeFor([
-      kind.type.key,
+      kind.type.key ?? '',
       ...kind.type.aliases,
     ], android: _android);
   }

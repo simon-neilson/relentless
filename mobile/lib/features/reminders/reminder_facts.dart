@@ -191,7 +191,7 @@ class ApiReminderFacts implements ReminderFactsSource {
     final byHand = <String, String>{}; // key → label, most recent first
     final takenToday = <String>{};
     final entries = [...response.entries]
-      ..sort((a, b) => (b.occurredOn).compareTo(a.occurredOn));
+      ..sort((a, b) => (b.occurredOn ?? '').compareTo(a.occurredOn ?? ''));
     for (final entry in entries) {
       final measurement = entry.measurement;
       final key = measurement?.typeKey;

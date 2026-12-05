@@ -69,7 +69,7 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
 
   OwnAiStatusConnection? get _saved => widget.status.connection;
 
-  List<OwnAiProvider> get _providers => widget.status.providers;
+  List<OwnAiProvider> get _providers => widget.status.providers ?? const [];
 
   OwnAiProvider? get _provider =>
       _providers.where((p) => p.id == _providerId).firstOrNull;
@@ -88,7 +88,7 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
       _providerId = saved.provider;
       _address.text = saved.baseUrl ?? '';
       for (final tier in OwnAiTier.values) {
-        _models[tier]!.text = saved.models.model(tier);
+        _models[tier]!.text = saved.models?.model(tier) ?? '';
       }
       if (saved.whenUnable == OwnAiConnectionWhenUnable.off) {
         _whenUnable = OwnAiConnectRequestWhenUnable.off;
@@ -120,7 +120,7 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
       _key.clear();
       _address.clear();
       for (final tier in OwnAiTier.values) {
-        _models[tier]!.text = provider.suggested.model(tier);
+        _models[tier]!.text = provider.suggested?.model(tier) ?? '';
       }
     });
   }
@@ -170,7 +170,7 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
                 strongest: _models[OwnAiTier.strongest]!.text.trim(),
               ),
               whenUnable: _whenUnable,
-              consentVersion: widget.status.consentVersion,
+              consentVersion: widget.status.consentVersion ?? 1,
               attemptId: attempt,
             ),
           );
@@ -244,7 +244,8 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
                         apiKey: _keyOrNull,
                       ),
                     ))
-                .models;
+                .models ??
+            const [];
         if (!mounted) return;
         setState(() => _listed = listed);
       } on Object catch (error) {
@@ -383,11 +384,11 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
           if (i > 0) const Divider(height: 1),
           ListTile(
             key: ValueKey('ownAi.provider.${p.id}'),
-            title: Text(p.label),
+            title: Text(p.label ?? p.id ?? ''),
             subtitle: Text(
               p.needsAddress == true
                   ? l10n.ownAiSelfHostedHint
-                  : l10n.ownAiFamily(p.family),
+                  : l10n.ownAiFamily(p.family ?? ''),
             ),
             selected: p.id == _providerId,
             trailing: p.id == _providerId
@@ -509,7 +510,7 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
                 0,
               ),
               child: Text(
-                l10n.ownAiConsentBody(provider.label),
+                l10n.ownAiConsentBody(provider.label ?? ''),
                 style: TokenText.bodyS,
               ),
             ),
@@ -517,7 +518,7 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
               key: const ValueKey('ownAi.agree'),
               value: _agreed,
               onChanged: (on) => setState(() => _agreed = on ?? false),
-              title: Text(l10n.ownAiConsentAgree(provider.label)),
+              title: Text(l10n.ownAiConsentAgree(provider.label ?? '')),
               controlAffinity: ListTileControlAffinity.leading,
             ),
           ],

@@ -2,14 +2,14 @@
 
 class PersonPoint {
   const PersonPoint({
-    required this.date,
+    this.date,
     this.trend,
     this.value,
     this.additionalProperties = const {},
   });
 
   factory PersonPoint.fromJson(Map<String, Object?> json) => PersonPoint(
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     trend: json.containsKey("trend") ? json["trend"] as num? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
@@ -18,7 +18,7 @@ class PersonPoint {
     },
   );
 
-  final String date;
+  final String? date;
 
   final num? trend;
 
@@ -31,7 +31,7 @@ class PersonPoint {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     if (this.trend != null) "trend": this.trend,
     if (this.value != null) "value": this.value,
   };

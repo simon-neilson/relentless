@@ -9,7 +9,7 @@ class KeyStatusResponse {
     required this.copies,
 
     /// Who can unlock the account's data (FR-KEY-02)
-    required this.custody,
+    this.custody,
 
     /// Whether Private can be chosen yet (FR-KEY-14)
     required this.privateOffered,
@@ -21,7 +21,9 @@ class KeyStatusResponse {
         copies: (json["copies"] as List<Object?>)
             .map((item) => KeyCopyView.fromJson(item as Map<String, Object?>))
             .toList(),
-        custody: KeyStatusResponseCustody.fromJson(json["custody"]),
+        custody: json.containsKey("custody")
+            ? KeyStatusResponseCustody.fromJson(json["custody"])
+            : null,
         privateOffered: json["privateOffered"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
@@ -32,7 +34,7 @@ class KeyStatusResponse {
   final List<KeyCopyView> copies;
 
   /// Who can unlock the account's data (FR-KEY-02)
-  final KeyStatusResponseCustody custody;
+  final KeyStatusResponseCustody? custody;
 
   /// Whether Private can be chosen yet (FR-KEY-14)
   final bool privateOffered;
@@ -45,7 +47,7 @@ class KeyStatusResponse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "copies": this.copies.map((item) => item.toJson()).toList(),
-    "custody": this.custody.toJson(),
+    if (this.custody != null) "custody": this.custody?.toJson(),
     "privateOffered": this.privateOffered,
   };
 }

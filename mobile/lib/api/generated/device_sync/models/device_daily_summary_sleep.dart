@@ -5,12 +5,12 @@ class DeviceDailySummarySleep {
     required this.asleepMinutes,
     this.awakeMinutes,
     this.deepMinutes,
-    required this.endAt,
+    this.endAt,
     required this.inBedMinutes,
     this.lightMinutes,
     this.remMinutes,
     required this.sessions,
-    required this.startAt,
+    this.startAt,
     this.additionalProperties = const {},
   });
 
@@ -23,7 +23,9 @@ class DeviceDailySummarySleep {
         deepMinutes: json.containsKey("deepMinutes")
             ? json["deepMinutes"] as int?
             : null,
-        endAt: DateTime.parse(json["endAt"] as String).toUtc(),
+        endAt: json.containsKey("endAt")
+            ? DateTime.parse(json["endAt"] as String).toUtc()
+            : null,
         inBedMinutes: json["inBedMinutes"] as int,
         lightMinutes: json.containsKey("lightMinutes")
             ? json["lightMinutes"] as int?
@@ -32,7 +34,9 @@ class DeviceDailySummarySleep {
             ? json["remMinutes"] as int?
             : null,
         sessions: json["sessions"] as int,
-        startAt: DateTime.parse(json["startAt"] as String).toUtc(),
+        startAt: json.containsKey("startAt")
+            ? DateTime.parse(json["startAt"] as String).toUtc()
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -45,7 +49,7 @@ class DeviceDailySummarySleep {
 
   final int? deepMinutes;
 
-  final DateTime endAt;
+  final DateTime? endAt;
 
   final int inBedMinutes;
 
@@ -55,7 +59,7 @@ class DeviceDailySummarySleep {
 
   final int sessions;
 
-  final DateTime startAt;
+  final DateTime? startAt;
 
   static const _knownKeys = <String>{
     "asleepMinutes",
@@ -77,11 +81,12 @@ class DeviceDailySummarySleep {
     "asleepMinutes": this.asleepMinutes,
     if (this.awakeMinutes != null) "awakeMinutes": this.awakeMinutes,
     if (this.deepMinutes != null) "deepMinutes": this.deepMinutes,
-    "endAt": this.endAt.toUtc().toIso8601String(),
+    if (this.endAt != null) "endAt": this.endAt?.toUtc().toIso8601String(),
     "inBedMinutes": this.inBedMinutes,
     if (this.lightMinutes != null) "lightMinutes": this.lightMinutes,
     if (this.remMinutes != null) "remMinutes": this.remMinutes,
     "sessions": this.sessions,
-    "startAt": this.startAt.toUtc().toIso8601String(),
+    if (this.startAt != null)
+      "startAt": this.startAt?.toUtc().toIso8601String(),
   };
 }

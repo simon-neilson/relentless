@@ -51,16 +51,18 @@ final recentDeviceDaysProvider =
       ).wait;
       final dayOverrides = <String, List<OverrideView>>{};
       for (final o in overrides.overrides) {
-        if (o.targetEntryId != null) continue;
-        dayOverrides.putIfAbsent(o.date, () => []).add(o);
+        if (o.targetEntryId != null || o.date == null) continue;
+        dayOverrides.putIfAbsent(o.date!, () => []).add(o);
       }
       return [
         for (final day in effective.reversed)
-          DeviceDayView(
-            date: day.date,
-            steps: day.steps,
-            activeKcal: day.activeKcal,
-            overrides: dayOverrides[day.date] ?? const [],
-          ),
+          if (day.date != null)
+            DeviceDayView(
+              date: day.date!,
+              steps: day.steps ?? const EffectiveValue(overridden: false),
+              activeKcal:
+                  day.activeKcal ?? const EffectiveValue(overridden: false),
+              overrides: dayOverrides[day.date!] ?? const [],
+            ),
       ].where((d) => d.hasAnything).toList();
     });

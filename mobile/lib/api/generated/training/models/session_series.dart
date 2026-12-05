@@ -4,13 +4,13 @@ import 'series_week.dart';
 
 class SessionSeries {
   const SessionSeries({
-    required this.name,
+    this.name,
     required this.weeks,
     this.additionalProperties = const {},
   });
 
   factory SessionSeries.fromJson(Map<String, Object?> json) => SessionSeries(
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     weeks: (json["weeks"] as List<Object?>)
         .map((item) => SeriesWeek.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -20,7 +20,7 @@ class SessionSeries {
     },
   );
 
-  final String name;
+  final String? name;
 
   final List<SeriesWeek> weeks;
 
@@ -31,7 +31,7 @@ class SessionSeries {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     "weeks": this.weeks.map((item) => item.toJson()).toList(),
   };
 }

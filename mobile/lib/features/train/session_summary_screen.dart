@@ -113,18 +113,18 @@ class _Summary extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final changed = await editSet(
       context,
-      workoutId: workout.id,
+      workoutId: workout.id!,
       exercise: exercise,
       set: set,
       where: whereSetWasDone(context, workout),
     );
     if (changed is! SetChanged) return;
-    ref.invalidate(workoutProvider(workout.id));
+    ref.invalidate(workoutProvider(workout.id!));
     showSetUndo(
       messenger,
       l10n,
       changed,
-      onUndone: () => ref.invalidate(workoutProvider(workout.id)),
+      onUndone: () => ref.invalidate(workoutProvider(workout.id!)),
     );
   }
 
@@ -157,7 +157,7 @@ class _Summary extends ConsumerWidget {
       router.go(AppRoutes.train);
       return;
     }
-    ref.invalidate(workoutProvider(workout.id));
+    ref.invalidate(workoutProvider(workout.id!));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(l10n.logEntrySaved)));
@@ -179,15 +179,15 @@ class _Summary extends ConsumerWidget {
   }
 
   String _title(AppLocalizations l10n) => workout.weekNo == null
-      ? workout.name
-      : l10n.trainWeekSession(workout.weekNo!, workout.name);
+      ? workout.name ?? ''
+      : l10n.trainWeekSession(workout.weekNo!, workout.name ?? '');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final s = workout.summary!;
     // Finished offline: worked out on the phone until the server has it.
-    final onPhone = ref.watch(finishedOnPhoneProvider(workout.id));
+    final onPhone = ref.watch(finishedOnPhoneProvider(workout.id!));
     final categories = ref.watch(sessionCategoriesProvider);
     final weights = showsWeights(workout, categories) ?? true;
     final kind = kindOf(categories.value ?? const [], workout.sessionTypeId);
@@ -208,8 +208,8 @@ class _Summary extends ConsumerWidget {
             children: [
               _Heading(
                 title: _title(l10n),
-                start: workout.startedAt.toLocal(),
-                end: (workout.endedAt ?? workout.startedAt).toLocal(),
+                start: workout.startedAt!.toLocal(),
+                end: (workout.endedAt ?? workout.startedAt!).toLocal(),
                 fromList: fromList,
               ),
               const SizedBox(height: 12),
@@ -224,7 +224,7 @@ class _Summary extends ConsumerWidget {
                 // A session whose type burns nothing has no burn to show.
                 burns: s.activeKcal != null || kind?.type.burnsEnergy != false,
               ),
-              if (workout.notes case final notes when notes.isNotEmpty) ...[
+              if (workout.notes case final notes? when notes.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 _Card(
                   label: l10n.trainNotes,
@@ -244,7 +244,7 @@ class _Summary extends ConsumerWidget {
                 children: [
                   const SizedBox(height: 8),
                   SessionReview(
-                    sessionId: workout.id,
+                    sessionId: workout.id!,
                     justFinished: !fromList,
                     onPhone: onPhone,
                   ),
@@ -311,7 +311,9 @@ class _Summary extends ConsumerWidget {
           _ExerciseLine(
             e,
             unit: exerciseUnit(workout, e.exerciseId, gymUnit),
-            onTap: () => context.push(AppRoutes.trainExercise(e.exerciseId)),
+            onTap: e.exerciseId == null
+                ? null
+                : () => context.push(AppRoutes.trainExercise(e.exerciseId!)),
           ),
           _SetPills(
             exercises: [

@@ -65,7 +65,11 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
             TokenSpace.s24,
           ).clearSystemBar(context),
           children: switch (page) {
-            AsyncData(:final value) => _content(l10n, value.goal, value.moving),
+            AsyncData(:final value) when value.goal != null => _content(
+              l10n,
+              value.goal!,
+              value.moving,
+            ),
             AsyncError(:final error) => [
               ErrorMessage(ApiProblem.from(error).message(l10n)),
               TextButton(
@@ -141,7 +145,7 @@ class _Headline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final unit = goal.unit;
+    final unit = goal.unit ?? '';
     final colour = goalStatusColour(goal.status, goal.severity);
     final habit = goal.kind == GoalProgressKind.habit;
     final figure = habit
@@ -189,7 +193,7 @@ class _Headline extends StatelessWidget {
             runSpacing: TokenSpace.s8,
             children: [
               _Chip(label: goalProgressLabel(l10n, goal), colour: colour),
-              if (!habit)
+              if (goal.target != null && !habit)
                 _Chip(
                   label: l10n.goalPageTargetChip(
                     '${goalAmount(goal.target, unit)} $unit'.trim(),
@@ -309,7 +313,7 @@ class _MovingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final unit = figure.unit;
+    final unit = figure.unit ?? '';
     final (verdict, colour) = switch (figure.verdict) {
       MovingFigureVerdict.helping => (
         l10n.goalPageHelping,
@@ -325,7 +329,7 @@ class _MovingRow extends StatelessWidget {
       _amount(figure.recent, unit),
       _amount(figure.usual, unit),
     );
-    final label = figure.label;
+    final label = figure.label ?? figure.metric ?? '';
     return Semantics(
       container: true,
       label: '$label, $words, $verdict',
@@ -524,6 +528,7 @@ class _CoachAndEdit extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final id = goal.id;
+    if (id == null) return;
     var shift = false;
     final pausedOn = DateTime.tryParse(goal.pausedOn ?? '');
     final today = ref.read(currentDayProvider);
@@ -566,7 +571,7 @@ class _CoachAndEdit extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final name = goal.name;
+    final name = goal.name ?? '';
     final paused = goal.pausedOn != null;
     // INTEGRATION(goal-page): the goal's line from today's briefing above
     // Ask, once the briefing names lines by goal (FR-GOAL-16 step 5).
@@ -580,7 +585,7 @@ class _CoachAndEdit extends ConsumerWidget {
               context.push(AppRoutes.coachAsk(l10n.goalPageAskQuestion(name))),
           child: Text(l10n.goalPageAsk),
         ),
-        if (goal.sectionId case final section)
+        if (goal.sectionId case final section?)
           TextButton(
             key: const ValueKey('goalPageEdit'),
             onPressed: () => context.push(AppRoutes.coachSection(section)),

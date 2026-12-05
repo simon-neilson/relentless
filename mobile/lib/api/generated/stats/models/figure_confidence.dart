@@ -4,32 +4,34 @@ import 'figure_confidence_tier.dart';
 
 class FigureConfidence {
   const FigureConfidence({
-    required this.note,
-    required this.noun,
+    this.note,
+    this.noun,
     required this.readings,
-    required this.tier,
+    this.tier,
     this.additionalProperties = const {},
   });
 
   factory FigureConfidence.fromJson(Map<String, Object?> json) =>
       FigureConfidence(
-        note: json["note"] as String,
-        noun: json["noun"] as String,
+        note: json.containsKey("note") ? json["note"] as String : null,
+        noun: json.containsKey("noun") ? json["noun"] as String : null,
         readings: json["readings"] as int,
-        tier: FigureConfidenceTier.fromJson(json["tier"]),
+        tier: json.containsKey("tier")
+            ? FigureConfidenceTier.fromJson(json["tier"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String note;
+  final String? note;
 
-  final String noun;
+  final String? noun;
 
   final int readings;
 
-  final FigureConfidenceTier tier;
+  final FigureConfidenceTier? tier;
 
   static const _knownKeys = <String>{"note", "noun", "readings", "tier"};
 
@@ -38,9 +40,9 @@ class FigureConfidence {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "note": this.note,
-    "noun": this.noun,
+    if (this.note != null) "note": this.note,
+    if (this.noun != null) "noun": this.noun,
     "readings": this.readings,
-    "tier": this.tier.toJson(),
+    if (this.tier != null) "tier": this.tier?.toJson(),
   };
 }

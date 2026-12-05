@@ -121,7 +121,7 @@ class SessionKindsScreen extends ConsumerWidget {
     required bool archived,
   }) {
     final l10n = AppLocalizations.of(context);
-    final name = category.name;
+    final name = category.name ?? '';
     return _run(
       context,
       ref,
@@ -219,7 +219,7 @@ class SessionKindsScreen extends ConsumerWidget {
     required bool archived,
   }) {
     final l10n = AppLocalizations.of(context);
-    final name = type.name;
+    final name = type.name ?? '';
     return _run(
       context,
       ref,
@@ -251,10 +251,10 @@ class SessionKindsScreen extends ConsumerWidget {
       ref,
       (api) => accept
           ? api.postSessionCategoriesProposalsByProposalIdAccept(
-              proposalId: proposal.id,
+              proposalId: proposal.id!,
             )
           : api.postSessionCategoriesProposalsByProposalIdReject(
-              proposalId: proposal.id,
+              proposalId: proposal.id!,
             ),
       accept ? l10n.kindsAccepted(name) : l10n.kindsRejected,
     );
@@ -368,7 +368,7 @@ class SessionKindsScreen extends ConsumerWidget {
         if (category.archived == true)
           _ArchivedRow(
             icon: category.icon,
-            name: category.name,
+            name: category.name ?? '',
             onRestore: () =>
                 _archiveCategory(context, ref, category, archived: false),
           )
@@ -377,7 +377,7 @@ class SessionKindsScreen extends ConsumerWidget {
             if (type.archived == true)
               _ArchivedRow(
                 icon: type.icon,
-                name: type.name,
+                name: type.name ?? '',
                 detail: category.name,
                 onRestore: () =>
                     _archiveType(context, ref, type, archived: false),
@@ -458,12 +458,14 @@ class _CategoryCard extends StatelessWidget {
             children: [
               Icon(sessionIcon(category.icon), color: TokenColors.accentBlue),
               const SizedBox(width: TokenSpace.s12),
-              Expanded(child: Text(category.name, style: TokenText.title)),
+              Expanded(
+                child: Text(category.name ?? '', style: TokenText.title),
+              ),
             ],
           ),
-          if ((category.description).isNotEmpty) ...[
+          if ((category.description ?? '').isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s4),
-            Text(category.description, style: TokenText.bodyS),
+            Text(category.description!, style: TokenText.bodyS),
           ],
           if (switches.isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s4),
@@ -477,8 +479,8 @@ class _CategoryCard extends StatelessWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                leading: Icon(sessionIcon(type.icon)),
-                title: Text(type.name),
+                leading: Icon(sessionIcon(type.icon ?? category.icon)),
+                title: Text(type.name ?? ''),
                 subtitle: Text(
                   [
                     _recordsText(l10n, type.setRecords),
@@ -613,9 +615,9 @@ class ProposalCard extends StatelessWidget {
             const SizedBox(height: TokenSpace.s4),
             Text(_recordsText(l10n, type.setRecords), style: muted),
           ],
-          if ((proposal.reason).isNotEmpty) ...[
+          if ((proposal.reason ?? '').isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s8),
-            Text(proposal.reason, style: TokenText.bodyS),
+            Text(proposal.reason!, style: TokenText.bodyS),
           ],
           if (page) ..._page(l10n, muted),
           ..._session(l10n),

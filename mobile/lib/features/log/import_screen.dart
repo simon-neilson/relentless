@@ -122,14 +122,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   Future<void> _putBack(List<ChangesetRef> saved) async {
     final l10n = AppLocalizations.of(context);
     final first = saved
-        .map((changeset) => changeset.createdAt)
+        .map((changeset) => changeset.createdAt!)
         .reduce((a, b) => a.isBefore(b) ? a : b);
     await putBack(
       context,
       ref,
       scope: RevertScope(
         kind: RevertScopeKind.changesets,
-        changesetIds: [for (final changeset in saved) changeset.id],
+        changesetIds: [for (final changeset in saved) changeset.id!],
       ),
       at: first.subtract(const Duration(milliseconds: 1)),
       title: l10n.importPutBackTitle,
@@ -404,7 +404,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         onPressed: () => _review(draftId),
       ),
     ],
-    if (_saved.any((changeset) => changeset.revertedAt == null)) ...[
+    if (_saved.any(
+      (changeset) =>
+          changeset.revertedAt == null && changeset.createdAt != null,
+    )) ...[
       const SizedBox(height: TokenSpace.s20),
       Text(
         l10n.importPutBackHint,
@@ -414,8 +417,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         alignment: AlignmentDirectional.centerStart,
         child: TextButton.icon(
           icon: const Icon(LucideIcons.rotateCcw, size: 18),
-          onPressed: () =>
-              _putBack([for (final changeset in _saved) changeset]),
+          onPressed: () => _putBack([
+            for (final changeset in _saved)
+              if (changeset.createdAt != null) changeset,
+          ]),
           label: Text(l10n.importPutBack),
         ),
       ),
@@ -474,7 +479,7 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(job.fileName, style: TokenText.title),
+                Text(job.fileName ?? '', style: TokenText.title),
                 const SizedBox(height: TokenSpace.s4),
                 Text(
                   [
@@ -482,7 +487,7 @@ class _Header extends StatelessWidget {
                         when job.kind == ImportViewKind.xlsx)
                       sheet,
                     l10n.importRows(job.rows),
-                    importStatusLabel(l10n, job.status.value),
+                    importStatusLabel(l10n, job.status?.value),
                   ].join(' · '),
                   style: TokenText.caption.copyWith(
                     color: TokenColors.textMuted,

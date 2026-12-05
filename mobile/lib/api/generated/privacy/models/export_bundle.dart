@@ -2,14 +2,16 @@
 
 class ExportBundle {
   const ExportBundle({
-    required this.exportedAt,
+    this.exportedAt,
     required this.formatVersion,
     required this.sections,
     this.additionalProperties = const {},
   });
 
   factory ExportBundle.fromJson(Map<String, Object?> json) => ExportBundle(
-    exportedAt: DateTime.parse(json["exportedAt"] as String).toUtc(),
+    exportedAt: json.containsKey("exportedAt")
+        ? DateTime.parse(json["exportedAt"] as String).toUtc()
+        : null,
     formatVersion: json["formatVersion"] as int,
     sections: (json["sections"] as Map<String, Object?>).map(
       (key, item) => MapEntry(key, item),
@@ -20,7 +22,7 @@ class ExportBundle {
     },
   );
 
-  final DateTime exportedAt;
+  final DateTime? exportedAt;
 
   final int formatVersion;
 
@@ -33,7 +35,8 @@ class ExportBundle {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "exportedAt": this.exportedAt.toUtc().toIso8601String(),
+    if (this.exportedAt != null)
+      "exportedAt": this.exportedAt?.toUtc().toIso8601String(),
     "formatVersion": this.formatVersion,
     "sections": this.sections.map((key, item) => MapEntry(key, item)),
   };

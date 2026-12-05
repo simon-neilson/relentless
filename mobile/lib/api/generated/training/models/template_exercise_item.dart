@@ -5,10 +5,10 @@ import 'template_exercise_item_weight_unit.dart';
 
 class TemplateExerciseItem {
   const TemplateExerciseItem({
-    required this.exerciseId,
-    required this.exerciseName,
-    required this.id,
-    required this.notes,
+    this.exerciseId,
+    this.exerciseName,
+    this.id,
+    this.notes,
     required this.ord,
     required this.repMax,
     required this.repMin,
@@ -21,18 +21,22 @@ class TemplateExerciseItem {
     this.targetCount,
     this.targetMeters,
     this.targetSeconds,
-    required this.weightRule,
-    required this.weightStep,
-    required this.weightUnit,
+    this.weightRule,
+    this.weightStep,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
   factory TemplateExerciseItem.fromJson(Map<String, Object?> json) =>
       TemplateExerciseItem(
-        exerciseId: json["exerciseId"] as String,
-        exerciseName: json["exerciseName"] as String,
-        id: json["id"] as String,
-        notes: json["notes"] as String,
+        exerciseId: json.containsKey("exerciseId")
+            ? json["exerciseId"] as String
+            : null,
+        exerciseName: json.containsKey("exerciseName")
+            ? json["exerciseName"] as String
+            : null,
+        id: json.containsKey("id") ? json["id"] as String : null,
+        notes: json.containsKey("notes") ? json["notes"] as String : null,
         ord: json["ord"] as int,
         repMax: json["repMax"] as int,
         repMin: json["repMin"] as int,
@@ -53,22 +57,28 @@ class TemplateExerciseItem {
         targetSeconds: json.containsKey("targetSeconds")
             ? json["targetSeconds"] as int?
             : null,
-        weightRule: TemplateExerciseItemWeightRule.fromJson(json["weightRule"]),
-        weightStep: json["weightStep"] as num,
-        weightUnit: TemplateExerciseItemWeightUnit.fromJson(json["weightUnit"]),
+        weightRule: json.containsKey("weightRule")
+            ? TemplateExerciseItemWeightRule.fromJson(json["weightRule"])
+            : null,
+        weightStep: json.containsKey("weightStep")
+            ? json["weightStep"] as num
+            : null,
+        weightUnit: json.containsKey("weightUnit")
+            ? TemplateExerciseItemWeightUnit.fromJson(json["weightUnit"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String exerciseId;
+  final String? exerciseId;
 
-  final String exerciseName;
+  final String? exerciseName;
 
-  final String id;
+  final String? id;
 
-  final String notes;
+  final String? notes;
 
   final int ord;
 
@@ -94,11 +104,11 @@ class TemplateExerciseItem {
 
   final int? targetSeconds;
 
-  final TemplateExerciseItemWeightRule weightRule;
+  final TemplateExerciseItemWeightRule? weightRule;
 
-  final num weightStep;
+  final num? weightStep;
 
-  final TemplateExerciseItemWeightUnit weightUnit;
+  final TemplateExerciseItemWeightUnit? weightUnit;
 
   static const _knownKeys = <String>{
     "exerciseId",
@@ -127,10 +137,10 @@ class TemplateExerciseItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "exerciseId": this.exerciseId,
-    "exerciseName": this.exerciseName,
-    "id": this.id,
-    "notes": this.notes,
+    if (this.exerciseId != null) "exerciseId": this.exerciseId,
+    if (this.exerciseName != null) "exerciseName": this.exerciseName,
+    if (this.id != null) "id": this.id,
+    if (this.notes != null) "notes": this.notes,
     "ord": this.ord,
     "repMax": this.repMax,
     "repMin": this.repMin,
@@ -143,8 +153,8 @@ class TemplateExerciseItem {
     if (this.targetCount != null) "targetCount": this.targetCount,
     if (this.targetMeters != null) "targetMeters": this.targetMeters,
     if (this.targetSeconds != null) "targetSeconds": this.targetSeconds,
-    "weightRule": this.weightRule.toJson(),
-    "weightStep": this.weightStep,
-    "weightUnit": this.weightUnit.toJson(),
+    if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
+    if (this.weightStep != null) "weightStep": this.weightStep,
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

@@ -75,15 +75,9 @@ void main() {
       expect(
         quantitiesOf(
           const ExerciseView(
-            equipment: ExerciseViewEquipment.machine,
-            exerciseId: '',
-            id: '',
             lastTime: [],
             muscles: [],
-            name: '',
-            notes: '',
             ord: 0,
-            pace: Pace(last: 0, today: 0),
             plannedSets: 0,
             repMax: 0,
             repMin: 0,
@@ -94,12 +88,8 @@ void main() {
             supersetWithNext: false,
             swapped: false,
             unplanned: false,
-            volume: 0,
             warmupSets: 0,
-            weightRule: ExerciseViewWeightRule.asShown,
-            weightStep: 0,
             weightStepLearned: false,
-            weightUnit: ExerciseViewWeightUnit.kg,
             records: [
               ExerciseViewRecordsItem.time,
               ExerciseViewRecordsItem.distance,
@@ -113,15 +103,9 @@ void main() {
       expect(
         quantitiesOf(
           const ExerciseView(
-            equipment: ExerciseViewEquipment.machine,
-            exerciseId: '',
-            id: '',
             lastTime: [],
             muscles: [],
-            name: '',
-            notes: '',
             ord: 0,
-            pace: Pace(last: 0, today: 0),
             plannedSets: 0,
             repMax: 0,
             repMin: 0,
@@ -132,12 +116,8 @@ void main() {
             supersetWithNext: false,
             swapped: false,
             unplanned: false,
-            volume: 0,
             warmupSets: 0,
-            weightRule: ExerciseViewWeightRule.asShown,
-            weightStep: 0,
             weightStepLearned: false,
-            weightUnit: ExerciseViewWeightUnit.kg,
             records: [ExerciseViewRecordsItem.time],
           ),
         ),

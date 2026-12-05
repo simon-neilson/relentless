@@ -124,7 +124,7 @@ class SectionScreen extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.coachSectionDelete),
-        content: Text(l10n.coachSectionDeleteBody(section.title)),
+        content: Text(l10n.coachSectionDeleteBody(section.title ?? '')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -475,7 +475,7 @@ class SectionScreen extends ConsumerWidget {
               ),
             ],
           )
-        : SelectionArea(child: MarkdownText(section.bodyMd.trim())),
+        : SelectionArea(child: MarkdownText(section.bodyMd!.trim())),
   );
 }
 

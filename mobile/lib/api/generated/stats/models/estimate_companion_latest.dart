@@ -5,7 +5,7 @@ import 'estimate_term.dart';
 class EstimateCompanionLatest {
   const EstimateCompanionLatest({
     required this.cautions,
-    required this.date,
+    this.date,
     this.high,
     this.low,
     required this.terms,
@@ -18,7 +18,7 @@ class EstimateCompanionLatest {
         cautions: (json["cautions"] as List<Object?>)
             .map((item) => item as String)
             .toList(),
-        date: json["date"] as String,
+        date: json.containsKey("date") ? json["date"] as String : null,
         high: json.containsKey("high") ? json["high"] as num? : null,
         low: json.containsKey("low") ? json["low"] as num? : null,
         terms: (json["terms"] as List<Object?>)
@@ -33,7 +33,7 @@ class EstimateCompanionLatest {
 
   final List<String> cautions;
 
-  final String date;
+  final String? date;
 
   final num? high;
 
@@ -58,7 +58,7 @@ class EstimateCompanionLatest {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "cautions": this.cautions.map((item) => item).toList(),
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     if (this.high != null) "high": this.high,
     if (this.low != null) "low": this.low,
     "terms": this.terms.map((item) => item.toJson()).toList(),

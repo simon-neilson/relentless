@@ -3,15 +3,17 @@
 class RecapWeekItem {
   const RecapWeekItem({
     required this.daysWithData,
-    required this.weekEnd,
-    required this.weekStart,
+    this.weekEnd,
+    this.weekStart,
     this.additionalProperties = const {},
   });
 
   factory RecapWeekItem.fromJson(Map<String, Object?> json) => RecapWeekItem(
     daysWithData: json["daysWithData"] as int,
-    weekEnd: json["weekEnd"] as String,
-    weekStart: json["weekStart"] as String,
+    weekEnd: json.containsKey("weekEnd") ? json["weekEnd"] as String : null,
+    weekStart: json.containsKey("weekStart")
+        ? json["weekStart"] as String
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -20,9 +22,9 @@ class RecapWeekItem {
 
   final int daysWithData;
 
-  final String weekEnd;
+  final String? weekEnd;
 
-  final String weekStart;
+  final String? weekStart;
 
   static const _knownKeys = <String>{"daysWithData", "weekEnd", "weekStart"};
 
@@ -32,7 +34,7 @@ class RecapWeekItem {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "daysWithData": this.daysWithData,
-    "weekEnd": this.weekEnd,
-    "weekStart": this.weekStart,
+    if (this.weekEnd != null) "weekEnd": this.weekEnd,
+    if (this.weekStart != null) "weekStart": this.weekStart,
   };
 }

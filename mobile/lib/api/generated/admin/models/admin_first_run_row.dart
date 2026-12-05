@@ -7,9 +7,9 @@ class AdminFirstRunRow {
     this.deviceMinutes,
     this.goalSeenMinutes,
     this.goalSetMinutes,
-    required this.joinedOn,
-    required this.key,
-    required this.label,
+    this.joinedOn,
+    this.key,
+    this.label,
     this.loggedMinutes,
     this.returnedDays,
     this.additionalProperties = const {},
@@ -30,9 +30,11 @@ class AdminFirstRunRow {
         goalSetMinutes: json.containsKey("goalSetMinutes")
             ? json["goalSetMinutes"] as int?
             : null,
-        joinedOn: json["joinedOn"] as String,
-        key: json["key"] as String,
-        label: json["label"] as String,
+        joinedOn: json.containsKey("joinedOn")
+            ? json["joinedOn"] as String
+            : null,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        label: json.containsKey("label") ? json["label"] as String : null,
         loggedMinutes: json.containsKey("loggedMinutes")
             ? json["loggedMinutes"] as int?
             : null,
@@ -55,11 +57,11 @@ class AdminFirstRunRow {
 
   final int? goalSetMinutes;
 
-  final String joinedOn;
+  final String? joinedOn;
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
   final int? loggedMinutes;
 
@@ -88,9 +90,9 @@ class AdminFirstRunRow {
     if (this.deviceMinutes != null) "deviceMinutes": this.deviceMinutes,
     if (this.goalSeenMinutes != null) "goalSeenMinutes": this.goalSeenMinutes,
     if (this.goalSetMinutes != null) "goalSetMinutes": this.goalSetMinutes,
-    "joinedOn": this.joinedOn,
-    "key": this.key,
-    "label": this.label,
+    if (this.joinedOn != null) "joinedOn": this.joinedOn,
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
     if (this.loggedMinutes != null) "loggedMinutes": this.loggedMinutes,
     if (this.returnedDays != null) "returnedDays": this.returnedDays,
   };

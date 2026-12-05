@@ -71,7 +71,7 @@ Future<void> startMoneyCheckIn(
   try {
     final id = await ref
         .read(liveSessionProvider.notifier)
-        .startFree(type.name, sessionTypeId: type.id);
+        .startFree(type.name ?? l10n.moneyCheckInStart, sessionTypeId: type.id);
     unawaited(router.push(AppRoutes.trainSession(id)));
   } on Object catch (error) {
     messenger.showSnackBar(
@@ -147,8 +147,8 @@ final checkInRecordsProvider =
     FutureProvider.autoDispose<List<MoneyTransactionView>>((ref) async {
       await ref.watch(checkInSuggestionsProvider.future);
       final summary = await ref.watch(moneySummaryProvider.future);
-      final from = DateTime.tryParse(summary.from);
-      final to = DateTime.tryParse(summary.to);
+      final from = DateTime.tryParse(summary.from ?? '');
+      final to = DateTime.tryParse(summary.to ?? '');
       if (from == null || to == null) return const [];
       final today = DateUtils.dateOnly(ref.read(clockProvider)());
       final response = await ref
@@ -348,7 +348,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
     final messenger = ScaffoldMessenger.of(context);
     final category = _category;
     final id = widget.record.id;
-    if (category == null) return;
+    if (category == null || id == null) return;
     setState(() => _saving = true);
     try {
       await ref
@@ -381,7 +381,10 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
     for (final c
         in ref.watch(moneyCategoriesProvider).value ??
             const <MoneyCategoryView>[])
-      if (c.archived != true && c.kind == (out ? 'SPENDING' : 'INCOME')) c,
+      if (c.archived != true &&
+          c.id != null &&
+          c.kind == (out ? 'SPENDING' : 'INCOME'))
+        c,
   ];
 
   @override
@@ -389,7 +392,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
     final l10n = AppLocalizations.of(context);
     final record = widget.record;
     final categories = _categories(out: (record.amountCents) < 0);
-    final day = DateTime.tryParse(record.occurredOn);
+    final day = DateTime.tryParse(record.occurredOn ?? '');
     return Padding(
       padding: const EdgeInsets.all(TokenSpace.s16),
       child: Column(
@@ -447,7 +450,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
       for (final c in categories)
         DropdownMenuItem(
           value: c.id,
-          child: Text(c.name, overflow: TextOverflow.ellipsis),
+          child: Text(c.name ?? '', overflow: TextOverflow.ellipsis),
         ),
     ],
     onChanged: widget.done

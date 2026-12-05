@@ -11,30 +11,32 @@ import 'sheet_view.dart';
 
 class ImportView {
   const ImportView({
-    required this.createdAt,
+    this.createdAt,
     this.draftId,
     this.error,
     this.estimate,
-    required this.fileName,
+    this.fileName,
     required this.headers,
-    required this.id,
-    required this.kind,
+    this.id,
+    this.kind,
     this.mapping,
     this.mappingSource,
     this.mode,
     required this.notes,
     required this.preview,
-    required this.progress,
+    this.progress,
     required this.rows,
     this.sheet,
     required this.sheets,
-    required this.status,
-    required this.updatedAt,
+    this.status,
+    this.updatedAt,
     this.additionalProperties = const {},
   });
 
   factory ImportView.fromJson(Map<String, Object?> json) => ImportView(
-    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+    createdAt: json.containsKey("createdAt")
+        ? DateTime.parse(json["createdAt"] as String).toUtc()
+        : null,
     draftId: json.containsKey("draftId") ? json["draftId"] as String? : null,
     error: json.containsKey("error") ? json["error"] as String? : null,
     estimate: json.containsKey("estimate")
@@ -44,12 +46,14 @@ class ImportView {
                   json["estimate"] as Map<String, Object?>,
                 )
         : null,
-    fileName: json["fileName"] as String,
+    fileName: json.containsKey("fileName") ? json["fileName"] as String : null,
     headers: (json["headers"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    id: json["id"] as String,
-    kind: ImportViewKind.fromJson(json["kind"]),
+    id: json.containsKey("id") ? json["id"] as String : null,
+    kind: json.containsKey("kind")
+        ? ImportViewKind.fromJson(json["kind"])
+        : null,
     mapping: json.containsKey("mapping")
         ? json["mapping"] == null
               ? null
@@ -76,21 +80,27 @@ class ImportView {
               (item as List<Object?>).map((item) => item as String).toList(),
         )
         .toList(),
-    progress: Progress.fromJson(json["progress"] as Map<String, Object?>),
+    progress: json.containsKey("progress")
+        ? Progress.fromJson(json["progress"] as Map<String, Object?>)
+        : null,
     rows: json["rows"] as int,
     sheet: json.containsKey("sheet") ? json["sheet"] as String? : null,
     sheets: (json["sheets"] as List<Object?>)
         .map((item) => SheetView.fromJson(item as Map<String, Object?>))
         .toList(),
-    status: ImportViewStatus.fromJson(json["status"]),
-    updatedAt: DateTime.parse(json["updatedAt"] as String).toUtc(),
+    status: json.containsKey("status")
+        ? ImportViewStatus.fromJson(json["status"])
+        : null,
+    updatedAt: json.containsKey("updatedAt")
+        ? DateTime.parse(json["updatedAt"] as String).toUtc()
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final DateTime createdAt;
+  final DateTime? createdAt;
 
   final String? draftId;
 
@@ -98,13 +108,13 @@ class ImportView {
 
   final ImportViewEstimate? estimate;
 
-  final String fileName;
+  final String? fileName;
 
   final List<String> headers;
 
-  final String id;
+  final String? id;
 
-  final ImportViewKind kind;
+  final ImportViewKind? kind;
 
   final ImportViewMapping? mapping;
 
@@ -116,7 +126,7 @@ class ImportView {
 
   final List<List<String>> preview;
 
-  final Progress progress;
+  final Progress? progress;
 
   final int rows;
 
@@ -124,9 +134,9 @@ class ImportView {
 
   final List<SheetView> sheets;
 
-  final ImportViewStatus status;
+  final ImportViewStatus? status;
 
-  final DateTime updatedAt;
+  final DateTime? updatedAt;
 
   static const _knownKeys = <String>{
     "createdAt",
@@ -155,14 +165,15 @@ class ImportView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    if (this.createdAt != null)
+      "createdAt": this.createdAt?.toUtc().toIso8601String(),
     if (this.draftId != null) "draftId": this.draftId,
     if (this.error != null) "error": this.error,
     if (this.estimate != null) "estimate": this.estimate?.toJson(),
-    "fileName": this.fileName,
+    if (this.fileName != null) "fileName": this.fileName,
     "headers": this.headers.map((item) => item).toList(),
-    "id": this.id,
-    "kind": this.kind.toJson(),
+    if (this.id != null) "id": this.id,
+    if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.mapping != null) "mapping": this.mapping?.toJson(),
     if (this.mappingSource != null)
       "mappingSource": this.mappingSource?.toJson(),
@@ -171,11 +182,12 @@ class ImportView {
     "preview": this.preview
         .map((item) => item.map((item) => item).toList())
         .toList(),
-    "progress": this.progress.toJson(),
+    if (this.progress != null) "progress": this.progress?.toJson(),
     "rows": this.rows,
     if (this.sheet != null) "sheet": this.sheet,
     "sheets": this.sheets.map((item) => item.toJson()).toList(),
-    "status": this.status.toJson(),
-    "updatedAt": this.updatedAt.toUtc().toIso8601String(),
+    if (this.status != null) "status": this.status?.toJson(),
+    if (this.updatedAt != null)
+      "updatedAt": this.updatedAt?.toUtc().toIso8601String(),
   };
 }

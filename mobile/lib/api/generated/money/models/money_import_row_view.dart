@@ -7,7 +7,7 @@ class MoneyImportRowView {
     this.categoryId,
     this.description,
     required this.duplicate,
-    required this.occurredOn,
+    this.occurredOn,
     this.additionalProperties = const {},
   });
 
@@ -22,7 +22,9 @@ class MoneyImportRowView {
             ? json["description"] as String?
             : null,
         duplicate: json["duplicate"] as bool,
-        occurredOn: json["occurredOn"] as String,
+        occurredOn: json.containsKey("occurredOn")
+            ? json["occurredOn"] as String
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -39,7 +41,7 @@ class MoneyImportRowView {
 
   final bool duplicate;
 
-  final String occurredOn;
+  final String? occurredOn;
 
   static const _knownKeys = <String>{
     "amountCents",
@@ -60,6 +62,6 @@ class MoneyImportRowView {
     if (this.categoryId != null) "categoryId": this.categoryId,
     if (this.description != null) "description": this.description,
     "duplicate": this.duplicate,
-    "occurredOn": this.occurredOn,
+    if (this.occurredOn != null) "occurredOn": this.occurredOn,
   };
 }

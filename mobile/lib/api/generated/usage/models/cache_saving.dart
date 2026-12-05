@@ -5,8 +5,8 @@ class CacheSaving {
     required this.hitRate,
     required this.hits,
     required this.misses,
-    required this.savedAud,
-    required this.task,
+    this.savedAud,
+    this.task,
     required this.tokensSaved,
     this.additionalProperties = const {},
   });
@@ -15,8 +15,8 @@ class CacheSaving {
     hitRate: json["hitRate"] as num,
     hits: json["hits"] as int,
     misses: json["misses"] as int,
-    savedAud: json["savedAud"] as num,
-    task: json["task"] as String,
+    savedAud: json.containsKey("savedAud") ? json["savedAud"] as num : null,
+    task: json.containsKey("task") ? json["task"] as String : null,
     tokensSaved: json["tokensSaved"] as int,
     additionalProperties: {
       for (final entry in json.entries)
@@ -30,9 +30,9 @@ class CacheSaving {
 
   final int misses;
 
-  final num savedAud;
+  final num? savedAud;
 
-  final String task;
+  final String? task;
 
   final int tokensSaved;
 
@@ -53,8 +53,8 @@ class CacheSaving {
     "hitRate": this.hitRate,
     "hits": this.hits,
     "misses": this.misses,
-    "savedAud": this.savedAud,
-    "task": this.task,
+    if (this.savedAud != null) "savedAud": this.savedAud,
+    if (this.task != null) "task": this.task,
     "tokensSaved": this.tokensSaved,
   };
 }

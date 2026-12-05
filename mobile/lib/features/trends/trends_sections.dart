@@ -13,11 +13,13 @@ class _Headlines extends ConsumerWidget {
     final weightUnit = ref.watch(bodyWeightUnitProvider).symbol(l10n);
     final summary = chart.summary;
     final days = chart.days;
-    final end = days.isEmpty ? null : DateTime.parse(days.last.date);
-    final from = DateFormat(
-      'd MMM',
-      'en_AU',
-    ).format(DateTime.parse(chart.window.from));
+    final end = days.isEmpty ? null : DateTime.parse(days.last.date!);
+    final from = chart.window?.from == null
+        ? null
+        : DateFormat(
+            'd MMM',
+            'en_AU',
+          ).format(DateTime.parse(chart.window!.from!));
     final last = days.isEmpty ? null : days.last;
     final lowConfidence = last?.bmrLowConfidence ?? false;
     // Opens a figure's working, once there's a figure.
@@ -26,44 +28,44 @@ class _Headlines extends ConsumerWidget {
         : () => showWorking(context, workingFor(figure, on: end));
     String? since(num? change) => change == null
         ? null
-        : l10n.changeSince(StatsFormat.change(change), from);
+        : l10n.changeSince(StatsFormat.change(change), from ?? '');
     return Column(
       children: [
         _pair(
           _Headline(
             label: l10n.weightTrend,
-            value: StatsFormat.oneDp(summary.weightTrend),
+            value: StatsFormat.oneDp(summary?.weightTrend),
             unit: weightUnit,
-            change: since(summary.weightChange),
-            onTap: working(summary.weightTrend, 'weight.trend'),
+            change: since(summary?.weightChange),
+            onTap: working(summary?.weightTrend, 'weight.trend'),
           ),
           _Headline(
             label: l10n.waistTrend,
-            value: StatsFormat.oneDp(summary.waistTrend),
+            value: StatsFormat.oneDp(summary?.waistTrend),
             unit: l10n.cm,
-            change: since(summary.waistChange),
-            onTap: working(summary.waistTrend, 'measurement.waist.trend'),
+            change: since(summary?.waistChange),
+            onTap: working(summary?.waistTrend, 'measurement.waist.trend'),
           ),
         ),
         const SizedBox(height: TokenSpace.s10),
         _pair(
           _Headline(
             label: l10n.smoothedDeficit,
-            value: StatsFormat.whole(summary.balanceSmoothed?.abs()),
-            unit: (summary.balanceSmoothed ?? 0) > 0
+            value: StatsFormat.whole(summary?.balanceSmoothed?.abs()),
+            unit: (summary?.balanceSmoothed ?? 0) > 0
                 ? l10n.balanceSurplusCaption
                 : l10n.balanceDeficitCaption,
-            onTap: working(summary.balanceSmoothed, 'energy.balanceSmoothed'),
+            onTap: working(summary?.balanceSmoothed, 'energy.balanceSmoothed'),
           ),
           _Headline(
             label: l10n.estimatedBmrShort,
-            value: StatsFormat.whole(summary.bmr),
+            value: StatsFormat.whole(summary?.bmr),
             unit: l10n.kcal,
             // The words its Show the working sheet says beside the
             // figure, which the server writes (SPEC §5.3).
-            note: summary.bmrNote,
+            note: summary?.bmrNote,
             warning: lowConfidence,
-            onTap: working(summary.bmr, 'bmr.estimate'),
+            onTap: working(summary?.bmr, 'bmr.estimate'),
           ),
         ),
       ],
@@ -213,7 +215,11 @@ class _MoreCharts extends ConsumerWidget {
             type.key != 'waist' &&
             type.archivedAt == null &&
             type.valueKind != MeasurementTypeViewValueKind.text)
-          ('measurement.${type.key}', type.label, LucideIcons.ruler),
+          (
+            'measurement.${type.key}',
+            type.label ?? type.key!,
+            LucideIcons.ruler,
+          ),
     ];
   }
 
@@ -394,8 +400,8 @@ class _Estimates extends ConsumerWidget {
           ),
           for (final estimate in estimates)
             if (estimate.equation case EstimateEquation(
-              :final key,
-              :final label,
+              :final key?,
+              :final label?,
             ))
               ListTile(
                 leading: const Icon(
@@ -408,9 +414,9 @@ class _Estimates extends ConsumerWidget {
                   switch (estimate.latest?.value) {
                     final num value => [
                       NumberFormat.decimalPatternDigits(
-                        decimalDigits: (estimate.equation.decimals).toInt(),
+                        decimalDigits: (estimate.equation!.decimals).toInt(),
                       ).format(value),
-                      if (estimate.equation.unit case final unit
+                      if (estimate.equation!.unit case final unit?
                           when unit != 'ratio')
                         unit,
                     ].join(' '),

@@ -1,4 +1,3 @@
-import { fixture } from '../../test/fixture';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -218,8 +217,6 @@ describe('dates on the Coach page', () => {
     expect(shortDate('2025-03-03', now)).toBe('3 Mar');
     expect(shortDate('2024-03-03', now)).toBe('3 Mar 2024');
     expect(shortDate(null, now)).toBe('');
-    expect(periodText(fixture({ task: 'session_review', startedAt: '2025-03-05T09:00:00Z' }))).toContain(
-      'Mar',
-    );
+    expect(periodText({ task: 'session_review', startedAt: '2025-03-05T09:00:00Z' })).toContain('Mar');
   });
 });

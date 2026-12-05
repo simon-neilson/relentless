@@ -12,14 +12,14 @@ class PersonOverview {
   const PersonOverview({
     this.block,
     required this.goals,
-    required this.person,
+    this.person,
     required this.records,
     required this.thisWeek,
-    required this.today,
-    required this.weekStart,
+    this.today,
+    this.weekStart,
     this.weeklyTarget,
     required this.weeks,
-    required this.weightUnit,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
@@ -34,22 +34,28 @@ class PersonOverview {
     goals: (json["goals"] as List<Object?>)
         .map((item) => PersonGoal.fromJson(item as Map<String, Object?>))
         .toList(),
-    person: PersonHeader.fromJson(json["person"] as Map<String, Object?>),
+    person: json.containsKey("person")
+        ? PersonHeader.fromJson(json["person"] as Map<String, Object?>)
+        : null,
     records: (json["records"] as List<Object?>)
         .map((item) => PersonRecord.fromJson(item as Map<String, Object?>))
         .toList(),
     thisWeek: (json["thisWeek"] as List<Object?>)
         .map((item) => PersonSessionItem.fromJson(item as Map<String, Object?>))
         .toList(),
-    today: json["today"] as String,
-    weekStart: json["weekStart"] as String,
+    today: json.containsKey("today") ? json["today"] as String : null,
+    weekStart: json.containsKey("weekStart")
+        ? json["weekStart"] as String
+        : null,
     weeklyTarget: json.containsKey("weeklyTarget")
         ? json["weeklyTarget"] as int?
         : null,
     weeks: (json["weeks"] as List<Object?>)
         .map((item) => PersonWeekCount.fromJson(item as Map<String, Object?>))
         .toList(),
-    weightUnit: PersonOverviewWeightUnit.fromJson(json["weightUnit"]),
+    weightUnit: json.containsKey("weightUnit")
+        ? PersonOverviewWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -60,21 +66,21 @@ class PersonOverview {
 
   final List<PersonGoal> goals;
 
-  final PersonHeader person;
+  final PersonHeader? person;
 
   final List<PersonRecord> records;
 
   final List<PersonSessionItem> thisWeek;
 
-  final String today;
+  final String? today;
 
-  final String weekStart;
+  final String? weekStart;
 
   final int? weeklyTarget;
 
   final List<PersonWeekCount> weeks;
 
-  final PersonOverviewWeightUnit weightUnit;
+  final PersonOverviewWeightUnit? weightUnit;
 
   static const _knownKeys = <String>{
     "block",
@@ -96,13 +102,13 @@ class PersonOverview {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.block != null) "block": this.block?.toJson(),
     "goals": this.goals.map((item) => item.toJson()).toList(),
-    "person": this.person.toJson(),
+    if (this.person != null) "person": this.person?.toJson(),
     "records": this.records.map((item) => item.toJson()).toList(),
     "thisWeek": this.thisWeek.map((item) => item.toJson()).toList(),
-    "today": this.today,
-    "weekStart": this.weekStart,
+    if (this.today != null) "today": this.today,
+    if (this.weekStart != null) "weekStart": this.weekStart,
     if (this.weeklyTarget != null) "weeklyTarget": this.weeklyTarget,
     "weeks": this.weeks.map((item) => item.toJson()).toList(),
-    "weightUnit": this.weightUnit.toJson(),
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

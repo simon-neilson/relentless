@@ -6,17 +6,19 @@ import 'source_mapping_item.dart';
 /// Your connection, or null when it isn't connected
 class SourceViewConnection {
   const SourceViewConnection({
-    required this.connectedAt,
+    this.connectedAt,
     this.lastError,
     this.lastSyncedAt,
     required this.mapping,
-    required this.status,
+    this.status,
     this.additionalProperties = const {},
   });
 
   factory SourceViewConnection.fromJson(Map<String, Object?> json) =>
       SourceViewConnection(
-        connectedAt: DateTime.parse(json["connectedAt"] as String).toUtc(),
+        connectedAt: json.containsKey("connectedAt")
+            ? DateTime.parse(json["connectedAt"] as String).toUtc()
+            : null,
         lastError: json.containsKey("lastError")
             ? json["lastError"] as String?
             : null,
@@ -31,14 +33,16 @@ class SourceViewConnection {
                   SourceMappingItem.fromJson(item as Map<String, Object?>),
             )
             .toList(),
-        status: SourceConnectionViewStatus.fromJson(json["status"]),
+        status: json.containsKey("status")
+            ? SourceConnectionViewStatus.fromJson(json["status"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final DateTime connectedAt;
+  final DateTime? connectedAt;
 
   final String? lastError;
 
@@ -46,7 +50,7 @@ class SourceViewConnection {
 
   final List<SourceMappingItem> mapping;
 
-  final SourceConnectionViewStatus status;
+  final SourceConnectionViewStatus? status;
 
   static const _knownKeys = <String>{
     "connectedAt",
@@ -61,11 +65,12 @@ class SourceViewConnection {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "connectedAt": this.connectedAt.toUtc().toIso8601String(),
+    if (this.connectedAt != null)
+      "connectedAt": this.connectedAt?.toUtc().toIso8601String(),
     if (this.lastError != null) "lastError": this.lastError,
     if (this.lastSyncedAt != null)
       "lastSyncedAt": this.lastSyncedAt?.toUtc().toIso8601String(),
     "mapping": this.mapping.map((item) => item.toJson()).toList(),
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
   };
 }

@@ -5,28 +5,32 @@ import 'calorie_budget_status.dart';
 
 class DayResponseBudget {
   const DayResponseBudget({
-    required this.basis,
+    this.basis,
     required this.budget,
     required this.burn,
     required this.deficit,
     required this.eaten,
     required this.left,
     required this.severity,
-    required this.status,
+    this.status,
     required this.targetDeficit,
     this.additionalProperties = const {},
   });
 
   factory DayResponseBudget.fromJson(Map<String, Object?> json) =>
       DayResponseBudget(
-        basis: CalorieBudgetBasis.fromJson(json["basis"]),
+        basis: json.containsKey("basis")
+            ? CalorieBudgetBasis.fromJson(json["basis"])
+            : null,
         budget: json["budget"] as num,
         burn: json["burn"] as num,
         deficit: json["deficit"] as num,
         eaten: json["eaten"] as num,
         left: json["left"] as num,
         severity: json["severity"] as num,
-        status: CalorieBudgetStatus.fromJson(json["status"]),
+        status: json.containsKey("status")
+            ? CalorieBudgetStatus.fromJson(json["status"])
+            : null,
         targetDeficit: json["targetDeficit"] as num,
         additionalProperties: {
           for (final entry in json.entries)
@@ -34,7 +38,7 @@ class DayResponseBudget {
         },
       );
 
-  final CalorieBudgetBasis basis;
+  final CalorieBudgetBasis? basis;
 
   final num budget;
 
@@ -48,7 +52,7 @@ class DayResponseBudget {
 
   final num severity;
 
-  final CalorieBudgetStatus status;
+  final CalorieBudgetStatus? status;
 
   final num targetDeficit;
 
@@ -69,14 +73,14 @@ class DayResponseBudget {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "basis": this.basis.toJson(),
+    if (this.basis != null) "basis": this.basis?.toJson(),
     "budget": this.budget,
     "burn": this.burn,
     "deficit": this.deficit,
     "eaten": this.eaten,
     "left": this.left,
     "severity": this.severity,
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
     "targetDeficit": this.targetDeficit,
   };
 }

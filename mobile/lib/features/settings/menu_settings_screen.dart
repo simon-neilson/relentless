@@ -62,7 +62,8 @@ class _MenuSettingsState extends ConsumerState<MenuSettingsScreen> {
       isScrollControlled: true,
       backgroundColor: TokenColors.bgBase,
       builder: (context) => _MainTypeSheet(
-        title: AppLocalizations.of(context).menuChooseMain(items[index].name),
+        title: AppLocalizations.of(context)
+            .menuChooseMain(items[index].name ?? ''),
         types: types,
         categoryIcon: category?.icon,
         selected: items[index].mainTypeId,
@@ -175,7 +176,7 @@ class _MenuSettingsState extends ConsumerState<MenuSettingsScreen> {
   ) => ListTile(
     key: ValueKey('menu-${item.categoryId}'),
     leading: Icon(sessionIcon(item.icon)),
-    title: Text(item.name),
+    title: Text(item.name ?? ''),
     subtitle: Text(
       [
         if (item.mainTypeName case final main?) l10n.menuMainType(main),
@@ -196,7 +197,7 @@ class _MenuSettingsState extends ConsumerState<MenuSettingsScreen> {
         if (index > 0)
           IconButton(
             icon: const Icon(LucideIcons.arrowUp),
-            tooltip: l10n.menuMoveUp(item.name),
+            tooltip: l10n.menuMoveUp(item.name ?? ''),
             onPressed: _saving
                 ? null
                 : () {
@@ -208,7 +209,7 @@ class _MenuSettingsState extends ConsumerState<MenuSettingsScreen> {
           ),
         IconButton(
           icon: const Icon(LucideIcons.circleMinus),
-          tooltip: l10n.menuTakeOut(item.name),
+          tooltip: l10n.menuTakeOut(item.name ?? ''),
           onPressed: _saving
               ? null
               : () =>
@@ -224,10 +225,10 @@ class _MenuSettingsState extends ConsumerState<MenuSettingsScreen> {
     SessionCategoryView category,
   ) => ListTile(
     leading: Icon(sessionIcon(category.icon)),
-    title: Text(category.name),
+    title: Text(category.name ?? ''),
     trailing: IconButton(
       icon: const Icon(LucideIcons.circlePlus),
-      tooltip: l10n.menuPutInNamed(category.name),
+      tooltip: l10n.menuPutInNamed(category.name ?? ''),
       onPressed: _saving
           ? null
           : () => _save([
@@ -274,8 +275,8 @@ class _MainTypeSheet extends StatelessWidget {
         for (final type in types)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(sessionIcon(type.icon)),
-            title: Text(type.name),
+            leading: Icon(sessionIcon(type.icon ?? categoryIcon)),
+            title: Text(type.name ?? ''),
             trailing: type.id == selected
                 ? const Icon(LucideIcons.check, color: TokenColors.accentBlue)
                 : null,

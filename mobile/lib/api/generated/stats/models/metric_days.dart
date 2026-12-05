@@ -3,13 +3,13 @@
 class MetricDays {
   const MetricDays({
     required this.days,
-    required this.metric,
+    this.metric,
     this.additionalProperties = const {},
   });
 
   factory MetricDays.fromJson(Map<String, Object?> json) => MetricDays(
     days: json["days"] as int,
-    metric: json["metric"] as String,
+    metric: json.containsKey("metric") ? json["metric"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -18,7 +18,7 @@ class MetricDays {
 
   final int days;
 
-  final String metric;
+  final String? metric;
 
   static const _knownKeys = <String>{"days", "metric"};
 
@@ -28,6 +28,6 @@ class MetricDays {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "days": this.days,
-    "metric": this.metric,
+    if (this.metric != null) "metric": this.metric,
   };
 }

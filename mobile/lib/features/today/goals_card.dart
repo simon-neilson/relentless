@@ -134,7 +134,7 @@ class GoalsCard extends StatelessWidget {
               key: ValueKey('goal-${goal.id}'),
               goal: goal,
               date: date,
-              initiallyOpen: goal.id == openGoal,
+              initiallyOpen: goal.id != null && goal.id == openGoal,
               reveal: reveal,
             ),
           ],
@@ -209,7 +209,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
     try {
       await tickHabit(
         ref,
-        goalId: widget.goal.id,
+        goalId: widget.goal.id!,
         date: widget.date,
         done: done,
       );
@@ -227,7 +227,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
     final habit = goal.kind == GoalProgressKind.habit;
     final ticked = _ticking ?? goal.ticked ?? false;
     final noAnimation = MediaQuery.of(context).disableAnimations;
-    final name = goal.name;
+    final name = goal.name ?? '';
     final figure = milestoneFigure(l10n, goal) ?? goalFigure(l10n, goal);
 
     return Column(
@@ -249,8 +249,8 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                 ].join(', '),
                 child: InkWell(
                   // In the Goals layout a goal opens its page (FR-GOAL-16).
-                  onTap: ref.watch(goalsLayoutProvider)
-                      ? () => context.push(AppRoutes.goal(goal.id))
+                  onTap: ref.watch(goalsLayoutProvider) && goal.id != null
+                      ? () => context.push(AppRoutes.goal(goal.id!))
                       : () => setState(() => _open = !_open),
                   borderRadius: BorderRadius.circular(TokenRadius.chip),
                   child: ConstrainedBox(
@@ -264,7 +264,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                 ),
               ),
             ),
-            if (habit) ...[
+            if (habit && goal.id != null) ...[
               const SizedBox(width: TokenSpace.s10),
               _TickButton(
                 ticked: ticked,
@@ -340,7 +340,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        goal.name,
+        goal.name ?? '',
         style: TokenText.body.copyWith(fontWeight: FontWeight.w600),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
@@ -381,7 +381,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
         _StatusPill(label: _statusLabel(l10n, goal), colour: colour),
         if (goal.source case GoalProgressSource(
           hold: GoalProgressSourceHold.late2,
-          metric: final view,
+          metric: final view?,
         )) ...[
           const SizedBox(width: TokenSpace.s8),
           MetricLateBadge(
@@ -429,10 +429,12 @@ class _HeadlineFigure extends StatelessWidget {
   static _HeadlineFigure? forGoal(AppLocalizations l10n, GoalProgress goal) {
     final value = goal.value;
     final goalTarget = goal.target;
-    if (value == null || goal.status == GoalProgressStatus.paused) {
+    if (value == null ||
+        goalTarget == null ||
+        goal.status == GoalProgressStatus.paused) {
       return null;
     }
-    final unit = goal.unit;
+    final unit = goal.unit ?? '';
     final target = goalAmount(goalTarget, unit);
     final words = switch (goal.cadence) {
       GoalProgressCadence.daily => l10n.goalTargetDay(target, unit),

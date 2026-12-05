@@ -46,7 +46,8 @@ bool _holdsWeight(GoalProgress goal) {
 /// The range a goal of about a figure, or between two, holds; null for any
 /// other goal.
 (double, double)? _range(GoalProgress goal) {
-  final target = goal.target.toDouble();
+  final target = goal.target?.toDouble();
+  if (target == null) return null;
   return switch (goal.comparator) {
     GoalProgressComparator.equal => (target * 0.99, target * 1.01),
     GoalProgressComparator.between => (

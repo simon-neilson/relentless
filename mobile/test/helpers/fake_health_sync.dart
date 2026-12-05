@@ -187,16 +187,11 @@ class FakeSyncBackend implements SyncBackend {
   static List<TypeStatus> defaultTypes({Map<String, String>? tokens}) => [
     for (final type in SyncType.values)
       TypeStatus(
-        aggregation: TypeStatusAggregation.sum,
         claudeSees: false,
         count: 0,
         countLast7Days: 0,
-        defaultState: TypeStatusDefaultState.enabled,
-        health: TypeStatusHealth.off,
         ignored: false,
-        record: '',
         sources: const [],
-        storedAs: TypeStatusStoredAs.dailyActivity,
         key: type.name,
         enabled: !const {
           SyncType.respiratoryRate,
@@ -212,16 +207,11 @@ class FakeSyncBackend implements SyncBackend {
             : DateTime.utc(2026, 11, 28, 20),
       ),
     const TypeStatus(
-      aggregation: TypeStatusAggregation.sum,
       claudeSees: false,
       count: 0,
       countLast7Days: 0,
-      defaultState: TypeStatusDefaultState.enabled,
-      health: TypeStatusHealth.off,
       ignored: false,
-      record: '',
       sources: [],
-      storedAs: TypeStatusStoredAs.dailyActivity,
       key: 'nutrition',
       enabled: false,
       importable: false,
@@ -232,7 +222,6 @@ class FakeSyncBackend implements SyncBackend {
   Future<SyncStatus> status() async {
     if (statusFails) throw StateError('offline');
     return SyncStatus(
-      hub: SyncHub.healthConnect,
       registryVersion: 0,
       types: types,
       historyDays: historyDays,

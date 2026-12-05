@@ -9,7 +9,7 @@ class RecapNext {
     this.comparator,
     this.due,
     this.goalId,
-    required this.kind,
+    this.kind,
     this.name,
     this.unit,
     this.additionalProperties = const {},
@@ -24,7 +24,9 @@ class RecapNext {
         : null,
     due: json.containsKey("due") ? json["due"] as String? : null,
     goalId: json.containsKey("goalId") ? json["goalId"] as String? : null,
-    kind: RecapNextKind.fromJson(json["kind"]),
+    kind: json.containsKey("kind")
+        ? RecapNextKind.fromJson(json["kind"])
+        : null,
     name: json.containsKey("name") ? json["name"] as String? : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     additionalProperties: {
@@ -41,7 +43,7 @@ class RecapNext {
 
   final String? goalId;
 
-  final RecapNextKind kind;
+  final RecapNextKind? kind;
 
   final String? name;
 
@@ -66,7 +68,7 @@ class RecapNext {
     if (this.comparator != null) "comparator": this.comparator?.toJson(),
     if (this.due != null) "due": this.due,
     if (this.goalId != null) "goalId": this.goalId,
-    "kind": this.kind.toJson(),
+    if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.name != null) "name": this.name,
     if (this.unit != null) "unit": this.unit,
   };

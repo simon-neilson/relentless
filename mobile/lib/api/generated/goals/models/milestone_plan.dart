@@ -11,8 +11,8 @@ class MilestonePlan {
     required this.paces,
     this.problem,
     this.start,
-    required this.startedOn,
-    required this.unit,
+    this.startedOn,
+    this.unit,
     this.additionalProperties = const {},
   });
 
@@ -27,8 +27,10 @@ class MilestonePlan {
         .toList(),
     problem: json.containsKey("problem") ? json["problem"] as String? : null,
     start: json.containsKey("start") ? json["start"] as num? : null,
-    startedOn: json["startedOn"] as String,
-    unit: json["unit"] as String,
+    startedOn: json.containsKey("startedOn")
+        ? json["startedOn"] as String
+        : null,
+    unit: json.containsKey("unit") ? json["unit"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -47,9 +49,9 @@ class MilestonePlan {
 
   final num? start;
 
-  final String startedOn;
+  final String? startedOn;
 
-  final String unit;
+  final String? unit;
 
   static const _knownKeys = <String>{
     "due",
@@ -73,7 +75,7 @@ class MilestonePlan {
     "paces": this.paces.map((item) => item.toJson()).toList(),
     if (this.problem != null) "problem": this.problem,
     if (this.start != null) "start": this.start,
-    "startedOn": this.startedOn,
-    "unit": this.unit,
+    if (this.startedOn != null) "startedOn": this.startedOn,
+    if (this.unit != null) "unit": this.unit,
   };
 }

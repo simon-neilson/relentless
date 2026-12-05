@@ -5,8 +5,8 @@ import 'history_import_exercise_result_source.dart';
 class HistoryImportExerciseResult {
   const HistoryImportExerciseResult({
     this.matched,
-    required this.name,
-    required this.source,
+    this.name,
+    this.source,
     this.additionalProperties = const {},
   });
 
@@ -15,8 +15,10 @@ class HistoryImportExerciseResult {
         matched: json.containsKey("matched")
             ? json["matched"] as String?
             : null,
-        name: json["name"] as String,
-        source: HistoryImportExerciseResultSource.fromJson(json["source"]),
+        name: json.containsKey("name") ? json["name"] as String : null,
+        source: json.containsKey("source")
+            ? HistoryImportExerciseResultSource.fromJson(json["source"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -25,9 +27,9 @@ class HistoryImportExerciseResult {
 
   final String? matched;
 
-  final String name;
+  final String? name;
 
-  final HistoryImportExerciseResultSource source;
+  final HistoryImportExerciseResultSource? source;
 
   static const _knownKeys = <String>{"matched", "name", "source"};
 
@@ -37,7 +39,7 @@ class HistoryImportExerciseResult {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.matched != null) "matched": this.matched,
-    "name": this.name,
-    "source": this.source.toJson(),
+    if (this.name != null) "name": this.name,
+    if (this.source != null) "source": this.source?.toJson(),
   };
 }

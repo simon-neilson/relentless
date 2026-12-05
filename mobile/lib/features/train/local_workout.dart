@@ -7,8 +7,7 @@ import '../../api/generated/relentless_api.dart';
 /// mid-session, an extra set, warm-ups) and a session kept by an older version
 /// of the app lack some of the fields the server always sends, so those are
 /// filled with plain values before it's read: nothing done, nothing to
-/// compare with, the exercise's plainest settings. A field the copy has is
-/// never changed.
+/// compare with, no extras. A field the copy has is never changed.
 WorkoutView workoutFromLocal(Map<String, Object?> json) =>
     WorkoutView.fromJson(localWorkoutJson(json));
 
@@ -44,28 +43,18 @@ Map<String, Object?> _fill(
     if (json[key] == null) key: value,
 };
 
-const _pace = <String, Object?>{'today': 0, 'last': 0};
-
 const _workout = <String, Object?>{
   'beatPrevious': false,
   'exercises': <Object?>[],
-  'name': '',
-  'notes': '',
-  'pace': _pace,
   'prompts': <Object?>[],
   'setsDone': 0,
   'setsPlanned': 0,
-  'volume': 0,
 };
 
 const _exercise = <String, Object?>{
-  'equipment': 'OTHER',
   'lastTime': <Object?>[],
   'muscles': <Object?>[],
-  'name': '',
-  'notes': '',
   'ord': 0,
-  'pace': _pace,
   'plannedSets': 0,
   'records': <Object?>[],
   'repMin': 0,
@@ -77,17 +66,12 @@ const _exercise = <String, Object?>{
   'supersetWithNext': false,
   'swapped': false,
   'unplanned': false,
-  'volume': 0,
   'warmupSets': 0,
-  'weightRule': 'AS_SHOWN',
-  'weightStep': 2.5,
   'weightStepLearned': false,
-  'weightUnit': 'KG',
 };
 
 const _set = <String, Object?>{
   'done': false,
-  'notes': '',
   'restOff': false,
   'restSeconds': 0,
 };

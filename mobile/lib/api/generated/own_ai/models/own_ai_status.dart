@@ -6,9 +6,9 @@ import 'own_ai_status_connection.dart';
 class OwnAiStatus {
   const OwnAiStatus({
     this.connection,
-    required this.consentVersion,
-    required this.enabled,
-    required this.providers,
+    this.consentVersion,
+    this.enabled,
+    this.providers,
     this.additionalProperties = const {},
   });
 
@@ -20,11 +20,17 @@ class OwnAiStatus {
                   json["connection"] as Map<String, Object?>,
                 )
         : null,
-    consentVersion: json["consentVersion"] as int,
-    enabled: json["enabled"] as bool,
-    providers: (json["providers"] as List<Object?>)
-        .map((item) => OwnAiProvider.fromJson(item as Map<String, Object?>))
-        .toList(),
+    consentVersion: json.containsKey("consentVersion")
+        ? json["consentVersion"] as int
+        : null,
+    enabled: json.containsKey("enabled") ? json["enabled"] as bool : null,
+    providers: json.containsKey("providers")
+        ? (json["providers"] as List<Object?>)
+              .map(
+                (item) => OwnAiProvider.fromJson(item as Map<String, Object?>),
+              )
+              .toList()
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -33,11 +39,11 @@ class OwnAiStatus {
 
   final OwnAiStatusConnection? connection;
 
-  final int consentVersion;
+  final int? consentVersion;
 
-  final bool enabled;
+  final bool? enabled;
 
-  final List<OwnAiProvider> providers;
+  final List<OwnAiProvider>? providers;
 
   static const _knownKeys = <String>{
     "connection",
@@ -52,8 +58,9 @@ class OwnAiStatus {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.connection != null) "connection": this.connection?.toJson(),
-    "consentVersion": this.consentVersion,
-    "enabled": this.enabled,
-    "providers": this.providers.map((item) => item.toJson()).toList(),
+    if (this.consentVersion != null) "consentVersion": this.consentVersion,
+    if (this.enabled != null) "enabled": this.enabled,
+    if (this.providers != null)
+      "providers": this.providers?.map((item) => item.toJson()).toList(),
   };
 }

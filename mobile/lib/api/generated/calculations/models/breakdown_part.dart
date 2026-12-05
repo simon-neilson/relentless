@@ -4,7 +4,7 @@ class BreakdownPart {
   const BreakdownPart({
     this.counted,
     this.detail,
-    required this.label,
+    this.label,
     required this.level,
     this.unit,
     this.value,
@@ -14,7 +14,7 @@ class BreakdownPart {
   factory BreakdownPart.fromJson(Map<String, Object?> json) => BreakdownPart(
     counted: json.containsKey("counted") ? json["counted"] as bool? : null,
     detail: json.containsKey("detail") ? json["detail"] as String? : null,
-    label: json["label"] as String,
+    label: json.containsKey("label") ? json["label"] as String : null,
     level: json["level"] as int,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
@@ -28,7 +28,7 @@ class BreakdownPart {
 
   final String? detail;
 
-  final String label;
+  final String? label;
 
   final int level;
 
@@ -52,7 +52,7 @@ class BreakdownPart {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.counted != null) "counted": this.counted,
     if (this.detail != null) "detail": this.detail,
-    "label": this.label,
+    if (this.label != null) "label": this.label,
     "level": this.level,
     if (this.unit != null) "unit": this.unit,
     if (this.value != null) "value": this.value,

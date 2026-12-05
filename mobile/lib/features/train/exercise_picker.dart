@@ -19,17 +19,17 @@ class _Choice {
   _Choice.own(ExerciseItem e)
     : own = e,
       starter = null,
-      name = e.name,
+      name = e.name ?? '',
       aliases = e.aliases,
-      equipment = e.equipment.value,
+      equipment = e.equipment?.value,
       muscles = e.muscles;
 
   _Choice.starter(CatalogExerciseItem e)
     : own = null,
       starter = e,
-      name = e.name,
+      name = e.name ?? '',
       aliases = e.aliases,
-      equipment = e.equipment.value,
+      equipment = e.equipment?.value,
       muscles = e.muscles;
 
   final ExerciseItem? own;
@@ -41,7 +41,7 @@ class _Choice {
 
   /// The group of its first primary muscle, or '' when it has none.
   String get group =>
-      muscles.where((m) => m.role.value == 'PRIMARY').firstOrNull?.groupKey ??
+      muscles.where((m) => m.role?.value == 'PRIMARY').firstOrNull?.groupKey ??
       '';
 
   bool matches(String q) =>
@@ -98,7 +98,7 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
       final added = await ref
           .read(apiProvider)
           .training
-          .postExercisesCatalogByKey(key: e.key);
+          .postExercisesCatalogByKey(key: e.key!);
       ref
         ..invalidate(exercisesProvider)
         ..invalidate(catalogProvider);
@@ -176,7 +176,7 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
     if (_recent) {
       shown.sort(
         (a, b) =>
-            recent.indexOf(a.own!.id).compareTo(recent.indexOf(b.own!.id)),
+            recent.indexOf(a.own!.id!).compareTo(recent.indexOf(b.own!.id!)),
       );
     } else {
       shown.sort(
@@ -211,7 +211,7 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
     return <String>[
       for (final b in blocks)
         for (final s in b.sessions)
-          for (final e in s.exercises) e.exerciseId,
+          for (final e in s.exercises) ?e.exerciseId,
     ];
   }
 
@@ -233,7 +233,7 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
     Map<String, List<_Choice>> byGroup,
   ) {
     if (_recent) return ['recent'];
-    final known = [for (final g in groups) g.key];
+    final known = [for (final g in groups) g.key ?? ''];
     return [
       ...known,
       ...byGroup.keys.where((k) => k.isNotEmpty && !known.contains(k)),
@@ -268,7 +268,7 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
         ),
         for (final g in groups)
           chip(
-            g.name,
+            g.name ?? '',
             _group == g.key,
             () => setState(() => _group = _group == g.key ? null : g.key),
           ),
@@ -346,8 +346,8 @@ class _ExercisePickerState extends ConsumerState<ExercisePicker> {
         [
           equipmentLabel(l10n, c.equipment),
           ...c.muscles
-              .where((m) => m.role.value == 'PRIMARY')
-              .map((m) => m.name),
+              .where((m) => m.role?.value == 'PRIMARY')
+              .map((m) => m.name ?? ''),
         ].join(' · '),
       ),
       trailing: starter == null

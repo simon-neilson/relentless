@@ -69,7 +69,7 @@ String calendarFeedStatus(AppLocalizations l10n, CalendarFeedView feed) {
   }
   final read = feed.lastReadAt;
   return l10n.calendarFeedStatus(
-    feed.host,
+    feed.host ?? '',
     read == null ? '' : DateFormat('d MMM, HH:mm').format(read.toLocal()),
     feed.itemCount,
   );
@@ -114,11 +114,11 @@ class CalendarFeedsScreen extends ConsumerWidget {
                             ? LucideIcons.calendarX
                             : LucideIcons.calendarDays,
                       ),
-                      title: Text(feed.name),
+                      title: Text(feed.name ?? ''),
                       subtitle: Text(calendarFeedStatus(l10n, feed)),
                       trailing: const Icon(LucideIcons.chevronRight),
                       onTap: () =>
-                          context.push(AppRoutes.calendarFeed(feed.id)),
+                          context.push(AppRoutes.calendarFeed(feed.id ?? '')),
                     ),
                 ],
               ),
@@ -184,7 +184,7 @@ class _CalendarFeedFormScreenState
   void _fill(CalendarFeedView feed) {
     if (_loaded) return;
     _loaded = true;
-    _name.text = feed.name;
+    _name.text = feed.name ?? '';
     _categoryId = feed.categoryId;
     _leaveOutRepeats = feed.leaveOutRepeats;
     _only.text = (feed.onlyWords).join(', ');
@@ -377,7 +377,7 @@ class _CalendarFeedFormScreenState
               child: Text(l10n.calendarFeedNoCategory),
             ),
             for (final c in categories)
-              DropdownMenuItem(value: c.id, child: Text(c.name)),
+              DropdownMenuItem(value: c.id, child: Text(c.name ?? '')),
           ],
           onChanged: (v) => setState(() => _categoryId = v),
         ),

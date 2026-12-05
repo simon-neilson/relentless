@@ -7,7 +7,7 @@ import 'today_line_missing.dart';
 class TodayLine {
   const TodayLine({
     required this.items,
-    required this.kind,
+    this.kind,
     this.missing,
     required this.onTrack,
     required this.total,
@@ -18,7 +18,9 @@ class TodayLine {
     items: (json["items"] as List<Object?>)
         .map((item) => TodayLineItem.fromJson(item as Map<String, Object?>))
         .toList(),
-    kind: TodayLineKind.fromJson(json["kind"]),
+    kind: json.containsKey("kind")
+        ? TodayLineKind.fromJson(json["kind"])
+        : null,
     missing: json.containsKey("missing")
         ? json["missing"] == null
               ? null
@@ -36,7 +38,7 @@ class TodayLine {
 
   final List<TodayLineItem> items;
 
-  final TodayLineKind kind;
+  final TodayLineKind? kind;
 
   final TodayLineMissing? missing;
 
@@ -58,7 +60,7 @@ class TodayLine {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "items": this.items.map((item) => item.toJson()).toList(),
-    "kind": this.kind.toJson(),
+    if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.missing != null) "missing": this.missing?.toJson(),
     "onTrack": this.onTrack,
     "total": this.total,

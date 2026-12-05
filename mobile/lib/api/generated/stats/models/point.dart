@@ -2,7 +2,7 @@
 
 class Point {
   const Point({
-    required this.date,
+    this.date,
     required this.partial,
     required this.reconstructed,
     required this.value,
@@ -10,7 +10,7 @@ class Point {
   });
 
   factory Point.fromJson(Map<String, Object?> json) => Point(
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     partial: json["partial"] as bool,
     reconstructed: json["reconstructed"] as bool,
     value: json["value"] as num,
@@ -20,7 +20,7 @@ class Point {
     },
   );
 
-  final String date;
+  final String? date;
 
   final bool partial;
 
@@ -40,7 +40,7 @@ class Point {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     "partial": this.partial,
     "reconstructed": this.reconstructed,
     "value": this.value,

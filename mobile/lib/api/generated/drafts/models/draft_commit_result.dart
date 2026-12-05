@@ -5,7 +5,7 @@ import 'draft_view.dart';
 class DraftCommitResult {
   const DraftCommitResult({
     this.changesetId,
-    required this.draft,
+    this.draft,
     this.additionalProperties = const {},
   });
 
@@ -14,7 +14,9 @@ class DraftCommitResult {
         changesetId: json.containsKey("changesetId")
             ? json["changesetId"] as String?
             : null,
-        draft: DraftView.fromJson(json["draft"] as Map<String, Object?>),
+        draft: json.containsKey("draft")
+            ? DraftView.fromJson(json["draft"] as Map<String, Object?>)
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -23,7 +25,7 @@ class DraftCommitResult {
 
   final String? changesetId;
 
-  final DraftView draft;
+  final DraftView? draft;
 
   static const _knownKeys = <String>{"changesetId", "draft"};
 
@@ -33,6 +35,6 @@ class DraftCommitResult {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.changesetId != null) "changesetId": this.changesetId,
-    "draft": this.draft.toJson(),
+    if (this.draft != null) "draft": this.draft?.toJson(),
   };
 }

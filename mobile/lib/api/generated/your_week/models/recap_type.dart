@@ -3,17 +3,17 @@
 class RecapType {
   const RecapType({
     required this.count,
-    required this.key,
+    this.key,
     required this.minutes,
-    required this.name,
+    this.name,
     this.additionalProperties = const {},
   });
 
   factory RecapType.fromJson(Map<String, Object?> json) => RecapType(
     count: json["count"] as int,
-    key: json["key"] as String,
+    key: json.containsKey("key") ? json["key"] as String : null,
     minutes: json["minutes"] as num,
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -22,11 +22,11 @@ class RecapType {
 
   final int count;
 
-  final String key;
+  final String? key;
 
   final num minutes;
 
-  final String name;
+  final String? name;
 
   static const _knownKeys = <String>{"count", "key", "minutes", "name"};
 
@@ -36,8 +36,8 @@ class RecapType {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "count": this.count,
-    "key": this.key,
+    if (this.key != null) "key": this.key,
     "minutes": this.minutes,
-    "name": this.name,
+    if (this.name != null) "name": this.name,
   };
 }

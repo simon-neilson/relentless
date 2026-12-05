@@ -178,7 +178,7 @@ class _SettingSheetState extends ConsumerState<SettingSheet> {
       await ref
           .read(apiProvider)
           .settings
-          .patchSettings(body: {_setting.key: JsonNode(value)});
+          .patchSettings(body: {_setting.key!: JsonNode(value)});
       if (!mounted) return;
       refreshSettingCopies(ref);
       Navigator.of(context).pop();
@@ -206,7 +206,7 @@ class _SettingSheetState extends ConsumerState<SettingSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(s.title, style: TokenText.title),
+          Text(s.title ?? s.key ?? '', style: TokenText.title),
           if (plainDescription(s.description) case final d?
               when d.isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s8),

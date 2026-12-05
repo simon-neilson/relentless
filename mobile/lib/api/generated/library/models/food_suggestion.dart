@@ -5,16 +5,20 @@ import 'food_suggestion_food.dart';
 
 class FoodSuggestion {
   const FoodSuggestion({
-    required this.description,
-    required this.example,
+    this.description,
+    this.example,
     this.food,
     required this.times,
     this.additionalProperties = const {},
   });
 
   factory FoodSuggestion.fromJson(Map<String, Object?> json) => FoodSuggestion(
-    description: json["description"] as String,
-    example: EntryInput.fromJson(json["example"] as Map<String, Object?>),
+    description: json.containsKey("description")
+        ? json["description"] as String
+        : null,
+    example: json.containsKey("example")
+        ? EntryInput.fromJson(json["example"] as Map<String, Object?>)
+        : null,
     food: json.containsKey("food")
         ? json["food"] == null
               ? null
@@ -29,9 +33,9 @@ class FoodSuggestion {
     },
   );
 
-  final String description;
+  final String? description;
 
-  final EntryInput example;
+  final EntryInput? example;
 
   final FoodSuggestionFood? food;
 
@@ -44,8 +48,8 @@ class FoodSuggestion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "description": this.description,
-    "example": this.example.toJson(),
+    if (this.description != null) "description": this.description,
+    if (this.example != null) "example": this.example?.toJson(),
     if (this.food != null) "food": this.food?.toJson(),
     "times": this.times,
   };

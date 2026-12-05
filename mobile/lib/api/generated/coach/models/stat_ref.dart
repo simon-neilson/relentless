@@ -6,13 +6,13 @@ class StatRef {
   const StatRef({
     this.coverage,
     this.from,
-    required this.id,
+    this.id,
     this.input,
-    required this.label,
+    this.label,
     this.provenanceMix,
     this.result,
     this.to,
-    required this.tool,
+    this.tool,
     this.unit,
     this.value,
     this.additionalProperties = const {},
@@ -21,13 +21,13 @@ class StatRef {
   factory StatRef.fromJson(Map<String, Object?> json) => StatRef(
     coverage: json.containsKey("coverage") ? json["coverage"] as num? : null,
     from: json.containsKey("from") ? json["from"] as String? : null,
-    id: json["id"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
     input: json.containsKey("input")
         ? json["input"] == null
               ? null
               : JsonNode.fromJson(json["input"])
         : null,
-    label: json["label"] as String,
+    label: json.containsKey("label") ? json["label"] as String : null,
     provenanceMix: json.containsKey("provenanceMix")
         ? json["provenanceMix"] == null
               ? null
@@ -41,7 +41,7 @@ class StatRef {
               : JsonNode.fromJson(json["result"])
         : null,
     to: json.containsKey("to") ? json["to"] as String? : null,
-    tool: json["tool"] as String,
+    tool: json.containsKey("tool") ? json["tool"] as String : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
@@ -54,11 +54,11 @@ class StatRef {
 
   final String? from;
 
-  final String id;
+  final String? id;
 
   final JsonNode? input;
 
-  final String label;
+  final String? label;
 
   final Map<String, num>? provenanceMix;
 
@@ -66,7 +66,7 @@ class StatRef {
 
   final String? to;
 
-  final String tool;
+  final String? tool;
 
   final String? unit;
 
@@ -93,16 +93,16 @@ class StatRef {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.coverage != null) "coverage": this.coverage,
     if (this.from != null) "from": this.from,
-    "id": this.id,
+    if (this.id != null) "id": this.id,
     if (this.input != null) "input": this.input?.toJson(),
-    "label": this.label,
+    if (this.label != null) "label": this.label,
     if (this.provenanceMix != null)
       "provenanceMix": this.provenanceMix?.map(
         (key, item) => MapEntry(key, item),
       ),
     if (this.result != null) "result": this.result?.toJson(),
     if (this.to != null) "to": this.to,
-    "tool": this.tool,
+    if (this.tool != null) "tool": this.tool,
     if (this.unit != null) "unit": this.unit,
     if (this.value != null) "value": this.value,
   };

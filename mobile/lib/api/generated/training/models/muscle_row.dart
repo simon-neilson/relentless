@@ -2,22 +2,26 @@
 
 class MuscleRow {
   const MuscleRow({
-    required this.averageWeeklySets,
-    required this.averageWeeklyVolume,
-    required this.groupKey,
-    required this.key,
-    required this.name,
+    this.averageWeeklySets,
+    this.averageWeeklyVolume,
+    this.groupKey,
+    this.key,
+    this.name,
     required this.sets,
     required this.volume,
     this.additionalProperties = const {},
   });
 
   factory MuscleRow.fromJson(Map<String, Object?> json) => MuscleRow(
-    averageWeeklySets: json["averageWeeklySets"] as num,
-    averageWeeklyVolume: json["averageWeeklyVolume"] as num,
-    groupKey: json["groupKey"] as String,
-    key: json["key"] as String,
-    name: json["name"] as String,
+    averageWeeklySets: json.containsKey("averageWeeklySets")
+        ? json["averageWeeklySets"] as num
+        : null,
+    averageWeeklyVolume: json.containsKey("averageWeeklyVolume")
+        ? json["averageWeeklyVolume"] as num
+        : null,
+    groupKey: json.containsKey("groupKey") ? json["groupKey"] as String : null,
+    key: json.containsKey("key") ? json["key"] as String : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
     sets: (json["sets"] as List<Object?>).map((item) => item as num).toList(),
     volume: (json["volume"] as List<Object?>)
         .map((item) => item as num)
@@ -28,15 +32,15 @@ class MuscleRow {
     },
   );
 
-  final num averageWeeklySets;
+  final num? averageWeeklySets;
 
-  final num averageWeeklyVolume;
+  final num? averageWeeklyVolume;
 
-  final String groupKey;
+  final String? groupKey;
 
-  final String key;
+  final String? key;
 
-  final String name;
+  final String? name;
 
   final List<num> sets;
 
@@ -57,11 +61,13 @@ class MuscleRow {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "averageWeeklySets": this.averageWeeklySets,
-    "averageWeeklyVolume": this.averageWeeklyVolume,
-    "groupKey": this.groupKey,
-    "key": this.key,
-    "name": this.name,
+    if (this.averageWeeklySets != null)
+      "averageWeeklySets": this.averageWeeklySets,
+    if (this.averageWeeklyVolume != null)
+      "averageWeeklyVolume": this.averageWeeklyVolume,
+    if (this.groupKey != null) "groupKey": this.groupKey,
+    if (this.key != null) "key": this.key,
+    if (this.name != null) "name": this.name,
     "sets": this.sets.map((item) => item).toList(),
     "volume": this.volume.map((item) => item).toList(),
   };

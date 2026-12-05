@@ -11,12 +11,12 @@ class BodyPhotoPreview {
     required this.changes,
     required this.checked,
     this.comparedWith,
-    required this.frame,
-    required this.image,
+    this.frame,
+    this.image,
     required this.levels,
-    required this.pose,
+    this.pose,
     required this.problems,
-    required this.token,
+    this.token,
     this.additionalProperties = const {},
   });
 
@@ -30,16 +30,20 @@ class BodyPhotoPreview {
     comparedWith: json.containsKey("comparedWith")
         ? json["comparedWith"] as String?
         : null,
-    frame: BodyPhotoFrame.fromJson(json["frame"] as Map<String, Object?>),
-    image: json["image"] as String,
+    frame: json.containsKey("frame")
+        ? BodyPhotoFrame.fromJson(json["frame"] as Map<String, Object?>)
+        : null,
+    image: json.containsKey("image") ? json["image"] as String : null,
     levels: (json["levels"] as List<Object?>)
         .map((item) => BodyPhotoLevel.fromJson(item as Map<String, Object?>))
         .toList(),
-    pose: BodyPhotoPreviewPose.fromJson(json["pose"]),
+    pose: json.containsKey("pose")
+        ? BodyPhotoPreviewPose.fromJson(json["pose"])
+        : null,
     problems: (json["problems"] as List<Object?>)
         .map((item) => BodyPhotoProblem.fromJson(item as Map<String, Object?>))
         .toList(),
-    token: json["token"] as String,
+    token: json.containsKey("token") ? json["token"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -52,17 +56,17 @@ class BodyPhotoPreview {
 
   final String? comparedWith;
 
-  final BodyPhotoFrame frame;
+  final BodyPhotoFrame? frame;
 
-  final String image;
+  final String? image;
 
   final List<BodyPhotoLevel> levels;
 
-  final BodyPhotoPreviewPose pose;
+  final BodyPhotoPreviewPose? pose;
 
   final List<BodyPhotoProblem> problems;
 
-  final String token;
+  final String? token;
 
   static const _knownKeys = <String>{
     "changes",
@@ -84,11 +88,11 @@ class BodyPhotoPreview {
     "changes": this.changes.map((item) => item.toJson()).toList(),
     "checked": this.checked,
     if (this.comparedWith != null) "comparedWith": this.comparedWith,
-    "frame": this.frame.toJson(),
-    "image": this.image,
+    if (this.frame != null) "frame": this.frame?.toJson(),
+    if (this.image != null) "image": this.image,
     "levels": this.levels.map((item) => item.toJson()).toList(),
-    "pose": this.pose.toJson(),
+    if (this.pose != null) "pose": this.pose?.toJson(),
     "problems": this.problems.map((item) => item.toJson()).toList(),
-    "token": this.token,
+    if (this.token != null) "token": this.token,
   };
 }

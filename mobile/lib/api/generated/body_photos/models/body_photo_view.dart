@@ -11,14 +11,14 @@ class BodyPhotoView {
     required this.changes,
     required this.circumferences,
     this.comparedWith,
-    required this.createdAt,
+    this.createdAt,
     required this.deleted,
     this.frame,
-    required this.id,
+    this.id,
     required this.levels,
     this.note,
-    required this.occurredOn,
-    required this.pose,
+    this.occurredOn,
+    this.pose,
     required this.purged,
     this.time,
     this.additionalProperties = const {},
@@ -37,7 +37,9 @@ class BodyPhotoView {
     comparedWith: json.containsKey("comparedWith")
         ? json["comparedWith"] as String?
         : null,
-    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+    createdAt: json.containsKey("createdAt")
+        ? DateTime.parse(json["createdAt"] as String).toUtc()
+        : null,
     deleted: json["deleted"] as bool,
     frame: json.containsKey("frame")
         ? json["frame"] == null
@@ -46,13 +48,17 @@ class BodyPhotoView {
                   json["frame"] as Map<String, Object?>,
                 )
         : null,
-    id: json["id"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
     levels: (json["levels"] as List<Object?>)
         .map((item) => BodyPhotoLevel.fromJson(item as Map<String, Object?>))
         .toList(),
     note: json.containsKey("note") ? json["note"] as String? : null,
-    occurredOn: json["occurredOn"] as String,
-    pose: BodyPhotoViewPose.fromJson(json["pose"]),
+    occurredOn: json.containsKey("occurredOn")
+        ? json["occurredOn"] as String
+        : null,
+    pose: json.containsKey("pose")
+        ? BodyPhotoViewPose.fromJson(json["pose"])
+        : null,
     purged: json["purged"] as bool,
     time: json.containsKey("time") ? json["time"] as String? : null,
     additionalProperties: {
@@ -67,21 +73,21 @@ class BodyPhotoView {
 
   final String? comparedWith;
 
-  final DateTime createdAt;
+  final DateTime? createdAt;
 
   final bool deleted;
 
   final BodyPhotoViewFrame? frame;
 
-  final String id;
+  final String? id;
 
   final List<BodyPhotoLevel> levels;
 
   final String? note;
 
-  final String occurredOn;
+  final String? occurredOn;
 
-  final BodyPhotoViewPose pose;
+  final BodyPhotoViewPose? pose;
 
   final bool purged;
 
@@ -111,14 +117,15 @@ class BodyPhotoView {
     "changes": this.changes.map((item) => item.toJson()).toList(),
     "circumferences": this.circumferences.map((item) => item.toJson()).toList(),
     if (this.comparedWith != null) "comparedWith": this.comparedWith,
-    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    if (this.createdAt != null)
+      "createdAt": this.createdAt?.toUtc().toIso8601String(),
     "deleted": this.deleted,
     if (this.frame != null) "frame": this.frame?.toJson(),
-    "id": this.id,
+    if (this.id != null) "id": this.id,
     "levels": this.levels.map((item) => item.toJson()).toList(),
     if (this.note != null) "note": this.note,
-    "occurredOn": this.occurredOn,
-    "pose": this.pose.toJson(),
+    if (this.occurredOn != null) "occurredOn": this.occurredOn,
+    if (this.pose != null) "pose": this.pose?.toJson(),
     "purged": this.purged,
     if (this.time != null) "time": this.time,
   };

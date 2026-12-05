@@ -55,7 +55,7 @@ abstract final class LiveChanges {
   static LiveSessionState selectSet(LiveSessionState s, int setNo) {
     final e = s.exercise;
     if (e == null) return s;
-    return withDraft(s.copyWith(currentSets: {...s.currentSets, e.id: setNo}));
+    return withDraft(s.copyWith(currentSets: {...s.currentSets, e.id!: setNo}));
   }
 
   /// [s] with set [place] open (FR-TRN-08), or [s] when there's no such
@@ -68,7 +68,7 @@ abstract final class LiveChanges {
         exerciseIndex: place.exercise,
         currentSets: {
           ...s.currentSets,
-          exercises[place.exercise].id: place.setNo,
+          exercises[place.exercise].id!: place.setNo,
         },
       ),
     );
@@ -104,7 +104,7 @@ abstract final class LiveChanges {
     if (place == null || place.exercise >= exercises.length) {
       return withDraft(s.copyWith(currentSets: currentSets));
     }
-    currentSets[exercises[place.exercise].id] = place.setNo;
+    currentSets[exercises[place.exercise].id!] = place.setNo;
     return withDraft(
       s.copyWith(exerciseIndex: place.exercise, currentSets: currentSets),
     );
@@ -205,10 +205,10 @@ abstract final class LiveChanges {
         heartRateMax: heartRateMax,
       ),
     );
-    final plans = s.plans.without(e.id, setNo);
+    final plans = s.plans.without(e.id!, setNo);
     final next = moveOn(
       _afterLogging(s, updated, plans),
-      from: e.id,
+      from: e.id!,
       place: SetFlow.afterLogging(
         workoutFromLocal(updated).exercises,
         s.exerciseIndex,
@@ -222,7 +222,7 @@ abstract final class LiveChanges {
         // The Rest tick off: no timer (FR-TRN-10).
         rest: restOff ? 0 : rest,
         setId: id,
-        fallbackName: e.name,
+        fallbackName: e.name ?? '',
         done: _lastOfSession(next, e, setNo),
       ),
     );
@@ -259,7 +259,7 @@ abstract final class LiveChanges {
     required DateTime at,
   }) => OverviewMath.logSet(
     view,
-    entryId: e.id,
+    entryId: e.id!,
     setNo: setNo,
     setId: setId,
     entered: figures.loadEntered,
@@ -363,7 +363,7 @@ abstract final class LiveChanges {
         moved,
         rest: logged.cue.seconds,
         setId: logged.cue.setId!,
-        fallbackName: e.name,
+        fallbackName: e.name ?? '',
         done: logged.cue.nextLabel == null,
       ),
     );
@@ -416,7 +416,7 @@ abstract final class LiveChanges {
       draft: s.draft.copyWith(kind: 'WORKING').withRpe(null),
     );
     return LiveChange(
-      moveOn(after, from: e.id, place: _backTo(after)),
+      moveOn(after, from: e.id!, place: _backTo(after)),
       ops: [op],
     );
   }
@@ -453,12 +453,12 @@ abstract final class LiveChanges {
     copy['setsPlanned'] = (copy['setsPlanned'] as int? ?? 0) + 1;
     return LiveChange(
       withDraft(
-        s.copyWith(view: copy, currentSets: {...s.currentSets, e.id: planned}),
+        s.copyWith(view: copy, currentSets: {...s.currentSets, e.id!: planned}),
       ),
       ops: [
         TrainingOp.updateExercise(
           view['id']! as String,
-          e.id,
+          e.id!,
           UpdateWorkoutExerciseRequest(plannedSets: planned),
         ),
       ],
@@ -574,7 +574,7 @@ abstract final class LiveChanges {
   ) {
     final view = s.view;
     final exerciseId = item.id;
-    if (view == null) return null;
+    if (view == null || exerciseId == null) return null;
     final copy = _copy(view);
     final exercises = (copy['exercises'] as List?) ?? <Object?>[];
     if (exercises.length >= 50) return null;
@@ -601,7 +601,7 @@ abstract final class LiveChanges {
   ) => {
     'id': entryId,
     'exerciseId': item.id,
-    'name': item.name,
+    'name': item.name ?? '',
     'ord': ord,
     'plannedSets': sets,
     'setsDone': 0,
@@ -609,11 +609,6 @@ abstract final class LiveChanges {
     'repMax': 12,
     'restSeconds': item.defaultRestSeconds,
     'unplanned': true,
-    'equipment': item.equipment.value,
-    'weightRule': item.weightRule.value,
-    'weightStep': item.weightStep,
-    'weightUnit': item.weightUnit.value,
-    'notes': item.notes,
     // What its sets record, so it shows the right controls at once.
     if (item.records case final records when records.isNotEmpty)
       'records': [for (final r in records) r.value],

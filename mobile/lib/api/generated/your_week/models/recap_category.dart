@@ -7,9 +7,9 @@ class RecapCategory {
     required this.count,
     required this.days,
     this.icon,
-    required this.key,
+    this.key,
     required this.minutes,
-    required this.name,
+    this.name,
     required this.types,
     this.additionalProperties = const {},
   });
@@ -20,9 +20,9 @@ class RecapCategory {
         .map((item) => item as String)
         .toList(),
     icon: json.containsKey("icon") ? json["icon"] as String? : null,
-    key: json["key"] as String,
+    key: json.containsKey("key") ? json["key"] as String : null,
     minutes: json["minutes"] as num,
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     types: (json["types"] as List<Object?>)
         .map((item) => RecapType.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -38,11 +38,11 @@ class RecapCategory {
 
   final String? icon;
 
-  final String key;
+  final String? key;
 
   final num minutes;
 
-  final String name;
+  final String? name;
 
   final List<RecapType> types;
 
@@ -64,9 +64,9 @@ class RecapCategory {
     "count": this.count,
     "days": this.days.map((item) => item).toList(),
     if (this.icon != null) "icon": this.icon,
-    "key": this.key,
+    if (this.key != null) "key": this.key,
     "minutes": this.minutes,
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     "types": this.types.map((item) => item.toJson()).toList(),
   };
 }

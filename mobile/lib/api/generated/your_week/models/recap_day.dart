@@ -2,14 +2,14 @@
 
 class RecapDay {
   const RecapDay({
-    required this.date,
+    this.date,
     this.met,
     this.value,
     this.additionalProperties = const {},
   });
 
   factory RecapDay.fromJson(Map<String, Object?> json) => RecapDay(
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     met: json.containsKey("met") ? json["met"] as bool? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
@@ -18,7 +18,7 @@ class RecapDay {
     },
   );
 
-  final String date;
+  final String? date;
 
   final bool? met;
 
@@ -31,7 +31,7 @@ class RecapDay {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     if (this.met != null) "met": this.met,
     if (this.value != null) "value": this.value,
   };

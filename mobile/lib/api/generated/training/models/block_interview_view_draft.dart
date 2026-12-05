@@ -7,10 +7,10 @@ class BlockInterviewViewDraft {
   const BlockInterviewViewDraft({
     required this.changed,
     required this.groups,
-    required this.name,
-    required this.purpose,
-    required this.question,
-    required this.request,
+    this.name,
+    this.purpose,
+    this.question,
+    this.request,
     required this.sessions,
     required this.version,
     required this.weeks,
@@ -30,10 +30,10 @@ class BlockInterviewViewDraft {
               BlockInterviewGroupSets.fromJson(item as Map<String, Object?>),
         )
         .toList(),
-    name: json["name"] as String,
-    purpose: json["purpose"] as String,
-    question: json["question"] as String,
-    request: json["request"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
+    purpose: json.containsKey("purpose") ? json["purpose"] as String : null,
+    question: json.containsKey("question") ? json["question"] as String : null,
+    request: json.containsKey("request") ? json["request"] as String : null,
     sessions: (json["sessions"] as List<Object?>)
         .map(
           (item) =>
@@ -53,13 +53,13 @@ class BlockInterviewViewDraft {
 
   final List<BlockInterviewGroupSets> groups;
 
-  final String name;
+  final String? name;
 
-  final String purpose;
+  final String? purpose;
 
-  final String question;
+  final String? question;
 
-  final String request;
+  final String? request;
 
   final List<BlockInterviewSession> sessions;
 
@@ -89,10 +89,10 @@ class BlockInterviewViewDraft {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "changed": this.changed.map((item) => item).toList(),
     "groups": this.groups.map((item) => item.toJson()).toList(),
-    "name": this.name,
-    "purpose": this.purpose,
-    "question": this.question,
-    "request": this.request,
+    if (this.name != null) "name": this.name,
+    if (this.purpose != null) "purpose": this.purpose,
+    if (this.question != null) "question": this.question,
+    if (this.request != null) "request": this.request,
     "sessions": this.sessions.map((item) => item.toJson()).toList(),
     "version": this.version,
     "weeks": this.weeks,

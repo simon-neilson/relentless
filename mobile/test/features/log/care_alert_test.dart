@@ -47,15 +47,13 @@ void main() {
       // The safer of the two it knows.
       expect(event.alert?.level, MedicalAlertLevel.urgent);
       expect(event.alert?.signs, 'chest pain');
-      expect(event.alert?.advice, isEmpty);
-      expect(event.alert?.careLine, isEmpty);
+      expect(event.alert?.advice, isNull);
+      expect(event.alert?.careLine, isNull);
     });
   });
 
   group('in the chat as it\'s shown', () {
     const alert = MedicalAlert(
-      advice: '',
-      careLine: '',
       level: MedicalAlertLevel.urgent,
       signs: 'fainting',
     );
@@ -68,15 +66,12 @@ void main() {
         changesetId: 'c$key',
         entries: [
           Entry.fromJson(
-            apiJson(
-              'Entry',
-              apiJson('Entry', {
-                'id': 'banana',
-                'kind': 'FOOD',
-                'description': 'Banana',
-                'food': {'kcal': 105},
-              }),
-            ),
+            apiJson('Entry', {
+              'id': 'banana',
+              'kind': 'FOOD',
+              'description': 'Banana',
+              'food': {'kcal': 105},
+            }),
           ),
         ],
       ),

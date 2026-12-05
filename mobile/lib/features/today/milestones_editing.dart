@@ -12,9 +12,10 @@ Future<void> openMilestones(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final id = goal.id;
+  if (id == null) return;
   final before = goal.milestones?.items
       .where((m) => !(m.last))
-      .map((m) => MilestoneInput(value: m.value, due: m.due))
+      .map((m) => MilestoneInput(value: m.value, due: m.due ?? ''))
       .toList();
   final choice = await showAppSheet<_Choice>(
     context: context,
@@ -108,14 +109,14 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
         for (final m in saved)
           if (m.state != GoalMilestoneState.reached &&
               m.state != GoalMilestoneState.passed)
-            MilestoneInput(value: m.value, due: m.due),
+            MilestoneInput(value: m.value, due: m.due ?? ''),
       ];
       _keptBefore = [
         for (final m in saved)
           if (!(m.last) &&
               (m.state == GoalMilestoneState.reached ||
                   m.state == GoalMilestoneState.passed))
-            MilestoneInput(value: m.value, due: m.due),
+            MilestoneInput(value: m.value, due: m.due ?? ''),
       ];
       _loading = false;
       unawaited(_load(quiet: true));
@@ -159,7 +160,7 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
   Future<void> _edit(int index) async {
     final l10n = AppLocalizations.of(context);
     final m = _milestones[index];
-    final unit = widget.goal.unit;
+    final unit = widget.goal.unit ?? '';
     final value = TextEditingController(text: goalAmount(m.value, unit));
     var due = ApiDate.parse(m.due);
     final changed = await showDialog<MilestoneInput>(
@@ -237,7 +238,7 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final goal = widget.goal;
-    final unit = goal.unit;
+    final unit = goal.unit ?? '';
     final plan = _plan;
     final needsDate = _due == null;
     final hasSaved = goal.milestones != null;
@@ -256,7 +257,7 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
       children: [
         Text(l10n.milestoneSheetTitle, style: TokenText.title),
         const SizedBox(height: TokenSpace.s4),
-        Text(goal.name, style: TokenText.bodyS),
+        Text(goal.name ?? '', style: TokenText.bodyS),
         const SizedBox(height: TokenSpace.s8),
         Text(
           l10n.milestoneSheetBody,

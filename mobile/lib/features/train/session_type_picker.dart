@@ -46,13 +46,13 @@ class _SessionTypeSheet extends ConsumerWidget {
             for (final category in value)
               if (category.archived != true &&
                   (category.types).any((t) => t.archived != true)) ...[
-                SectionLabel(category.name),
+                SectionLabel(category.name ?? ''),
                 for (final type in category.types)
                   if (type.archived != true)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(sessionIcon(type.icon)),
-                      title: Text(type.name),
+                      leading: Icon(sessionIcon(type.icon ?? category.icon)),
+                      title: Text(type.name ?? ''),
                       trailing: type.id == selected
                           ? const Icon(
                               LucideIcons.check,

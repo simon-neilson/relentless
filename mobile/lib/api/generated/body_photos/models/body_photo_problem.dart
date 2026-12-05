@@ -2,24 +2,24 @@
 
 class BodyPhotoProblem {
   const BodyPhotoProblem({
-    required this.advice,
-    required this.code,
+    this.advice,
+    this.code,
     this.additionalProperties = const {},
   });
 
   factory BodyPhotoProblem.fromJson(Map<String, Object?> json) =>
       BodyPhotoProblem(
-        advice: json["advice"] as String,
-        code: json["code"] as String,
+        advice: json.containsKey("advice") ? json["advice"] as String : null,
+        code: json.containsKey("code") ? json["code"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String advice;
+  final String? advice;
 
-  final String code;
+  final String? code;
 
   static const _knownKeys = <String>{"advice", "code"};
 
@@ -28,7 +28,7 @@ class BodyPhotoProblem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "advice": this.advice,
-    "code": this.code,
+    if (this.advice != null) "advice": this.advice,
+    if (this.code != null) "code": this.code,
   };
 }

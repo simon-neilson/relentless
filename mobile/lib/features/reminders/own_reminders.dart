@@ -29,8 +29,8 @@ class OwnReminder {
   });
 
   factory OwnReminder.fromApi(CustomReminder r) => OwnReminder(
-    id: r.id,
-    name: r.name,
+    id: r.id ?? '',
+    name: r.name ?? '',
     days: {for (final day in r.days) day.index + 1},
     minuteOfDay: r.minuteOfDay,
     tie: switch (r.tie) {

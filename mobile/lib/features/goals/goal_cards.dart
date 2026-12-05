@@ -24,7 +24,7 @@ List<double?> sparklineValues(TrendResponse? trend, DateTime end, int days) {
   final byDay = <String, double>{};
   for (final point in trend?.series ?? const <TrendPoint>[]) {
     final v = point.trend ?? point.value;
-    if (point.date case final date when v != null) {
+    if (point.date case final date? when v != null) {
       byDay[date] = v.toDouble();
     }
   }
@@ -139,13 +139,13 @@ class GoalCard extends ConsumerWidget {
     return GlassCard(
       padding: EdgeInsets.zero,
       child: Semantics(
-        button: true,
-        label: [goal.name, status, figure].join(', '),
+        button: id != null,
+        label: [goal.name ?? '', status, figure].join(', '),
         excludeSemantics: true,
         child: InkWell(
           key: ValueKey('goalCard-${goal.id}'),
           borderRadius: BorderRadius.circular(TokenRadius.card),
-          onTap: () => context.push(AppRoutes.goal(id)),
+          onTap: id == null ? null : () => context.push(AppRoutes.goal(id)),
           child: Padding(
             padding: const EdgeInsets.all(TokenSpace.s16),
             child: Column(
@@ -155,7 +155,7 @@ class GoalCard extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        goal.name,
+                        goal.name ?? '',
                         style: TokenText.body,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -178,7 +178,7 @@ class GoalCard extends ConsumerWidget {
                     key: ValueKey('goalSparkline-${goal.id}'),
                     values: sparklineValues(trend, today, sparklineDays),
                     colour: colour,
-                    target: goal.target.toDouble(),
+                    target: goal.target?.toDouble(),
                   ),
                 ],
                 if (streak >= 3 &&

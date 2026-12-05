@@ -2,7 +2,7 @@
 
 class FigurePreviewDay {
   const FigurePreviewDay({
-    required this.date,
+    this.date,
     required this.flaggedNow,
     required this.flaggedProposed,
     this.now,
@@ -12,7 +12,7 @@ class FigurePreviewDay {
 
   factory FigurePreviewDay.fromJson(Map<String, Object?> json) =>
       FigurePreviewDay(
-        date: json["date"] as String,
+        date: json.containsKey("date") ? json["date"] as String : null,
         flaggedNow: json["flaggedNow"] as bool,
         flaggedProposed: json["flaggedProposed"] as bool,
         now: json.containsKey("now") ? json["now"] as num? : null,
@@ -25,7 +25,7 @@ class FigurePreviewDay {
         },
       );
 
-  final String date;
+  final String? date;
 
   final bool flaggedNow;
 
@@ -48,7 +48,7 @@ class FigurePreviewDay {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     "flaggedNow": this.flaggedNow,
     "flaggedProposed": this.flaggedProposed,
     if (this.now != null) "now": this.now,

@@ -8,24 +8,24 @@ import 'setting_value_type.dart';
 class SettingValue {
   const SettingValue({
     required this.also,
-    required this.category,
+    this.category,
     required this.choices,
     required this.clients,
 
     /// The default from settings/defaults.yml
     this.defaultValue,
-    required this.description,
+    this.description,
 
     /// The anchor of a client screen's own control for it; null when it's listed under More on its category's page (FR-SET-09)
     this.home,
-    required this.key,
-    required this.level,
+    this.key,
+    this.level,
     this.max,
     this.min,
     required this.nullable,
     required this.overridden,
-    required this.title,
-    required this.type,
+    this.title,
+    this.type,
 
     /// The value in effect: the user's, or the default
     this.value,
@@ -36,7 +36,9 @@ class SettingValue {
     also: (json["also"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    category: SettingValueCategory.fromJson(json["category"]),
+    category: json.containsKey("category")
+        ? SettingValueCategory.fromJson(json["category"])
+        : null,
     choices: (json["choices"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
@@ -46,16 +48,22 @@ class SettingValue {
     defaultValue: json.containsKey("defaultValue")
         ? json["defaultValue"]
         : null,
-    description: json["description"] as String,
+    description: json.containsKey("description")
+        ? json["description"] as String
+        : null,
     home: json.containsKey("home") ? json["home"] as String? : null,
-    key: json["key"] as String,
-    level: SettingValueLevel.fromJson(json["level"]),
+    key: json.containsKey("key") ? json["key"] as String : null,
+    level: json.containsKey("level")
+        ? SettingValueLevel.fromJson(json["level"])
+        : null,
     max: json.containsKey("max") ? json["max"] as num? : null,
     min: json.containsKey("min") ? json["min"] as num? : null,
     nullable: json["nullable"] as bool,
     overridden: json["overridden"] as bool,
-    title: json["title"] as String,
-    type: SettingValueType.fromJson(json["type"]),
+    title: json.containsKey("title") ? json["title"] as String : null,
+    type: json.containsKey("type")
+        ? SettingValueType.fromJson(json["type"])
+        : null,
     value: json.containsKey("value") ? json["value"] : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -65,7 +73,7 @@ class SettingValue {
 
   final List<String> also;
 
-  final SettingValueCategory category;
+  final SettingValueCategory? category;
 
   final List<String> choices;
 
@@ -74,14 +82,14 @@ class SettingValue {
   /// The default from settings/defaults.yml
   final Object? defaultValue;
 
-  final String description;
+  final String? description;
 
   /// The anchor of a client screen's own control for it; null when it's listed under More on its category's page (FR-SET-09)
   final String? home;
 
-  final String key;
+  final String? key;
 
-  final SettingValueLevel level;
+  final SettingValueLevel? level;
 
   final num? max;
 
@@ -91,9 +99,9 @@ class SettingValue {
 
   final bool overridden;
 
-  final String title;
+  final String? title;
 
-  final SettingValueType type;
+  final SettingValueType? type;
 
   /// The value in effect: the user's, or the default
   final Object? value;
@@ -123,20 +131,20 @@ class SettingValue {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "also": this.also.map((item) => item).toList(),
-    "category": this.category.toJson(),
+    if (this.category != null) "category": this.category?.toJson(),
     "choices": this.choices.map((item) => item).toList(),
     "clients": this.clients.map((item) => item.toJson()).toList(),
     if (this.defaultValue != null) "defaultValue": this.defaultValue,
-    "description": this.description,
+    if (this.description != null) "description": this.description,
     if (this.home != null) "home": this.home,
-    "key": this.key,
-    "level": this.level.toJson(),
+    if (this.key != null) "key": this.key,
+    if (this.level != null) "level": this.level?.toJson(),
     if (this.max != null) "max": this.max,
     if (this.min != null) "min": this.min,
     "nullable": this.nullable,
     "overridden": this.overridden,
-    "title": this.title,
-    "type": this.type.toJson(),
+    if (this.title != null) "title": this.title,
+    if (this.type != null) "type": this.type?.toJson(),
     if (this.value != null) "value": this.value,
   };
 }

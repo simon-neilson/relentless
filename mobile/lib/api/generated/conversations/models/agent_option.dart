@@ -2,23 +2,23 @@
 
 class AgentOption {
   const AgentOption({
-    required this.label,
-    required this.value,
+    this.label,
+    this.value,
     this.additionalProperties = const {},
   });
 
   factory AgentOption.fromJson(Map<String, Object?> json) => AgentOption(
-    label: json["label"] as String,
-    value: json["value"] as String,
+    label: json.containsKey("label") ? json["label"] as String : null,
+    value: json.containsKey("value") ? json["value"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String label;
+  final String? label;
 
-  final String value;
+  final String? value;
 
   static const _knownKeys = <String>{"label", "value"};
 
@@ -27,7 +27,7 @@ class AgentOption {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "label": this.label,
-    "value": this.value,
+    if (this.label != null) "label": this.label,
+    if (this.value != null) "value": this.value,
   };
 }

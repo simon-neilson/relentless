@@ -92,10 +92,7 @@ void main() {
     for (final c in cases('beat_last_time.json')) {
       test(c['name']! as String, () {
         final exercise = ExerciseView.fromJson(
-          apiJson(
-            'ExerciseView',
-            apiJson('ExerciseView', c['exercise']! as Map<String, Object?>),
-          ),
+          apiJson('ExerciseView', c['exercise']! as Map<String, Object?>),
         );
         final beat = BeatLastTime.forSet(
           exercise: exercise,

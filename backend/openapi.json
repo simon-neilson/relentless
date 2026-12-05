@@ -240,13 +240,7 @@
         },
         "required": [
           "aliases",
-          "basis",
-          "id",
-          "learnedFrom",
-          "name",
           "samples",
-          "type",
-          "typicalActiveKcal",
           "useCount"
         ],
         "type": "object"
@@ -305,9 +299,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "type"
-        ],
         "type": "object"
       },
       "AddCalendarFeedRequest": {
@@ -527,8 +518,7 @@
           }
         },
         "required": [
-          "calls",
-          "costAud"
+          "calls"
         ],
         "type": "object"
       },
@@ -585,8 +575,6 @@
           "cacheReadTokens",
           "cacheWriteTokens",
           "calls",
-          "costAud",
-          "costPerCallAud",
           "escalated",
           "estimatesReused",
           "inputTokens",
@@ -616,10 +604,7 @@
           }
         },
         "required": [
-          "figures",
-          "groups",
-          "key",
-          "label"
+          "groups"
         ],
         "type": "object"
       },
@@ -644,12 +629,6 @@
             "type": "number"
           }
         },
-        "required": [
-          "costPerActivePersonMonthAud",
-          "highestPersonMonthAud",
-          "monthToDateAud",
-          "projectedMonthAud"
-        ],
         "type": "object"
       },
       "AdminAiUsageResponse": {
@@ -698,15 +677,9 @@
           }
         },
         "required": [
-          "by",
-          "costPerPersonMonthAud",
-          "demo",
-          "from",
           "groups",
           "ownAi",
-          "people",
-          "to",
-          "total"
+          "people"
         ],
         "type": "object"
       },
@@ -768,8 +741,7 @@
           }
         },
         "required": [
-          "floorBuild",
-          "platform"
+          "floorBuild"
         ],
         "type": "object"
       },
@@ -803,7 +775,6 @@
           }
         },
         "required": [
-          "key",
           "people",
           "requests"
         ],
@@ -824,9 +795,7 @@
           }
         },
         "required": [
-          "activePeople",
-          "aiCostAud",
-          "day"
+          "activePeople"
         ],
         "type": "object"
       },
@@ -868,11 +837,7 @@
         },
         "required": [
           "builtIn",
-          "createdAt",
-          "id",
-          "name",
-          "opened",
-          "summary"
+          "opened"
         ],
         "type": "object"
       },
@@ -937,9 +902,7 @@
         },
         "required": [
           "clients",
-          "from",
-          "functions",
-          "to"
+          "functions"
         ],
         "type": "object"
       },
@@ -971,11 +934,9 @@
           }
         },
         "required": [
-          "from",
           "people",
           "rows",
-          "steps",
-          "to"
+          "steps"
         ],
         "type": "object"
       },
@@ -1038,10 +999,7 @@
           }
         },
         "required": [
-          "beforeRecording",
-          "joinedOn",
-          "key",
-          "label"
+          "beforeRecording"
         ],
         "type": "object"
       },
@@ -1070,8 +1028,6 @@
           }
         },
         "required": [
-          "key",
-          "label",
           "of",
           "reached"
         ],
@@ -1104,8 +1060,6 @@
         },
         "required": [
           "activeDaySharePercent",
-          "key",
-          "label",
           "people",
           "previousRequests",
           "requests"
@@ -1154,14 +1108,7 @@
         },
         "required": [
           "actionable",
-          "at",
-          "build",
-          "client",
-          "key",
-          "label",
-          "problems",
-          "screen",
-          "words"
+          "problems"
         ],
         "type": "object"
       },
@@ -1217,13 +1164,9 @@
           "active7",
           "activeInPeriod",
           "activeToday",
-          "ai",
           "days",
-          "from",
           "people",
-          "retention",
-          "stickinessPercent",
-          "to"
+          "stickinessPercent"
         ],
         "type": "object"
       },
@@ -1255,8 +1198,6 @@
         "required": [
           "calls",
           "inputTokens",
-          "key",
-          "label",
           "outputTokens",
           "people"
         ],
@@ -1336,14 +1277,9 @@
         "required": [
           "activeDays28",
           "activeDays7",
-          "aiMonthAud",
           "aiPaused",
-          "budgetAud",
           "clients",
           "goalChecks28",
-          "joinedOn",
-          "key",
-          "label",
           "weeksActive"
         ],
         "type": "object"
@@ -1396,18 +1332,7 @@
         },
         "required": [
           "actionable",
-          "build",
-          "client",
-          "count",
-          "day",
-          "detail",
-          "firstAt",
-          "key",
-          "kind",
-          "label",
-          "lastAt",
-          "screen",
-          "stack"
+          "count"
         ],
         "type": "object"
       },
@@ -1435,10 +1360,8 @@
           }
         },
         "required": [
-          "from",
           "notes",
-          "problems",
-          "to"
+          "problems"
         ],
         "type": "object"
       },
@@ -1476,9 +1399,6 @@
           }
         },
         "required": [
-          "joinedOn",
-          "key",
-          "label",
           "weeks"
         ],
         "type": "object"
@@ -1559,10 +1479,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "kind",
-          "summary"
-        ],
         "type": "object"
       },
       "AgentEvent": {
@@ -1617,9 +1533,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "type"
-        ],
         "type": "object"
       },
       "AgentHandoff": {
@@ -1631,10 +1544,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "input",
-          "task"
-        ],
         "type": "object"
       },
       "AgentNavigation": {
@@ -1649,10 +1558,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "params",
-          "screen"
-        ],
         "type": "object"
       },
       "AgentOption": {
@@ -1664,10 +1569,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "label",
-          "value"
-        ],
         "type": "object"
       },
       "AgentQuestion": {
@@ -1718,13 +1619,6 @@
             ]
           }
         },
-        "required": [
-          "allowSkip",
-          "options",
-          "prompt",
-          "toolUseId",
-          "type"
-        ],
         "type": "object"
       },
       "AiModel": {
@@ -1757,16 +1651,6 @@
             "type": "number"
           }
         },
-        "required": [
-          "cacheReadUsdPerMTok",
-          "cacheWriteUsdPerMTok",
-          "efforts",
-          "id",
-          "images",
-          "inputUsdPerMTok",
-          "label",
-          "outputUsdPerMTok"
-        ],
         "type": "object"
       },
       "AiModelsResponse": {
@@ -1778,9 +1662,6 @@
             "type": "array"
           }
         },
-        "required": [
-          "models"
-        ],
         "type": "object"
       },
       "AiStatus": {
@@ -1841,16 +1722,6 @@
             "type": "integer"
           }
         },
-        "required": [
-          "changed",
-          "description",
-          "effort",
-          "enabled",
-          "maxOutputTokens",
-          "model",
-          "task",
-          "timeoutSeconds"
-        ],
         "type": "object"
       },
       "AiTasksResponse": {
@@ -1862,9 +1733,6 @@
             "type": "array"
           }
         },
-        "required": [
-          "tasks"
-        ],
         "type": "object"
       },
       "AnswerRequest": {
@@ -2050,9 +1918,7 @@
           }
         },
         "required": [
-          "build",
-          "platform",
-          "status"
+          "build"
         ],
         "type": "object"
       },
@@ -2068,9 +1934,6 @@
             "type": "null"
           }
         },
-        "required": [
-          "app"
-        ],
         "type": "object"
       },
       "AppleLinkRequest": {
@@ -2239,9 +2102,6 @@
             ]
           }
         },
-        "required": [
-          "activeKcal"
-        ],
         "type": "object"
       },
       "BackfillDay": {
@@ -2297,10 +2157,8 @@
         },
         "required": [
           "activeKcal",
-          "activityBasis",
           "activityWorking",
           "burn",
-          "date",
           "loggedKcal",
           "targetKcal",
           "working"
@@ -2340,12 +2198,6 @@
             ]
           }
         },
-        "required": [
-          "carbsG",
-          "fatG",
-          "kcal",
-          "proteinG"
-        ],
         "type": "object"
       },
       "BackfillGap": {
@@ -2420,14 +2272,9 @@
           "capped",
           "days",
           "estimatedKcal",
-          "from",
-          "kgPerDay",
           "macroDays",
-          "to",
           "trustPercent",
           "weighIns",
-          "weighInsFrom",
-          "weighInsTo",
           "weightBalance"
         ],
         "type": "object"
@@ -2498,10 +2345,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "accountId",
-          "name"
-        ],
         "type": "object"
       },
       "BankFeedCompleteRequest": {
@@ -2535,10 +2378,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "url"
-        ],
         "type": "object"
       },
       "BankFeedView": {
@@ -2582,9 +2421,7 @@
           }
         },
         "required": [
-          "accounts",
-          "id",
-          "status"
+          "accounts"
         ],
         "type": "object"
       },
@@ -2656,11 +2493,6 @@
           }
         },
         "required": [
-          "enteredAmount",
-          "enteredUnit",
-          "loadCounted",
-          "loadEntered",
-          "occurredOn",
           "reps"
         ],
         "type": "object"
@@ -2682,7 +2514,6 @@
           }
         },
         "required": [
-          "name",
           "sessions",
           "weeks"
         ],
@@ -2776,14 +2607,9 @@
         },
         "required": [
           "defaultRestSeconds",
-          "exerciseId",
-          "exerciseName",
           "repMax",
           "repMin",
-          "sets",
-          "weightRule",
-          "weightStep",
-          "weightUnit"
+          "sets"
         ],
         "type": "object"
       },
@@ -2811,8 +2637,7 @@
           }
         },
         "required": [
-          "exercises",
-          "name"
+          "exercises"
         ],
         "type": "object"
       },
@@ -2882,13 +2707,9 @@
           }
         },
         "required": [
-          "blockId",
-          "blockVolume",
-          "name",
           "sessions",
           "sessionsDone",
           "sessionsPlanned",
-          "status",
           "weekTotals",
           "weeks"
         ],
@@ -2916,12 +2737,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "cells",
-          "exercises",
-          "name",
-          "sessionTemplateId"
-        ],
         "type": "object"
       },
       "BlockInterviewAnswer": {
@@ -3041,10 +2856,6 @@
         "required": [
           "changed",
           "groups",
-          "name",
-          "purpose",
-          "question",
-          "request",
           "sessions",
           "version",
           "weeks",
@@ -3092,12 +2903,9 @@
         },
         "required": [
           "isNew",
-          "name",
-          "note",
           "repMax",
           "repMin",
           "restSeconds",
-          "role",
           "sets"
         ],
         "type": "object"
@@ -3123,8 +2931,6 @@
           }
         },
         "required": [
-          "groupKey",
-          "name",
           "sets"
         ],
         "type": "object"
@@ -3192,18 +2998,9 @@
           }
         },
         "required": [
-          "answer",
-          "answerText",
           "answered",
-          "id",
-          "kind",
-          "label",
           "optional",
-          "options",
-          "prompt",
-          "source",
-          "type",
-          "why"
+          "options"
         ],
         "type": "object"
       },
@@ -3216,10 +3013,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "label",
-          "value"
-        ],
         "type": "object"
       },
       "BlockInterviewSession": {
@@ -3240,8 +3033,7 @@
         },
         "required": [
           "exercises",
-          "minutes",
-          "name"
+          "minutes"
         ],
         "type": "object"
       },
@@ -3293,10 +3085,7 @@
         "required": [
           "assumptions",
           "canUndo",
-          "id",
-          "questions",
-          "status",
-          "updatedAt"
+          "questions"
         ],
         "type": "object"
       },
@@ -3350,10 +3139,7 @@
           }
         },
         "required": [
-          "id",
-          "name",
           "sessions",
-          "status",
           "weeks"
         ],
         "type": "object"
@@ -3389,10 +3175,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "date",
-          "kind"
-        ],
         "type": "object"
       },
       "BmrEquation": {
@@ -3445,10 +3227,7 @@
           }
         },
         "required": [
-          "caption",
-          "heading",
-          "known",
-          "restingLabel"
+          "known"
         ],
         "type": "object"
       },
@@ -3477,7 +3256,6 @@
           }
         },
         "required": [
-          "date",
           "held"
         ],
         "type": "object"
@@ -3503,9 +3281,7 @@
         },
         "required": [
           "end",
-          "from",
-          "start",
-          "to"
+          "start"
         ],
         "type": "object"
       },
@@ -3587,8 +3363,6 @@
           }
         },
         "required": [
-          "label",
-          "role",
           "value"
         ],
         "type": "object"
@@ -3664,7 +3438,6 @@
           }
         },
         "required": [
-          "date",
           "kg"
         ],
         "type": "object"
@@ -3918,18 +3691,14 @@
           }
         },
         "required": [
-          "about",
           "dayNotes",
           "days",
           "daysLogged",
-          "equation",
           "fromWeighIns",
           "held",
           "history",
           "kcalPerKg",
           "lookBack",
-          "method",
-          "next",
           "notes",
           "priorFromProfile",
           "scale",
@@ -3953,8 +3722,7 @@
           }
         },
         "required": [
-          "intensity",
-          "muscleKey"
+          "intensity"
         ],
         "type": "object"
       },
@@ -3982,9 +3750,7 @@
           }
         },
         "required": [
-          "changesetId",
           "checked",
-          "photo",
           "problems",
           "undoSeconds"
         ],
@@ -4065,16 +3831,11 @@
           }
         },
         "required": [
-          "analysedAt",
           "confidence",
-          "laterOn",
           "limits",
-          "pose",
           "qualityCap",
           "regions",
-          "reused",
-          "summary",
-          "verdict"
+          "reused"
         ],
         "type": "object"
       },
@@ -4118,10 +3879,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "photoId",
-          "status"
-        ],
         "type": "object"
       },
       "BodyPhotoBodyFat": {
@@ -4164,7 +3921,6 @@
           }
         },
         "required": [
-          "level",
           "percent",
           "plusMinus",
           "real"
@@ -4189,7 +3945,6 @@
           }
         },
         "required": [
-          "photo",
           "undoSeconds"
         ],
         "type": "object"
@@ -4219,8 +3974,7 @@
           "calibrated",
           "calibrationPairs",
           "cm",
-          "plusMinus",
-          "site"
+          "plusMinus"
         ],
         "type": "object"
       },
@@ -4240,9 +3994,7 @@
           }
         },
         "required": [
-          "changes",
-          "earlier",
-          "later"
+          "changes"
         ],
         "type": "object"
       },
@@ -4400,7 +4152,6 @@
           }
         },
         "required": [
-          "level",
           "plusMinus"
         ],
         "type": "object"
@@ -4502,12 +4253,8 @@
         "required": [
           "changes",
           "checked",
-          "frame",
-          "image",
           "levels",
-          "pose",
-          "problems",
-          "token"
+          "problems"
         ],
         "type": "object"
       },
@@ -4520,10 +4267,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "advice",
-          "code"
-        ],
         "type": "object"
       },
       "BodyPhotoRegion": {
@@ -4553,11 +4296,6 @@
         },
         "required": [
           "confidence",
-          "definition",
-          "fat",
-          "muscle",
-          "note",
-          "region",
           "visible"
         ],
         "type": "object"
@@ -4682,12 +4420,8 @@
         "required": [
           "changes",
           "circumferences",
-          "createdAt",
           "deleted",
-          "id",
           "levels",
-          "occurredOn",
-          "pose",
           "purged"
         ],
         "type": "object"
@@ -4742,7 +4476,6 @@
           }
         },
         "required": [
-          "label",
           "level"
         ],
         "type": "object"
@@ -4830,12 +4563,7 @@
           }
         },
         "required": [
-          "limitAud",
-          "monthStart",
-          "percentUsed",
-          "resetsOn",
-          "spentAud",
-          "state"
+          "percentUsed"
         ],
         "type": "object"
       },
@@ -4868,8 +4596,6 @@
           "hitRate",
           "hits",
           "misses",
-          "savedAud",
-          "task",
           "tokensSaved"
         ],
         "type": "object"
@@ -4943,14 +4669,10 @@
           }
         },
         "required": [
-          "host",
-          "id",
           "itemCount",
           "leaveOutRepeats",
           "leaveOutWords",
-          "name",
-          "onlyWords",
-          "status"
+          "onlyWords"
         ],
         "type": "object"
       },
@@ -5020,14 +4742,12 @@
           }
         },
         "required": [
-          "basis",
           "budget",
           "burn",
           "deficit",
           "eaten",
           "left",
           "severity",
-          "status",
           "targetDeficit"
         ],
         "type": "object"
@@ -5084,13 +4804,7 @@
         },
         "required": [
           "aliases",
-          "equipment",
-          "key",
-          "muscles",
-          "name",
-          "notes",
-          "weightRule",
-          "weightStep"
+          "muscles"
         ],
         "type": "object"
       },
@@ -5107,7 +4821,6 @@
           }
         },
         "required": [
-          "credit",
           "exercises"
         ],
         "type": "object"
@@ -5130,10 +4843,6 @@
             ]
           }
         },
-        "required": [
-          "createdAt",
-          "id"
-        ],
         "type": "object"
       },
       "ChangesetUndoRequest": {
@@ -5212,11 +4921,7 @@
           }
         },
         "required": [
-          "changes",
-          "createdAt",
-          "description",
-          "id",
-          "origin"
+          "changes"
         ],
         "type": "object"
       },
@@ -5340,10 +5045,8 @@
         "required": [
           "bmrLeaningOnPrior",
           "bmrLowConfidence",
-          "date",
           "logged",
           "reconstructed",
-          "status",
           "waistNewLow",
           "weightNewLow"
         ],
@@ -5388,13 +5091,9 @@
           }
         },
         "required": [
-          "coverage",
           "days",
           "params",
-          "paramsHash",
-          "summary",
-          "targets",
-          "window"
+          "targets"
         ],
         "type": "object"
       },
@@ -5606,16 +5305,9 @@
         },
         "required": [
           "alerts",
-          "bodyMd",
           "charts",
-          "id",
-          "periodEnd",
-          "periodStart",
           "proposals",
-          "startedAt",
           "stats",
-          "status",
-          "task",
           "uncitedFigures"
         ],
         "type": "object"
@@ -5664,13 +5356,7 @@
           }
         },
         "required": [
-          "hasAlert",
-          "id",
-          "periodEnd",
-          "periodStart",
-          "startedAt",
-          "task",
-          "title"
+          "hasAlert"
         ],
         "type": "object"
       },
@@ -5729,12 +5415,7 @@
           }
         },
         "required": [
-          "day",
-          "feedId",
-          "feedName",
-          "hidden",
-          "id",
-          "title"
+          "hidden"
         ],
         "type": "object"
       },
@@ -5795,7 +5476,6 @@
           }
         },
         "required": [
-          "checkedAt",
           "services"
         ],
         "type": "object"
@@ -5880,8 +5560,7 @@
         },
         "required": [
           "current",
-          "currentVersion",
-          "kind"
+          "currentVersion"
         ],
         "type": "object"
       },
@@ -5966,16 +5645,7 @@
         },
         "required": [
           "baseVersion",
-          "createdAt",
-          "currentBodyMd",
-          "currentVersion",
-          "id",
-          "proposedBodyMd",
-          "reason",
-          "sectionId",
-          "sectionTitle",
-          "sectionType",
-          "status"
+          "currentVersion"
         ],
         "type": "object"
       },
@@ -6079,15 +5749,6 @@
             ]
           }
         },
-        "required": [
-          "at",
-          "conversationId",
-          "events",
-          "failed",
-          "from",
-          "seq",
-          "task"
-        ],
         "type": "object"
       },
       "ConversationMessageRequest": {
@@ -6155,11 +5816,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "conversationId",
-          "events",
-          "status"
-        ],
         "type": "object"
       },
       "ConversationView": {
@@ -6193,10 +5849,7 @@
           }
         },
         "required": [
-          "id",
-          "messages",
-          "status",
-          "task"
+          "messages"
         ],
         "type": "object"
       },
@@ -6257,13 +5910,7 @@
           }
         },
         "required": [
-          "custom",
-          "hint",
-          "importance",
-          "key",
-          "label",
-          "note",
-          "status"
+          "custom"
         ],
         "type": "object"
       },
@@ -6594,9 +6241,7 @@
         "required": [
           "days",
           "doneOnDate",
-          "id",
-          "minuteOfDay",
-          "name"
+          "minuteOfDay"
         ],
         "type": "object"
       },
@@ -7094,15 +6739,8 @@
           }
         },
         "required": [
-          "activeSource",
-          "date",
-          "estimatedBmr",
-          "paramsHash",
           "partial",
-          "status",
-          "targets",
-          "waist",
-          "weight"
+          "targets"
         ],
         "type": "object"
       },
@@ -7130,10 +6768,7 @@
           }
         },
         "required": [
-          "date",
-          "entryCount",
-          "kcal",
-          "status"
+          "entryCount"
         ],
         "type": "object"
       },
@@ -7184,8 +6819,6 @@
           }
         },
         "required": [
-          "label",
-          "metric",
           "partial"
         ],
         "type": "object"
@@ -7204,7 +6837,6 @@
           }
         },
         "required": [
-          "date",
           "tiles"
         ],
         "type": "object"
@@ -7253,18 +6885,10 @@
           }
         },
         "required": [
-          "activeKcal",
           "activityCount",
-          "alcoholStd",
-          "carbsG",
-          "fatG",
-          "fibreG",
           "foodCount",
-          "kcal",
           "measurementCount",
-          "proteinG",
-          "steps",
-          "sugarG"
+          "steps"
         ],
         "type": "object"
       },
@@ -7305,10 +6929,7 @@
         },
         "required": [
           "autoClosed",
-          "date",
-          "entries",
-          "status",
-          "totals"
+          "entries"
         ],
         "type": "object"
       },
@@ -7387,11 +7008,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "summary"
-        ],
         "type": "object"
       },
       "DemoProfilesResponse": {
@@ -7468,9 +7084,6 @@
             ]
           }
         },
-        "required": [
-          "date"
-        ],
         "type": "object"
       },
       "DeviceDayTotals": {
@@ -7645,9 +7258,6 @@
             "$ref": "#/components/schemas/DraftView"
           }
         },
-        "required": [
-          "draft"
-        ],
         "type": "object"
       },
       "DraftDay": {
@@ -7671,9 +7281,7 @@
         },
         "required": [
           "committed",
-          "date",
-          "items",
-          "kcal"
+          "items"
         ],
         "type": "object"
       },
@@ -7751,11 +7359,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "entry",
-          "id",
-          "status"
-        ],
         "type": "object"
       },
       "DraftProposal": {
@@ -7799,13 +7402,6 @@
             ]
           }
         },
-        "required": [
-          "body",
-          "id",
-          "kind",
-          "status",
-          "title"
-        ],
         "type": "object"
       },
       "DraftProposalDecision": {
@@ -7868,13 +7464,8 @@
           }
         },
         "required": [
-          "createdAt",
           "days",
-          "id",
-          "items",
-          "origin",
-          "status",
-          "title"
+          "items"
         ],
         "type": "object"
       },
@@ -7892,9 +7483,7 @@
           }
         },
         "required": [
-          "position",
-          "rationale",
-          "summary"
+          "position"
         ],
         "type": "object"
       },
@@ -7962,13 +7551,8 @@
         },
         "required": [
           "changesets",
-          "createdAt",
           "days",
-          "id",
-          "origin",
-          "proposals",
-          "status",
-          "title"
+          "proposals"
         ],
         "type": "object"
       },
@@ -7999,11 +7583,6 @@
             "$ref": "#/components/schemas/EffectiveValue"
           }
         },
-        "required": [
-          "activeKcal",
-          "date",
-          "steps"
-        ],
         "type": "object"
       },
       "EffectiveValue": {
@@ -8049,11 +7628,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "from",
-          "kind",
-          "to"
-        ],
         "type": "object"
       },
       "EntityChange": {
@@ -8085,12 +7659,6 @@
             ]
           }
         },
-        "required": [
-          "action",
-          "description",
-          "entityId",
-          "entityType"
-        ],
         "type": "object"
       },
       "EntriesResponse": {
@@ -8199,14 +7767,8 @@
         },
         "required": [
           "assumptions",
-          "createdAt",
           "deleted",
-          "description",
-          "excluded",
-          "id",
-          "kind",
-          "occurredOn",
-          "source"
+          "excluded"
         ],
         "type": "object"
       },
@@ -8227,11 +7789,6 @@
             "type": "integer"
           }
         },
-        "required": [
-          "changesetId",
-          "entries",
-          "undoSeconds"
-        ],
         "type": "object"
       },
       "EntryInput": {
@@ -8421,12 +7978,7 @@
         },
         "required": [
           "burnsEnergy",
-          "category",
-          "categoryName",
-          "exercise",
-          "icon",
-          "type",
-          "typeName"
+          "exercise"
         ],
         "type": "object"
       },
@@ -8452,10 +8004,8 @@
           }
         },
         "required": [
-          "costAud",
           "days",
           "inputTokens",
-          "model",
           "outputTokens"
         ],
         "type": "object"
@@ -8483,9 +8033,7 @@
         },
         "required": [
           "change",
-          "drivers",
-          "from",
-          "to"
+          "drivers"
         ],
         "type": "object"
       },
@@ -8517,10 +8065,7 @@
         },
         "required": [
           "decimals",
-          "key",
-          "label",
-          "lines",
-          "unit"
+          "lines"
         ],
         "type": "object"
       },
@@ -8549,9 +8094,7 @@
         },
         "required": [
           "contribution",
-          "input",
-          "inputChange",
-          "label"
+          "inputChange"
         ],
         "type": "object"
       },
@@ -8611,15 +8154,9 @@
           }
         },
         "required": [
-          "about",
           "decimals",
           "inputs",
-          "key",
-          "label",
-          "lines",
-          "metric",
-          "source",
-          "unit"
+          "lines"
         ],
         "type": "object"
       },
@@ -8650,10 +8187,6 @@
             ]
           }
         },
-        "required": [
-          "key",
-          "label"
-        ],
         "type": "object"
       },
       "EstimateLine": {
@@ -8667,7 +8200,6 @@
           }
         },
         "required": [
-          "label",
           "value"
         ],
         "type": "object"
@@ -8740,7 +8272,6 @@
         },
         "required": [
           "cautions",
-          "date",
           "terms",
           "value"
         ],
@@ -8786,12 +8317,9 @@
           }
         },
         "required": [
-          "equation",
           "mayBeMuscle",
-          "needs",
           "points",
-          "scans",
-          "window"
+          "scans"
         ],
         "type": "object"
       },
@@ -8807,7 +8335,6 @@
           }
         },
         "required": [
-          "date",
           "value"
         ],
         "type": "object"
@@ -8825,10 +8352,6 @@
             "$ref": "#/components/schemas/EstimateNeeds"
           }
         },
-        "required": [
-          "equation",
-          "needs"
-        ],
         "type": "object"
       },
       "EstimateTerm": {
@@ -8872,8 +8395,6 @@
           }
         },
         "required": [
-          "input",
-          "label",
           "value"
         ],
         "type": "object"
@@ -9059,16 +8580,9 @@
         "required": [
           "aliases",
           "defaultRestSeconds",
-          "equipment",
-          "id",
           "muscles",
-          "name",
-          "notes",
           "records",
-          "reviewed",
-          "weightRule",
-          "weightStep",
-          "weightUnit"
+          "reviewed"
         ],
         "type": "object"
       },
@@ -9082,10 +8596,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "exercise",
-          "mergeId"
-        ],
         "type": "object"
       },
       "ExerciseMuscleItem": {
@@ -9111,13 +8621,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "groupKey",
-          "key",
-          "muscleId",
-          "name",
-          "role"
-        ],
         "type": "object"
       },
       "ExerciseRecord": {
@@ -9343,16 +8846,11 @@
         },
         "required": [
           "bestSets",
-          "exerciseId",
           "history",
-          "name",
           "quantities",
-          "records",
           "setsInKg",
           "setsInLb",
-          "stallWeeks",
-          "weightRule",
-          "weightUnit"
+          "stallWeeks"
         ],
         "type": "object"
       },
@@ -9396,12 +8894,7 @@
           }
         },
         "required": [
-          "occurredOn",
-          "sessionName",
-          "sets",
-          "topLoad",
-          "volume",
-          "workoutId"
+          "sets"
         ],
         "type": "object"
       },
@@ -9453,9 +8946,6 @@
           }
         },
         "required": [
-          "exerciseId",
-          "firstDone",
-          "lastDone",
           "sessions",
           "sets"
         ],
@@ -9487,11 +8977,6 @@
             "type": "number"
           }
         },
-        "required": [
-          "exerciseId",
-          "name",
-          "volume"
-        ],
         "type": "object"
       },
       "ExerciseView": {
@@ -9671,15 +9156,9 @@
           }
         },
         "required": [
-          "equipment",
-          "exerciseId",
-          "id",
           "lastTime",
           "muscles",
-          "name",
-          "notes",
           "ord",
-          "pace",
           "plannedSets",
           "records",
           "repMax",
@@ -9691,12 +9170,8 @@
           "supersetWithNext",
           "swapped",
           "unplanned",
-          "volume",
           "warmupSets",
-          "weightRule",
-          "weightStep",
-          "weightStepLearned",
-          "weightUnit"
+          "weightStepLearned"
         ],
         "type": "object"
       },
@@ -9806,21 +9281,12 @@
         },
         "required": [
           "coverage",
-          "date",
           "daysUsed",
-          "figure",
-          "formula",
           "inputs",
-          "label",
           "notes",
-          "paramsHash",
           "parts",
-          "provenanceMix",
           "settings",
-          "steps",
-          "summary",
-          "window",
-          "worked"
+          "steps"
         ],
         "type": "object"
       },
@@ -9840,7 +9306,6 @@
           }
         },
         "required": [
-          "exportedAt",
           "formatVersion",
           "sections"
         ],
@@ -9893,9 +9358,7 @@
           }
         },
         "required": [
-          "health",
-          "ignored",
-          "key"
+          "ignored"
         ],
         "type": "object"
       },
@@ -9922,10 +9385,7 @@
           }
         },
         "required": [
-          "note",
-          "noun",
-          "readings",
-          "tier"
+          "readings"
         ],
         "type": "object"
       },
@@ -9960,7 +9420,6 @@
         "required": [
           "daysLogged",
           "history",
-          "result",
           "terms"
         ],
         "type": "object"
@@ -10014,14 +9473,8 @@
           }
         },
         "required": [
-          "date",
           "days",
-          "figure",
-          "label",
-          "moves",
-          "unit",
-          "workingNow",
-          "workingProposed"
+          "moves"
         ],
         "type": "object"
       },
@@ -10053,7 +9506,6 @@
           }
         },
         "required": [
-          "date",
           "flaggedNow",
           "flaggedProposed"
         ],
@@ -10417,11 +9869,6 @@
         },
         "required": [
           "aliases",
-          "basis",
-          "id",
-          "kcal",
-          "name",
-          "provenance",
           "useCount"
         ],
         "type": "object"
@@ -10461,10 +9908,6 @@
             ]
           }
         },
-        "required": [
-          "entryId",
-          "foodItemId"
-        ],
         "type": "object"
       },
       "FoodSavedFromEntry": {
@@ -10482,7 +9925,6 @@
         },
         "required": [
           "created",
-          "food",
           "linked"
         ],
         "type": "object"
@@ -10505,8 +9947,6 @@
           }
         },
         "required": [
-          "description",
-          "example",
           "times"
         ],
         "type": "object"
@@ -10525,7 +9965,6 @@
           }
         },
         "required": [
-          "date",
           "foods"
         ],
         "type": "object"
@@ -10663,10 +10102,8 @@
           }
         },
         "required": [
-          "due",
           "last",
           "number",
-          "state",
           "value"
         ],
         "type": "object"
@@ -10726,7 +10163,6 @@
           "items",
           "nextProgress",
           "plannedFrom",
-          "plannedOn",
           "reached"
         ],
         "type": "object"
@@ -10748,8 +10184,6 @@
           }
         },
         "required": [
-          "date",
-          "goal",
           "moving"
         ],
         "type": "object"
@@ -10799,10 +10233,7 @@
           }
         },
         "required": [
-          "metric",
-          "name",
           "progress",
-          "status",
           "target"
         ],
         "type": "object"
@@ -11049,26 +10480,14 @@
         },
         "required": [
           "actions",
-          "cadence",
           "canBreakDown",
-          "comparator",
           "history",
-          "id",
-          "kind",
-          "name",
           "onDeficit",
           "parts",
-          "periodFrom",
-          "periodTo",
           "progress",
-          "sectionId",
           "severity",
           "showOnToday",
-          "status",
-          "streak",
-          "summary",
-          "target",
-          "unit"
+          "streak"
         ],
         "type": "object"
       },
@@ -11093,10 +10512,6 @@
             ]
           }
         },
-        "required": [
-          "hold",
-          "metric"
-        ],
         "type": "object"
       },
       "GoalsResponse": {
@@ -11116,9 +10531,7 @@
           }
         },
         "required": [
-          "date",
-          "goals",
-          "line"
+          "goals"
         ],
         "type": "object"
       },
@@ -11230,7 +10643,6 @@
           }
         },
         "required": [
-          "status",
           "week"
         ],
         "type": "object"
@@ -11252,9 +10664,7 @@
           }
         },
         "required": [
-          "cells",
-          "exerciseId",
-          "name"
+          "cells"
         ],
         "type": "object"
       },
@@ -11309,8 +10719,7 @@
           }
         },
         "required": [
-          "exercises",
-          "name"
+          "exercises"
         ],
         "type": "object"
       },
@@ -11343,10 +10752,6 @@
           }
         },
         "required": [
-          "enteredAmount",
-          "enteredUnit",
-          "kind",
-          "loadEntered",
           "reps"
         ],
         "type": "object"
@@ -11385,7 +10790,6 @@
         "required": [
           "sessionsDone",
           "sessionsPlanned",
-          "volume",
           "week"
         ],
         "type": "object"
@@ -11530,11 +10934,6 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "changes",
-          "conflicts",
-          "dryRun"
-        ],
         "type": "object"
       },
       "HistoryDay": {
@@ -11558,7 +10957,6 @@
           }
         },
         "required": [
-          "date",
           "flagged",
           "logged"
         ],
@@ -11628,10 +11026,6 @@
           }
         },
         "required": [
-          "first",
-          "last",
-          "name",
-          "outcome",
           "sessions"
         ],
         "type": "object"
@@ -11742,10 +11136,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "name",
-          "source"
-        ],
         "type": "object"
       },
       "HistoryImportFile": {
@@ -12113,11 +11503,7 @@
           }
         },
         "required": [
-          "enteredUnit",
-          "id",
-          "kind",
-          "setNo",
-          "workoutExerciseId"
+          "setNo"
         ],
         "type": "object"
       },
@@ -12408,8 +11794,7 @@
         "required": [
           "headers",
           "more",
-          "rows",
-          "sheet"
+          "rows"
         ],
         "type": "object"
       },
@@ -12453,13 +11838,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "createdAt",
-          "fileName",
-          "id",
-          "kind",
-          "status"
-        ],
         "type": "object"
       },
       "ImportView": {
@@ -12584,18 +11962,11 @@
           }
         },
         "required": [
-          "createdAt",
-          "fileName",
           "headers",
-          "id",
-          "kind",
           "notes",
           "preview",
-          "progress",
           "rows",
-          "sheets",
-          "status",
-          "updatedAt"
+          "sheets"
         ],
         "type": "object"
       },
@@ -12676,9 +12047,6 @@
         },
         "required": [
           "counted",
-          "date",
-          "source",
-          "status",
           "weight"
         ],
         "type": "object"
@@ -12702,9 +12070,6 @@
           }
         },
         "required": [
-          "bodyMd",
-          "covered",
-          "missing",
           "targets"
         ],
         "type": "object"
@@ -12748,12 +12113,7 @@
           }
         },
         "required": [
-          "answered",
-          "id",
-          "sectionId",
-          "sectionTitle",
-          "status",
-          "updatedAt"
+          "answered"
         ],
         "type": "object"
       },
@@ -12823,16 +12183,9 @@
         },
         "required": [
           "canGoBack",
-          "coverage",
           "followUpBudget",
-          "id",
-          "message",
           "readyToDraft",
-          "sectionId",
-          "sectionTitle",
-          "status",
-          "turns",
-          "updatedAt"
+          "turns"
         ],
         "type": "object"
       },
@@ -12867,11 +12220,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "code",
-          "expiresAt",
-          "id"
-        ],
         "type": "object"
       },
       "KeyApprovalView": {
@@ -12894,9 +12242,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "status"
-        ],
         "type": "object"
       },
       "KeyCopyView": {
@@ -12941,11 +12286,6 @@
             ]
           }
         },
-        "required": [
-          "createdAt",
-          "id",
-          "kind"
-        ],
         "type": "object"
       },
       "KeyStatusResponse": {
@@ -12972,7 +12312,6 @@
         },
         "required": [
           "copies",
-          "custody",
           "privateOffered"
         ],
         "type": "object"
@@ -13051,8 +12390,6 @@
           }
         },
         "required": [
-          "enteredUnit",
-          "kind",
           "setNo"
         ],
         "type": "object"
@@ -13384,11 +12721,9 @@
           }
         },
         "required": [
-          "displayName",
           "managerOnly",
           "termsAccepted",
           "termsVersion",
-          "title",
           "titleSuggestions"
         ],
         "type": "object"
@@ -13646,10 +12981,7 @@
           }
         },
         "required": [
-          "id",
           "items",
-          "kcal",
-          "name",
           "useCount"
         ],
         "type": "object"
@@ -13775,12 +13107,6 @@
             "type": "integer"
           }
         },
-        "required": [
-          "changedAt",
-          "definition",
-          "equivalentToPrevious",
-          "version"
-        ],
         "type": "object"
       },
       "MeasurementDefinitionVersionsResponse": {
@@ -13792,9 +13118,6 @@
             "type": "array"
           }
         },
-        "required": [
-          "versions"
-        ],
         "type": "object"
       },
       "MeasurementFields": {
@@ -13971,16 +13294,10 @@
         "required": [
           "accepts",
           "aliases",
-          "definition",
           "definitionConfirmed",
           "definitionVersion",
-          "id",
-          "key",
-          "label",
           "seeded",
-          "sensitive",
-          "unit",
-          "valueKind"
+          "sensitive"
         ],
         "type": "object"
       },
@@ -14059,11 +13376,7 @@
           }
         },
         "required": [
-          "definitionVersion",
-          "label",
-          "typeKey",
-          "unit",
-          "valueKind"
+          "definitionVersion"
         ],
         "type": "object"
       },
@@ -14082,12 +13395,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "advice",
-          "careLine",
-          "level",
-          "signs"
-        ],
         "type": "object"
       },
       "MedicalAlertLevel": {
@@ -14120,8 +13427,7 @@
           }
         },
         "required": [
-          "days",
-          "metric"
+          "days"
         ],
         "type": "object"
       },
@@ -14175,11 +13481,9 @@
           "days",
           "high",
           "highest",
-          "label",
           "low",
           "lowest",
-          "median",
-          "metric"
+          "median"
         ],
         "type": "object"
       },
@@ -14197,7 +13501,6 @@
           }
         },
         "required": [
-          "date",
           "normals"
         ],
         "type": "object"
@@ -14327,11 +13630,8 @@
         "required": [
           "from",
           "inputs",
-          "label",
           "logged",
-          "metric",
           "notTracked",
-          "state",
           "types"
         ],
         "type": "object"
@@ -14360,9 +13660,7 @@
           }
         },
         "required": [
-          "hub",
-          "states",
-          "today"
+          "states"
         ],
         "type": "object"
       },
@@ -14379,8 +13677,7 @@
           }
         },
         "required": [
-          "metrics",
-          "window"
+          "metrics"
         ],
         "type": "object"
       },
@@ -14415,7 +13712,6 @@
           }
         },
         "required": [
-          "due",
           "own",
           "perWeek"
         ],
@@ -14470,9 +13766,7 @@
         "required": [
           "everyWeeks",
           "milestones",
-          "paces",
-          "startedOn",
-          "unit"
+          "paces"
         ],
         "type": "object"
       },
@@ -14570,8 +13864,6 @@
         },
         "required": [
           "byHand",
-          "key",
-          "name",
           "owed",
           "savings"
         ],
@@ -14694,10 +13986,7 @@
         "required": [
           "archived",
           "countsAsSavings",
-          "id",
-          "keptByHand",
-          "kind",
-          "name"
+          "keptByHand"
         ],
         "type": "object"
       },
@@ -14887,10 +14176,7 @@
           }
         },
         "required": [
-          "id",
           "limits",
-          "metric",
-          "targetId",
           "totalCents"
         ],
         "type": "object"
@@ -14945,8 +14231,6 @@
           }
         },
         "required": [
-          "categoryId",
-          "name",
           "spentCents"
         ],
         "type": "object"
@@ -15029,10 +14313,6 @@
         },
         "required": [
           "archived",
-          "icon",
-          "id",
-          "kind",
-          "name",
           "position"
         ],
         "type": "object"
@@ -15151,8 +14431,7 @@
         "required": [
           "amountCents",
           "categoryConfirmed",
-          "duplicate",
-          "occurredOn"
+          "duplicate"
         ],
         "type": "object"
       },
@@ -15298,9 +14577,7 @@
         "required": [
           "dateFormats",
           "duplicates",
-          "format",
           "headers",
-          "id",
           "inCents",
           "mappingSaved",
           "newRecords",
@@ -15310,7 +14587,6 @@
           "records",
           "rows",
           "sample",
-          "status",
           "suggested",
           "unreadable"
         ],
@@ -15410,8 +14686,7 @@
           }
         },
         "required": [
-          "applied",
-          "rule"
+          "applied"
         ],
         "type": "object"
       },
@@ -15455,9 +14730,6 @@
           }
         },
         "required": [
-          "categoryId",
-          "id",
-          "matchText",
           "position"
         ],
         "type": "object"
@@ -15535,7 +14807,6 @@
           "accountKinds",
           "coachCanSee",
           "enabled",
-          "homeCurrency",
           "monthStartDay"
         ],
         "type": "object"
@@ -15611,12 +14882,10 @@
         "required": [
           "accounts",
           "byCategory",
-          "from",
           "inCents",
           "missing",
           "savedCents",
           "spentCents",
-          "to",
           "toReview",
           "uncategorisedCents"
         ],
@@ -15741,13 +15010,9 @@
           }
         },
         "required": [
-          "accountId",
           "amountCents",
           "categoryConfirmed",
-          "id",
-          "occurredOn",
           "pending",
-          "source",
           "transfer"
         ],
         "type": "object"
@@ -15806,14 +15071,10 @@
         },
         "required": [
           "helpsUp",
-          "label",
-          "metric",
           "ownGoal",
           "recent",
           "size",
-          "unit",
-          "usual",
-          "verdict"
+          "usual"
         ],
         "type": "object"
       },
@@ -15861,10 +15122,7 @@
         },
         "required": [
           "custom",
-          "id",
-          "key",
-          "muscles",
-          "name"
+          "muscles"
         ],
         "type": "object"
       },
@@ -15899,10 +15157,7 @@
           }
         },
         "required": [
-          "custom",
-          "id",
-          "key",
-          "name"
+          "custom"
         ],
         "type": "object"
       },
@@ -15936,9 +15191,7 @@
         },
         "required": [
           "bodyMap",
-          "by",
           "rows",
-          "secondaryWeight",
           "weeks"
         ],
         "type": "object"
@@ -15974,11 +15227,6 @@
           }
         },
         "required": [
-          "averageWeeklySets",
-          "averageWeeklyVolume",
-          "groupKey",
-          "key",
-          "name",
           "sets",
           "volume"
         ],
@@ -16136,10 +15384,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "label",
-          "value"
-        ],
         "type": "object"
       },
       "OverrideRequest": {
@@ -16204,9 +15448,6 @@
             "type": "null"
           }
         },
-        "required": [
-          "changesetId"
-        ],
         "type": "object"
       },
       "OverrideView": {
@@ -16256,14 +15497,6 @@
             ]
           }
         },
-        "required": [
-          "createdAt",
-          "date",
-          "id",
-          "metric",
-          "mode",
-          "reason"
-        ],
         "type": "object"
       },
       "OverridesResponse": {
@@ -16292,11 +15525,6 @@
             "$ref": "#/components/schemas/OwnAiModelAbilities"
           }
         },
-        "required": [
-          "everyday",
-          "quick",
-          "strongest"
-        ],
         "type": "object"
       },
       "OwnAiConnectRequest": {
@@ -16428,12 +15656,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "models",
-          "provider",
-          "providerLabel",
-          "whenUnable"
-        ],
         "type": "object"
       },
       "OwnAiModelAbilities": {
@@ -16454,13 +15676,6 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "answers",
-          "images",
-          "model",
-          "structured",
-          "tools"
-        ],
         "type": "object"
       },
       "OwnAiModelList": {
@@ -16472,9 +15687,6 @@
             "type": "array"
           }
         },
-        "required": [
-          "models"
-        ],
         "type": "object"
       },
       "OwnAiModels": {
@@ -16561,15 +15773,6 @@
             "$ref": "#/components/schemas/OwnAiModels"
           }
         },
-        "required": [
-          "documents",
-          "family",
-          "id",
-          "keyRequired",
-          "label",
-          "needsAddress",
-          "suggested"
-        ],
         "type": "object"
       },
       "OwnAiSpend": {
@@ -16599,10 +15802,7 @@
         "required": [
           "calls",
           "inputTokens",
-          "model",
-          "outputTokens",
-          "provider",
-          "providerLabel"
+          "outputTokens"
         ],
         "type": "object"
       },
@@ -16626,11 +15826,6 @@
             "type": "array"
           }
         },
-        "required": [
-          "consentVersion",
-          "enabled",
-          "providers"
-        ],
         "type": "object"
       },
       "Pace": {
@@ -16649,10 +15844,6 @@
             "type": "number"
           }
         },
-        "required": [
-          "last",
-          "today"
-        ],
         "type": "object"
       },
       "PastGoal": {
@@ -16672,10 +15863,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "goal",
-          "retiredOn"
-        ],
         "type": "object"
       },
       "PastGoalsResponse": {
@@ -16701,10 +15888,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "key",
-          "name"
-        ],
         "type": "object"
       },
       "PeopleAskOptions": {
@@ -16743,7 +15926,6 @@
         "required": [
           "body",
           "categories",
-          "code",
           "joined"
         ],
         "type": "object"
@@ -16834,10 +16016,6 @@
           }
         },
         "required": [
-          "day",
-          "enteredAmount",
-          "enteredUnit",
-          "loadEntered",
           "reps"
         ],
         "type": "object"
@@ -16869,8 +16047,6 @@
           }
         },
         "required": [
-          "blockId",
-          "name",
           "sessionsDone",
           "sessionsPlanned",
           "week",
@@ -16970,13 +16146,9 @@
         "required": [
           "bestSets",
           "bodyweightLeftOut",
-          "exerciseId",
           "history",
           "measures",
-          "name",
-          "stallWeeks",
-          "weightRule",
-          "weightUnit"
+          "stallWeeks"
         ],
         "type": "object"
       },
@@ -17028,13 +16200,8 @@
         },
         "required": [
           "bodyweightLeftOut",
-          "exerciseId",
-          "firstDone",
-          "lastDone",
-          "name",
           "sessions",
-          "sets",
-          "weightUnit"
+          "sets"
         ],
         "type": "object"
       },
@@ -17138,9 +16305,6 @@
           }
         },
         "required": [
-          "day",
-          "sessionId",
-          "sessionName",
           "sets"
         ],
         "type": "object"
@@ -17295,19 +16459,9 @@
           }
         },
         "required": [
-          "cadence",
-          "comparator",
           "history",
-          "id",
-          "metric",
-          "name",
-          "periodFrom",
-          "periodTo",
           "progress",
-          "severity",
-          "status",
-          "target",
-          "unit"
+          "severity"
         ],
         "type": "object"
       },
@@ -17336,10 +16490,7 @@
         },
         "required": [
           "body",
-          "name",
-          "shareId",
-          "shares",
-          "since"
+          "shares"
         ],
         "type": "object"
       },
@@ -17361,11 +16512,6 @@
             "type": "number"
           }
         },
-        "required": [
-          "name",
-          "unit",
-          "value"
-        ],
         "type": "object"
       },
       "PersonLabelRequest": {
@@ -17395,10 +16541,6 @@
             ]
           }
         },
-        "required": [
-          "day",
-          "name"
-        ],
         "type": "object"
       },
       "PersonMilestone": {
@@ -17436,10 +16578,8 @@
           }
         },
         "required": [
-          "due",
           "last",
           "number",
-          "state",
           "value"
         ],
         "type": "object"
@@ -17545,13 +16685,9 @@
         },
         "required": [
           "goals",
-          "person",
           "records",
           "thisWeek",
-          "today",
-          "weekStart",
-          "weeks",
-          "weightUnit"
+          "weeks"
         ],
         "type": "object"
       },
@@ -17603,16 +16739,12 @@
           }
         },
         "required": [
-          "blockId",
-          "blockVolume",
           "bodyweightLeftOut",
-          "name",
           "sessions",
           "sessionsDone",
           "sessionsPlanned",
           "weekTotals",
-          "weeks",
-          "weightUnit"
+          "weeks"
         ],
         "type": "object"
       },
@@ -17665,7 +16797,6 @@
           }
         },
         "required": [
-          "status",
           "week"
         ],
         "type": "object"
@@ -17691,9 +16822,7 @@
         },
         "required": [
           "bodyweightLeftOut",
-          "cells",
-          "exerciseId",
-          "name"
+          "cells"
         ],
         "type": "object"
       },
@@ -17759,9 +16888,7 @@
         },
         "required": [
           "cells",
-          "exercises",
-          "name",
-          "sessionTemplateId"
+          "exercises"
         ],
         "type": "object"
       },
@@ -17794,10 +16921,6 @@
           }
         },
         "required": [
-          "enteredAmount",
-          "enteredUnit",
-          "kind",
-          "loadEntered",
           "reps"
         ],
         "type": "object"
@@ -17836,7 +16959,6 @@
         "required": [
           "sessionsDone",
           "sessionsPlanned",
-          "volume",
           "week"
         ],
         "type": "object"
@@ -17862,9 +16984,6 @@
             ]
           }
         },
-        "required": [
-          "date"
-        ],
         "type": "object"
       },
       "PersonRecord": {
@@ -17923,13 +17042,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "achievedAt",
-          "kind",
-          "sessionId",
-          "value",
-          "weightUnit"
-        ],
         "type": "object"
       },
       "PersonRepsAtLoad": {
@@ -17954,8 +17066,6 @@
           }
         },
         "required": [
-          "day",
-          "load",
           "reps"
         ],
         "type": "object"
@@ -17998,9 +17108,7 @@
         },
         "required": [
           "exercises",
-          "records",
-          "session",
-          "weightUnit"
+          "records"
         ],
         "type": "object"
       },
@@ -18076,12 +17184,8 @@
         },
         "required": [
           "bodyweightLeftOut",
-          "exerciseId",
           "measures",
-          "name",
-          "sets",
-          "weightRule",
-          "weightUnit"
+          "sets"
         ],
         "type": "object"
       },
@@ -18142,10 +17246,7 @@
           }
         },
         "required": [
-          "bodyweightLeftOut",
-          "day",
-          "id",
-          "name"
+          "bodyweightLeftOut"
         ],
         "type": "object"
       },
@@ -18174,10 +17275,7 @@
           }
         },
         "required": [
-          "from",
-          "sessions",
-          "to",
-          "weightUnit"
+          "sessions"
         ],
         "type": "object"
       },
@@ -18259,7 +17357,6 @@
           }
         },
         "required": [
-          "kind",
           "setNo"
         ],
         "type": "object"
@@ -18330,14 +17427,11 @@
           }
         },
         "required": [
-          "name",
           "newSinceLook",
           "privateAccount",
           "recordsThisWeek",
           "sessionsThisWeek",
-          "shareId",
-          "shares",
-          "since"
+          "shares"
         ],
         "type": "object"
       },
@@ -18377,8 +17471,6 @@
           }
         },
         "required": [
-          "key",
-          "label",
           "series"
         ],
         "type": "object"
@@ -18395,8 +17487,7 @@
           }
         },
         "required": [
-          "sessions",
-          "weekStart"
+          "sessions"
         ],
         "type": "object"
       },
@@ -18445,8 +17536,6 @@
           }
         },
         "required": [
-          "name",
-          "plan",
           "planned",
           "sessions"
         ],
@@ -18470,7 +17559,6 @@
           }
         },
         "required": [
-          "date",
           "partial",
           "reconstructed",
           "value"
@@ -18500,10 +17588,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "key",
-          "unit"
-        ],
         "type": "object"
       },
       "PreviewRequest": {
@@ -18549,10 +17633,6 @@
             "$ref": "#/components/schemas/ChartResponse"
           }
         },
-        "required": [
-          "current",
-          "proposed"
-        ],
         "type": "object"
       },
       "ProblemReportItem": {
@@ -18696,8 +17776,6 @@
         },
         "required": [
           "active",
-          "hash",
-          "label",
           "params"
         ],
         "type": "object"
@@ -18814,15 +17892,7 @@
           }
         },
         "required": [
-          "bodyWeightUnit",
-          "createdAt",
-          "demo",
-          "email",
-          "gymWeightUnit",
-          "id",
-          "timezone",
-          "units",
-          "weekStart"
+          "demo"
         ],
         "type": "object"
       },
@@ -18848,8 +17918,6 @@
           }
         },
         "required": [
-          "current",
-          "defaults",
           "history",
           "settings"
         ],
@@ -18913,15 +17981,9 @@
           }
         },
         "required": [
-          "bodyMd",
-          "decision",
           "items",
           "position",
-          "sectionHasText",
-          "sectionId",
-          "sectionTitle",
-          "sectionType",
-          "summary"
+          "sectionHasText"
         ],
         "type": "object"
       },
@@ -18944,11 +18006,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "key",
-          "label",
-          "status"
-        ],
         "type": "object"
       },
       "ProposedSession": {
@@ -19108,11 +18165,7 @@
         "required": [
           "fields",
           "followUp",
-          "id",
-          "options",
-          "prompt",
-          "type",
-          "why"
+          "options"
         ],
         "type": "object"
       },
@@ -19179,7 +18232,6 @@
         "required": [
           "days",
           "endMinute",
-          "id",
           "startMinute"
         ],
         "type": "object"
@@ -19259,9 +18311,7 @@
         "required": [
           "count",
           "days",
-          "key",
           "minutes",
-          "name",
           "types"
         ],
         "type": "object"
@@ -19286,9 +18336,6 @@
             ]
           }
         },
-        "required": [
-          "date"
-        ],
         "type": "object"
       },
       "RecapFigure": {
@@ -19349,12 +18396,8 @@
           }
         },
         "required": [
-          "against",
           "average",
-          "days",
-          "metric",
-          "name",
-          "unit"
+          "days"
         ],
         "type": "object"
       },
@@ -19518,18 +18561,9 @@
           }
         },
         "required": [
-          "cadence",
-          "comparator",
           "days",
           "daysJudged",
-          "figure",
-          "id",
-          "kind",
-          "name",
-          "status",
-          "streak",
-          "target",
-          "unit"
+          "streak"
         ],
         "type": "object"
       },
@@ -19581,13 +18615,6 @@
             ]
           }
         },
-        "required": [
-          "cadence",
-          "goalId",
-          "kind",
-          "name",
-          "unit"
-        ],
         "type": "object"
       },
       "RecapNext": {
@@ -19654,9 +18681,6 @@
             ]
           }
         },
-        "required": [
-          "kind"
-        ],
         "type": "object"
       },
       "RecapSessions": {
@@ -19710,9 +18734,7 @@
         },
         "required": [
           "count",
-          "key",
-          "minutes",
-          "name"
+          "minutes"
         ],
         "type": "object"
       },
@@ -19732,9 +18754,7 @@
           }
         },
         "required": [
-          "daysWithData",
-          "weekEnd",
-          "weekStart"
+          "daysWithData"
         ],
         "type": "object"
       },
@@ -19805,11 +18825,6 @@
             "type": "number"
           }
         },
-        "required": [
-          "achievedAt",
-          "kind",
-          "value"
-        ],
         "type": "object"
       },
       "RecoveryCodeResponse": {
@@ -19820,9 +18835,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "code"
-        ],
         "type": "object"
       },
       "RefineBlockRequest": {
@@ -19917,9 +18929,7 @@
           }
         },
         "required": [
-          "from",
-          "setIds",
-          "unit"
+          "setIds"
         ],
         "type": "object"
       },
@@ -19989,8 +18999,6 @@
           }
         },
         "required": [
-          "load",
-          "occurredOn",
           "reps"
         ],
         "type": "object"
@@ -20041,7 +19049,6 @@
         "required": [
           "done",
           "finished",
-          "stage",
           "step",
           "steps",
           "total"
@@ -20259,15 +19266,9 @@
           }
         },
         "required": [
-          "bodyMd",
           "custom",
-          "id",
           "sensitive",
-          "status",
           "taskScope",
-          "title",
-          "type",
-          "updatedAt",
           "version"
         ],
         "type": "object"
@@ -20332,12 +19333,7 @@
           "coreCovered",
           "coreTotal",
           "items",
-          "sectionId",
-          "sectionStatus",
-          "sectionUpdatedAt",
-          "stale",
-          "title",
-          "type"
+          "stale"
         ],
         "type": "object"
       },
@@ -20395,12 +19391,7 @@
           }
         },
         "required": [
-          "bodyMd",
-          "changedAt",
-          "changedBy",
-          "status",
           "taskScope",
-          "title",
           "version"
         ],
         "type": "object"
@@ -20557,10 +19548,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "key",
-          "state"
-        ],
         "type": "object"
       },
       "SessionBurnsResponse": {
@@ -20681,8 +19668,7 @@
           }
         },
         "required": [
-          "everyMinutes",
-          "text"
+          "everyMinutes"
         ],
         "type": "object"
       },
@@ -20751,13 +19737,8 @@
           "archived",
           "burnsEnergy",
           "clinicianPlans",
-          "coachBrief",
-          "description",
           "exercise",
-          "icon",
-          "key",
           "metrics",
-          "name",
           "prompts",
           "types"
         ],
@@ -20787,13 +19768,6 @@
             "type": "number"
           }
         },
-        "required": [
-          "better",
-          "key",
-          "name",
-          "unit",
-          "value"
-        ],
         "type": "object"
       },
       "SessionInput": {
@@ -20861,8 +19835,6 @@
         },
         "required": [
           "exercises",
-          "id",
-          "name",
           "ord"
         ],
         "type": "object"
@@ -20915,12 +19887,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "categoryId",
-          "icon",
-          "key",
-          "name"
-        ],
         "type": "object"
       },
       "SessionMenuView": {
@@ -20963,12 +19929,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "label",
-          "means",
-          "metric",
-          "unit"
-        ],
         "type": "object"
       },
       "SessionMetricView": {
@@ -20987,10 +19947,7 @@
           }
         },
         "required": [
-          "additive",
-          "label",
-          "metric",
-          "unit"
+          "additive"
         ],
         "type": "object"
       },
@@ -21087,14 +20044,6 @@
             ]
           }
         },
-        "required": [
-          "createdAt",
-          "id",
-          "kind",
-          "reason",
-          "source",
-          "status"
-        ],
         "type": "object"
       },
       "SessionProposalsResponse": {
@@ -21175,9 +20124,6 @@
           }
         },
         "required": [
-          "blockId",
-          "blockName",
-          "blockVolume",
           "sessions",
           "sessionsDone",
           "sessionsPlanned",
@@ -21199,7 +20145,6 @@
           }
         },
         "required": [
-          "name",
           "weeks"
         ],
         "type": "object"
@@ -21298,14 +20243,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "better",
-          "from",
-          "key",
-          "name",
-          "report",
-          "unit"
-        ],
         "type": "object"
       },
       "SessionTypeTotalInput": {
@@ -21421,13 +20358,9 @@
         "required": [
           "aliases",
           "archived",
-          "better",
           "burnsEnergy",
           "exercise",
-          "icon",
-          "key",
           "metrics",
-          "name",
           "ownSwitches",
           "prompts",
           "setRecords",
@@ -21473,9 +20406,7 @@
           }
         },
         "required": [
-          "setNo",
-          "suggestion",
-          "workoutExerciseId"
+          "setNo"
         ],
         "type": "object"
       },
@@ -21488,9 +20419,6 @@
             "type": "array"
           }
         },
-        "required": [
-          "suggestions"
-        ],
         "type": "object"
       },
       "SetTotals": {
@@ -21509,7 +20437,6 @@
         },
         "required": [
           "count",
-          "meters",
           "seconds"
         ],
         "type": "object"
@@ -21664,7 +20591,6 @@
         },
         "required": [
           "done",
-          "notes",
           "restOff",
           "restSeconds",
           "setNo"
@@ -21684,11 +20610,6 @@
           },
           "value": {}
         },
-        "required": [
-          "description",
-          "key",
-          "name"
-        ],
         "type": "object"
       },
       "SettingValue": {
@@ -21789,16 +20710,10 @@
         },
         "required": [
           "also",
-          "category",
           "choices",
           "clients",
-          "description",
-          "key",
-          "level",
           "nullable",
-          "overridden",
-          "title",
-          "type"
+          "overridden"
         ],
         "type": "object"
       },
@@ -21837,12 +20752,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "icon",
-          "id",
-          "key",
-          "name"
-        ],
         "type": "object"
       },
       "SharingChoice": {
@@ -21865,11 +20774,7 @@
           }
         },
         "required": [
-          "asked",
-          "icon",
-          "id",
-          "key",
-          "name"
+          "asked"
         ],
         "type": "object"
       },
@@ -21944,10 +20849,7 @@
         },
         "required": [
           "body",
-          "categories",
-          "id",
-          "manager",
-          "since"
+          "categories"
         ],
         "type": "object"
       },
@@ -21961,10 +20863,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "at",
-          "page"
-        ],
         "type": "object"
       },
       "SharingLooksResponse": {
@@ -21990,10 +20888,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "displayName",
-          "title"
-        ],
         "type": "object"
       },
       "SharingPreview": {
@@ -22027,8 +20921,7 @@
         "required": [
           "askedNotRecorded",
           "bodyAsked",
-          "categories",
-          "manager"
+          "categories"
         ],
         "type": "object"
       },
@@ -22116,7 +21009,6 @@
         "required": [
           "gymGrid",
           "headers",
-          "name",
           "rows",
           "sessions"
         ],
@@ -22197,12 +21089,7 @@
           }
         },
         "required": [
-          "current",
-          "id",
-          "kind",
-          "label",
-          "lastUsedAt",
-          "signedInAt"
+          "current"
         ],
         "type": "object"
       },
@@ -22328,10 +21215,8 @@
         },
         "required": [
           "asleepMinutes",
-          "endAt",
           "inBedMinutes",
-          "sessions",
-          "startAt"
+          "sessions"
         ],
         "type": "object"
       },
@@ -22399,9 +21284,7 @@
           }
         },
         "required": [
-          "connectedAt",
-          "mapping",
-          "status"
+          "mapping"
         ],
         "type": "object"
       },
@@ -22590,14 +21473,9 @@
         },
         "required": [
           "coachSees",
-          "key",
           "mapped",
-          "name",
           "platforms",
-          "reads",
-          "records",
-          "route",
-          "why"
+          "records"
         ],
         "type": "object"
       },
@@ -22639,9 +21517,6 @@
           }
         },
         "required": [
-          "description",
-          "key",
-          "name",
           "sessions",
           "weeks"
         ],
@@ -22660,8 +21535,7 @@
           }
         },
         "required": [
-          "exercises",
-          "name"
+          "exercises"
         ],
         "type": "object"
       },
@@ -22686,9 +21560,6 @@
             "type": "integer"
           }
         },
-        "required": [
-          "timeout"
-        ],
         "type": "object"
       },
       "Stall": {
@@ -22718,8 +21589,6 @@
           }
         },
         "required": [
-          "exerciseId",
-          "name",
           "weeks"
         ],
         "type": "object"
@@ -22745,9 +21614,6 @@
           }
         },
         "required": [
-          "enteredAmount",
-          "enteredUnit",
-          "loadEntered",
           "reps"
         ],
         "type": "object"
@@ -22895,11 +21761,6 @@
             ]
           }
         },
-        "required": [
-          "id",
-          "label",
-          "tool"
-        ],
         "type": "object"
       },
       "StatResponse": {
@@ -22967,16 +21828,9 @@
           }
         },
         "required": [
-          "aggregation",
           "available",
-          "confidence",
           "coverage",
-          "daysUsed",
-          "label",
-          "metric",
-          "paramsHash",
-          "provenanceMix",
-          "window"
+          "daysUsed"
         ],
         "type": "object"
       },
@@ -23002,10 +21856,6 @@
             ]
           }
         },
-        "required": [
-          "label",
-          "symbol"
-        ],
         "type": "object"
       },
       "Suggestion": {
@@ -23045,12 +21895,6 @@
             ]
           }
         },
-        "required": [
-          "message",
-          "reason",
-          "sectionId",
-          "sectionTitle"
-        ],
         "type": "object"
       },
       "SuggestionView": {
@@ -23078,9 +21922,6 @@
             ]
           }
         },
-        "required": [
-          "basis"
-        ],
         "type": "object"
       },
       "SuggestionsResponse": {
@@ -23189,7 +22030,6 @@
           "blockComplete",
           "byExercise",
           "durationMinutes",
-          "quantities",
           "records",
           "sets"
         ],
@@ -23359,7 +22199,6 @@
           "backgroundIntervalMinutes",
           "historyDays",
           "hrRawRetentionDays",
-          "hub",
           "registryVersion",
           "syncedMeasurementTypes",
           "types"
@@ -23468,22 +22307,7 @@
           }
         },
         "required": [
-          "cadence",
-          "comparator",
-          "id",
-          "metric",
-          "name",
-          "origin",
-          "rationale",
-          "sectionId",
-          "sectionTitle",
-          "sectionType",
           "sourceChanged",
-          "status",
-          "summary",
-          "unit",
-          "updatedAt",
-          "value",
           "version"
         ],
         "type": "object"
@@ -23570,16 +22394,6 @@
           }
         },
         "required": [
-          "cadence",
-          "changedAt",
-          "changedBy",
-          "comparator",
-          "metric",
-          "name",
-          "status",
-          "summary",
-          "unit",
-          "value",
           "version"
         ],
         "type": "object"
@@ -23622,10 +22436,6 @@
         },
         "required": [
           "byDefault",
-          "comparator",
-          "metric",
-          "name",
-          "unit",
           "value"
         ],
         "type": "object"
@@ -23676,11 +22486,9 @@
         "required": [
           "averageLatencyMs",
           "calls",
-          "costAud",
           "escalationRate",
           "escalations",
-          "estimatesReused",
-          "task"
+          "estimatesReused"
         ],
         "type": "object"
       },
@@ -23855,10 +22663,6 @@
           }
         },
         "required": [
-          "exerciseId",
-          "exerciseName",
-          "id",
-          "notes",
           "ord",
           "repMax",
           "repMin",
@@ -23866,10 +22670,7 @@
           "restIsDefault",
           "restSeconds",
           "sets",
-          "supersetWithNext",
-          "weightRule",
-          "weightStep",
-          "weightUnit"
+          "supersetWithNext"
         ],
         "type": "object"
       },
@@ -23901,10 +22702,6 @@
             ]
           }
         },
-        "required": [
-          "label",
-          "role"
-        ],
         "type": "object"
       },
       "TodayBriefing": {
@@ -23929,11 +22726,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "availability",
-          "budget",
-          "date"
-        ],
         "type": "object"
       },
       "TodayCard": {
@@ -24030,10 +22822,7 @@
           }
         },
         "required": [
-          "actions",
-          "key",
-          "kind",
-          "since"
+          "actions"
         ],
         "type": "object"
       },
@@ -24051,7 +22840,6 @@
           }
         },
         "required": [
-          "date",
           "items"
         ],
         "type": "object"
@@ -24123,7 +22911,6 @@
         },
         "required": [
           "items",
-          "kind",
           "onTrack",
           "total"
         ],
@@ -24190,13 +22977,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "fix",
-          "goalId",
-          "name",
-          "status",
-          "unit"
-        ],
         "type": "object"
       },
       "TokenResponse": {
@@ -24220,11 +23000,8 @@
           }
         },
         "required": [
-          "accessToken",
           "expiresIn",
-          "refreshToken",
-          "refreshTokenExpiresIn",
-          "tokenType"
+          "refreshTokenExpiresIn"
         ],
         "type": "object"
       },
@@ -24256,7 +23033,6 @@
           }
         },
         "required": [
-          "date",
           "newHigh",
           "newLow"
         ],
@@ -24350,15 +23126,9 @@
         },
         "required": [
           "available",
-          "confidence",
           "coverage",
           "daysUsed",
-          "label",
-          "metric",
-          "paramsHash",
-          "provenanceMix",
-          "series",
-          "window"
+          "series"
         ],
         "type": "object"
       },
@@ -24386,11 +23156,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "answer",
-          "kind",
-          "prompt"
-        ],
         "type": "object"
       },
       "TypeReport": {
@@ -24443,10 +23208,6 @@
             ]
           }
         },
-        "required": [
-          "firstArrivedAt",
-          "lastArrivedAt"
-        ],
         "type": "object"
       },
       "TypeStatus": {
@@ -24585,19 +23346,13 @@
           }
         },
         "required": [
-          "aggregation",
           "claudeSees",
           "count",
           "countLast7Days",
-          "defaultState",
           "enabled",
-          "health",
           "ignored",
           "importable",
-          "key",
-          "record",
-          "sources",
-          "storedAs"
+          "sources"
         ],
         "type": "object"
       },
@@ -25340,12 +24095,7 @@
           }
         },
         "required": [
-          "createdAt",
-          "fileName",
-          "id",
-          "proposals",
-          "status",
-          "unmapped"
+          "proposals"
         ],
         "type": "object"
       },
@@ -25380,10 +24130,7 @@
           }
         },
         "required": [
-          "calls",
-          "costAud",
-          "month",
-          "savedAud"
+          "calls"
         ],
         "type": "object"
       },
@@ -25427,12 +24174,10 @@
           }
         },
         "required": [
-          "budget",
           "cache",
           "months",
           "ownAi",
-          "tasks",
-          "totalCostAud"
+          "tasks"
         ],
         "type": "object"
       },
@@ -25469,9 +24214,7 @@
           }
         },
         "required": [
-          "accessToken",
-          "expiresIn",
-          "tokenType"
+          "expiresIn"
         ],
         "type": "object"
       },
@@ -25637,10 +24380,7 @@
           "hasStory",
           "moments",
           "moreGoals",
-          "next",
-          "onToday",
-          "weekEnd",
-          "weekStart"
+          "onToday"
         ],
         "type": "object"
       },
@@ -25663,10 +24403,7 @@
           }
         },
         "required": [
-          "days",
-          "from",
-          "spec",
-          "to"
+          "days"
         ],
         "type": "object"
       },
@@ -25731,11 +24468,6 @@
           },
           "value": {}
         },
-        "required": [
-          "key",
-          "name",
-          "reason"
-        ],
         "type": "object"
       },
       "WorkingSuggestions": {
@@ -25783,10 +24515,7 @@
           }
         },
         "required": [
-          "date",
-          "figure",
           "notes",
-          "status",
           "suggestions"
         ],
         "type": "object"
@@ -25814,11 +24543,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "date",
-          "name",
-          "reason"
-        ],
         "type": "object"
       },
       "WorkoutCsvExercise": {
@@ -25846,9 +24570,7 @@
           }
         },
         "required": [
-          "name",
-          "sets",
-          "source"
+          "sets"
         ],
         "type": "object"
       },
@@ -25930,8 +24652,7 @@
           "sessionsAdded",
           "sessionsInFile",
           "setsAdded",
-          "unitFromFile",
-          "weightUnit"
+          "unitFromFile"
         ],
         "type": "object"
       },
@@ -26000,13 +24721,6 @@
             ]
           }
         },
-        "required": [
-          "id",
-          "name",
-          "occurredOn",
-          "startedAt",
-          "status"
-        ],
         "type": "object"
       },
       "WorkoutView": {
@@ -26121,17 +24835,9 @@
         "required": [
           "beatPrevious",
           "exercises",
-          "id",
-          "name",
-          "notes",
-          "occurredOn",
-          "pace",
           "prompts",
           "setsDone",
-          "setsPlanned",
-          "startedAt",
-          "status",
-          "volume"
+          "setsPlanned"
         ],
         "type": "object"
       },

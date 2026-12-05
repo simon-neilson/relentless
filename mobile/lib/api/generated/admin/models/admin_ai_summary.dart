@@ -3,10 +3,10 @@
 class AdminAiSummary {
   const AdminAiSummary({
     this.ceilingAud,
-    required this.costPerActivePersonMonthAud,
-    required this.highestPersonMonthAud,
-    required this.monthToDateAud,
-    required this.projectedMonthAud,
+    this.costPerActivePersonMonthAud,
+    this.highestPersonMonthAud,
+    this.monthToDateAud,
+    this.projectedMonthAud,
     this.additionalProperties = const {},
   });
 
@@ -14,10 +14,18 @@ class AdminAiSummary {
     ceilingAud: json.containsKey("ceilingAud")
         ? json["ceilingAud"] as num?
         : null,
-    costPerActivePersonMonthAud: json["costPerActivePersonMonthAud"] as num,
-    highestPersonMonthAud: json["highestPersonMonthAud"] as num,
-    monthToDateAud: json["monthToDateAud"] as num,
-    projectedMonthAud: json["projectedMonthAud"] as num,
+    costPerActivePersonMonthAud: json.containsKey("costPerActivePersonMonthAud")
+        ? json["costPerActivePersonMonthAud"] as num
+        : null,
+    highestPersonMonthAud: json.containsKey("highestPersonMonthAud")
+        ? json["highestPersonMonthAud"] as num
+        : null,
+    monthToDateAud: json.containsKey("monthToDateAud")
+        ? json["monthToDateAud"] as num
+        : null,
+    projectedMonthAud: json.containsKey("projectedMonthAud")
+        ? json["projectedMonthAud"] as num
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -26,13 +34,13 @@ class AdminAiSummary {
 
   final num? ceilingAud;
 
-  final num costPerActivePersonMonthAud;
+  final num? costPerActivePersonMonthAud;
 
-  final num highestPersonMonthAud;
+  final num? highestPersonMonthAud;
 
-  final num monthToDateAud;
+  final num? monthToDateAud;
 
-  final num projectedMonthAud;
+  final num? projectedMonthAud;
 
   static const _knownKeys = <String>{
     "ceilingAud",
@@ -48,9 +56,12 @@ class AdminAiSummary {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.ceilingAud != null) "ceilingAud": this.ceilingAud,
-    "costPerActivePersonMonthAud": this.costPerActivePersonMonthAud,
-    "highestPersonMonthAud": this.highestPersonMonthAud,
-    "monthToDateAud": this.monthToDateAud,
-    "projectedMonthAud": this.projectedMonthAud,
+    if (this.costPerActivePersonMonthAud != null)
+      "costPerActivePersonMonthAud": this.costPerActivePersonMonthAud,
+    if (this.highestPersonMonthAud != null)
+      "highestPersonMonthAud": this.highestPersonMonthAud,
+    if (this.monthToDateAud != null) "monthToDateAud": this.monthToDateAud,
+    if (this.projectedMonthAud != null)
+      "projectedMonthAud": this.projectedMonthAud,
   };
 }

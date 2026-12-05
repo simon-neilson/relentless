@@ -7,14 +7,14 @@ class EntryMeasurement {
     required this.definitionVersion,
     this.entered,
     this.enteredUnit,
-    required this.label,
+    this.label,
     this.note,
     this.text,
-    required this.typeKey,
-    required this.unit,
+    this.typeKey,
+    this.unit,
     this.value,
     this.value2,
-    required this.valueKind,
+    this.valueKind,
     this.additionalProperties = const {},
   });
 
@@ -25,14 +25,16 @@ class EntryMeasurement {
         enteredUnit: json.containsKey("enteredUnit")
             ? json["enteredUnit"] as String?
             : null,
-        label: json["label"] as String,
+        label: json.containsKey("label") ? json["label"] as String : null,
         note: json.containsKey("note") ? json["note"] as String? : null,
         text: json.containsKey("text") ? json["text"] as String? : null,
-        typeKey: json["typeKey"] as String,
-        unit: json["unit"] as String,
+        typeKey: json.containsKey("typeKey") ? json["typeKey"] as String : null,
+        unit: json.containsKey("unit") ? json["unit"] as String : null,
         value: json.containsKey("value") ? json["value"] as num? : null,
         value2: json.containsKey("value2") ? json["value2"] as num? : null,
-        valueKind: EntryMeasurementValueKind.fromJson(json["valueKind"]),
+        valueKind: json.containsKey("valueKind")
+            ? EntryMeasurementValueKind.fromJson(json["valueKind"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -45,21 +47,21 @@ class EntryMeasurement {
 
   final String? enteredUnit;
 
-  final String label;
+  final String? label;
 
   final String? note;
 
   final String? text;
 
-  final String typeKey;
+  final String? typeKey;
 
-  final String unit;
+  final String? unit;
 
   final num? value;
 
   final num? value2;
 
-  final EntryMeasurementValueKind valueKind;
+  final EntryMeasurementValueKind? valueKind;
 
   static const _knownKeys = <String>{
     "definitionVersion",
@@ -83,13 +85,13 @@ class EntryMeasurement {
     "definitionVersion": this.definitionVersion,
     if (this.entered != null) "entered": this.entered,
     if (this.enteredUnit != null) "enteredUnit": this.enteredUnit,
-    "label": this.label,
+    if (this.label != null) "label": this.label,
     if (this.note != null) "note": this.note,
     if (this.text != null) "text": this.text,
-    "typeKey": this.typeKey,
-    "unit": this.unit,
+    if (this.typeKey != null) "typeKey": this.typeKey,
+    if (this.unit != null) "unit": this.unit,
     if (this.value != null) "value": this.value,
     if (this.value2 != null) "value2": this.value2,
-    "valueKind": this.valueKind.toJson(),
+    if (this.valueKind != null) "valueKind": this.valueKind?.toJson(),
   };
 }

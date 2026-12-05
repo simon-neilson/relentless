@@ -19,8 +19,9 @@ class PersonSessionScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final detail = ref.watch(_session((shareId, sessionId)));
     return _DetailPage(
-      title: detail.value?.session.name ?? '',
+      title: detail.value?.session?.name ?? '',
       children: _loading(detail, l10n, (d) {
+        if (d.session == null) return const [];
         return [
           _summaryCard(l10n, d),
           for (final e in d.exercises) _exerciseCard(context, l10n, e),
@@ -30,7 +31,7 @@ class PersonSessionScreen extends ConsumerWidget {
   }
 
   static Widget _summaryCard(AppLocalizations l10n, PersonSession d) {
-    final s = d.session;
+    final s = d.session!;
     final minutes = s.startedAt != null && s.endedAt != null
         ? s.endedAt!.difference(s.startedAt!).inMinutes
         : null;
@@ -56,7 +57,7 @@ class PersonSessionScreen extends ConsumerWidget {
           if (s.bodyweightLeftOut == true)
             Text(l10n.peopleVolumeLeftOut, style: _muted),
           if (d.headline case final h?)
-            Text('${h.name}: ${TrainFormat.load(h.value)} ${h.unit}'),
+            Text('${h.name}: ${TrainFormat.load(h.value)} ${h.unit ?? ''}'),
         ],
       ),
     );
@@ -72,8 +73,8 @@ class PersonSessionScreen extends ConsumerWidget {
       children: [
         InkWell(
           onTap: () =>
-              context.push(AppRoutes.personExercise(shareId, e.exerciseId)),
-          child: Text(e.name, style: TokenText.title),
+              context.push(AppRoutes.personExercise(shareId, e.exerciseId!)),
+          child: Text(e.name ?? '', style: TokenText.title),
         ),
         const SizedBox(height: TokenSpace.s8),
         for (final set in e.sets) _setRow(l10n, e, set),
@@ -105,7 +106,7 @@ class PersonSessionScreen extends ConsumerWidget {
           child: Text(
             [
               '${set.setNo}',
-              if (set.kind case final kind when kind != PersonSetKind.working)
+              if (set.kind case final kind? when kind != PersonSetKind.working)
                 kind == PersonSetKind.warmup
                     ? l10n.peopleWarmup
                     : l10n.peopleDrop,
@@ -235,10 +236,10 @@ class PersonExerciseScreen extends ConsumerWidget {
                 children: [
                   InkWell(
                     onTap: () => context.push(
-                      AppRoutes.personSession(shareId, h.sessionId),
+                      AppRoutes.personSession(shareId, h.sessionId!),
                     ),
                     child: Text(
-                      '${_dayOf(h.day)} · ${h.sessionName}',
+                      '${_dayOf(h.day)} · ${h.sessionName ?? ''}',
                       style: TokenText.body,
                     ),
                   ),
@@ -293,7 +294,7 @@ class _PlanTab extends ConsumerWidget {
         final weeks = [for (var w = 1; w <= (p.weeks); w++) w];
         final unit = _unit(p.weightUnit);
         return [
-          Text(p.name, style: TokenText.title),
+          Text(p.name ?? '', style: TokenText.title),
           Text(
             [
               l10n.peopleBlockDone(p.sessionsDone, p.sessionsPlanned),
@@ -320,7 +321,7 @@ class _PlanTab extends ConsumerWidget {
                   for (final s in p.sessions)
                     DataRow(
                       cells: [
-                        DataCell(Text(s.name)),
+                        DataCell(Text(s.name ?? '')),
                         for (final w in weeks)
                           DataCell(
                             _cell(

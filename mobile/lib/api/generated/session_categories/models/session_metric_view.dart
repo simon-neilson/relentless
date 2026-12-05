@@ -3,18 +3,18 @@
 class SessionMetricView {
   const SessionMetricView({
     required this.additive,
-    required this.label,
-    required this.metric,
-    required this.unit,
+    this.label,
+    this.metric,
+    this.unit,
     this.additionalProperties = const {},
   });
 
   factory SessionMetricView.fromJson(Map<String, Object?> json) =>
       SessionMetricView(
         additive: json["additive"] as bool,
-        label: json["label"] as String,
-        metric: json["metric"] as String,
-        unit: json["unit"] as String,
+        label: json.containsKey("label") ? json["label"] as String : null,
+        metric: json.containsKey("metric") ? json["metric"] as String : null,
+        unit: json.containsKey("unit") ? json["unit"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -23,11 +23,11 @@ class SessionMetricView {
 
   final bool additive;
 
-  final String label;
+  final String? label;
 
-  final String metric;
+  final String? metric;
 
-  final String unit;
+  final String? unit;
 
   static const _knownKeys = <String>{"additive", "label", "metric", "unit"};
 
@@ -37,8 +37,8 @@ class SessionMetricView {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "additive": this.additive,
-    "label": this.label,
-    "metric": this.metric,
-    "unit": this.unit,
+    if (this.label != null) "label": this.label,
+    if (this.metric != null) "metric": this.metric,
+    if (this.unit != null) "unit": this.unit,
   };
 }

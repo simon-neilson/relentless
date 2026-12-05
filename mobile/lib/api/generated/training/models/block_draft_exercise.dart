@@ -6,8 +6,8 @@ import 'block_draft_exercise_weight_unit.dart';
 class BlockDraftExercise {
   const BlockDraftExercise({
     required this.defaultRestSeconds,
-    required this.exerciseId,
-    required this.exerciseName,
+    this.exerciseId,
+    this.exerciseName,
     this.notes,
     required this.repMax,
     required this.repMin,
@@ -17,17 +17,21 @@ class BlockDraftExercise {
     this.targetCount,
     this.targetMeters,
     this.targetSeconds,
-    required this.weightRule,
-    required this.weightStep,
-    required this.weightUnit,
+    this.weightRule,
+    this.weightStep,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
   factory BlockDraftExercise.fromJson(Map<String, Object?> json) =>
       BlockDraftExercise(
         defaultRestSeconds: json["defaultRestSeconds"] as int,
-        exerciseId: json["exerciseId"] as String,
-        exerciseName: json["exerciseName"] as String,
+        exerciseId: json.containsKey("exerciseId")
+            ? json["exerciseId"] as String
+            : null,
+        exerciseName: json.containsKey("exerciseName")
+            ? json["exerciseName"] as String
+            : null,
         notes: json.containsKey("notes") ? json["notes"] as String? : null,
         repMax: json["repMax"] as int,
         repMin: json["repMin"] as int,
@@ -47,9 +51,15 @@ class BlockDraftExercise {
         targetSeconds: json.containsKey("targetSeconds")
             ? json["targetSeconds"] as int?
             : null,
-        weightRule: BlockDraftExerciseWeightRule.fromJson(json["weightRule"]),
-        weightStep: json["weightStep"] as num,
-        weightUnit: BlockDraftExerciseWeightUnit.fromJson(json["weightUnit"]),
+        weightRule: json.containsKey("weightRule")
+            ? BlockDraftExerciseWeightRule.fromJson(json["weightRule"])
+            : null,
+        weightStep: json.containsKey("weightStep")
+            ? json["weightStep"] as num
+            : null,
+        weightUnit: json.containsKey("weightUnit")
+            ? BlockDraftExerciseWeightUnit.fromJson(json["weightUnit"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -58,9 +68,9 @@ class BlockDraftExercise {
 
   final int defaultRestSeconds;
 
-  final String exerciseId;
+  final String? exerciseId;
 
-  final String exerciseName;
+  final String? exerciseName;
 
   final String? notes;
 
@@ -80,11 +90,11 @@ class BlockDraftExercise {
 
   final int? targetSeconds;
 
-  final BlockDraftExerciseWeightRule weightRule;
+  final BlockDraftExerciseWeightRule? weightRule;
 
-  final num weightStep;
+  final num? weightStep;
 
-  final BlockDraftExerciseWeightUnit weightUnit;
+  final BlockDraftExerciseWeightUnit? weightUnit;
 
   static const _knownKeys = <String>{
     "defaultRestSeconds",
@@ -110,8 +120,8 @@ class BlockDraftExercise {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "defaultRestSeconds": this.defaultRestSeconds,
-    "exerciseId": this.exerciseId,
-    "exerciseName": this.exerciseName,
+    if (this.exerciseId != null) "exerciseId": this.exerciseId,
+    if (this.exerciseName != null) "exerciseName": this.exerciseName,
     if (this.notes != null) "notes": this.notes,
     "repMax": this.repMax,
     "repMin": this.repMin,
@@ -121,8 +131,8 @@ class BlockDraftExercise {
     if (this.targetCount != null) "targetCount": this.targetCount,
     if (this.targetMeters != null) "targetMeters": this.targetMeters,
     if (this.targetSeconds != null) "targetSeconds": this.targetSeconds,
-    "weightRule": this.weightRule.toJson(),
-    "weightStep": this.weightStep,
-    "weightUnit": this.weightUnit.toJson(),
+    if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
+    if (this.weightStep != null) "weightStep": this.weightStep,
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

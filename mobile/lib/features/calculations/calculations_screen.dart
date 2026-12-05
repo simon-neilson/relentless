@@ -150,7 +150,7 @@ class _CalculationsScreenState extends ConsumerState<CalculationsScreen> {
       if (_same(value, setting.value)) {
         _changes.remove(setting.key);
       } else {
-        _changes[setting.key] = value;
+        _changes[setting.key!] = value;
       }
       _preview = null;
     });
@@ -196,7 +196,7 @@ class _CalculationsScreenState extends ConsumerState<CalculationsScreen> {
     final settings = response.settings;
     final groups = <String, List<SettingValue>>{};
     for (final setting in settings) {
-      groups.putIfAbsent(_group(l10n, setting.key), () => []).add(setting);
+      groups.putIfAbsent(_group(l10n, setting.key!), () => []).add(setting);
     }
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -307,7 +307,7 @@ class _SettingRow extends StatelessWidget {
         ? l10n.workingNotSet
         : '${setting.defaultValue}';
     return ListTile(
-      title: Text(setting.description, style: TokenText.bodyS),
+      title: Text(setting.description ?? setting.key!, style: TokenText.bodyS),
       subtitle: Text(
         '${setting.key} · ${l10n.calcDefault(defaultShown)}',
         style: TokenText.caption.copyWith(color: TokenColors.textMuted),
@@ -412,12 +412,12 @@ class _EditDialogState extends State<_EditDialog> {
     final l10n = AppLocalizations.of(context);
     final s = widget.setting;
     return AlertDialog(
-      title: Text(s.key, style: TokenText.title),
+      title: Text(s.key!, style: TokenText.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s.description, style: TokenText.bodyS),
+          Text(s.description ?? '', style: TokenText.bodyS),
           const SizedBox(height: TokenSpace.s12),
           if (s.type == SettingValueType.choice)
             RadioGroup<Object?>(
@@ -479,8 +479,8 @@ class _PreviewCard extends ConsumerWidget {
     // Weights in the body-weight unit (FR-MEAS-02).
     final body = ref.watch(bodyWeightUnitProvider);
     final weightUnit = body.symbol(l10n);
-    final now = bodyEnergyIn(preview.current, body);
-    final proposed = bodyEnergyIn(preview.proposed, body);
+    final now = bodyEnergyIn(preview.current!, body);
+    final proposed = bodyEnergyIn(preview.proposed!, body);
     final labels = ChartLabels(
       leftUnit: l10n.chartLeftUnit(weightUnit),
       rightUnit: l10n.kcal,
@@ -522,12 +522,12 @@ class _PreviewCard extends ConsumerWidget {
         labels: labels,
         height: 190,
         semanticLabel: l10n.chartSemantics(
-          StatsFormat.oneDp(c.summary.weightTrend),
-          StatsFormat.change(c.summary.weightChange),
-          StatsFormat.oneDp(c.summary.waistTrend),
-          StatsFormat.change(c.summary.waistChange),
-          balanceInWords(l10n, c.summary.balanceSmoothed),
-          StatsFormat.whole(c.summary.bmr),
+          StatsFormat.oneDp(c.summary?.weightTrend),
+          StatsFormat.change(c.summary?.weightChange),
+          StatsFormat.oneDp(c.summary?.waistTrend),
+          StatsFormat.change(c.summary?.waistChange),
+          balanceInWords(l10n, c.summary?.balanceSmoothed),
+          StatsFormat.whole(c.summary?.bmr),
           weightUnit,
         ),
       ),
@@ -541,23 +541,23 @@ class _PreviewCard extends ConsumerWidget {
     ChartResponse proposed,
   ) {
     final rows = [
-      (l10n.estimatedBmrShort, now.summary.bmr, proposed.summary.bmr, true),
+      (l10n.estimatedBmrShort, now.summary?.bmr, proposed.summary?.bmr, true),
       (
         l10n.smoothedDeficit,
-        now.summary.balanceSmoothed,
-        proposed.summary.balanceSmoothed,
+        now.summary?.balanceSmoothed,
+        proposed.summary?.balanceSmoothed,
         true,
       ),
       (
         l10n.weightTrend,
-        now.summary.weightTrend,
-        proposed.summary.weightTrend,
+        now.summary?.weightTrend,
+        proposed.summary?.weightTrend,
         false,
       ),
       (
         l10n.waistTrend,
-        now.summary.waistTrend,
-        proposed.summary.waistTrend,
+        now.summary?.waistTrend,
+        proposed.summary?.waistTrend,
         false,
       ),
     ];
@@ -633,12 +633,14 @@ class _History extends StatelessWidget {
             if (index > 0) const Divider(height: 1),
             ListTile(
               title: Text(
-                (profile.label).isEmpty ? l10n.calcUnnamed : profile.label,
+                (profile.label ?? '').isEmpty
+                    ? l10n.calcUnnamed
+                    : profile.label!,
                 style: TokenText.bodyS,
               ),
               subtitle: Text(
                 profile.lastUsedAt == null
-                    ? profile.hash
+                    ? profile.hash ?? ''
                     : l10n.calcLastUsed(
                         dates.format(profile.lastUsedAt!.toLocal()),
                       ),

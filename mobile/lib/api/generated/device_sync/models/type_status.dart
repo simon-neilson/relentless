@@ -8,45 +8,51 @@ import 'type_status_stored_as.dart';
 
 class TypeStatus {
   const TypeStatus({
-    required this.aggregation,
+    this.aggregation,
     this.changeToken,
     required this.claudeSees,
     required this.count,
     required this.countLast7Days,
-    required this.defaultState,
+    this.defaultState,
     required this.enabled,
-    required this.health,
+    this.health,
     required this.ignored,
     required this.importable,
-    required this.key,
+    this.key,
     this.lastArrivedAt,
     this.lastError,
     this.lastErrorAt,
     this.lastSyncedAt,
     this.measurementType,
     this.quietAfterHours,
-    required this.record,
+    this.record,
     this.retentionDays,
     required this.sources,
-    required this.storedAs,
+    this.storedAs,
     this.unit,
     this.additionalProperties = const {},
   });
 
   factory TypeStatus.fromJson(Map<String, Object?> json) => TypeStatus(
-    aggregation: TypeStatusAggregation.fromJson(json["aggregation"]),
+    aggregation: json.containsKey("aggregation")
+        ? TypeStatusAggregation.fromJson(json["aggregation"])
+        : null,
     changeToken: json.containsKey("changeToken")
         ? json["changeToken"] as String?
         : null,
     claudeSees: json["claudeSees"] as bool,
     count: json["count"] as int,
     countLast7Days: json["countLast7Days"] as int,
-    defaultState: TypeStatusDefaultState.fromJson(json["defaultState"]),
+    defaultState: json.containsKey("defaultState")
+        ? TypeStatusDefaultState.fromJson(json["defaultState"])
+        : null,
     enabled: json["enabled"] as bool,
-    health: TypeStatusHealth.fromJson(json["health"]),
+    health: json.containsKey("health")
+        ? TypeStatusHealth.fromJson(json["health"])
+        : null,
     ignored: json["ignored"] as bool,
     importable: json["importable"] as bool,
-    key: json["key"] as String,
+    key: json.containsKey("key") ? json["key"] as String : null,
     lastArrivedAt: json.containsKey("lastArrivedAt")
         ? json["lastArrivedAt"] == null
               ? null
@@ -71,14 +77,16 @@ class TypeStatus {
     quietAfterHours: json.containsKey("quietAfterHours")
         ? json["quietAfterHours"] as int?
         : null,
-    record: json["record"] as String,
+    record: json.containsKey("record") ? json["record"] as String : null,
     retentionDays: json.containsKey("retentionDays")
         ? json["retentionDays"] as int?
         : null,
     sources: (json["sources"] as List<Object?>)
         .map((item) => TypeSource.fromJson(item as Map<String, Object?>))
         .toList(),
-    storedAs: TypeStatusStoredAs.fromJson(json["storedAs"]),
+    storedAs: json.containsKey("storedAs")
+        ? TypeStatusStoredAs.fromJson(json["storedAs"])
+        : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -86,7 +94,7 @@ class TypeStatus {
     },
   );
 
-  final TypeStatusAggregation aggregation;
+  final TypeStatusAggregation? aggregation;
 
   final String? changeToken;
 
@@ -96,17 +104,17 @@ class TypeStatus {
 
   final int countLast7Days;
 
-  final TypeStatusDefaultState defaultState;
+  final TypeStatusDefaultState? defaultState;
 
   final bool enabled;
 
-  final TypeStatusHealth health;
+  final TypeStatusHealth? health;
 
   final bool ignored;
 
   final bool importable;
 
-  final String key;
+  final String? key;
 
   final DateTime? lastArrivedAt;
 
@@ -120,13 +128,13 @@ class TypeStatus {
 
   final int? quietAfterHours;
 
-  final String record;
+  final String? record;
 
   final int? retentionDays;
 
   final List<TypeSource> sources;
 
-  final TypeStatusStoredAs storedAs;
+  final TypeStatusStoredAs? storedAs;
 
   final String? unit;
 
@@ -160,17 +168,17 @@ class TypeStatus {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "aggregation": this.aggregation.toJson(),
+    if (this.aggregation != null) "aggregation": this.aggregation?.toJson(),
     if (this.changeToken != null) "changeToken": this.changeToken,
     "claudeSees": this.claudeSees,
     "count": this.count,
     "countLast7Days": this.countLast7Days,
-    "defaultState": this.defaultState.toJson(),
+    if (this.defaultState != null) "defaultState": this.defaultState?.toJson(),
     "enabled": this.enabled,
-    "health": this.health.toJson(),
+    if (this.health != null) "health": this.health?.toJson(),
     "ignored": this.ignored,
     "importable": this.importable,
-    "key": this.key,
+    if (this.key != null) "key": this.key,
     if (this.lastArrivedAt != null)
       "lastArrivedAt": this.lastArrivedAt?.toUtc().toIso8601String(),
     if (this.lastError != null) "lastError": this.lastError,
@@ -180,10 +188,10 @@ class TypeStatus {
       "lastSyncedAt": this.lastSyncedAt?.toUtc().toIso8601String(),
     if (this.measurementType != null) "measurementType": this.measurementType,
     if (this.quietAfterHours != null) "quietAfterHours": this.quietAfterHours,
-    "record": this.record,
+    if (this.record != null) "record": this.record,
     if (this.retentionDays != null) "retentionDays": this.retentionDays,
     "sources": this.sources.map((item) => item.toJson()).toList(),
-    "storedAs": this.storedAs.toJson(),
+    if (this.storedAs != null) "storedAs": this.storedAs?.toJson(),
     if (this.unit != null) "unit": this.unit,
   };
 }

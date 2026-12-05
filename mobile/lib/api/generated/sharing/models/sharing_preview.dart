@@ -9,7 +9,7 @@ class SharingPreview {
     required this.bodyAsked,
     required this.categories,
     this.existingShareId,
-    required this.manager,
+    this.manager,
     this.additionalProperties = const {},
   });
 
@@ -24,7 +24,9 @@ class SharingPreview {
     existingShareId: json.containsKey("existingShareId")
         ? json["existingShareId"] as String?
         : null,
-    manager: SharingManager.fromJson(json["manager"] as Map<String, Object?>),
+    manager: json.containsKey("manager")
+        ? SharingManager.fromJson(json["manager"] as Map<String, Object?>)
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -39,7 +41,7 @@ class SharingPreview {
 
   final String? existingShareId;
 
-  final SharingManager manager;
+  final SharingManager? manager;
 
   static const _knownKeys = <String>{
     "askedNotRecorded",
@@ -58,6 +60,6 @@ class SharingPreview {
     "bodyAsked": this.bodyAsked,
     "categories": this.categories.map((item) => item.toJson()).toList(),
     if (this.existingShareId != null) "existingShareId": this.existingShareId,
-    "manager": this.manager.toJson(),
+    if (this.manager != null) "manager": this.manager?.toJson(),
   };
 }

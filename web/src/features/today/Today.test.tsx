@@ -424,6 +424,6 @@ describe('goalStatusWord', () => {
     const toGo = { status: 'TO_GO', target: 4, value: 3, unit: 'sessions' } as GoalProgress;
     expect(goalStatusWord(toGo)).toBe('1 to go');
     expect(goalStatusWord({ ...toGo, target: 160, value: 119, unit: 'g' })).toBe('41 g to go');
-    expect(goalStatusWord(fixture<GoalProgress>({ ...toGo, target: undefined }))).toBe('To go');
+    expect(goalStatusWord({ ...toGo, target: undefined })).toBe('To go');
   });
 });

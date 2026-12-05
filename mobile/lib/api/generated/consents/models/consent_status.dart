@@ -8,7 +8,7 @@ class ConsentStatus {
     required this.currentVersion,
     this.grantedAt,
     this.grantedVersion,
-    required this.kind,
+    this.kind,
     this.withdrawnAt,
     this.additionalProperties = const {},
   });
@@ -24,7 +24,9 @@ class ConsentStatus {
     grantedVersion: json.containsKey("grantedVersion")
         ? json["grantedVersion"] as int?
         : null,
-    kind: ConsentStatusKind.fromJson(json["kind"]),
+    kind: json.containsKey("kind")
+        ? ConsentStatusKind.fromJson(json["kind"])
+        : null,
     withdrawnAt: json.containsKey("withdrawnAt")
         ? json["withdrawnAt"] == null
               ? null
@@ -44,7 +46,7 @@ class ConsentStatus {
 
   final int? grantedVersion;
 
-  final ConsentStatusKind kind;
+  final ConsentStatusKind? kind;
 
   final DateTime? withdrawnAt;
 
@@ -67,7 +69,7 @@ class ConsentStatus {
     if (this.grantedAt != null)
       "grantedAt": this.grantedAt?.toUtc().toIso8601String(),
     if (this.grantedVersion != null) "grantedVersion": this.grantedVersion,
-    "kind": this.kind.toJson(),
+    if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.withdrawnAt != null)
       "withdrawnAt": this.withdrawnAt?.toUtc().toIso8601String(),
   };

@@ -35,15 +35,12 @@ void main() {
     num? volume,
     num? previous,
   }) => ExerciseView.fromJson(
-    apiJson(
-      'ExerciseView',
-      apiJson('ExerciseView', {
-        'id': 'e',
-        'sets': sets,
-        'volume': ?volume,
-        'previousVolume': ?previous,
-      }),
-    ),
+    apiJson('ExerciseView', {
+      'id': 'e',
+      'sets': sets,
+      'volume': ?volume,
+      'previousVolume': ?previous,
+    }),
   );
 
   test('a set against the same set last time, by volume', () {

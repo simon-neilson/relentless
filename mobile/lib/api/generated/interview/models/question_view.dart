@@ -6,16 +6,16 @@ class QuestionView {
   const QuestionView({
     required this.fields,
     required this.followUp,
-    required this.id,
+    this.id,
     this.itemKey,
     this.itemLabel,
     this.max,
     this.min,
     required this.options,
-    required this.prompt,
-    required this.type,
+    this.prompt,
+    this.type,
     this.unit,
-    required this.why,
+    this.why,
     this.additionalProperties = const {},
   });
 
@@ -24,7 +24,7 @@ class QuestionView {
         .map((item) => item as String)
         .toList(),
     followUp: json["followUp"] as bool,
-    id: json["id"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
     itemKey: json.containsKey("itemKey") ? json["itemKey"] as String? : null,
     itemLabel: json.containsKey("itemLabel")
         ? json["itemLabel"] as String?
@@ -34,10 +34,10 @@ class QuestionView {
     options: (json["options"] as List<Object?>)
         .map((item) => OptionView.fromJson(item as Map<String, Object?>))
         .toList(),
-    prompt: json["prompt"] as String,
-    type: json["type"] as String,
+    prompt: json.containsKey("prompt") ? json["prompt"] as String : null,
+    type: json.containsKey("type") ? json["type"] as String : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
-    why: json["why"] as String,
+    why: json.containsKey("why") ? json["why"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -48,7 +48,7 @@ class QuestionView {
 
   final bool followUp;
 
-  final String id;
+  final String? id;
 
   final String? itemKey;
 
@@ -60,13 +60,13 @@ class QuestionView {
 
   final List<OptionView> options;
 
-  final String prompt;
+  final String? prompt;
 
-  final String type;
+  final String? type;
 
   final String? unit;
 
-  final String why;
+  final String? why;
 
   static const _knownKeys = <String>{
     "fields",
@@ -90,15 +90,15 @@ class QuestionView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "fields": this.fields.map((item) => item).toList(),
     "followUp": this.followUp,
-    "id": this.id,
+    if (this.id != null) "id": this.id,
     if (this.itemKey != null) "itemKey": this.itemKey,
     if (this.itemLabel != null) "itemLabel": this.itemLabel,
     if (this.max != null) "max": this.max,
     if (this.min != null) "min": this.min,
     "options": this.options.map((item) => item.toJson()).toList(),
-    "prompt": this.prompt,
-    "type": this.type,
+    if (this.prompt != null) "prompt": this.prompt,
+    if (this.type != null) "type": this.type,
     if (this.unit != null) "unit": this.unit,
-    "why": this.why,
+    if (this.why != null) "why": this.why,
   };
 }

@@ -9,11 +9,11 @@ class BlockInterviewView {
     required this.canUndo,
     this.draft,
     this.fromBlockName,
-    required this.id,
+    this.id,
     this.nextQuestionId,
     required this.questions,
-    required this.status,
-    required this.updatedAt,
+    this.status,
+    this.updatedAt,
     this.additionalProperties = const {},
   });
 
@@ -36,7 +36,7 @@ class BlockInterviewView {
         fromBlockName: json.containsKey("fromBlockName")
             ? json["fromBlockName"] as String?
             : null,
-        id: json["id"] as String,
+        id: json.containsKey("id") ? json["id"] as String : null,
         nextQuestionId: json.containsKey("nextQuestionId")
             ? json["nextQuestionId"] as String?
             : null,
@@ -46,8 +46,10 @@ class BlockInterviewView {
                   BlockInterviewItem.fromJson(item as Map<String, Object?>),
             )
             .toList(),
-        status: json["status"] as String,
-        updatedAt: DateTime.parse(json["updatedAt"] as String).toUtc(),
+        status: json.containsKey("status") ? json["status"] as String : null,
+        updatedAt: json.containsKey("updatedAt")
+            ? DateTime.parse(json["updatedAt"] as String).toUtc()
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -62,15 +64,15 @@ class BlockInterviewView {
 
   final String? fromBlockName;
 
-  final String id;
+  final String? id;
 
   final String? nextQuestionId;
 
   final List<BlockInterviewItem> questions;
 
-  final String status;
+  final String? status;
 
-  final DateTime updatedAt;
+  final DateTime? updatedAt;
 
   static const _knownKeys = <String>{
     "assumptions",
@@ -93,10 +95,11 @@ class BlockInterviewView {
     "canUndo": this.canUndo,
     if (this.draft != null) "draft": this.draft?.toJson(),
     if (this.fromBlockName != null) "fromBlockName": this.fromBlockName,
-    "id": this.id,
+    if (this.id != null) "id": this.id,
     if (this.nextQuestionId != null) "nextQuestionId": this.nextQuestionId,
     "questions": this.questions.map((item) => item.toJson()).toList(),
-    "status": this.status,
-    "updatedAt": this.updatedAt.toUtc().toIso8601String(),
+    if (this.status != null) "status": this.status,
+    if (this.updatedAt != null)
+      "updatedAt": this.updatedAt?.toUtc().toIso8601String(),
   };
 }

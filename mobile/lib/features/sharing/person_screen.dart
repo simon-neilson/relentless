@@ -207,7 +207,7 @@ class _OverviewTab extends ConsumerWidget {
 
   static Widget _weekCard(AppLocalizations l10n, PersonOverview o) {
     final thisWeek = o.thisWeek;
-    final start = DateTime.tryParse(o.weekStart);
+    final start = DateTime.tryParse(o.weekStart ?? '');
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,7 +285,7 @@ class _OverviewTab extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(block.name, style: TokenText.title),
+          Text(block.name ?? '', style: TokenText.title),
           Text(l10n.peopleBlockWeek(block.week, block.weeks)),
           const SizedBox(height: TokenSpace.s8),
           LinearProgressIndicator(value: done / (planned < 1 ? 1 : planned)),
@@ -357,7 +357,7 @@ String _recordFigure(AppLocalizations l10n, PersonRecord r) {
   final unit = _unit(r.weightUnit);
   return switch (r.kind) {
     PersonRecordKind.mostRepsAtLoad => l10n.peopleRepsAt(
-      r.value.round(),
+      r.value?.round() ?? 0,
       _weight(l10n, WeightFormat.load(r.atLoad, unit), unit),
     ),
     PersonRecordKind.heaviestLoad || PersonRecordKind.bestE1rm => _weight(
@@ -405,13 +405,13 @@ class _GoalCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(goal.name, style: TokenText.title),
+          Text(goal.name ?? '', style: TokenText.title),
           const SizedBox(height: TokenSpace.s4),
           Text(
             l10n.peopleGoalOf(
               goal.value == null ? '–' : StatsFormat.oneDp(goal.value),
               StatsFormat.oneDp(goal.target),
-              goal.unit,
+              goal.unit ?? '',
             ),
           ),
           const SizedBox(height: TokenSpace.s8),
@@ -468,7 +468,7 @@ class _SessionsTab extends ConsumerWidget {
                   for (final (i, session) in list.indexed) ...[
                     if (i > 0) const Divider(height: 1),
                     ListTile(
-                      title: Text(session.name),
+                      title: Text(session.name ?? ''),
                       subtitle: Text(
                         [
                           _dayOf(session.day),
@@ -483,7 +483,7 @@ class _SessionsTab extends ConsumerWidget {
                         '${session.bodyweightLeftOut == true ? ' *' : ''}',
                       ),
                       onTap: () => context.push(
-                        AppRoutes.personSession(shareId, session.id),
+                        AppRoutes.personSession(shareId, session.id!),
                       ),
                     ),
                   ],
@@ -516,7 +516,7 @@ class _ExercisesTab extends ConsumerWidget {
                 for (final (i, e) in list.indexed) ...[
                   if (i > 0) const Divider(height: 1),
                   ListTile(
-                    title: Text(e.name),
+                    title: Text(e.name ?? ''),
                     subtitle: Text(
                       [
                         l10n.peopleSessionsCount(e.sessions),
@@ -527,13 +527,13 @@ class _ExercisesTab extends ConsumerWidget {
                     trailing: Text(switch (e.lastBest) {
                       null => '–',
                       final best => TrainFormat.set(
-                        best.enteredAmount,
+                        best.enteredAmount ?? best.loadEntered,
                         best.reps,
                         unit: _unit(best.enteredUnit).symbol(l10n),
                       ),
                     }),
                     onTap: () => context.push(
-                      AppRoutes.personExercise(shareId, e.exerciseId),
+                      AppRoutes.personExercise(shareId, e.exerciseId!),
                     ),
                   ),
                 ],
@@ -600,7 +600,7 @@ class _BodyTabState extends ConsumerState<_BodyTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(t.label, style: TokenText.title),
+                    Text(t.label ?? '', style: TokenText.title),
                     Text(
                       '${StatsFormat.oneDp(t.latest)} ${t.unit ?? ''}  '
                       '${StatsFormat.change(t.change)}',

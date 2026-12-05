@@ -93,10 +93,7 @@ void main() {
 
   group('a day on the strip', () {
     GoalProgress goal(String status) => GoalProgress.fromJson(
-      apiJson(
-        'GoalProgress',
-        apiJson('GoalProgress', {...heart, 'status': status}),
-      ),
+      apiJson('GoalProgress', {...heart, 'status': status}),
     );
 
     test('counts goals on track or done, of those being judged', () {
@@ -117,21 +114,15 @@ void main() {
   group('your normal', () {
     final band = yourNormal(
       MetricNormal.fromJson(
-        apiJson(
-          'MetricNormal',
-          apiJson('MetricNormal', normal('heart.resting', 50, 56)),
-        ),
+        apiJson('MetricNormal', normal('heart.resting', 50, 56)),
       ),
-    );
+    )!;
 
     test('is on a goal\'s wrong side only past the band on that side', () {
       final atMost = [GoalProgress.fromJson(apiJson('GoalProgress', heart))];
       final atLeast = [
         GoalProgress.fromJson(
-          apiJson(
-            'GoalProgress',
-            apiJson('GoalProgress', {...heart, 'comparator': 'AT_LEAST'}),
-          ),
+          apiJson('GoalProgress', {...heart, 'comparator': 'AT_LEAST'}),
         ),
       ];
 
@@ -140,6 +131,13 @@ void main() {
       expect(normalWrongSide(band, 48, atLeast), isTrue);
       expect(normalWrongSide(band, 53, atLeast), isFalse);
       expect(normalWrongSide(band, 58, const []), isFalse);
+    });
+
+    test('is left out when the server leaves the metric out', () {
+      expect(
+        yourNormal(MetricNormal.fromJson(apiJson('MetricNormal', {}))),
+        isNull,
+      );
     });
   });
 }

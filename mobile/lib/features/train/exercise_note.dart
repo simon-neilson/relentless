@@ -20,7 +20,9 @@ class ExerciseNote extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final note = exercise.notes.trim();
+    final id = exercise.exerciseId;
+    if (id == null) return const SizedBox.shrink();
+    final note = exercise.notes?.trim() ?? '';
     if (note.isEmpty) return const SizedBox.shrink();
     void edit() => editExerciseNote(context, ref, exercise);
     return Semantics(
@@ -86,7 +88,8 @@ class AddExerciseNoteButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if ((exercise.notes.trim()).isNotEmpty) {
+    if (exercise.exerciseId == null) return const SizedBox.shrink();
+    if ((exercise.notes?.trim() ?? '').isNotEmpty) {
       return const SizedBox.shrink();
     }
     final label = AppLocalizations.of(context).trainAddNote;
@@ -123,11 +126,12 @@ Future<void> editExerciseNote(
   ExerciseView exercise,
 ) async {
   final id = exercise.exerciseId;
-  final note = exercise.notes.trim();
+  if (id == null) return;
+  final note = exercise.notes?.trim() ?? '';
   final changed = await showAppSheet<String>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => _NoteSheet(name: exercise.name, note: note),
+    builder: (_) => _NoteSheet(name: exercise.name ?? '', note: note),
   );
   if (changed == null || changed.trim() == note) return;
   ref.read(liveSessionProvider.notifier).setExerciseNote(id, changed);

@@ -7,24 +7,24 @@ import '../../targets/models/target_status.dart';
 
 class TodayCheckReplaces {
   const TodayCheckReplaces({
-    required this.cadence,
-    required this.comparator,
-    required this.id,
-    required this.metric,
-    required this.name,
-    required this.origin,
-    required this.rationale,
-    required this.sectionId,
-    required this.sectionTitle,
-    required this.sectionType,
+    this.cadence,
+    this.comparator,
+    this.id,
+    this.metric,
+    this.name,
+    this.origin,
+    this.rationale,
+    this.sectionId,
+    this.sectionTitle,
+    this.sectionType,
     required this.sourceChanged,
-    required this.status,
-    required this.summary,
-    required this.unit,
-    required this.updatedAt,
+    this.status,
+    this.summary,
+    this.unit,
+    this.updatedAt,
     this.validFrom,
     this.validTo,
-    required this.value,
+    this.value,
     this.valueHigh,
     required this.version,
     this.additionalProperties = const {},
@@ -33,26 +33,44 @@ class TodayCheckReplaces {
   factory TodayCheckReplaces.fromJson(
     Map<String, Object?> json,
   ) => TodayCheckReplaces(
-    cadence: TargetCadence.fromJson(json["cadence"]),
-    comparator: TargetComparator.fromJson(json["comparator"]),
-    id: json["id"] as String,
-    metric: json["metric"] as String,
-    name: json["name"] as String,
-    origin: TargetOrigin.fromJson(json["origin"]),
-    rationale: json["rationale"] as String,
-    sectionId: json["sectionId"] as String,
-    sectionTitle: json["sectionTitle"] as String,
-    sectionType: json["sectionType"] as String,
+    cadence: json.containsKey("cadence")
+        ? TargetCadence.fromJson(json["cadence"])
+        : null,
+    comparator: json.containsKey("comparator")
+        ? TargetComparator.fromJson(json["comparator"])
+        : null,
+    id: json.containsKey("id") ? json["id"] as String : null,
+    metric: json.containsKey("metric") ? json["metric"] as String : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
+    origin: json.containsKey("origin")
+        ? TargetOrigin.fromJson(json["origin"])
+        : null,
+    rationale: json.containsKey("rationale")
+        ? json["rationale"] as String
+        : null,
+    sectionId: json.containsKey("sectionId")
+        ? json["sectionId"] as String
+        : null,
+    sectionTitle: json.containsKey("sectionTitle")
+        ? json["sectionTitle"] as String
+        : null,
+    sectionType: json.containsKey("sectionType")
+        ? json["sectionType"] as String
+        : null,
     sourceChanged: json["sourceChanged"] as bool,
-    status: TargetStatus.fromJson(json["status"]),
-    summary: json["summary"] as String,
-    unit: json["unit"] as String,
-    updatedAt: DateTime.parse(json["updatedAt"] as String).toUtc(),
+    status: json.containsKey("status")
+        ? TargetStatus.fromJson(json["status"])
+        : null,
+    summary: json.containsKey("summary") ? json["summary"] as String : null,
+    unit: json.containsKey("unit") ? json["unit"] as String : null,
+    updatedAt: json.containsKey("updatedAt")
+        ? DateTime.parse(json["updatedAt"] as String).toUtc()
+        : null,
     validFrom: json.containsKey("validFrom")
         ? json["validFrom"] as String?
         : null,
     validTo: json.containsKey("validTo") ? json["validTo"] as String? : null,
-    value: json["value"] as num,
+    value: json.containsKey("value") ? json["value"] as num : null,
     valueHigh: json.containsKey("valueHigh") ? json["valueHigh"] as num? : null,
     version: json["version"] as int,
     additionalProperties: {
@@ -61,41 +79,41 @@ class TodayCheckReplaces {
     },
   );
 
-  final TargetCadence cadence;
+  final TargetCadence? cadence;
 
-  final TargetComparator comparator;
+  final TargetComparator? comparator;
 
-  final String id;
+  final String? id;
 
-  final String metric;
+  final String? metric;
 
-  final String name;
+  final String? name;
 
-  final TargetOrigin origin;
+  final TargetOrigin? origin;
 
-  final String rationale;
+  final String? rationale;
 
-  final String sectionId;
+  final String? sectionId;
 
-  final String sectionTitle;
+  final String? sectionTitle;
 
-  final String sectionType;
+  final String? sectionType;
 
   final bool sourceChanged;
 
-  final TargetStatus status;
+  final TargetStatus? status;
 
-  final String summary;
+  final String? summary;
 
-  final String unit;
+  final String? unit;
 
-  final DateTime updatedAt;
+  final DateTime? updatedAt;
 
   final String? validFrom;
 
   final String? validTo;
 
-  final num value;
+  final num? value;
 
   final num? valueHigh;
 
@@ -129,24 +147,25 @@ class TodayCheckReplaces {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "cadence": this.cadence.toJson(),
-    "comparator": this.comparator.toJson(),
-    "id": this.id,
-    "metric": this.metric,
-    "name": this.name,
-    "origin": this.origin.toJson(),
-    "rationale": this.rationale,
-    "sectionId": this.sectionId,
-    "sectionTitle": this.sectionTitle,
-    "sectionType": this.sectionType,
+    if (this.cadence != null) "cadence": this.cadence?.toJson(),
+    if (this.comparator != null) "comparator": this.comparator?.toJson(),
+    if (this.id != null) "id": this.id,
+    if (this.metric != null) "metric": this.metric,
+    if (this.name != null) "name": this.name,
+    if (this.origin != null) "origin": this.origin?.toJson(),
+    if (this.rationale != null) "rationale": this.rationale,
+    if (this.sectionId != null) "sectionId": this.sectionId,
+    if (this.sectionTitle != null) "sectionTitle": this.sectionTitle,
+    if (this.sectionType != null) "sectionType": this.sectionType,
     "sourceChanged": this.sourceChanged,
-    "status": this.status.toJson(),
-    "summary": this.summary,
-    "unit": this.unit,
-    "updatedAt": this.updatedAt.toUtc().toIso8601String(),
+    if (this.status != null) "status": this.status?.toJson(),
+    if (this.summary != null) "summary": this.summary,
+    if (this.unit != null) "unit": this.unit,
+    if (this.updatedAt != null)
+      "updatedAt": this.updatedAt?.toUtc().toIso8601String(),
     if (this.validFrom != null) "validFrom": this.validFrom,
     if (this.validTo != null) "validTo": this.validTo,
-    "value": this.value,
+    if (this.value != null) "value": this.value,
     if (this.valueHigh != null) "valueHigh": this.valueHigh,
     "version": this.version,
   };

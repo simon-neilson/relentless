@@ -73,19 +73,19 @@ class DraftsScreen extends ConsumerWidget {
                       if (index > 0) const Divider(height: 1),
                       ListTile(
                         leading: Icon(_icon(draft.origin)),
-                        title: Text(draft.title),
+                        title: Text(draft.title ?? ''),
                         subtitle: Text(
                           [
                             l10n.draftsDays(draft.days),
                             l10n.draftsItems(draft.items),
-                            if (draft.createdAt case final created)
+                            if (draft.createdAt case final created?)
                               _created.format(created.toLocal()),
                           ].join(' · '),
                           style: muted,
                         ),
                         trailing: const Icon(LucideIcons.chevronRight),
                         onTap: () async {
-                          await context.push(AppRoutes.logDraft(draft.id));
+                          await context.push(AppRoutes.logDraft(draft.id!));
                           ref.invalidate(openDraftsProvider);
                         },
                       ),

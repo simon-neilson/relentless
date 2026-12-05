@@ -196,7 +196,10 @@ final metricsWithDataProvider = StreamProvider.autoDispose
             metrics: query.metrics.split(','),
             window: query.window,
           );
-          return {for (final m in response.metrics) m.metric: m.days};
+          return {
+            for (final m in response.metrics)
+              if (m.metric != null) m.metric!: m.days,
+          };
         },
         encode: (value) => value,
         decode: (json) => (json! as Map).cast<String, int>(),

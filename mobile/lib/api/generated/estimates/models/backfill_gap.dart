@@ -9,15 +9,15 @@ class BackfillGap {
     required this.capped,
     required this.days,
     required this.estimatedKcal,
-    required this.from,
-    required this.kgPerDay,
+    this.from,
+    this.kgPerDay,
     required this.macroDays,
     this.recentBalance,
-    required this.to,
+    this.to,
     required this.trustPercent,
     required this.weighIns,
-    required this.weighInsFrom,
-    required this.weighInsTo,
+    this.weighInsFrom,
+    this.weighInsTo,
     required this.weightBalance,
     this.additionalProperties = const {},
   });
@@ -30,17 +30,21 @@ class BackfillGap {
         .map((item) => BackfillDay.fromJson(item as Map<String, Object?>))
         .toList(),
     estimatedKcal: json["estimatedKcal"] as int,
-    from: json["from"] as String,
-    kgPerDay: json["kgPerDay"] as num,
+    from: json.containsKey("from") ? json["from"] as String : null,
+    kgPerDay: json.containsKey("kgPerDay") ? json["kgPerDay"] as num : null,
     macroDays: json["macroDays"] as int,
     recentBalance: json.containsKey("recentBalance")
         ? json["recentBalance"] as int?
         : null,
-    to: json["to"] as String,
+    to: json.containsKey("to") ? json["to"] as String : null,
     trustPercent: json["trustPercent"] as int,
     weighIns: json["weighIns"] as int,
-    weighInsFrom: json["weighInsFrom"] as String,
-    weighInsTo: json["weighInsTo"] as String,
+    weighInsFrom: json.containsKey("weighInsFrom")
+        ? json["weighInsFrom"] as String
+        : null,
+    weighInsTo: json.containsKey("weighInsTo")
+        ? json["weighInsTo"] as String
+        : null,
     weightBalance: json["weightBalance"] as int,
     additionalProperties: {
       for (final entry in json.entries)
@@ -58,23 +62,23 @@ class BackfillGap {
 
   final int estimatedKcal;
 
-  final String from;
+  final String? from;
 
-  final num kgPerDay;
+  final num? kgPerDay;
 
   final int macroDays;
 
   final int? recentBalance;
 
-  final String to;
+  final String? to;
 
   final int trustPercent;
 
   final int weighIns;
 
-  final String weighInsFrom;
+  final String? weighInsFrom;
 
-  final String weighInsTo;
+  final String? weighInsTo;
 
   final int weightBalance;
 
@@ -106,15 +110,15 @@ class BackfillGap {
     "capped": this.capped,
     "days": this.days.map((item) => item.toJson()).toList(),
     "estimatedKcal": this.estimatedKcal,
-    "from": this.from,
-    "kgPerDay": this.kgPerDay,
+    if (this.from != null) "from": this.from,
+    if (this.kgPerDay != null) "kgPerDay": this.kgPerDay,
     "macroDays": this.macroDays,
     if (this.recentBalance != null) "recentBalance": this.recentBalance,
-    "to": this.to,
+    if (this.to != null) "to": this.to,
     "trustPercent": this.trustPercent,
     "weighIns": this.weighIns,
-    "weighInsFrom": this.weighInsFrom,
-    "weighInsTo": this.weighInsTo,
+    if (this.weighInsFrom != null) "weighInsFrom": this.weighInsFrom,
+    if (this.weighInsTo != null) "weighInsTo": this.weighInsTo,
     "weightBalance": this.weightBalance,
   };
 }

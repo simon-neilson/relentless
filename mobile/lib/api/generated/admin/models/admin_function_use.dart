@@ -3,8 +3,8 @@
 class AdminFunctionUse {
   const AdminFunctionUse({
     required this.activeDaySharePercent,
-    required this.key,
-    required this.label,
+    this.key,
+    this.label,
     required this.people,
     required this.previousRequests,
     required this.requests,
@@ -14,8 +14,8 @@ class AdminFunctionUse {
   factory AdminFunctionUse.fromJson(Map<String, Object?> json) =>
       AdminFunctionUse(
         activeDaySharePercent: json["activeDaySharePercent"] as int,
-        key: json["key"] as String,
-        label: json["label"] as String,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        label: json.containsKey("label") ? json["label"] as String : null,
         people: json["people"] as int,
         previousRequests: json["previousRequests"] as int,
         requests: json["requests"] as int,
@@ -27,9 +27,9 @@ class AdminFunctionUse {
 
   final int activeDaySharePercent;
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
   final int people;
 
@@ -52,8 +52,8 @@ class AdminFunctionUse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "activeDaySharePercent": this.activeDaySharePercent,
-    "key": this.key,
-    "label": this.label,
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
     "people": this.people,
     "previousRequests": this.previousRequests,
     "requests": this.requests,

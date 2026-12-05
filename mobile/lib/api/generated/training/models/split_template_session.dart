@@ -3,7 +3,7 @@
 class SplitTemplateSession {
   const SplitTemplateSession({
     required this.exercises,
-    required this.name,
+    this.name,
     this.additionalProperties = const {},
   });
 
@@ -12,7 +12,7 @@ class SplitTemplateSession {
         exercises: (json["exercises"] as List<Object?>)
             .map((item) => item as String)
             .toList(),
-        name: json["name"] as String,
+        name: json.containsKey("name") ? json["name"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -21,7 +21,7 @@ class SplitTemplateSession {
 
   final List<String> exercises;
 
-  final String name;
+  final String? name;
 
   static const _knownKeys = <String>{"exercises", "name"};
 
@@ -31,6 +31,6 @@ class SplitTemplateSession {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "exercises": this.exercises.map((item) => item).toList(),
-    "name": this.name,
+    if (this.name != null) "name": this.name,
   };
 }

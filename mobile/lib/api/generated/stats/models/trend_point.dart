@@ -2,7 +2,7 @@
 
 class TrendPoint {
   const TrendPoint({
-    required this.date,
+    this.date,
     required this.newHigh,
     required this.newLow,
     this.trend,
@@ -11,7 +11,7 @@ class TrendPoint {
   });
 
   factory TrendPoint.fromJson(Map<String, Object?> json) => TrendPoint(
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     newHigh: json["newHigh"] as bool,
     newLow: json["newLow"] as bool,
     trend: json.containsKey("trend") ? json["trend"] as num? : null,
@@ -22,7 +22,7 @@ class TrendPoint {
     },
   );
 
-  final String date;
+  final String? date;
 
   final bool newHigh;
 
@@ -45,7 +45,7 @@ class TrendPoint {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     "newHigh": this.newHigh,
     "newLow": this.newLow,
     if (this.trend != null) "trend": this.trend,

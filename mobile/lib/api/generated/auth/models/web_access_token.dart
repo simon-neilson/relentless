@@ -2,27 +2,31 @@
 
 class WebAccessToken {
   const WebAccessToken({
-    required this.accessToken,
+    this.accessToken,
     required this.expiresIn,
-    required this.tokenType,
+    this.tokenType,
     this.additionalProperties = const {},
   });
 
   factory WebAccessToken.fromJson(Map<String, Object?> json) => WebAccessToken(
-    accessToken: json["accessToken"] as String,
+    accessToken: json.containsKey("accessToken")
+        ? json["accessToken"] as String
+        : null,
     expiresIn: json["expiresIn"] as int,
-    tokenType: json["tokenType"] as String,
+    tokenType: json.containsKey("tokenType")
+        ? json["tokenType"] as String
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String accessToken;
+  final String? accessToken;
 
   final int expiresIn;
 
-  final String tokenType;
+  final String? tokenType;
 
   static const _knownKeys = <String>{"accessToken", "expiresIn", "tokenType"};
 
@@ -31,8 +35,8 @@ class WebAccessToken {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "accessToken": this.accessToken,
+    if (this.accessToken != null) "accessToken": this.accessToken,
     "expiresIn": this.expiresIn,
-    "tokenType": this.tokenType,
+    if (this.tokenType != null) "tokenType": this.tokenType,
   };
 }

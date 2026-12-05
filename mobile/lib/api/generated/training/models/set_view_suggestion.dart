@@ -3,7 +3,7 @@
 class SetViewSuggestion {
   const SetViewSuggestion({
     this.amount,
-    required this.basis,
+    this.basis,
     this.load,
     this.reps,
     this.additionalProperties = const {},
@@ -12,7 +12,7 @@ class SetViewSuggestion {
   factory SetViewSuggestion.fromJson(Map<String, Object?> json) =>
       SetViewSuggestion(
         amount: json.containsKey("amount") ? json["amount"] as num? : null,
-        basis: json["basis"] as String,
+        basis: json.containsKey("basis") ? json["basis"] as String : null,
         load: json.containsKey("load") ? json["load"] as num? : null,
         reps: json.containsKey("reps") ? json["reps"] as int? : null,
         additionalProperties: {
@@ -23,7 +23,7 @@ class SetViewSuggestion {
 
   final num? amount;
 
-  final String basis;
+  final String? basis;
 
   final num? load;
 
@@ -37,7 +37,7 @@ class SetViewSuggestion {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.amount != null) "amount": this.amount,
-    "basis": this.basis,
+    if (this.basis != null) "basis": this.basis,
     if (this.load != null) "load": this.load,
     if (this.reps != null) "reps": this.reps,
   };

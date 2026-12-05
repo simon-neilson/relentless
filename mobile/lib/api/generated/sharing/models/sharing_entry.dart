@@ -7,10 +7,10 @@ class SharingEntry {
   const SharingEntry({
     required this.body,
     required this.categories,
-    required this.id,
+    this.id,
     this.lastViewedAt,
-    required this.manager,
-    required this.since,
+    this.manager,
+    this.since,
     this.additionalProperties = const {},
   });
 
@@ -19,14 +19,18 @@ class SharingEntry {
     categories: (json["categories"] as List<Object?>)
         .map((item) => SharingCategory.fromJson(item as Map<String, Object?>))
         .toList(),
-    id: json["id"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
     lastViewedAt: json.containsKey("lastViewedAt")
         ? json["lastViewedAt"] == null
               ? null
               : DateTime.parse(json["lastViewedAt"] as String).toUtc()
         : null,
-    manager: SharingManager.fromJson(json["manager"] as Map<String, Object?>),
-    since: DateTime.parse(json["since"] as String).toUtc(),
+    manager: json.containsKey("manager")
+        ? SharingManager.fromJson(json["manager"] as Map<String, Object?>)
+        : null,
+    since: json.containsKey("since")
+        ? DateTime.parse(json["since"] as String).toUtc()
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -37,13 +41,13 @@ class SharingEntry {
 
   final List<SharingCategory> categories;
 
-  final String id;
+  final String? id;
 
   final DateTime? lastViewedAt;
 
-  final SharingManager manager;
+  final SharingManager? manager;
 
-  final DateTime since;
+  final DateTime? since;
 
   static const _knownKeys = <String>{
     "body",
@@ -61,10 +65,10 @@ class SharingEntry {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "body": this.body,
     "categories": this.categories.map((item) => item.toJson()).toList(),
-    "id": this.id,
+    if (this.id != null) "id": this.id,
     if (this.lastViewedAt != null)
       "lastViewedAt": this.lastViewedAt?.toUtc().toIso8601String(),
-    "manager": this.manager.toJson(),
-    "since": this.since.toUtc().toIso8601String(),
+    if (this.manager != null) "manager": this.manager?.toJson(),
+    if (this.since != null) "since": this.since?.toUtc().toIso8601String(),
   };
 }

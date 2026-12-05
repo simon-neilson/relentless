@@ -14,10 +14,10 @@ class OwnAiConnection {
     this.lastFailure,
     this.lastFailureAt,
     this.lastOkAt,
-    required this.models,
-    required this.provider,
-    required this.providerLabel,
-    required this.whenUnable,
+    this.models,
+    this.provider,
+    this.providerLabel,
+    this.whenUnable,
     this.additionalProperties = const {},
   });
 
@@ -53,10 +53,16 @@ class OwnAiConnection {
               ? null
               : DateTime.parse(json["lastOkAt"] as String).toUtc()
         : null,
-    models: OwnAiModels.fromJson(json["models"] as Map<String, Object?>),
-    provider: json["provider"] as String,
-    providerLabel: json["providerLabel"] as String,
-    whenUnable: OwnAiConnectionWhenUnable.fromJson(json["whenUnable"]),
+    models: json.containsKey("models")
+        ? OwnAiModels.fromJson(json["models"] as Map<String, Object?>)
+        : null,
+    provider: json.containsKey("provider") ? json["provider"] as String : null,
+    providerLabel: json.containsKey("providerLabel")
+        ? json["providerLabel"] as String
+        : null,
+    whenUnable: json.containsKey("whenUnable")
+        ? OwnAiConnectionWhenUnable.fromJson(json["whenUnable"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -77,13 +83,13 @@ class OwnAiConnection {
 
   final DateTime? lastOkAt;
 
-  final OwnAiModels models;
+  final OwnAiModels? models;
 
-  final String provider;
+  final String? provider;
 
-  final String providerLabel;
+  final String? providerLabel;
 
-  final OwnAiConnectionWhenUnable whenUnable;
+  final OwnAiConnectionWhenUnable? whenUnable;
 
   static const _knownKeys = <String>{
     "baseUrl",
@@ -114,9 +120,9 @@ class OwnAiConnection {
       "lastFailureAt": this.lastFailureAt?.toUtc().toIso8601String(),
     if (this.lastOkAt != null)
       "lastOkAt": this.lastOkAt?.toUtc().toIso8601String(),
-    "models": this.models.toJson(),
-    "provider": this.provider,
-    "providerLabel": this.providerLabel,
-    "whenUnable": this.whenUnable.toJson(),
+    if (this.models != null) "models": this.models?.toJson(),
+    if (this.provider != null) "provider": this.provider,
+    if (this.providerLabel != null) "providerLabel": this.providerLabel,
+    if (this.whenUnable != null) "whenUnable": this.whenUnable?.toJson(),
   };
 }

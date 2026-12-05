@@ -5,9 +5,9 @@ import 'person_set.dart';
 class PersonExerciseSession {
   const PersonExerciseSession({
     this.bestE1rm,
-    required this.day,
-    required this.sessionId,
-    required this.sessionName,
+    this.day,
+    this.sessionId,
+    this.sessionName,
     required this.sets,
     this.topLoad,
     this.volume,
@@ -20,9 +20,13 @@ class PersonExerciseSession {
         bestE1rm: json.containsKey("bestE1rm")
             ? json["bestE1rm"] as num?
             : null,
-        day: json["day"] as String,
-        sessionId: json["sessionId"] as String,
-        sessionName: json["sessionName"] as String,
+        day: json.containsKey("day") ? json["day"] as String : null,
+        sessionId: json.containsKey("sessionId")
+            ? json["sessionId"] as String
+            : null,
+        sessionName: json.containsKey("sessionName")
+            ? json["sessionName"] as String
+            : null,
         sets: (json["sets"] as List<Object?>)
             .map((item) => PersonSet.fromJson(item as Map<String, Object?>))
             .toList(),
@@ -37,11 +41,11 @@ class PersonExerciseSession {
 
   final num? bestE1rm;
 
-  final String day;
+  final String? day;
 
-  final String sessionId;
+  final String? sessionId;
 
-  final String sessionName;
+  final String? sessionName;
 
   final List<PersonSet> sets;
 
@@ -68,9 +72,9 @@ class PersonExerciseSession {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.bestE1rm != null) "bestE1rm": this.bestE1rm,
-    "day": this.day,
-    "sessionId": this.sessionId,
-    "sessionName": this.sessionName,
+    if (this.day != null) "day": this.day,
+    if (this.sessionId != null) "sessionId": this.sessionId,
+    if (this.sessionName != null) "sessionName": this.sessionName,
     "sets": this.sets.map((item) => item.toJson()).toList(),
     if (this.topLoad != null) "topLoad": this.topLoad,
     if (this.volume != null) "volume": this.volume,

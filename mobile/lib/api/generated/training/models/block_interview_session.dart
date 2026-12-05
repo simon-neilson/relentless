@@ -6,7 +6,7 @@ class BlockInterviewSession {
   const BlockInterviewSession({
     required this.exercises,
     required this.minutes,
-    required this.name,
+    this.name,
     this.additionalProperties = const {},
   });
 
@@ -19,7 +19,7 @@ class BlockInterviewSession {
             )
             .toList(),
         minutes: json["minutes"] as int,
-        name: json["name"] as String,
+        name: json.containsKey("name") ? json["name"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -30,7 +30,7 @@ class BlockInterviewSession {
 
   final int minutes;
 
-  final String name;
+  final String? name;
 
   static const _knownKeys = <String>{"exercises", "minutes", "name"};
 
@@ -41,6 +41,6 @@ class BlockInterviewSession {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "exercises": this.exercises.map((item) => item.toJson()).toList(),
     "minutes": this.minutes,
-    "name": this.name,
+    if (this.name != null) "name": this.name,
   };
 }

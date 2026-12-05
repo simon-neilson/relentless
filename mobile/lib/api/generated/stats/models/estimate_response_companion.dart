@@ -6,19 +6,19 @@ import 'estimate_line.dart';
 class EstimateResponseCompanion {
   const EstimateResponseCompanion({
     required this.decimals,
-    required this.key,
-    required this.label,
+    this.key,
+    this.label,
     this.latest,
     required this.lines,
-    required this.unit,
+    this.unit,
     this.additionalProperties = const {},
   });
 
   factory EstimateResponseCompanion.fromJson(Map<String, Object?> json) =>
       EstimateResponseCompanion(
         decimals: json["decimals"] as int,
-        key: json["key"] as String,
-        label: json["label"] as String,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        label: json.containsKey("label") ? json["label"] as String : null,
         latest: json.containsKey("latest")
             ? json["latest"] == null
                   ? null
@@ -29,7 +29,7 @@ class EstimateResponseCompanion {
         lines: (json["lines"] as List<Object?>)
             .map((item) => EstimateLine.fromJson(item as Map<String, Object?>))
             .toList(),
-        unit: json["unit"] as String,
+        unit: json.containsKey("unit") ? json["unit"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -38,15 +38,15 @@ class EstimateResponseCompanion {
 
   final int decimals;
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
   final EstimateCompanionLatest? latest;
 
   final List<EstimateLine> lines;
 
-  final String unit;
+  final String? unit;
 
   static const _knownKeys = <String>{
     "decimals",
@@ -63,10 +63,10 @@ class EstimateResponseCompanion {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "decimals": this.decimals,
-    "key": this.key,
-    "label": this.label,
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
     if (this.latest != null) "latest": this.latest?.toJson(),
     "lines": this.lines.map((item) => item.toJson()).toList(),
-    "unit": this.unit,
+    if (this.unit != null) "unit": this.unit,
   };
 }

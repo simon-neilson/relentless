@@ -10,15 +10,15 @@ class SessionProposalView {
   const SessionProposalView({
     this.category,
     this.categoryKey,
-    required this.createdAt,
+    this.createdAt,
     this.decidedAt,
-    required this.id,
-    required this.kind,
-    required this.reason,
+    this.id,
+    this.kind,
+    this.reason,
     this.session,
     this.sessions,
-    required this.source,
-    required this.status,
+    this.source,
+    this.status,
     this.totals,
     this.type,
     this.typeId,
@@ -37,15 +37,17 @@ class SessionProposalView {
         categoryKey: json.containsKey("categoryKey")
             ? json["categoryKey"] as String?
             : null,
-        createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+        createdAt: json.containsKey("createdAt")
+            ? DateTime.parse(json["createdAt"] as String).toUtc()
+            : null,
         decidedAt: json.containsKey("decidedAt")
             ? json["decidedAt"] == null
                   ? null
                   : DateTime.parse(json["decidedAt"] as String).toUtc()
             : null,
-        id: json["id"] as String,
-        kind: json["kind"] as String,
-        reason: json["reason"] as String,
+        id: json.containsKey("id") ? json["id"] as String : null,
+        kind: json.containsKey("kind") ? json["kind"] as String : null,
+        reason: json.containsKey("reason") ? json["reason"] as String : null,
         session: json.containsKey("session")
             ? json["session"] == null
                   ? null
@@ -64,8 +66,8 @@ class SessionProposalView {
                         )
                         .toList()
             : null,
-        source: json["source"] as String,
-        status: json["status"] as String,
+        source: json.containsKey("source") ? json["source"] as String : null,
+        status: json.containsKey("status") ? json["status"] as String : null,
         totals: json.containsKey("totals")
             ? json["totals"] == null
                   ? null
@@ -95,23 +97,23 @@ class SessionProposalView {
 
   final String? categoryKey;
 
-  final DateTime createdAt;
+  final DateTime? createdAt;
 
   final DateTime? decidedAt;
 
-  final String id;
+  final String? id;
 
-  final String kind;
+  final String? kind;
 
-  final String reason;
+  final String? reason;
 
   final SessionProposalViewSession? session;
 
   final List<ProposedSession>? sessions;
 
-  final String source;
+  final String? source;
 
-  final String status;
+  final String? status;
 
   final List<ProposedTotal>? totals;
 
@@ -143,17 +145,18 @@ class SessionProposalView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.category != null) "category": this.category?.toJson(),
     if (this.categoryKey != null) "categoryKey": this.categoryKey,
-    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    if (this.createdAt != null)
+      "createdAt": this.createdAt?.toUtc().toIso8601String(),
     if (this.decidedAt != null)
       "decidedAt": this.decidedAt?.toUtc().toIso8601String(),
-    "id": this.id,
-    "kind": this.kind,
-    "reason": this.reason,
+    if (this.id != null) "id": this.id,
+    if (this.kind != null) "kind": this.kind,
+    if (this.reason != null) "reason": this.reason,
     if (this.session != null) "session": this.session?.toJson(),
     if (this.sessions != null)
       "sessions": this.sessions?.map((item) => item.toJson()).toList(),
-    "source": this.source,
-    "status": this.status,
+    if (this.source != null) "source": this.source,
+    if (this.status != null) "status": this.status,
     if (this.totals != null)
       "totals": this.totals?.map((item) => item.toJson()).toList(),
     if (this.type != null) "type": this.type?.toJson(),

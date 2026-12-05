@@ -5,21 +5,27 @@ import 'signed_in_device_kind.dart';
 class SignedInDevice {
   const SignedInDevice({
     required this.current,
-    required this.id,
-    required this.kind,
-    required this.label,
-    required this.lastUsedAt,
-    required this.signedInAt,
+    this.id,
+    this.kind,
+    this.label,
+    this.lastUsedAt,
+    this.signedInAt,
     this.additionalProperties = const {},
   });
 
   factory SignedInDevice.fromJson(Map<String, Object?> json) => SignedInDevice(
     current: json["current"] as bool,
-    id: json["id"] as String,
-    kind: SignedInDeviceKind.fromJson(json["kind"]),
-    label: json["label"] as String,
-    lastUsedAt: DateTime.parse(json["lastUsedAt"] as String).toUtc(),
-    signedInAt: DateTime.parse(json["signedInAt"] as String).toUtc(),
+    id: json.containsKey("id") ? json["id"] as String : null,
+    kind: json.containsKey("kind")
+        ? SignedInDeviceKind.fromJson(json["kind"])
+        : null,
+    label: json.containsKey("label") ? json["label"] as String : null,
+    lastUsedAt: json.containsKey("lastUsedAt")
+        ? DateTime.parse(json["lastUsedAt"] as String).toUtc()
+        : null,
+    signedInAt: json.containsKey("signedInAt")
+        ? DateTime.parse(json["signedInAt"] as String).toUtc()
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -28,15 +34,15 @@ class SignedInDevice {
 
   final bool current;
 
-  final String id;
+  final String? id;
 
-  final SignedInDeviceKind kind;
+  final SignedInDeviceKind? kind;
 
-  final String label;
+  final String? label;
 
-  final DateTime lastUsedAt;
+  final DateTime? lastUsedAt;
 
-  final DateTime signedInAt;
+  final DateTime? signedInAt;
 
   static const _knownKeys = <String>{
     "current",
@@ -53,10 +59,12 @@ class SignedInDevice {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "current": this.current,
-    "id": this.id,
-    "kind": this.kind.toJson(),
-    "label": this.label,
-    "lastUsedAt": this.lastUsedAt.toUtc().toIso8601String(),
-    "signedInAt": this.signedInAt.toUtc().toIso8601String(),
+    if (this.id != null) "id": this.id,
+    if (this.kind != null) "kind": this.kind?.toJson(),
+    if (this.label != null) "label": this.label,
+    if (this.lastUsedAt != null)
+      "lastUsedAt": this.lastUsedAt?.toUtc().toIso8601String(),
+    if (this.signedInAt != null)
+      "signedInAt": this.signedInAt?.toUtc().toIso8601String(),
   };
 }

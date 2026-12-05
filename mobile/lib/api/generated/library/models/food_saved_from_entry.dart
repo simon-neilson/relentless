@@ -5,7 +5,7 @@ import 'food_item_view.dart';
 class FoodSavedFromEntry {
   const FoodSavedFromEntry({
     required this.created,
-    required this.food,
+    this.food,
     required this.linked,
     this.additionalProperties = const {},
   });
@@ -13,7 +13,9 @@ class FoodSavedFromEntry {
   factory FoodSavedFromEntry.fromJson(Map<String, Object?> json) =>
       FoodSavedFromEntry(
         created: json["created"] as bool,
-        food: FoodItemView.fromJson(json["food"] as Map<String, Object?>),
+        food: json.containsKey("food")
+            ? FoodItemView.fromJson(json["food"] as Map<String, Object?>)
+            : null,
         linked: json["linked"] as int,
         additionalProperties: {
           for (final entry in json.entries)
@@ -23,7 +25,7 @@ class FoodSavedFromEntry {
 
   final bool created;
 
-  final FoodItemView food;
+  final FoodItemView? food;
 
   final int linked;
 
@@ -35,7 +37,7 @@ class FoodSavedFromEntry {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "created": this.created,
-    "food": this.food.toJson(),
+    if (this.food != null) "food": this.food?.toJson(),
     "linked": this.linked,
   };
 }

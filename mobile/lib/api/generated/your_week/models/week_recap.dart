@@ -20,13 +20,13 @@ class WeekRecap {
     required this.hasStory,
     required this.moments,
     required this.moreGoals,
-    required this.next,
+    this.next,
     this.nextStart,
     required this.onToday,
     this.previousStart,
     this.sessions,
-    required this.weekEnd,
-    required this.weekStart,
+    this.weekEnd,
+    this.weekStart,
     this.additionalProperties = const {},
   });
 
@@ -52,7 +52,9 @@ class WeekRecap {
         .map((item) => RecapMoment.fromJson(item as Map<String, Object?>))
         .toList(),
     moreGoals: json["moreGoals"] as int,
-    next: RecapNext.fromJson(json["next"] as Map<String, Object?>),
+    next: json.containsKey("next")
+        ? RecapNext.fromJson(json["next"] as Map<String, Object?>)
+        : null,
     nextStart: json.containsKey("nextStart")
         ? json["nextStart"] as String?
         : null,
@@ -67,8 +69,10 @@ class WeekRecap {
                   json["sessions"] as Map<String, Object?>,
                 )
         : null,
-    weekEnd: json["weekEnd"] as String,
-    weekStart: json["weekStart"] as String,
+    weekEnd: json.containsKey("weekEnd") ? json["weekEnd"] as String : null,
+    weekStart: json.containsKey("weekStart")
+        ? json["weekStart"] as String
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -97,7 +101,7 @@ class WeekRecap {
 
   final int moreGoals;
 
-  final RecapNext next;
+  final RecapNext? next;
 
   final String? nextStart;
 
@@ -107,9 +111,9 @@ class WeekRecap {
 
   final WeekRecapSessions? sessions;
 
-  final String weekEnd;
+  final String? weekEnd;
 
-  final String weekStart;
+  final String? weekStart;
 
   static const _knownKeys = <String>{
     "cardSeconds",
@@ -148,12 +152,12 @@ class WeekRecap {
     "hasStory": this.hasStory,
     "moments": this.moments.map((item) => item.toJson()).toList(),
     "moreGoals": this.moreGoals,
-    "next": this.next.toJson(),
+    if (this.next != null) "next": this.next?.toJson(),
     if (this.nextStart != null) "nextStart": this.nextStart,
     "onToday": this.onToday,
     if (this.previousStart != null) "previousStart": this.previousStart,
     if (this.sessions != null) "sessions": this.sessions?.toJson(),
-    "weekEnd": this.weekEnd,
-    "weekStart": this.weekStart,
+    if (this.weekEnd != null) "weekEnd": this.weekEnd,
+    if (this.weekStart != null) "weekStart": this.weekStart,
   };
 }

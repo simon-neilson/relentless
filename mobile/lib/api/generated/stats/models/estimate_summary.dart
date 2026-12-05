@@ -6,17 +6,19 @@ import 'estimate_summary_latest.dart';
 
 class EstimateSummary {
   const EstimateSummary({
-    required this.equation,
+    this.equation,
     this.latest,
-    required this.needs,
+    this.needs,
     this.additionalProperties = const {},
   });
 
   factory EstimateSummary.fromJson(Map<String, Object?> json) =>
       EstimateSummary(
-        equation: EstimateEquation.fromJson(
-          json["equation"] as Map<String, Object?>,
-        ),
+        equation: json.containsKey("equation")
+            ? EstimateEquation.fromJson(
+                json["equation"] as Map<String, Object?>,
+              )
+            : null,
         latest: json.containsKey("latest")
             ? json["latest"] == null
                   ? null
@@ -24,18 +26,20 @@ class EstimateSummary {
                       json["latest"] as Map<String, Object?>,
                     )
             : null,
-        needs: EstimateNeeds.fromJson(json["needs"] as Map<String, Object?>),
+        needs: json.containsKey("needs")
+            ? EstimateNeeds.fromJson(json["needs"] as Map<String, Object?>)
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final EstimateEquation equation;
+  final EstimateEquation? equation;
 
   final EstimateSummaryLatest? latest;
 
-  final EstimateNeeds needs;
+  final EstimateNeeds? needs;
 
   static const _knownKeys = <String>{"equation", "latest", "needs"};
 
@@ -44,8 +48,8 @@ class EstimateSummary {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "equation": this.equation.toJson(),
+    if (this.equation != null) "equation": this.equation?.toJson(),
     if (this.latest != null) "latest": this.latest?.toJson(),
-    "needs": this.needs.toJson(),
+    if (this.needs != null) "needs": this.needs?.toJson(),
   };
 }

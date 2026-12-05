@@ -35,7 +35,7 @@ class AnswerDraft extends ChangeNotifier {
 
   static final _iso = DateFormat('yyyy-MM-dd');
 
-  String get type => question.type;
+  String get type => question.type ?? 'short_text';
 
   List<String> get fields => question.fields;
 
@@ -91,7 +91,7 @@ class AnswerDraft extends ChangeNotifier {
 
   /// The answer to send, or null while there isn't one yet.
   AnswerRequest? toRequest() {
-    final id = question.id;
+    final id = question.id!;
     final detail = text.text.trim().isEmpty ? null : text.text.trim();
     return switch (type) {
       'single_choice' || 'multiple_choice' => _choiceRequest(id, detail),
@@ -258,15 +258,15 @@ class QuestionInput extends StatelessWidget {
         for (final option in draft.question.options)
           if (draft.type == 'single_choice')
             ChoiceChip(
-              label: Text(option.label),
+              label: Text(option.label ?? ''),
               selected: draft.choices.contains(option.value),
-              onSelected: enabled ? (_) => draft.toggle(option.value) : null,
+              onSelected: enabled ? (_) => draft.toggle(option.value!) : null,
             )
           else
             FilterChip(
-              label: Text(option.label),
+              label: Text(option.label ?? ''),
               selected: draft.choices.contains(option.value),
-              onSelected: enabled ? (_) => draft.toggle(option.value) : null,
+              onSelected: enabled ? (_) => draft.toggle(option.value!) : null,
             ),
       ],
     );

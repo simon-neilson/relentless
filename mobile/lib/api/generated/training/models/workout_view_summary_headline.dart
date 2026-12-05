@@ -2,42 +2,42 @@
 
 class WorkoutViewSummaryHeadline {
   const WorkoutViewSummaryHeadline({
-    required this.better,
-    required this.key,
-    required this.name,
+    this.better,
+    this.key,
+    this.name,
     this.previousValue,
-    required this.unit,
-    required this.value,
+    this.unit,
+    this.value,
     this.additionalProperties = const {},
   });
 
   factory WorkoutViewSummaryHeadline.fromJson(Map<String, Object?> json) =>
       WorkoutViewSummaryHeadline(
-        better: json["better"] as String,
-        key: json["key"] as String,
-        name: json["name"] as String,
+        better: json.containsKey("better") ? json["better"] as String : null,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        name: json.containsKey("name") ? json["name"] as String : null,
         previousValue: json.containsKey("previousValue")
             ? json["previousValue"] as num?
             : null,
-        unit: json["unit"] as String,
-        value: json["value"] as num,
+        unit: json.containsKey("unit") ? json["unit"] as String : null,
+        value: json.containsKey("value") ? json["value"] as num : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String better;
+  final String? better;
 
-  final String key;
+  final String? key;
 
-  final String name;
+  final String? name;
 
   final num? previousValue;
 
-  final String unit;
+  final String? unit;
 
-  final num value;
+  final num? value;
 
   static const _knownKeys = <String>{
     "better",
@@ -53,11 +53,11 @@ class WorkoutViewSummaryHeadline {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "better": this.better,
-    "key": this.key,
-    "name": this.name,
+    if (this.better != null) "better": this.better,
+    if (this.key != null) "key": this.key,
+    if (this.name != null) "name": this.name,
     if (this.previousValue != null) "previousValue": this.previousValue,
-    "unit": this.unit,
-    "value": this.value,
+    if (this.unit != null) "unit": this.unit,
+    if (this.value != null) "value": this.value,
   };
 }

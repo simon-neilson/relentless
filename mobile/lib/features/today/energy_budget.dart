@@ -76,24 +76,37 @@ class EnergyBudget {
   /// limit among the day's targets.
   static EnergyBudget? of(DayResponse day) {
     final b = day.budget;
-    if (b == null) return null;
+    if (b == null || !_complete(b)) return null;
     return EnergyBudget(
       burn: b.burn.toDouble(),
       targetDeficit: b.targetDeficit.toDouble(),
       budget: b.budget.toDouble(),
       eaten: b.eaten.toDouble(),
-      basis: switch (b.basis) {
+      basis: switch (b.basis!) {
         CalorieBudgetBasis.deficit => BudgetBasis.deficit,
         CalorieBudgetBasis.intakeLimit => BudgetBasis.intakeLimit,
       },
       left: b.left.toDouble(),
       deficit: b.deficit.toDouble(),
       severity: b.severity.toDouble(),
-      status: switch (b.status) {
+      status: switch (b.status!) {
         CalorieBudgetStatus.onTrack => DayBudgetStatus.onTrack,
         CalorieBudgetStatus.behind => DayBudgetStatus.behind,
         CalorieBudgetStatus.over => DayBudgetStatus.over,
       },
     );
   }
+
+  /// Whether the server sent every figure the card needs.
+  static bool _complete(DayResponseBudget b) => [
+    b.basis,
+    b.status,
+    b.burn,
+    b.targetDeficit,
+    b.budget,
+    b.eaten,
+    b.left,
+    b.deficit,
+    b.severity,
+  ].every((figure) => figure != null);
 }

@@ -124,7 +124,10 @@ class PlateSettingsController extends Notifier<PlateSettings> {
 
   void _take(SettingsResponse response) {
     if (!ref.mounted) return;
-    final values = {for (final s in response.settings) s.key: s.value};
+    final values = {
+      for (final s in response.settings)
+        if (s.key != null) s.key!: s.value,
+    };
     _keep(state.merged(values));
   }
 

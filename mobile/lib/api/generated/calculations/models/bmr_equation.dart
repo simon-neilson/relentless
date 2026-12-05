@@ -3,12 +3,12 @@
 class BmrEquation {
   const BmrEquation({
     this.active,
-    required this.caption,
+    this.caption,
     this.eaten,
-    required this.heading,
+    this.heading,
     required this.known,
     this.resting,
-    required this.restingLabel,
+    this.restingLabel,
     this.weightChange,
     this.weightLine,
     this.additionalProperties = const {},
@@ -16,12 +16,14 @@ class BmrEquation {
 
   factory BmrEquation.fromJson(Map<String, Object?> json) => BmrEquation(
     active: json.containsKey("active") ? json["active"] as num? : null,
-    caption: json["caption"] as String,
+    caption: json.containsKey("caption") ? json["caption"] as String : null,
     eaten: json.containsKey("eaten") ? json["eaten"] as num? : null,
-    heading: json["heading"] as String,
+    heading: json.containsKey("heading") ? json["heading"] as String : null,
     known: json["known"] as bool,
     resting: json.containsKey("resting") ? json["resting"] as num? : null,
-    restingLabel: json["restingLabel"] as String,
+    restingLabel: json.containsKey("restingLabel")
+        ? json["restingLabel"] as String
+        : null,
     weightChange: json.containsKey("weightChange")
         ? json["weightChange"] as num?
         : null,
@@ -36,17 +38,17 @@ class BmrEquation {
 
   final num? active;
 
-  final String caption;
+  final String? caption;
 
   final num? eaten;
 
-  final String heading;
+  final String? heading;
 
   final bool known;
 
   final num? resting;
 
-  final String restingLabel;
+  final String? restingLabel;
 
   final num? weightChange;
 
@@ -70,12 +72,12 @@ class BmrEquation {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.active != null) "active": this.active,
-    "caption": this.caption,
+    if (this.caption != null) "caption": this.caption,
     if (this.eaten != null) "eaten": this.eaten,
-    "heading": this.heading,
+    if (this.heading != null) "heading": this.heading,
     "known": this.known,
     if (this.resting != null) "resting": this.resting,
-    "restingLabel": this.restingLabel,
+    if (this.restingLabel != null) "restingLabel": this.restingLabel,
     if (this.weightChange != null) "weightChange": this.weightChange,
     if (this.weightLine != null) "weightLine": this.weightLine,
   };

@@ -51,12 +51,16 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
   void _seedGoals(GoalsResponse goals) {
     final list = goals.goals;
     _goals = [
-      for (final g in list) GoalPlace(id: g.id, showOnToday: g.showOnToday),
+      for (final g in list)
+        if (g.id != null) GoalPlace(id: g.id!, showOnToday: g.showOnToday),
     ];
-    _names = {for (final g in list) g.id: g.name};
+    _names = {
+      for (final g in list)
+        if (g.id != null) g.id!: g.name ?? '',
+    };
     _covers = {
       for (final g in list)
-        if (g.coveredBy != null) g.coveredBy!: g.name,
+        if (g.coveredBy != null) g.coveredBy!: g.name ?? '',
     };
   }
 
@@ -187,7 +191,7 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
       // A tile saved under an older name for a session figure.
       for (final alias
           in sessions?.olderMetrics ?? const <SessionMetricAlias>[])
-        alias.metric: alias.label,
+        if (alias.metric != null) alias.metric!: alias.label ?? alias.metric!,
     };
   }
 

@@ -7,9 +7,9 @@ class CustomReminder {
   const CustomReminder({
     required this.days,
     required this.doneOnDate,
-    required this.id,
+    this.id,
     required this.minuteOfDay,
-    required this.name,
+    this.name,
     this.tie,
     this.tieId,
     this.tieName,
@@ -21,9 +21,9 @@ class CustomReminder {
         .map((item) => CustomReminderDaysItem.fromJson(item))
         .toList(),
     doneOnDate: json["doneOnDate"] as bool,
-    id: json["id"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
     minuteOfDay: json["minuteOfDay"] as int,
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     tie: json.containsKey("tie")
         ? json["tie"] == null
               ? null
@@ -41,11 +41,11 @@ class CustomReminder {
 
   final bool doneOnDate;
 
-  final String id;
+  final String? id;
 
   final int minuteOfDay;
 
-  final String name;
+  final String? name;
 
   final CustomReminderTie? tie;
 
@@ -71,9 +71,9 @@ class CustomReminder {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "days": this.days.map((item) => item.toJson()).toList(),
     "doneOnDate": this.doneOnDate,
-    "id": this.id,
+    if (this.id != null) "id": this.id,
     "minuteOfDay": this.minuteOfDay,
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     if (this.tie != null) "tie": this.tie?.toJson(),
     if (this.tieId != null) "tieId": this.tieId,
     if (this.tieName != null) "tieName": this.tieName,

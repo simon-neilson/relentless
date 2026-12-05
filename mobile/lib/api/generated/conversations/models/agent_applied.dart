@@ -6,8 +6,8 @@ class AgentApplied {
   const AgentApplied({
     this.changesetId,
     this.detail,
-    required this.kind,
-    required this.summary,
+    this.kind,
+    this.summary,
     this.additionalProperties = const {},
   });
 
@@ -20,8 +20,8 @@ class AgentApplied {
               ? null
               : JsonNode.fromJson(json["detail"])
         : null,
-    kind: json["kind"] as String,
-    summary: json["summary"] as String,
+    kind: json.containsKey("kind") ? json["kind"] as String : null,
+    summary: json.containsKey("summary") ? json["summary"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -32,9 +32,9 @@ class AgentApplied {
 
   final JsonNode? detail;
 
-  final String kind;
+  final String? kind;
 
-  final String summary;
+  final String? summary;
 
   static const _knownKeys = <String>{
     "changesetId",
@@ -50,7 +50,7 @@ class AgentApplied {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.changesetId != null) "changesetId": this.changesetId,
     if (this.detail != null) "detail": this.detail?.toJson(),
-    "kind": this.kind,
-    "summary": this.summary,
+    if (this.kind != null) "kind": this.kind,
+    if (this.summary != null) "summary": this.summary,
   };
 }

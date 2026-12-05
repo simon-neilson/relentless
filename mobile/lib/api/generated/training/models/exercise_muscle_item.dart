@@ -4,36 +4,39 @@ import 'exercise_muscle_item_role.dart';
 
 class ExerciseMuscleItem {
   const ExerciseMuscleItem({
-    required this.groupKey,
-    required this.key,
-    required this.muscleId,
-    required this.name,
-    required this.role,
+    this.groupKey,
+    this.key,
+    this.muscleId,
+    this.name,
+    this.role,
     this.additionalProperties = const {},
   });
 
-  factory ExerciseMuscleItem.fromJson(Map<String, Object?> json) =>
-      ExerciseMuscleItem(
-        groupKey: json["groupKey"] as String,
-        key: json["key"] as String,
-        muscleId: json["muscleId"] as String,
-        name: json["name"] as String,
-        role: ExerciseMuscleItemRole.fromJson(json["role"]),
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory ExerciseMuscleItem.fromJson(
+    Map<String, Object?> json,
+  ) => ExerciseMuscleItem(
+    groupKey: json.containsKey("groupKey") ? json["groupKey"] as String : null,
+    key: json.containsKey("key") ? json["key"] as String : null,
+    muscleId: json.containsKey("muscleId") ? json["muscleId"] as String : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
+    role: json.containsKey("role")
+        ? ExerciseMuscleItemRole.fromJson(json["role"])
+        : null,
+    additionalProperties: {
+      for (final entry in json.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    },
+  );
 
-  final String groupKey;
+  final String? groupKey;
 
-  final String key;
+  final String? key;
 
-  final String muscleId;
+  final String? muscleId;
 
-  final String name;
+  final String? name;
 
-  final ExerciseMuscleItemRole role;
+  final ExerciseMuscleItemRole? role;
 
   static const _knownKeys = <String>{
     "groupKey",
@@ -48,10 +51,10 @@ class ExerciseMuscleItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "groupKey": this.groupKey,
-    "key": this.key,
-    "muscleId": this.muscleId,
-    "name": this.name,
-    "role": this.role.toJson(),
+    if (this.groupKey != null) "groupKey": this.groupKey,
+    if (this.key != null) "key": this.key,
+    if (this.muscleId != null) "muscleId": this.muscleId,
+    if (this.name != null) "name": this.name,
+    if (this.role != null) "role": this.role?.toJson(),
   };
 }

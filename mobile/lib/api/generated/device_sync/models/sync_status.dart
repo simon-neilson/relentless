@@ -10,7 +10,7 @@ class SyncStatus {
     required this.hrRawRetentionDays,
 
     /// A phone's health hub (FR-DEV-12)
-    required this.hub,
+    this.hub,
     this.lastSyncedAt,
     required this.registryVersion,
     required this.syncedMeasurementTypes,
@@ -22,7 +22,7 @@ class SyncStatus {
     backgroundIntervalMinutes: json["backgroundIntervalMinutes"] as int,
     historyDays: json["historyDays"] as int,
     hrRawRetentionDays: json["hrRawRetentionDays"] as int,
-    hub: SyncHub.fromJson(json["hub"]),
+    hub: json.containsKey("hub") ? SyncHub.fromJson(json["hub"]) : null,
     lastSyncedAt: json.containsKey("lastSyncedAt")
         ? json["lastSyncedAt"] == null
               ? null
@@ -48,7 +48,7 @@ class SyncStatus {
   final int hrRawRetentionDays;
 
   /// A phone's health hub (FR-DEV-12)
-  final SyncHub hub;
+  final SyncHub? hub;
 
   final DateTime? lastSyncedAt;
 
@@ -77,7 +77,7 @@ class SyncStatus {
     "backgroundIntervalMinutes": this.backgroundIntervalMinutes,
     "historyDays": this.historyDays,
     "hrRawRetentionDays": this.hrRawRetentionDays,
-    "hub": this.hub.toJson(),
+    if (this.hub != null) "hub": this.hub?.toJson(),
     if (this.lastSyncedAt != null)
       "lastSyncedAt": this.lastSyncedAt?.toUtc().toIso8601String(),
     "registryVersion": this.registryVersion,

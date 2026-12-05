@@ -6,10 +6,10 @@ import 'entity_change.dart';
 class HistoryApplyResultChangeset {
   const HistoryApplyResultChangeset({
     required this.changes,
-    required this.createdAt,
-    required this.description,
-    required this.id,
-    required this.origin,
+    this.createdAt,
+    this.description,
+    this.id,
+    this.origin,
     this.revertedAt,
     this.revertedBy,
     this.undoes,
@@ -21,10 +21,16 @@ class HistoryApplyResultChangeset {
         changes: (json["changes"] as List<Object?>)
             .map((item) => EntityChange.fromJson(item as Map<String, Object?>))
             .toList(),
-        createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
-        description: json["description"] as String,
-        id: json["id"] as String,
-        origin: ChangesetViewOrigin.fromJson(json["origin"]),
+        createdAt: json.containsKey("createdAt")
+            ? DateTime.parse(json["createdAt"] as String).toUtc()
+            : null,
+        description: json.containsKey("description")
+            ? json["description"] as String
+            : null,
+        id: json.containsKey("id") ? json["id"] as String : null,
+        origin: json.containsKey("origin")
+            ? ChangesetViewOrigin.fromJson(json["origin"])
+            : null,
         revertedAt: json.containsKey("revertedAt")
             ? json["revertedAt"] == null
                   ? null
@@ -42,13 +48,13 @@ class HistoryApplyResultChangeset {
 
   final List<EntityChange> changes;
 
-  final DateTime createdAt;
+  final DateTime? createdAt;
 
-  final String description;
+  final String? description;
 
-  final String id;
+  final String? id;
 
-  final ChangesetViewOrigin origin;
+  final ChangesetViewOrigin? origin;
 
   final DateTime? revertedAt;
 
@@ -73,10 +79,11 @@ class HistoryApplyResultChangeset {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "changes": this.changes.map((item) => item.toJson()).toList(),
-    "createdAt": this.createdAt.toUtc().toIso8601String(),
-    "description": this.description,
-    "id": this.id,
-    "origin": this.origin.toJson(),
+    if (this.createdAt != null)
+      "createdAt": this.createdAt?.toUtc().toIso8601String(),
+    if (this.description != null) "description": this.description,
+    if (this.id != null) "id": this.id,
+    if (this.origin != null) "origin": this.origin?.toJson(),
     if (this.revertedAt != null)
       "revertedAt": this.revertedAt?.toUtc().toIso8601String(),
     if (this.revertedBy != null) "revertedBy": this.revertedBy,

@@ -4,34 +4,40 @@ import 'measurement_definition.dart';
 
 class MeasurementDefinitionVersion {
   const MeasurementDefinitionVersion({
-    required this.changedAt,
-    required this.definition,
-    required this.equivalentToPrevious,
-    required this.version,
+    this.changedAt,
+    this.definition,
+    this.equivalentToPrevious,
+    this.version,
     this.additionalProperties = const {},
   });
 
   factory MeasurementDefinitionVersion.fromJson(Map<String, Object?> json) =>
       MeasurementDefinitionVersion(
-        changedAt: DateTime.parse(json["changedAt"] as String).toUtc(),
-        definition: MeasurementDefinition.fromJson(
-          json["definition"] as Map<String, Object?>,
-        ),
-        equivalentToPrevious: json["equivalentToPrevious"] as bool,
-        version: json["version"] as int,
+        changedAt: json.containsKey("changedAt")
+            ? DateTime.parse(json["changedAt"] as String).toUtc()
+            : null,
+        definition: json.containsKey("definition")
+            ? MeasurementDefinition.fromJson(
+                json["definition"] as Map<String, Object?>,
+              )
+            : null,
+        equivalentToPrevious: json.containsKey("equivalentToPrevious")
+            ? json["equivalentToPrevious"] as bool
+            : null,
+        version: json.containsKey("version") ? json["version"] as int : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final DateTime changedAt;
+  final DateTime? changedAt;
 
-  final MeasurementDefinition definition;
+  final MeasurementDefinition? definition;
 
-  final bool equivalentToPrevious;
+  final bool? equivalentToPrevious;
 
-  final int version;
+  final int? version;
 
   static const _knownKeys = <String>{
     "changedAt",
@@ -45,9 +51,11 @@ class MeasurementDefinitionVersion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "changedAt": this.changedAt.toUtc().toIso8601String(),
-    "definition": this.definition.toJson(),
-    "equivalentToPrevious": this.equivalentToPrevious,
-    "version": this.version,
+    if (this.changedAt != null)
+      "changedAt": this.changedAt?.toUtc().toIso8601String(),
+    if (this.definition != null) "definition": this.definition?.toJson(),
+    if (this.equivalentToPrevious != null)
+      "equivalentToPrevious": this.equivalentToPrevious,
+    if (this.version != null) "version": this.version,
   };
 }

@@ -4,14 +4,16 @@ import 'service_health.dart';
 
 class ConnectionHealth {
   const ConnectionHealth({
-    required this.checkedAt,
+    this.checkedAt,
     required this.services,
     this.additionalProperties = const {},
   });
 
   factory ConnectionHealth.fromJson(Map<String, Object?> json) =>
       ConnectionHealth(
-        checkedAt: DateTime.parse(json["checkedAt"] as String).toUtc(),
+        checkedAt: json.containsKey("checkedAt")
+            ? DateTime.parse(json["checkedAt"] as String).toUtc()
+            : null,
         services: (json["services"] as List<Object?>)
             .map((item) => ServiceHealth.fromJson(item as Map<String, Object?>))
             .toList(),
@@ -21,7 +23,7 @@ class ConnectionHealth {
         },
       );
 
-  final DateTime checkedAt;
+  final DateTime? checkedAt;
 
   final List<ServiceHealth> services;
 
@@ -32,7 +34,8 @@ class ConnectionHealth {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "checkedAt": this.checkedAt.toUtc().toIso8601String(),
+    if (this.checkedAt != null)
+      "checkedAt": this.checkedAt?.toUtc().toIso8601String(),
     "services": this.services.map((item) => item.toJson()).toList(),
   };
 }

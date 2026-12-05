@@ -114,9 +114,6 @@ void main() {
       l10n,
       SignedInDevice(
         current: false,
-        id: '',
-        kind: SignedInDeviceKind.app,
-        label: '',
         signedInAt: DateTime(2025, 3, 3).toUtc(),
         lastUsedAt: now.subtract(const Duration(hours: 3)).toUtc(),
       ),

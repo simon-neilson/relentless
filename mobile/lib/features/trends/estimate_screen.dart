@@ -48,7 +48,7 @@ class EstimateScreen extends ConsumerWidget {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           title: Text(
-            estimate.value?.equation.label ?? '',
+            estimate.value?.equation?.label ?? '',
             style: TokenText.title,
           ),
         ),
@@ -80,7 +80,7 @@ class EstimateScreen extends ConsumerWidget {
     AppLocalizations l10n,
     EstimateResponse e,
   ) {
-    final equation = e.equation;
+    final equation = e.equation!;
     final latest = e.latest;
     final decimals = (equation.decimals).toInt();
     final points = e.points;
@@ -139,7 +139,7 @@ class EstimateScreen extends ConsumerWidget {
           children: [
             SectionLabel(l10n.estimateSourceTitle),
             const SizedBox(height: TokenSpace.s8),
-            Text(equation.about, style: TokenText.bodyS),
+            Text(equation.about ?? '', style: TokenText.bodyS),
             const SizedBox(height: TokenSpace.s8),
             Text(
               [
@@ -173,7 +173,7 @@ class EstimateScreen extends ConsumerWidget {
     EstimateResponseLatest latest,
     num value,
   ) {
-    final unit = equation.unit;
+    final unit = equation.unit ?? '';
     final decimals = (equation.decimals).toInt();
     String fmt(num? v) => v == null ? '–' : _number(v, decimals);
     return [
@@ -206,7 +206,10 @@ class EstimateScreen extends ConsumerWidget {
         child: TextButton.icon(
           onPressed: () => showWorking(
             context,
-            workingFor(equation.metric, on: DateTime.tryParse(latest.date)),
+            workingFor(
+              equation.metric!,
+              on: DateTime.tryParse(latest.date ?? ''),
+            ),
           ),
           icon: const Icon(LucideIcons.info, size: 16),
           label: Text(l10n.workingTitle),
@@ -296,7 +299,7 @@ class EstimateScreen extends ConsumerWidget {
 
   /// The change over the window beside the companion figure.
   Widget _tiles(AppLocalizations l10n, EstimateResponse e, int decimals) {
-    final unit = e.equation.unit;
+    final unit = e.equation?.unit ?? '';
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -314,7 +317,7 @@ class EstimateScreen extends ConsumerWidget {
         if (e.companion case EstimateResponseCompanion(:final latest?))
           Expanded(
             child: MetricTile(
-              label: e.companion!.label,
+              label: e.companion!.label ?? '',
               value: _number(latest.value, (e.companion!.decimals).toInt()),
               note: (e.companion!.lines).isEmpty
                   ? null
@@ -334,7 +337,7 @@ class EstimateScreen extends ConsumerWidget {
     if (drivers.isEmpty) return '';
     final top = drivers.first;
     return l10n.estimateMostly(
-      (top.label).toLowerCase(),
+      (top.label ?? '').toLowerCase(),
       '${_signed(top.inputChange, 1)} ${top.unit ?? ''}'.trim(),
     );
   }
@@ -430,7 +433,7 @@ String _caution(AppLocalizations l10n, String caution) => switch (caution) {
 String _inputNames(List<EstimateTerm> terms) {
   final names = [
     for (final t in terms)
-      if (t.measuredOn != null) (t.label).toLowerCase(),
+      if (t.measuredOn != null) (t.label ?? t.input ?? '').toLowerCase(),
   ];
   if (names.length < 2) return names.join();
   return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';

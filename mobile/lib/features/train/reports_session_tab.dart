@@ -37,7 +37,7 @@ class _BlockCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: TokenSpace.s4),
-          Text(r.blockName, style: TokenText.title),
+          Text(r.blockName ?? '', style: TokenText.title),
           const SizedBox(height: TokenSpace.s14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -76,7 +76,7 @@ class _BlockCard extends ConsumerWidget {
                   label: l10n.trainPerSession,
                   value: done == 0
                       ? '–'
-                      : WeightFormat.volume((r.blockVolume) / done, unit),
+                      : WeightFormat.volume((r.blockVolume ?? 0) / done, unit),
                   unit: unit.symbol(l10n),
                 ),
               ),
@@ -159,7 +159,7 @@ class _BlockCard extends ConsumerWidget {
     }
     return Text(
       l10n.trainBlockSoFar(
-        ((r.blockVolume) * 100 / previous).round(),
+        ((r.blockVolume ?? 0) * 100 / previous).round(),
         r.previousBlockName ?? '',
         WeightFormat.volume(previous, unit),
         unit.symbol(l10n),
@@ -350,7 +350,7 @@ class _WeeksTable extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 16),
               child: Text(
-                s.name,
+                s.name ?? '',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: reportFigure,

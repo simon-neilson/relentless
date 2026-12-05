@@ -65,7 +65,7 @@ SetDraft _toDo(
       .where((x) => x.done == true && (x.setNo) < setNo)
       .lastOrNull;
   final plan = _plan(s, e, setNo);
-  final own = s.plans.own(e.id, setNo);
+  final own = s.plans.own(e.id!, setNo);
   return SetDraft(
     load:
         suggestedLoad(row, unitOf(e)) ??

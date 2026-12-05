@@ -2,8 +2,8 @@
 
 class RepsAtLoad {
   const RepsAtLoad({
-    required this.load,
-    required this.occurredOn,
+    this.load,
+    this.occurredOn,
     required this.reps,
     this.setId,
     this.workoutId,
@@ -11,8 +11,10 @@ class RepsAtLoad {
   });
 
   factory RepsAtLoad.fromJson(Map<String, Object?> json) => RepsAtLoad(
-    load: json["load"] as num,
-    occurredOn: json["occurredOn"] as String,
+    load: json.containsKey("load") ? json["load"] as num : null,
+    occurredOn: json.containsKey("occurredOn")
+        ? json["occurredOn"] as String
+        : null,
     reps: json["reps"] as int,
     setId: json.containsKey("setId") ? json["setId"] as String? : null,
     workoutId: json.containsKey("workoutId")
@@ -24,9 +26,9 @@ class RepsAtLoad {
     },
   );
 
-  final num load;
+  final num? load;
 
-  final String occurredOn;
+  final String? occurredOn;
 
   final int reps;
 
@@ -47,8 +49,8 @@ class RepsAtLoad {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "load": this.load,
-    "occurredOn": this.occurredOn,
+    if (this.load != null) "load": this.load,
+    if (this.occurredOn != null) "occurredOn": this.occurredOn,
     "reps": this.reps,
     if (this.setId != null) "setId": this.setId,
     if (this.workoutId != null) "workoutId": this.workoutId,

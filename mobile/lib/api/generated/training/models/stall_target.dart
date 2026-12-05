@@ -4,17 +4,23 @@ import 'stall_target2_entered_unit.dart';
 
 class StallTarget {
   const StallTarget({
-    required this.enteredAmount,
-    required this.enteredUnit,
-    required this.loadEntered,
+    this.enteredAmount,
+    this.enteredUnit,
+    this.loadEntered,
     required this.reps,
     this.additionalProperties = const {},
   });
 
   factory StallTarget.fromJson(Map<String, Object?> json) => StallTarget(
-    enteredAmount: json["enteredAmount"] as num,
-    enteredUnit: StallTarget2EnteredUnit.fromJson(json["enteredUnit"]),
-    loadEntered: json["loadEntered"] as num,
+    enteredAmount: json.containsKey("enteredAmount")
+        ? json["enteredAmount"] as num
+        : null,
+    enteredUnit: json.containsKey("enteredUnit")
+        ? StallTarget2EnteredUnit.fromJson(json["enteredUnit"])
+        : null,
+    loadEntered: json.containsKey("loadEntered")
+        ? json["loadEntered"] as num
+        : null,
     reps: json["reps"] as int,
     additionalProperties: {
       for (final entry in json.entries)
@@ -22,11 +28,11 @@ class StallTarget {
     },
   );
 
-  final num enteredAmount;
+  final num? enteredAmount;
 
-  final StallTarget2EnteredUnit enteredUnit;
+  final StallTarget2EnteredUnit? enteredUnit;
 
-  final num loadEntered;
+  final num? loadEntered;
 
   final int reps;
 
@@ -42,9 +48,9 @@ class StallTarget {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "enteredAmount": this.enteredAmount,
-    "enteredUnit": this.enteredUnit.toJson(),
-    "loadEntered": this.loadEntered,
+    if (this.enteredAmount != null) "enteredAmount": this.enteredAmount,
+    if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
+    if (this.loadEntered != null) "loadEntered": this.loadEntered,
     "reps": this.reps,
   };
 }

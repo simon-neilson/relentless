@@ -3,21 +3,23 @@
 class PersonHeader {
   const PersonHeader({
     required this.body,
-    required this.name,
-    required this.shareId,
+    this.name,
+    this.shareId,
     required this.shares,
-    required this.since,
+    this.since,
     this.additionalProperties = const {},
   });
 
   factory PersonHeader.fromJson(Map<String, Object?> json) => PersonHeader(
     body: json["body"] as bool,
-    name: json["name"] as String,
-    shareId: json["shareId"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
+    shareId: json.containsKey("shareId") ? json["shareId"] as String : null,
     shares: (json["shares"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    since: DateTime.parse(json["since"] as String).toUtc(),
+    since: json.containsKey("since")
+        ? DateTime.parse(json["since"] as String).toUtc()
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -26,13 +28,13 @@ class PersonHeader {
 
   final bool body;
 
-  final String name;
+  final String? name;
 
-  final String shareId;
+  final String? shareId;
 
   final List<String> shares;
 
-  final DateTime since;
+  final DateTime? since;
 
   static const _knownKeys = <String>{
     "body",
@@ -48,9 +50,9 @@ class PersonHeader {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "body": this.body,
-    "name": this.name,
-    "shareId": this.shareId,
+    if (this.name != null) "name": this.name,
+    if (this.shareId != null) "shareId": this.shareId,
     "shares": this.shares.map((item) => item).toList(),
-    "since": this.since.toUtc().toIso8601String(),
+    if (this.since != null) "since": this.since?.toUtc().toIso8601String(),
   };
 }

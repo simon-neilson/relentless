@@ -4,8 +4,8 @@ class AdminOwnAiProvider {
   const AdminOwnAiProvider({
     required this.calls,
     required this.inputTokens,
-    required this.key,
-    required this.label,
+    this.key,
+    this.label,
     required this.outputTokens,
     required this.people,
     this.additionalProperties = const {},
@@ -15,8 +15,8 @@ class AdminOwnAiProvider {
       AdminOwnAiProvider(
         calls: json["calls"] as int,
         inputTokens: json["inputTokens"] as int,
-        key: json["key"] as String,
-        label: json["label"] as String,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        label: json.containsKey("label") ? json["label"] as String : null,
         outputTokens: json["outputTokens"] as int,
         people: json["people"] as int,
         additionalProperties: {
@@ -29,9 +29,9 @@ class AdminOwnAiProvider {
 
   final int inputTokens;
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
   final int outputTokens;
 
@@ -53,8 +53,8 @@ class AdminOwnAiProvider {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "calls": this.calls,
     "inputTokens": this.inputTokens,
-    "key": this.key,
-    "label": this.label,
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
     "outputTokens": this.outputTokens,
     "people": this.people,
   };

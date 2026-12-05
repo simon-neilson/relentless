@@ -6,9 +6,9 @@ import 'admin_function_use.dart';
 class AdminEngagementResponse {
   const AdminEngagementResponse({
     required this.clients,
-    required this.from,
+    this.from,
     required this.functions,
-    required this.to,
+    this.to,
     this.additionalProperties = const {},
   });
 
@@ -18,11 +18,11 @@ class AdminEngagementResponse {
     clients: (json["clients"] as List<Object?>)
         .map((item) => AdminClientUse.fromJson(item as Map<String, Object?>))
         .toList(),
-    from: json["from"] as String,
+    from: json.containsKey("from") ? json["from"] as String : null,
     functions: (json["functions"] as List<Object?>)
         .map((item) => AdminFunctionUse.fromJson(item as Map<String, Object?>))
         .toList(),
-    to: json["to"] as String,
+    to: json.containsKey("to") ? json["to"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -31,11 +31,11 @@ class AdminEngagementResponse {
 
   final List<AdminClientUse> clients;
 
-  final String from;
+  final String? from;
 
   final List<AdminFunctionUse> functions;
 
-  final String to;
+  final String? to;
 
   static const _knownKeys = <String>{"clients", "from", "functions", "to"};
 
@@ -45,8 +45,8 @@ class AdminEngagementResponse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "clients": this.clients.map((item) => item.toJson()).toList(),
-    "from": this.from,
+    if (this.from != null) "from": this.from,
     "functions": this.functions.map((item) => item.toJson()).toList(),
-    "to": this.to,
+    if (this.to != null) "to": this.to,
   };
 }

@@ -2,24 +2,26 @@
 
 class MoneyTransactionView {
   const MoneyTransactionView({
-    required this.accountId,
+    this.accountId,
     required this.amountCents,
     required this.categoryConfirmed,
     this.categoryId,
     this.changesetId,
     this.description,
-    required this.id,
+    this.id,
     this.note,
-    required this.occurredOn,
+    this.occurredOn,
     required this.pending,
-    required this.source,
+    this.source,
     required this.transfer,
     this.additionalProperties = const {},
   });
 
   factory MoneyTransactionView.fromJson(Map<String, Object?> json) =>
       MoneyTransactionView(
-        accountId: json["accountId"] as String,
+        accountId: json.containsKey("accountId")
+            ? json["accountId"] as String
+            : null,
         amountCents: json["amountCents"] as int,
         categoryConfirmed: json["categoryConfirmed"] as bool,
         categoryId: json.containsKey("categoryId")
@@ -31,11 +33,13 @@ class MoneyTransactionView {
         description: json.containsKey("description")
             ? json["description"] as String?
             : null,
-        id: json["id"] as String,
+        id: json.containsKey("id") ? json["id"] as String : null,
         note: json.containsKey("note") ? json["note"] as String? : null,
-        occurredOn: json["occurredOn"] as String,
+        occurredOn: json.containsKey("occurredOn")
+            ? json["occurredOn"] as String
+            : null,
         pending: json["pending"] as bool,
-        source: json["source"] as String,
+        source: json.containsKey("source") ? json["source"] as String : null,
         transfer: json["transfer"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
@@ -43,7 +47,7 @@ class MoneyTransactionView {
         },
       );
 
-  final String accountId;
+  final String? accountId;
 
   final int amountCents;
 
@@ -55,15 +59,15 @@ class MoneyTransactionView {
 
   final String? description;
 
-  final String id;
+  final String? id;
 
   final String? note;
 
-  final String occurredOn;
+  final String? occurredOn;
 
   final bool pending;
 
-  final String source;
+  final String? source;
 
   final bool transfer;
 
@@ -87,17 +91,17 @@ class MoneyTransactionView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "accountId": this.accountId,
+    if (this.accountId != null) "accountId": this.accountId,
     "amountCents": this.amountCents,
     "categoryConfirmed": this.categoryConfirmed,
     if (this.categoryId != null) "categoryId": this.categoryId,
     if (this.changesetId != null) "changesetId": this.changesetId,
     if (this.description != null) "description": this.description,
-    "id": this.id,
+    if (this.id != null) "id": this.id,
     if (this.note != null) "note": this.note,
-    "occurredOn": this.occurredOn,
+    if (this.occurredOn != null) "occurredOn": this.occurredOn,
     "pending": this.pending,
-    "source": this.source,
+    if (this.source != null) "source": this.source,
     "transfer": this.transfer,
   };
 }

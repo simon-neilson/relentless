@@ -84,7 +84,7 @@ class SavedPhotoImage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final label = l10n.bodyPhotoImageLabel(
-      poseLabel(l10n, BodyPose.of(photo.pose.value)),
+      poseLabel(l10n, BodyPose.of(photo.pose?.value)),
       photoDay(photo.occurredOn),
     );
     if (photo.purged) {
@@ -98,7 +98,7 @@ class SavedPhotoImage extends ConsumerWidget {
         ),
       );
     }
-    return switch (ref.watch(bodyPhotoImageProvider(photo.id))) {
+    return switch (ref.watch(bodyPhotoImageProvider(photo.id!))) {
       AsyncData(:final value) => ProcessedImage(
         png: value,
         semanticLabel: label,
@@ -287,11 +287,11 @@ class DayBodyPhotos extends ConsumerWidget {
                   child: Semantics(
                     button: true,
                     label: l10n.bodyPhotoImageLabel(
-                      poseLabel(l10n, BodyPose.of(photo.pose.value)),
+                      poseLabel(l10n, BodyPose.of(photo.pose?.value)),
                       photoDay(photo.occurredOn),
                     ),
                     child: GestureDetector(
-                      onTap: () => onOpen(photo.id),
+                      onTap: () => onOpen(photo.id!),
                       child: ExcludeSemantics(
                         child: SavedPhotoImage(photo: photo),
                       ),

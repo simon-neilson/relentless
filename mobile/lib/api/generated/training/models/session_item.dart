@@ -7,8 +7,8 @@ class SessionItem {
   const SessionItem({
     this.clinicianPlan,
     required this.exercises,
-    required this.id,
-    required this.name,
+    this.id,
+    this.name,
     required this.ord,
     this.sessionTypeId,
     this.additionalProperties = const {},
@@ -27,8 +27,8 @@ class SessionItem {
           (item) => TemplateExerciseItem.fromJson(item as Map<String, Object?>),
         )
         .toList(),
-    id: json["id"] as String,
-    name: json["name"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
     ord: json["ord"] as int,
     sessionTypeId: json.containsKey("sessionTypeId")
         ? json["sessionTypeId"] as String?
@@ -43,9 +43,9 @@ class SessionItem {
 
   final List<TemplateExerciseItem> exercises;
 
-  final String id;
+  final String? id;
 
-  final String name;
+  final String? name;
 
   final int ord;
 
@@ -68,8 +68,8 @@ class SessionItem {
     if (this.clinicianPlan != null)
       "clinicianPlan": this.clinicianPlan?.toJson(),
     "exercises": this.exercises.map((item) => item.toJson()).toList(),
-    "id": this.id,
-    "name": this.name,
+    if (this.id != null) "id": this.id,
+    if (this.name != null) "name": this.name,
     "ord": this.ord,
     if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
   };

@@ -61,7 +61,12 @@ class KeyUnlocker {
         publicKey: pair.publicKeyBase64,
       ),
     );
-    return PendingApproval(started.id, started.code, started.expiresAt, pair);
+    return PendingApproval(
+      started.id!,
+      started.code!,
+      started.expiresAt!,
+      pair,
+    );
   }
 
   /// Asks whether [pending] was approved. Once it was, opens and keeps this
@@ -106,7 +111,9 @@ class KeyUnlocker {
     final status = await _api.getMeKey();
     return [
       for (final copy in status.copies)
-        if (copy.kind == KeyCopyViewKind.passkey && copy.credentialId != null)
+        if (copy.kind == KeyCopyViewKind.passkey &&
+            copy.id != null &&
+            copy.credentialId != null)
           copy,
     ];
   }
@@ -145,7 +152,7 @@ class KeyUnlocker {
     final me = await _ref.read(apiProvider).me.getMe();
     final made = await _ref
         .read(passkeysProvider)
-        .make(accountId: me.id, name: me.email);
+        .make(accountId: me.id!, name: me.email ?? 'Relentless');
     await _api.postMeKeyCopies(
       body: AddKeyCopyRequest(
         kind: AddKeyCopyRequestKind.passkey,
@@ -201,7 +208,7 @@ class KeyUnlocker {
 
   /// A new recovery code, shown once. The old one stops working.
   Future<String> newRecoveryCode() async =>
-      (await _api.postMeKeyRecoveryCode()).code;
+      (await _api.postMeKeyRecoveryCode()).code!;
 
   /// Goes Private (FR-KEY-02): after this phone has a copy of its own and a
   /// recovery code was made, Relentless's copy is erased.

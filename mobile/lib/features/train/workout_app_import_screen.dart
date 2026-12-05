@@ -287,7 +287,7 @@ class _WorkoutAppImportScreenState
     const SizedBox(height: TokenSpace.s8),
     for (final d in duplicates.take(_listed))
       _Line(
-        title: '${_day(d.date)} · ${d.name}',
+        title: '${_day(d.date)} · ${d.name ?? ''}',
         detail: d.matched == null
             ? null
             : d.reason == WorkoutCsvDuplicateReason.logged
@@ -311,13 +311,13 @@ class _WorkoutAppImportScreenState
     const SizedBox(height: TokenSpace.s8),
     for (final e in exercises)
       _Line(
-        title: '${e.name} · ${l10n.trainImportSets(e.sets)}',
+        title: '${e.name ?? ''} · ${l10n.trainImportSets(e.sets)}',
         detail: switch (e.source) {
           WorkoutCsvExerciseSource.existing => l10n.trainImportExisting(
-            e.matched ?? e.name,
+            e.matched ?? e.name ?? '',
           ),
           WorkoutCsvExerciseSource.library2 => l10n.trainImportLibrary(
-            e.matched ?? e.name,
+            e.matched ?? e.name ?? '',
           ),
           _ => l10n.trainImportNew,
         },

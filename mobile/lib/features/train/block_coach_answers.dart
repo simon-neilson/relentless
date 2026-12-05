@@ -7,12 +7,12 @@ part of 'block_coach_screen.dart';
 class _ItemAnswer extends ChangeNotifier {
   _ItemAnswer(this.item) {
     final answer = item.answer;
-    choices.addAll(answer.choices);
-    yes = answer.yes;
-    if (answer.number case final n?) {
+    choices.addAll(answer?.choices ?? const <String>[]);
+    yes = answer?.yes;
+    if (answer?.number case final n?) {
       number.text = NumberFormat('0.##').format(n);
     }
-    text.text = answer.text ?? '';
+    text.text = answer?.text ?? '';
     text.addListener(notifyListeners);
     number.addListener(notifyListeners);
   }
@@ -23,7 +23,7 @@ class _ItemAnswer extends ChangeNotifier {
   final choices = <String>{};
   bool? yes;
 
-  String get type => item.type;
+  String get type => item.type ?? 'short_text';
 
   void toggle(String value) {
     if (type == 'single_choice') {
@@ -43,7 +43,7 @@ class _ItemAnswer extends ChangeNotifier {
 
   /// The answer to send, or null while there isn't a valid one.
   BlockInterviewAnswerRequest? toRequest() {
-    final id = item.id;
+    final id = item.id!;
     final words = text.text.trim().isEmpty ? null : text.text.trim();
     switch (type) {
       case 'single_choice':
@@ -113,7 +113,7 @@ class _ItemInput extends StatelessWidget {
   /// The options as chips: one to pick, or several.
   Widget _choices() {
     void Function(bool)? onSelected(BlockInterviewOption option) =>
-        enabled ? (_) => answer.toggle(option.value) : null;
+        enabled ? (_) => answer.toggle(option.value!) : null;
     return Wrap(
       spacing: TokenSpace.s8,
       runSpacing: TokenSpace.s8,
@@ -121,13 +121,13 @@ class _ItemInput extends StatelessWidget {
         for (final option in answer.item.options)
           if (answer.type == 'single_choice')
             ChoiceChip(
-              label: Text(option.label),
+              label: Text(option.label ?? ''),
               selected: answer.choices.contains(option.value),
               onSelected: onSelected(option),
             )
           else
             FilterChip(
-              label: Text(option.label),
+              label: Text(option.label ?? ''),
               selected: answer.choices.contains(option.value),
               onSelected: onSelected(option),
             ),
@@ -215,13 +215,13 @@ class _ChangeSheetState extends State<_ChangeSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          SectionLabel(item.label),
+          SectionLabel(item.label ?? ''),
           const SizedBox(height: TokenSpace.s8),
-          Text(item.prompt, style: TokenText.title),
-          if ((item.why).isNotEmpty) ...[
+          Text(item.prompt ?? '', style: TokenText.title),
+          if ((item.why ?? '').isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s4),
             Text(
-              item.why,
+              item.why!,
               style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
             ),
           ],

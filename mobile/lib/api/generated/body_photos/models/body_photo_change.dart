@@ -2,7 +2,7 @@
 
 class BodyPhotoChange {
   const BodyPhotoChange({
-    required this.level,
+    this.level,
     required this.percent,
     required this.plusMinus,
     required this.real,
@@ -11,7 +11,7 @@ class BodyPhotoChange {
 
   factory BodyPhotoChange.fromJson(Map<String, Object?> json) =>
       BodyPhotoChange(
-        level: json["level"] as String,
+        level: json.containsKey("level") ? json["level"] as String : null,
         percent: json["percent"] as num,
         plusMinus: json["plusMinus"] as num,
         real: json["real"] as bool,
@@ -21,7 +21,7 @@ class BodyPhotoChange {
         },
       );
 
-  final String level;
+  final String? level;
 
   final num percent;
 
@@ -36,7 +36,7 @@ class BodyPhotoChange {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "level": this.level,
+    if (this.level != null) "level": this.level,
     "percent": this.percent,
     "plusMinus": this.plusMinus,
     "real": this.real,

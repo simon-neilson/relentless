@@ -74,7 +74,7 @@ class BodyPhotoScreen extends ConsumerWidget {
     try {
       final result = await change();
       _changed(ref, photo);
-      if (result.photo.occurredOn case final day) {
+      if (result.photo?.occurredOn case final day?) {
         ref.invalidate(bodyPhotosOnDayProvider(day));
       }
       final changesetId = result.changesetId;
@@ -163,7 +163,7 @@ class BodyPhotoScreen extends ConsumerWidget {
               photo == null
                   ? l10n.bodyPhotosTitle
                   : l10n.bodyPhotoTitle(
-                      poseLabel(l10n, BodyPose.of(photo.pose.value)),
+                      poseLabel(l10n, BodyPose.of(photo.pose?.value)),
                       photoDay(photo.occurredOn),
                     ),
             ),
@@ -269,7 +269,7 @@ class BodyPhotoScreen extends ConsumerWidget {
         if (!(photo.deleted) && !(photo.purged)) ...[
           const SizedBox(height: TokenLayout.cardGap),
           BodyPhotoAnalysisCard(
-            photoId: photo.id,
+            photoId: photo.id!,
             comparedWith: photo.comparedWith,
           ),
         ],
@@ -287,7 +287,7 @@ class BodyPhotoScreen extends ConsumerWidget {
                     alignment: AlignmentDirectional.centerEnd,
                     child: TextButton(
                       onPressed: () => context.push(
-                        AppRoutes.bodyPhotoCompare(earlier, photo.id),
+                        AppRoutes.bodyPhotoCompare(earlier, photo.id!),
                       ),
                       child: Text(l10n.bodyPhotoCompare),
                     ),
@@ -337,8 +337,8 @@ class _EditSheet extends ConsumerStatefulWidget {
 
 class _EditSheetState extends ConsumerState<_EditSheet> {
   late DateTime _day =
-      DateTime.tryParse(widget.photo.occurredOn) ?? DateTime.now();
-  late BodyPose _pose = BodyPose.of(widget.photo.pose.value);
+      DateTime.tryParse(widget.photo.occurredOn ?? '') ?? DateTime.now();
+  late BodyPose _pose = BodyPose.of(widget.photo.pose?.value);
   late final _note = TextEditingController(text: widget.photo.note ?? '');
 
   @override

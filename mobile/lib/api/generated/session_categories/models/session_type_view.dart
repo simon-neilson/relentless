@@ -8,15 +8,15 @@ class SessionTypeView {
   const SessionTypeView({
     required this.aliases,
     required this.archived,
-    required this.better,
+    this.better,
     required this.burnsEnergy,
     required this.exercise,
     this.headlineTotal,
-    required this.icon,
+    this.icon,
     this.id,
-    required this.key,
+    this.key,
     required this.metrics,
-    required this.name,
+    this.name,
     required this.ownSwitches,
     required this.prompts,
     required this.setRecords,
@@ -31,19 +31,19 @@ class SessionTypeView {
         .map((item) => item as String)
         .toList(),
     archived: json["archived"] as bool,
-    better: json["better"] as String,
+    better: json.containsKey("better") ? json["better"] as String : null,
     burnsEnergy: json["burnsEnergy"] as bool,
     exercise: json["exercise"] as bool,
     headlineTotal: json.containsKey("headlineTotal")
         ? json["headlineTotal"] as String?
         : null,
-    icon: json["icon"] as String,
+    icon: json.containsKey("icon") ? json["icon"] as String : null,
     id: json.containsKey("id") ? json["id"] as String? : null,
-    key: json["key"] as String,
+    key: json.containsKey("key") ? json["key"] as String : null,
     metrics: (json["metrics"] as List<Object?>)
         .map((item) => SessionMetricView.fromJson(item as Map<String, Object?>))
         .toList(),
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     ownSwitches: json["ownSwitches"] as bool,
     prompts: (json["prompts"] as List<Object?>)
         .map(
@@ -67,7 +67,7 @@ class SessionTypeView {
 
   final bool archived;
 
-  final String better;
+  final String? better;
 
   final bool burnsEnergy;
 
@@ -75,15 +75,15 @@ class SessionTypeView {
 
   final String? headlineTotal;
 
-  final String icon;
+  final String? icon;
 
   final String? id;
 
-  final String key;
+  final String? key;
 
   final List<SessionMetricView> metrics;
 
-  final String name;
+  final String? name;
 
   final bool ownSwitches;
 
@@ -118,15 +118,15 @@ class SessionTypeView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "aliases": this.aliases.map((item) => item).toList(),
     "archived": this.archived,
-    "better": this.better,
+    if (this.better != null) "better": this.better,
     "burnsEnergy": this.burnsEnergy,
     "exercise": this.exercise,
     if (this.headlineTotal != null) "headlineTotal": this.headlineTotal,
-    "icon": this.icon,
+    if (this.icon != null) "icon": this.icon,
     if (this.id != null) "id": this.id,
-    "key": this.key,
+    if (this.key != null) "key": this.key,
     "metrics": this.metrics.map((item) => item.toJson()).toList(),
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     "ownSwitches": this.ownSwitches,
     "prompts": this.prompts.map((item) => item.toJson()).toList(),
     "setRecords": this.setRecords.map((item) => item).toList(),

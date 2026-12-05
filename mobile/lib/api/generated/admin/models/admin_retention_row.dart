@@ -4,18 +4,20 @@ import 'admin_retention_week.dart';
 
 class AdminRetentionRow {
   const AdminRetentionRow({
-    required this.joinedOn,
-    required this.key,
-    required this.label,
+    this.joinedOn,
+    this.key,
+    this.label,
     required this.weeks,
     this.additionalProperties = const {},
   });
 
   factory AdminRetentionRow.fromJson(Map<String, Object?> json) =>
       AdminRetentionRow(
-        joinedOn: json["joinedOn"] as String,
-        key: json["key"] as String,
-        label: json["label"] as String,
+        joinedOn: json.containsKey("joinedOn")
+            ? json["joinedOn"] as String
+            : null,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        label: json.containsKey("label") ? json["label"] as String : null,
         weeks: (json["weeks"] as List<Object?>)
             .map(
               (item) =>
@@ -28,11 +30,11 @@ class AdminRetentionRow {
         },
       );
 
-  final String joinedOn;
+  final String? joinedOn;
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
   final List<AdminRetentionWeek> weeks;
 
@@ -43,9 +45,9 @@ class AdminRetentionRow {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "joinedOn": this.joinedOn,
-    "key": this.key,
-    "label": this.label,
+    if (this.joinedOn != null) "joinedOn": this.joinedOn,
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
     "weeks": this.weeks.map((item) => item.toJson()).toList(),
   };
 }

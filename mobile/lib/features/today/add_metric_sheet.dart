@@ -92,7 +92,10 @@ class AddMetricSheet extends ConsumerWidget {
   static Map<String, MetricStateView>? _statesOf(
     AsyncValue<MetricStates> checked,
   ) => switch (checked) {
-    AsyncValue(:final value?) => {for (final s in value.states) s.metric: s},
+    AsyncValue(:final value?) => {
+      for (final s in value.states)
+        if (s.metric != null) s.metric!: s,
+    },
     AsyncError() => const <String, MetricStateView>{},
     _ => null,
   };

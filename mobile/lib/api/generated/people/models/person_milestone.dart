@@ -4,24 +4,26 @@ import 'person_milestone_state.dart';
 
 class PersonMilestone {
   const PersonMilestone({
-    required this.due,
+    this.due,
     required this.last,
     required this.number,
     this.reachedOn,
-    required this.state,
+    this.state,
     required this.value,
     this.additionalProperties = const {},
   });
 
   factory PersonMilestone.fromJson(Map<String, Object?> json) =>
       PersonMilestone(
-        due: json["due"] as String,
+        due: json.containsKey("due") ? json["due"] as String : null,
         last: json["last"] as bool,
         number: json["number"] as int,
         reachedOn: json.containsKey("reachedOn")
             ? json["reachedOn"] as String?
             : null,
-        state: PersonMilestoneState.fromJson(json["state"]),
+        state: json.containsKey("state")
+            ? PersonMilestoneState.fromJson(json["state"])
+            : null,
         value: json["value"] as num,
         additionalProperties: {
           for (final entry in json.entries)
@@ -29,7 +31,7 @@ class PersonMilestone {
         },
       );
 
-  final String due;
+  final String? due;
 
   final bool last;
 
@@ -37,7 +39,7 @@ class PersonMilestone {
 
   final String? reachedOn;
 
-  final PersonMilestoneState state;
+  final PersonMilestoneState? state;
 
   final num value;
 
@@ -55,11 +57,11 @@ class PersonMilestone {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "due": this.due,
+    if (this.due != null) "due": this.due,
     "last": this.last,
     "number": this.number,
     if (this.reachedOn != null) "reachedOn": this.reachedOn,
-    "state": this.state.toJson(),
+    if (this.state != null) "state": this.state?.toJson(),
     "value": this.value,
   };
 }

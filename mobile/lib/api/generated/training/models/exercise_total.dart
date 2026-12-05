@@ -2,39 +2,41 @@
 
 class ExerciseTotal {
   const ExerciseTotal({
-    required this.exerciseId,
-    required this.name,
+    this.exerciseId,
+    this.name,
     this.percentChange,
     this.previousVolume,
-    required this.volume,
+    this.volume,
     this.additionalProperties = const {},
   });
 
   factory ExerciseTotal.fromJson(Map<String, Object?> json) => ExerciseTotal(
-    exerciseId: json["exerciseId"] as String,
-    name: json["name"] as String,
+    exerciseId: json.containsKey("exerciseId")
+        ? json["exerciseId"] as String
+        : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
     percentChange: json.containsKey("percentChange")
         ? json["percentChange"] as num?
         : null,
     previousVolume: json.containsKey("previousVolume")
         ? json["previousVolume"] as num?
         : null,
-    volume: json["volume"] as num,
+    volume: json.containsKey("volume") ? json["volume"] as num : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String exerciseId;
+  final String? exerciseId;
 
-  final String name;
+  final String? name;
 
   final num? percentChange;
 
   final num? previousVolume;
 
-  final num volume;
+  final num? volume;
 
   static const _knownKeys = <String>{
     "exerciseId",
@@ -49,10 +51,10 @@ class ExerciseTotal {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "exerciseId": this.exerciseId,
-    "name": this.name,
+    if (this.exerciseId != null) "exerciseId": this.exerciseId,
+    if (this.name != null) "name": this.name,
     if (this.percentChange != null) "percentChange": this.percentChange,
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
-    "volume": this.volume,
+    if (this.volume != null) "volume": this.volume,
   };
 }

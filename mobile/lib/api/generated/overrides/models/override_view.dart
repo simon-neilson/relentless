@@ -5,24 +5,30 @@ import 'override_result_override_mode.dart';
 
 class OverrideView {
   const OverrideView({
-    required this.createdAt,
-    required this.date,
-    required this.id,
-    required this.metric,
-    required this.mode,
-    required this.reason,
+    this.createdAt,
+    this.date,
+    this.id,
+    this.metric,
+    this.mode,
+    this.reason,
     this.targetEntryId,
     this.value,
     this.additionalProperties = const {},
   });
 
   factory OverrideView.fromJson(Map<String, Object?> json) => OverrideView(
-    createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
-    date: json["date"] as String,
-    id: json["id"] as String,
-    metric: OverrideResultOverrideMetric.fromJson(json["metric"]),
-    mode: OverrideResultOverrideMode.fromJson(json["mode"]),
-    reason: json["reason"] as String,
+    createdAt: json.containsKey("createdAt")
+        ? DateTime.parse(json["createdAt"] as String).toUtc()
+        : null,
+    date: json.containsKey("date") ? json["date"] as String : null,
+    id: json.containsKey("id") ? json["id"] as String : null,
+    metric: json.containsKey("metric")
+        ? OverrideResultOverrideMetric.fromJson(json["metric"])
+        : null,
+    mode: json.containsKey("mode")
+        ? OverrideResultOverrideMode.fromJson(json["mode"])
+        : null,
+    reason: json.containsKey("reason") ? json["reason"] as String : null,
     targetEntryId: json.containsKey("targetEntryId")
         ? json["targetEntryId"] as String?
         : null,
@@ -33,17 +39,17 @@ class OverrideView {
     },
   );
 
-  final DateTime createdAt;
+  final DateTime? createdAt;
 
-  final String date;
+  final String? date;
 
-  final String id;
+  final String? id;
 
-  final OverrideResultOverrideMetric metric;
+  final OverrideResultOverrideMetric? metric;
 
-  final OverrideResultOverrideMode mode;
+  final OverrideResultOverrideMode? mode;
 
-  final String reason;
+  final String? reason;
 
   final String? targetEntryId;
 
@@ -65,12 +71,13 @@ class OverrideView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "createdAt": this.createdAt.toUtc().toIso8601String(),
-    "date": this.date,
-    "id": this.id,
-    "metric": this.metric.toJson(),
-    "mode": this.mode.toJson(),
-    "reason": this.reason,
+    if (this.createdAt != null)
+      "createdAt": this.createdAt?.toUtc().toIso8601String(),
+    if (this.date != null) "date": this.date,
+    if (this.id != null) "id": this.id,
+    if (this.metric != null) "metric": this.metric?.toJson(),
+    if (this.mode != null) "mode": this.mode?.toJson(),
+    if (this.reason != null) "reason": this.reason,
     if (this.targetEntryId != null) "targetEntryId": this.targetEntryId,
     if (this.value != null) "value": this.value,
   };

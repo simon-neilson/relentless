@@ -4,14 +4,14 @@ class AdminPerson {
   const AdminPerson({
     required this.activeDays28,
     required this.activeDays7,
-    required this.aiMonthAud,
+    this.aiMonthAud,
     required this.aiPaused,
-    required this.budgetAud,
+    this.budgetAud,
     required this.clients,
     required this.goalChecks28,
-    required this.joinedOn,
-    required this.key,
-    required this.label,
+    this.joinedOn,
+    this.key,
+    this.label,
     this.lastActiveDay,
     this.ownAi,
     required this.weeksActive,
@@ -21,16 +21,18 @@ class AdminPerson {
   factory AdminPerson.fromJson(Map<String, Object?> json) => AdminPerson(
     activeDays28: json["activeDays28"] as int,
     activeDays7: json["activeDays7"] as int,
-    aiMonthAud: json["aiMonthAud"] as num,
+    aiMonthAud: json.containsKey("aiMonthAud")
+        ? json["aiMonthAud"] as num
+        : null,
     aiPaused: json["aiPaused"] as bool,
-    budgetAud: json["budgetAud"] as num,
+    budgetAud: json.containsKey("budgetAud") ? json["budgetAud"] as num : null,
     clients: (json["clients"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
     goalChecks28: json["goalChecks28"] as int,
-    joinedOn: json["joinedOn"] as String,
-    key: json["key"] as String,
-    label: json["label"] as String,
+    joinedOn: json.containsKey("joinedOn") ? json["joinedOn"] as String : null,
+    key: json.containsKey("key") ? json["key"] as String : null,
+    label: json.containsKey("label") ? json["label"] as String : null,
     lastActiveDay: json.containsKey("lastActiveDay")
         ? json["lastActiveDay"] as String?
         : null,
@@ -46,21 +48,21 @@ class AdminPerson {
 
   final int activeDays7;
 
-  final num aiMonthAud;
+  final num? aiMonthAud;
 
   final bool aiPaused;
 
-  final num budgetAud;
+  final num? budgetAud;
 
   final List<String> clients;
 
   final int goalChecks28;
 
-  final String joinedOn;
+  final String? joinedOn;
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
   final String? lastActiveDay;
 
@@ -91,14 +93,14 @@ class AdminPerson {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "activeDays28": this.activeDays28,
     "activeDays7": this.activeDays7,
-    "aiMonthAud": this.aiMonthAud,
+    if (this.aiMonthAud != null) "aiMonthAud": this.aiMonthAud,
     "aiPaused": this.aiPaused,
-    "budgetAud": this.budgetAud,
+    if (this.budgetAud != null) "budgetAud": this.budgetAud,
     "clients": this.clients.map((item) => item).toList(),
     "goalChecks28": this.goalChecks28,
-    "joinedOn": this.joinedOn,
-    "key": this.key,
-    "label": this.label,
+    if (this.joinedOn != null) "joinedOn": this.joinedOn,
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
     if (this.lastActiveDay != null) "lastActiveDay": this.lastActiveDay,
     if (this.ownAi != null) "ownAi": this.ownAi,
     "weeksActive": this.weeksActive,

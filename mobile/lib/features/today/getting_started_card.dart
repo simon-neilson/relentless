@@ -95,7 +95,7 @@ List<GettingStartedStep> gettingStartedSteps(
   Section? of(String type) => sections.where((s) => s.type == type).firstOrNull;
   bool started(Section? s) => s != null && !s.isEmpty;
   String interview(Section? s) =>
-      s?.id == null ? AppRoutes.yourCoach : AppRoutes.coachInterview(s!.id);
+      s?.id == null ? AppRoutes.yourCoach : AppRoutes.coachInterview(s!.id!);
   final goals = of(goalsSectionType);
   final style = of(_styleSectionType);
   return [

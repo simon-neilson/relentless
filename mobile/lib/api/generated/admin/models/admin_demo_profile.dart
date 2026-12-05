@@ -3,30 +3,32 @@
 class AdminDemoProfile {
   const AdminDemoProfile({
     required this.builtIn,
-    required this.createdAt,
+    this.createdAt,
     this.fedBy,
     this.fedUntil,
-    required this.id,
-    required this.name,
+    this.id,
+    this.name,
     required this.opened,
-    required this.summary,
+    this.summary,
     this.additionalProperties = const {},
   });
 
   factory AdminDemoProfile.fromJson(Map<String, Object?> json) =>
       AdminDemoProfile(
         builtIn: json["builtIn"] as bool,
-        createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
+        createdAt: json.containsKey("createdAt")
+            ? DateTime.parse(json["createdAt"] as String).toUtc()
+            : null,
         fedBy: json.containsKey("fedBy") ? json["fedBy"] as String? : null,
         fedUntil: json.containsKey("fedUntil")
             ? json["fedUntil"] == null
                   ? null
                   : DateTime.parse(json["fedUntil"] as String).toUtc()
             : null,
-        id: json["id"] as String,
-        name: json["name"] as String,
+        id: json.containsKey("id") ? json["id"] as String : null,
+        name: json.containsKey("name") ? json["name"] as String : null,
         opened: json["opened"] as bool,
-        summary: json["summary"] as String,
+        summary: json.containsKey("summary") ? json["summary"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -35,19 +37,19 @@ class AdminDemoProfile {
 
   final bool builtIn;
 
-  final DateTime createdAt;
+  final DateTime? createdAt;
 
   final String? fedBy;
 
   final DateTime? fedUntil;
 
-  final String id;
+  final String? id;
 
-  final String name;
+  final String? name;
 
   final bool opened;
 
-  final String summary;
+  final String? summary;
 
   static const _knownKeys = <String>{
     "builtIn",
@@ -66,13 +68,14 @@ class AdminDemoProfile {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "builtIn": this.builtIn,
-    "createdAt": this.createdAt.toUtc().toIso8601String(),
+    if (this.createdAt != null)
+      "createdAt": this.createdAt?.toUtc().toIso8601String(),
     if (this.fedBy != null) "fedBy": this.fedBy,
     if (this.fedUntil != null)
       "fedUntil": this.fedUntil?.toUtc().toIso8601String(),
-    "id": this.id,
-    "name": this.name,
+    if (this.id != null) "id": this.id,
+    if (this.name != null) "name": this.name,
     "opened": this.opened,
-    "summary": this.summary,
+    if (this.summary != null) "summary": this.summary,
   };
 }

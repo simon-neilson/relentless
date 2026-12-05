@@ -56,26 +56,23 @@ void main() {
     List<TargetView> targets = const [deficitTarget],
     Map<String, Object?>? budget,
   }) => DayResponse.fromJson(
-    apiJson(
-      'DayResponse',
-      apiJson('DayResponse', {
-        'date': '2026-06-15',
-        'partial': true,
-        'out': out,
-        'intake': {'kcal': eaten},
-        'targets': [
-          for (final t in targets)
-            {
-              'name': t.name,
-              'metric': t.metric,
-              'comparator': t.comparator,
-              'value': t.value,
-              'unit': t.unit,
-            },
-        ],
-        'budget': budget,
-      }),
-    ),
+    apiJson('DayResponse', {
+      'date': '2026-06-15',
+      'partial': true,
+      'out': out,
+      'intake': {'kcal': eaten},
+      'targets': [
+        for (final t in targets)
+          {
+            'name': t.name,
+            'metric': t.metric,
+            'comparator': t.comparator,
+            'value': t.value,
+            'unit': t.unit,
+          },
+      ],
+      'budget': budget,
+    }),
   );
 
   group('EnergyBudget, against the cases the server runs too', () {
@@ -88,15 +85,12 @@ void main() {
         final expected = c['budget'] as Map<String, Object?>?;
         final budget = EnergyBudget.of(
           DayResponse.fromJson(
-            apiJson(
-              'DayResponse',
-              apiJson('DayResponse', {
-                'date': '2026-06-15',
-                'out': c['out'],
-                'intake': {'kcal': c['eaten']},
-                'budget': expected,
-              }),
-            ),
+            apiJson('DayResponse', {
+              'date': '2026-06-15',
+              'out': c['out'],
+              'intake': {'kcal': c['eaten']},
+              'budget': expected,
+            }),
           ),
         );
         if (expected == null) {
@@ -150,19 +144,16 @@ void main() {
       num? targetHigh,
       num? start,
     }) => GoalProgress.fromJson(
-      apiJson(
-        'GoalProgress',
-        apiJson('GoalProgress', {
-          'id': 'g1',
-          'kind': 'MEASURED',
-          'metric': 'weight.trend',
-          'comparator': comparator,
-          'cadence': cadence,
-          'target': target,
-          'targetHigh': ?targetHigh,
-          'start': ?start,
-        }),
-      ),
+      apiJson('GoalProgress', {
+        'id': 'g1',
+        'kind': 'MEASURED',
+        'metric': 'weight.trend',
+        'comparator': comparator,
+        'cadence': cadence,
+        'target': target,
+        'targetHigh': ?targetHigh,
+        'start': ?start,
+      }),
     );
 
     final zeroBudget = sent(targetDeficit: 0, eaten: 1500);

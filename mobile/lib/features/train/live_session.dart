@@ -121,7 +121,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
           .training
           .postWorkouts(body: request);
       _show(view.toJson(), keepPlace: false);
-      return view.id;
+      return view.id!;
     } on Object catch (error) {
       // No connection or trouble on the server: it starts on the phone and
       // the start goes with what follows (D80).
@@ -174,7 +174,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
           ),
         );
     _show(view.toJson(), keepPlace: false);
-    return view.id;
+    return view.id!;
   }
 
   /// Adds [item] to this session only, at the end, and shows it

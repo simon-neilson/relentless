@@ -2,8 +2,8 @@
 
 class FoodOnDay {
   const FoodOnDay({
-    required this.entryId,
-    required this.foodItemId,
+    this.entryId,
+    this.foodItemId,
     this.kcal,
     this.quantity,
     this.serves,
@@ -12,8 +12,10 @@ class FoodOnDay {
   });
 
   factory FoodOnDay.fromJson(Map<String, Object?> json) => FoodOnDay(
-    entryId: json["entryId"] as String,
-    foodItemId: json["foodItemId"] as String,
+    entryId: json.containsKey("entryId") ? json["entryId"] as String : null,
+    foodItemId: json.containsKey("foodItemId")
+        ? json["foodItemId"] as String
+        : null,
     kcal: json.containsKey("kcal") ? json["kcal"] as num? : null,
     quantity: json.containsKey("quantity") ? json["quantity"] as num? : null,
     serves: json.containsKey("serves") ? json["serves"] as num? : null,
@@ -24,9 +26,9 @@ class FoodOnDay {
     },
   );
 
-  final String entryId;
+  final String? entryId;
 
-  final String foodItemId;
+  final String? foodItemId;
 
   final num? kcal;
 
@@ -50,8 +52,8 @@ class FoodOnDay {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "entryId": this.entryId,
-    "foodItemId": this.foodItemId,
+    if (this.entryId != null) "entryId": this.entryId,
+    if (this.foodItemId != null) "foodItemId": this.foodItemId,
     if (this.kcal != null) "kcal": this.kcal,
     if (this.quantity != null) "quantity": this.quantity,
     if (this.serves != null) "serves": this.serves,

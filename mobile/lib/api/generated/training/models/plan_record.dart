@@ -6,8 +6,8 @@ import 'workout_view.dart';
 
 class PlanRecord {
   const PlanRecord({
-    required this.name,
-    required this.plan,
+    this.name,
+    this.plan,
     required this.planned,
     required this.sessions,
     this.since,
@@ -15,8 +15,10 @@ class PlanRecord {
   });
 
   factory PlanRecord.fromJson(Map<String, Object?> json) => PlanRecord(
-    name: json["name"] as String,
-    plan: ClinicianPlan.fromJson(json["plan"] as Map<String, Object?>),
+    name: json.containsKey("name") ? json["name"] as String : null,
+    plan: json.containsKey("plan")
+        ? ClinicianPlan.fromJson(json["plan"] as Map<String, Object?>)
+        : null,
     planned: (json["planned"] as List<Object?>)
         .map(
           (item) => TemplateExerciseItem.fromJson(item as Map<String, Object?>),
@@ -32,9 +34,9 @@ class PlanRecord {
     },
   );
 
-  final String name;
+  final String? name;
 
-  final ClinicianPlan plan;
+  final ClinicianPlan? plan;
 
   final List<TemplateExerciseItem> planned;
 
@@ -55,8 +57,8 @@ class PlanRecord {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "name": this.name,
-    "plan": this.plan.toJson(),
+    if (this.name != null) "name": this.name,
+    if (this.plan != null) "plan": this.plan?.toJson(),
     "planned": this.planned.map((item) => item.toJson()).toList(),
     "sessions": this.sessions.map((item) => item.toJson()).toList(),
     if (this.since != null) "since": this.since,

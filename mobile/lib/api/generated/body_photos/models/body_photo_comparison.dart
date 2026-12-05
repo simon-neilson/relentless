@@ -6,30 +6,35 @@ import 'body_photo_view.dart';
 class BodyPhotoComparison {
   const BodyPhotoComparison({
     required this.changes,
-    required this.earlier,
-    required this.later,
+    this.earlier,
+    this.later,
     this.additionalProperties = const {},
   });
 
-  factory BodyPhotoComparison.fromJson(
-    Map<String, Object?> json,
-  ) => BodyPhotoComparison(
-    changes: (json["changes"] as List<Object?>)
-        .map((item) => BodyPhotoChange.fromJson(item as Map<String, Object?>))
-        .toList(),
-    earlier: BodyPhotoView.fromJson(json["earlier"] as Map<String, Object?>),
-    later: BodyPhotoView.fromJson(json["later"] as Map<String, Object?>),
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory BodyPhotoComparison.fromJson(Map<String, Object?> json) =>
+      BodyPhotoComparison(
+        changes: (json["changes"] as List<Object?>)
+            .map(
+              (item) => BodyPhotoChange.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        earlier: json.containsKey("earlier")
+            ? BodyPhotoView.fromJson(json["earlier"] as Map<String, Object?>)
+            : null,
+        later: json.containsKey("later")
+            ? BodyPhotoView.fromJson(json["later"] as Map<String, Object?>)
+            : null,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
   final List<BodyPhotoChange> changes;
 
-  final BodyPhotoView earlier;
+  final BodyPhotoView? earlier;
 
-  final BodyPhotoView later;
+  final BodyPhotoView? later;
 
   static const _knownKeys = <String>{"changes", "earlier", "later"};
 
@@ -39,7 +44,7 @@ class BodyPhotoComparison {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "changes": this.changes.map((item) => item.toJson()).toList(),
-    "earlier": this.earlier.toJson(),
-    "later": this.later.toJson(),
+    if (this.earlier != null) "earlier": this.earlier?.toJson(),
+    if (this.later != null) "later": this.later?.toJson(),
   };
 }

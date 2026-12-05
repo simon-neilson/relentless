@@ -6,11 +6,11 @@ class InterviewSummary {
   const InterviewSummary({
     required this.answered,
     this.focusItemKey,
-    required this.id,
-    required this.sectionId,
-    required this.sectionTitle,
-    required this.status,
-    required this.updatedAt,
+    this.id,
+    this.sectionId,
+    this.sectionTitle,
+    this.status,
+    this.updatedAt,
     this.additionalProperties = const {},
   });
 
@@ -20,11 +20,19 @@ class InterviewSummary {
         focusItemKey: json.containsKey("focusItemKey")
             ? json["focusItemKey"] as String?
             : null,
-        id: json["id"] as String,
-        sectionId: json["sectionId"] as String,
-        sectionTitle: json["sectionTitle"] as String,
-        status: InterviewSummaryStatus.fromJson(json["status"]),
-        updatedAt: DateTime.parse(json["updatedAt"] as String).toUtc(),
+        id: json.containsKey("id") ? json["id"] as String : null,
+        sectionId: json.containsKey("sectionId")
+            ? json["sectionId"] as String
+            : null,
+        sectionTitle: json.containsKey("sectionTitle")
+            ? json["sectionTitle"] as String
+            : null,
+        status: json.containsKey("status")
+            ? InterviewSummaryStatus.fromJson(json["status"])
+            : null,
+        updatedAt: json.containsKey("updatedAt")
+            ? DateTime.parse(json["updatedAt"] as String).toUtc()
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -35,15 +43,15 @@ class InterviewSummary {
 
   final String? focusItemKey;
 
-  final String id;
+  final String? id;
 
-  final String sectionId;
+  final String? sectionId;
 
-  final String sectionTitle;
+  final String? sectionTitle;
 
-  final InterviewSummaryStatus status;
+  final InterviewSummaryStatus? status;
 
-  final DateTime updatedAt;
+  final DateTime? updatedAt;
 
   static const _knownKeys = <String>{
     "answered",
@@ -62,10 +70,11 @@ class InterviewSummary {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "answered": this.answered,
     if (this.focusItemKey != null) "focusItemKey": this.focusItemKey,
-    "id": this.id,
-    "sectionId": this.sectionId,
-    "sectionTitle": this.sectionTitle,
-    "status": this.status.toJson(),
-    "updatedAt": this.updatedAt.toUtc().toIso8601String(),
+    if (this.id != null) "id": this.id,
+    if (this.sectionId != null) "sectionId": this.sectionId,
+    if (this.sectionTitle != null) "sectionTitle": this.sectionTitle,
+    if (this.status != null) "status": this.status?.toJson(),
+    if (this.updatedAt != null)
+      "updatedAt": this.updatedAt?.toUtc().toIso8601String(),
   };
 }

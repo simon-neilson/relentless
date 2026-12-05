@@ -27,7 +27,7 @@ sealed class BeatLastTime {
     final sets = exercise.sets;
     final others = sets.where((s) => s.setNo != set.setNo);
     if (others.any((s) => s.done != true)) return null;
-    final today = exercise.volume;
+    final today = exercise.volume ?? 0;
     final gap = ((previous - today) * 100).round();
     if (gap < 0) return BeatAlready(previous);
     if (counted == null || counted <= 0) return null;

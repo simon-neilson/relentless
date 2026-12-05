@@ -2,16 +2,16 @@
 
 class Step {
   const Step({
-    required this.label,
-    required this.symbol,
+    this.label,
+    this.symbol,
     this.unit,
     this.value,
     this.additionalProperties = const {},
   });
 
   factory Step.fromJson(Map<String, Object?> json) => Step(
-    label: json["label"] as String,
-    symbol: json["symbol"] as String,
+    label: json.containsKey("label") ? json["label"] as String : null,
+    symbol: json.containsKey("symbol") ? json["symbol"] as String : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
@@ -20,9 +20,9 @@ class Step {
     },
   );
 
-  final String label;
+  final String? label;
 
-  final String symbol;
+  final String? symbol;
 
   final String? unit;
 
@@ -35,8 +35,8 @@ class Step {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "label": this.label,
-    "symbol": this.symbol,
+    if (this.label != null) "label": this.label,
+    if (this.symbol != null) "symbol": this.symbol,
     if (this.unit != null) "unit": this.unit,
     if (this.value != null) "value": this.value,
   };

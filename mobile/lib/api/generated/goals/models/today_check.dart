@@ -12,10 +12,10 @@ class TodayCheck {
     this.day,
     this.draftId,
     this.goal,
-    required this.key,
-    required this.kind,
+    this.key,
+    this.kind,
     this.replaces,
-    required this.since,
+    this.since,
     this.target,
     this.title,
     this.additionalProperties = const {},
@@ -32,8 +32,10 @@ class TodayCheck {
               ? null
               : TodayCheckGoal.fromJson(json["goal"] as Map<String, Object?>)
         : null,
-    key: json["key"] as String,
-    kind: TodayCheckKind.fromJson(json["kind"]),
+    key: json.containsKey("key") ? json["key"] as String : null,
+    kind: json.containsKey("kind")
+        ? TodayCheckKind.fromJson(json["kind"])
+        : null,
     replaces: json.containsKey("replaces")
         ? json["replaces"] == null
               ? null
@@ -41,7 +43,7 @@ class TodayCheck {
                   json["replaces"] as Map<String, Object?>,
                 )
         : null,
-    since: json["since"] as String,
+    since: json.containsKey("since") ? json["since"] as String : null,
     target: json.containsKey("target")
         ? json["target"] == null
               ? null
@@ -64,13 +66,13 @@ class TodayCheck {
 
   final TodayCheckGoal? goal;
 
-  final String key;
+  final String? key;
 
-  final TodayCheckKind kind;
+  final TodayCheckKind? kind;
 
   final TodayCheckReplaces? replaces;
 
-  final String since;
+  final String? since;
 
   final TodayCheckTarget? target;
 
@@ -98,10 +100,10 @@ class TodayCheck {
     if (this.day != null) "day": this.day,
     if (this.draftId != null) "draftId": this.draftId,
     if (this.goal != null) "goal": this.goal?.toJson(),
-    "key": this.key,
-    "kind": this.kind.toJson(),
+    if (this.key != null) "key": this.key,
+    if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.replaces != null) "replaces": this.replaces?.toJson(),
-    "since": this.since,
+    if (this.since != null) "since": this.since,
     if (this.target != null) "target": this.target?.toJson(),
     if (this.title != null) "title": this.title,
   };

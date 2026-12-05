@@ -2,24 +2,24 @@
 
 class AgentEventHandoff {
   const AgentEventHandoff({
-    required this.input,
-    required this.task,
+    this.input,
+    this.task,
     this.additionalProperties = const {},
   });
 
   factory AgentEventHandoff.fromJson(Map<String, Object?> json) =>
       AgentEventHandoff(
-        input: json["input"] as String,
-        task: json["task"] as String,
+        input: json.containsKey("input") ? json["input"] as String : null,
+        task: json.containsKey("task") ? json["task"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String input;
+  final String? input;
 
-  final String task;
+  final String? task;
 
   static const _knownKeys = <String>{"input", "task"};
 
@@ -28,7 +28,7 @@ class AgentEventHandoff {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "input": this.input,
-    "task": this.task,
+    if (this.input != null) "input": this.input,
+    if (this.task != null) "task": this.task,
   };
 }

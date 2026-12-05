@@ -7,7 +7,7 @@ class BlockDraftSession {
   const BlockDraftSession({
     this.clinicianPlan,
     required this.exercises,
-    required this.name,
+    this.name,
     this.sessionTypeId,
     this.additionalProperties = const {},
   });
@@ -27,7 +27,7 @@ class BlockDraftSession {
                   BlockDraftExercise.fromJson(item as Map<String, Object?>),
             )
             .toList(),
-        name: json["name"] as String,
+        name: json.containsKey("name") ? json["name"] as String : null,
         sessionTypeId: json.containsKey("sessionTypeId")
             ? json["sessionTypeId"] as String?
             : null,
@@ -41,7 +41,7 @@ class BlockDraftSession {
 
   final List<BlockDraftExercise> exercises;
 
-  final String name;
+  final String? name;
 
   final String? sessionTypeId;
 
@@ -60,7 +60,7 @@ class BlockDraftSession {
     if (this.clinicianPlan != null)
       "clinicianPlan": this.clinicianPlan?.toJson(),
     "exercises": this.exercises.map((item) => item.toJson()).toList(),
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
   };
 }

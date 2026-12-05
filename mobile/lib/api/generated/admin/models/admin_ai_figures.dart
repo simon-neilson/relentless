@@ -5,8 +5,8 @@ class AdminAiFigures {
     required this.cacheReadTokens,
     required this.cacheWriteTokens,
     required this.calls,
-    required this.costAud,
-    required this.costPerCallAud,
+    this.costAud,
+    this.costPerCallAud,
     required this.escalated,
     required this.estimatesReused,
     required this.inputTokens,
@@ -21,8 +21,10 @@ class AdminAiFigures {
     cacheReadTokens: json["cacheReadTokens"] as int,
     cacheWriteTokens: json["cacheWriteTokens"] as int,
     calls: json["calls"] as int,
-    costAud: json["costAud"] as num,
-    costPerCallAud: json["costPerCallAud"] as num,
+    costAud: json.containsKey("costAud") ? json["costAud"] as num : null,
+    costPerCallAud: json.containsKey("costPerCallAud")
+        ? json["costPerCallAud"] as num
+        : null,
     escalated: json["escalated"] as int,
     estimatesReused: json["estimatesReused"] as int,
     inputTokens: json["inputTokens"] as int,
@@ -42,9 +44,9 @@ class AdminAiFigures {
 
   final int calls;
 
-  final num costAud;
+  final num? costAud;
 
-  final num costPerCallAud;
+  final num? costPerCallAud;
 
   final int escalated;
 
@@ -83,8 +85,8 @@ class AdminAiFigures {
     "cacheReadTokens": this.cacheReadTokens,
     "cacheWriteTokens": this.cacheWriteTokens,
     "calls": this.calls,
-    "costAud": this.costAud,
-    "costPerCallAud": this.costPerCallAud,
+    if (this.costAud != null) "costAud": this.costAud,
+    if (this.costPerCallAud != null) "costPerCallAud": this.costPerCallAud,
     "escalated": this.escalated,
     "estimatesReused": this.estimatesReused,
     "inputTokens": this.inputTokens,

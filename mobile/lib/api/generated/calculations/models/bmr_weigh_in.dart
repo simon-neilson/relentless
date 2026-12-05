@@ -2,13 +2,13 @@
 
 class BmrWeighIn {
   const BmrWeighIn({
-    required this.date,
+    this.date,
     required this.kg,
     this.additionalProperties = const {},
   });
 
   factory BmrWeighIn.fromJson(Map<String, Object?> json) => BmrWeighIn(
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     kg: json["kg"] as num,
     additionalProperties: {
       for (final entry in json.entries)
@@ -16,7 +16,7 @@ class BmrWeighIn {
     },
   );
 
-  final String date;
+  final String? date;
 
   final num kg;
 
@@ -27,7 +27,7 @@ class BmrWeighIn {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     "kg": this.kg,
   };
 }

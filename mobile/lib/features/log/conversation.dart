@@ -440,7 +440,7 @@ class CoachEvent {
 }
 
 /// A prompt to seek medical care, read so that it always shows: a field this
-/// version of the app can't read is left empty, and a level it doesn't know is
+/// version of the app can't read is left out, and a level it doesn't know is
 /// shown as urgent, the safer of the two.
 MedicalAlert _careAlert(Map<String, Object?> json) {
   String? words(String field) => switch (json[field]) {
@@ -452,9 +452,9 @@ MedicalAlert _careAlert(Map<String, Object?> json) {
       (level) => level.value == json['level'],
       orElse: () => MedicalAlertLevel.urgent,
     ),
-    signs: words('signs') ?? '',
-    advice: words('advice') ?? '',
-    careLine: words('careLine') ?? '',
+    signs: words('signs'),
+    advice: words('advice'),
+    careLine: words('careLine'),
   );
 }
 

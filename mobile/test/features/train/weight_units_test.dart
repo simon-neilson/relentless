@@ -61,10 +61,7 @@ void main() {
 
     test('carries its unit beside an exercise in the other one', () {
       final exercise = ExerciseView.fromJson(
-        apiJson(
-          'ExerciseView',
-          apiJson('ExerciseView', {'id': 'entry-1', 'weightUnit': 'LB'}),
-        ),
+        apiJson('ExerciseView', {'id': 'entry-1', 'weightUnit': 'LB'}),
       );
       expect(
         figuresOf(l10n, exercise, {

@@ -109,7 +109,7 @@ class _DeviceOverrideSheetState extends ConsumerState<DeviceOverrideSheet> {
   }
 
   String _describe(AppLocalizations l10n, NumberFormat number, OverrideView o) {
-    final reason = o.reason;
+    final reason = o.reason ?? '';
     final value = o.value == null ? '' : number.format(o.value!.round());
     return switch (o.mode) {
       OverrideResultOverrideMode.replace => l10n.adjustReplaced(value, reason),
@@ -150,7 +150,7 @@ class _DeviceOverrideSheetState extends ConsumerState<DeviceOverrideSheet> {
   }
 
   Future<void> _remove(OverrideView o) => _change(
-    () => ref.read(apiProvider).overrides.deleteOverridesById(id: o.id),
+    () => ref.read(apiProvider).overrides.deleteOverridesById(id: o.id!),
     AppLocalizations.of(context).adjustRemoved,
   );
 

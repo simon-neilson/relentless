@@ -11,23 +11,23 @@ class SourceView {
 
     /// Your connection, or null when it isn't connected
     this.connection,
-    required this.key,
+    this.key,
 
     /// Whether connecting it means choosing which of your session types its labels become
     required this.mapped,
-    required this.name,
+    this.name,
 
     /// Where it can be connected: android, ios, web. Empty for everywhere.
     required this.platforms,
 
     /// What is read, shown before anything is asked for (FR-SRC-02)
-    required this.reads,
+    this.reads,
 
     /// SESSIONS, TOTALS or both
     required this.records,
 
     /// How its records arrive
-    required this.route,
+    this.route,
 
     /// What its terms allow
     this.termsAllow,
@@ -36,7 +36,7 @@ class SourceView {
     this.termsReadOn,
 
     /// Why it's read
-    required this.why,
+    this.why,
     this.additionalProperties = const {},
   });
 
@@ -49,24 +49,26 @@ class SourceView {
                   json["connection"] as Map<String, Object?>,
                 )
         : null,
-    key: json["key"] as String,
+    key: json.containsKey("key") ? json["key"] as String : null,
     mapped: json["mapped"] as bool,
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     platforms: (json["platforms"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    reads: json["reads"] as String,
+    reads: json.containsKey("reads") ? json["reads"] as String : null,
     records: (json["records"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    route: SourceViewRoute.fromJson(json["route"]),
+    route: json.containsKey("route")
+        ? SourceViewRoute.fromJson(json["route"])
+        : null,
     termsAllow: json.containsKey("termsAllow")
         ? json["termsAllow"] as String?
         : null,
     termsReadOn: json.containsKey("termsReadOn")
         ? json["termsReadOn"] as String?
         : null,
-    why: json["why"] as String,
+    why: json.containsKey("why") ? json["why"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -79,24 +81,24 @@ class SourceView {
   /// Your connection, or null when it isn't connected
   final SourceViewConnection? connection;
 
-  final String key;
+  final String? key;
 
   /// Whether connecting it means choosing which of your session types its labels become
   final bool mapped;
 
-  final String name;
+  final String? name;
 
   /// Where it can be connected: android, ios, web. Empty for everywhere.
   final List<String> platforms;
 
   /// What is read, shown before anything is asked for (FR-SRC-02)
-  final String reads;
+  final String? reads;
 
   /// SESSIONS, TOTALS or both
   final List<String> records;
 
   /// How its records arrive
-  final SourceViewRoute route;
+  final SourceViewRoute? route;
 
   /// What its terms allow
   final String? termsAllow;
@@ -105,7 +107,7 @@ class SourceView {
   final String? termsReadOn;
 
   /// Why it's read
-  final String why;
+  final String? why;
 
   static const _knownKeys = <String>{
     "coachSees",
@@ -129,15 +131,15 @@ class SourceView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "coachSees": this.coachSees,
     if (this.connection != null) "connection": this.connection?.toJson(),
-    "key": this.key,
+    if (this.key != null) "key": this.key,
     "mapped": this.mapped,
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     "platforms": this.platforms.map((item) => item).toList(),
-    "reads": this.reads,
+    if (this.reads != null) "reads": this.reads,
     "records": this.records.map((item) => item).toList(),
-    "route": this.route.toJson(),
+    if (this.route != null) "route": this.route?.toJson(),
     if (this.termsAllow != null) "termsAllow": this.termsAllow,
     if (this.termsReadOn != null) "termsReadOn": this.termsReadOn,
-    "why": this.why,
+    if (this.why != null) "why": this.why,
   };
 }

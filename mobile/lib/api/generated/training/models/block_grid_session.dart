@@ -5,36 +5,47 @@ import 'grid_exercise.dart';
 
 class BlockGridSession {
   const BlockGridSession({
-    required this.cells,
-    required this.exercises,
-    required this.name,
-    required this.sessionTemplateId,
+    this.cells,
+    this.exercises,
+    this.name,
+    this.sessionTemplateId,
     this.additionalProperties = const {},
   });
 
   factory BlockGridSession.fromJson(Map<String, Object?> json) =>
       BlockGridSession(
-        cells: (json["cells"] as List<Object?>)
-            .map((item) => GridCell.fromJson(item as Map<String, Object?>))
-            .toList(),
-        exercises: (json["exercises"] as List<Object?>)
-            .map((item) => GridExercise.fromJson(item as Map<String, Object?>))
-            .toList(),
-        name: json["name"] as String,
-        sessionTemplateId: json["sessionTemplateId"] as String,
+        cells: json.containsKey("cells")
+            ? (json["cells"] as List<Object?>)
+                  .map(
+                    (item) => GridCell.fromJson(item as Map<String, Object?>),
+                  )
+                  .toList()
+            : null,
+        exercises: json.containsKey("exercises")
+            ? (json["exercises"] as List<Object?>)
+                  .map(
+                    (item) =>
+                        GridExercise.fromJson(item as Map<String, Object?>),
+                  )
+                  .toList()
+            : null,
+        name: json.containsKey("name") ? json["name"] as String : null,
+        sessionTemplateId: json.containsKey("sessionTemplateId")
+            ? json["sessionTemplateId"] as String
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<GridCell> cells;
+  final List<GridCell>? cells;
 
-  final List<GridExercise> exercises;
+  final List<GridExercise>? exercises;
 
-  final String name;
+  final String? name;
 
-  final String sessionTemplateId;
+  final String? sessionTemplateId;
 
   static const _knownKeys = <String>{
     "cells",
@@ -48,9 +59,12 @@ class BlockGridSession {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "cells": this.cells.map((item) => item.toJson()).toList(),
-    "exercises": this.exercises.map((item) => item.toJson()).toList(),
-    "name": this.name,
-    "sessionTemplateId": this.sessionTemplateId,
+    if (this.cells != null)
+      "cells": this.cells?.map((item) => item.toJson()).toList(),
+    if (this.exercises != null)
+      "exercises": this.exercises?.map((item) => item.toJson()).toList(),
+    if (this.name != null) "name": this.name,
+    if (this.sessionTemplateId != null)
+      "sessionTemplateId": this.sessionTemplateId,
   };
 }

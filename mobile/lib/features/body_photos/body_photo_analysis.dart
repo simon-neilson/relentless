@@ -169,7 +169,7 @@ class _Analysis extends ConsumerWidget {
         const SizedBox(height: TokenSpace.s8),
         Text(
           l10n.bodyPhotoAnalysedBy(
-            photoDay(analysis.analysedAt.toLocal().toIso8601String()),
+            photoDay(analysis.analysedAt?.toLocal().toIso8601String()),
           ),
           style: _muted,
         ),
@@ -200,9 +200,9 @@ class _Analysis extends ConsumerWidget {
         ],
       ),
     ],
-    if ((analysis.summary).isNotEmpty) ...[
+    if ((analysis.summary ?? '').isNotEmpty) ...[
       const SizedBox(height: TokenSpace.s8),
-      Text(analysis.summary, style: TokenText.bodyS),
+      Text(analysis.summary!, style: TokenText.bodyS),
     ],
   ];
 
@@ -497,10 +497,10 @@ class _RegionRow extends StatelessWidget {
                 ],
               ],
             ),
-            if ((region.note).isNotEmpty) ...[
+            if ((region.note ?? '').isNotEmpty) ...[
               const SizedBox(height: TokenSpace.s4),
               Text(
-                region.note,
+                region.note!,
                 style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
               ),
             ],

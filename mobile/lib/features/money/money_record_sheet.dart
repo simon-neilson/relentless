@@ -105,7 +105,7 @@ class _MoneyRecordSheetState extends ConsumerState<MoneyRecordSheet> {
             decoration: InputDecoration(labelText: l10n.moneyRecordAccount),
             items: [
               for (final a in widget.accounts)
-                DropdownMenuItem(value: a.id, child: Text(a.name)),
+                DropdownMenuItem(value: a.id, child: Text(a.name ?? '')),
             ],
             onChanged: (value) => setState(() => _account = value),
           ),
@@ -148,7 +148,7 @@ class _MoneyRecordSheetState extends ConsumerState<MoneyRecordSheet> {
                 child: Text(l10n.moneyRecordCategoryAuto),
               ),
               for (final c in choices)
-                DropdownMenuItem(value: c.id, child: Text(c.name)),
+                DropdownMenuItem(value: c.id, child: Text(c.name ?? '')),
             ],
             onChanged: (value) => setState(() => _category = value),
           ),

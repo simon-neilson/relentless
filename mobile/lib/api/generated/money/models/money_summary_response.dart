@@ -7,13 +7,13 @@ class MoneySummaryResponse {
   const MoneySummaryResponse({
     required this.accounts,
     required this.byCategory,
-    required this.from,
+    this.from,
     required this.inCents,
     this.judgedTo,
     required this.missing,
     required this.savedCents,
     required this.spentCents,
-    required this.to,
+    this.to,
     required this.toReview,
     required this.uncategorisedCents,
     this.additionalProperties = const {},
@@ -30,7 +30,7 @@ class MoneySummaryResponse {
           (item) => MoneyCategoryFigure.fromJson(item as Map<String, Object?>),
         )
         .toList(),
-    from: json["from"] as String,
+    from: json.containsKey("from") ? json["from"] as String : null,
     inCents: json["inCents"] as int,
     judgedTo: json.containsKey("judgedTo") ? json["judgedTo"] as String? : null,
     missing: (json["missing"] as List<Object?>)
@@ -38,7 +38,7 @@ class MoneySummaryResponse {
         .toList(),
     savedCents: json["savedCents"] as int,
     spentCents: json["spentCents"] as int,
-    to: json["to"] as String,
+    to: json.containsKey("to") ? json["to"] as String : null,
     toReview: json["toReview"] as int,
     uncategorisedCents: json["uncategorisedCents"] as int,
     additionalProperties: {
@@ -51,7 +51,7 @@ class MoneySummaryResponse {
 
   final List<MoneyCategoryFigure> byCategory;
 
-  final String from;
+  final String? from;
 
   final int inCents;
 
@@ -63,7 +63,7 @@ class MoneySummaryResponse {
 
   final int spentCents;
 
-  final String to;
+  final String? to;
 
   final int toReview;
 
@@ -90,13 +90,13 @@ class MoneySummaryResponse {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "accounts": this.accounts.map((item) => item.toJson()).toList(),
     "byCategory": this.byCategory.map((item) => item.toJson()).toList(),
-    "from": this.from,
+    if (this.from != null) "from": this.from,
     "inCents": this.inCents,
     if (this.judgedTo != null) "judgedTo": this.judgedTo,
     "missing": this.missing.map((item) => item).toList(),
     "savedCents": this.savedCents,
     "spentCents": this.spentCents,
-    "to": this.to,
+    if (this.to != null) "to": this.to,
     "toReview": this.toReview,
     "uncategorisedCents": this.uncategorisedCents,
   };

@@ -8,10 +8,10 @@ class BackfillDay {
   const BackfillDay({
     required this.activeKcal,
     this.activity,
-    required this.activityBasis,
+    this.activityBasis,
     required this.activityWorking,
     required this.burn,
-    required this.date,
+    this.date,
     this.food,
     required this.loggedKcal,
     required this.targetKcal,
@@ -28,12 +28,14 @@ class BackfillDay {
                   json["activity"] as Map<String, Object?>,
                 )
         : null,
-    activityBasis: BackfillDayActivityBasis.fromJson(json["activityBasis"]),
+    activityBasis: json.containsKey("activityBasis")
+        ? BackfillDayActivityBasis.fromJson(json["activityBasis"])
+        : null,
     activityWorking: (json["activityWorking"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
     burn: json["burn"] as int,
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     food: json.containsKey("food")
         ? json["food"] == null
               ? null
@@ -54,13 +56,13 @@ class BackfillDay {
 
   final BackfillDayActivity? activity;
 
-  final BackfillDayActivityBasis activityBasis;
+  final BackfillDayActivityBasis? activityBasis;
 
   final List<String> activityWorking;
 
   final int burn;
 
-  final String date;
+  final String? date;
 
   final BackfillDayFood? food;
 
@@ -90,10 +92,11 @@ class BackfillDay {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "activeKcal": this.activeKcal,
     if (this.activity != null) "activity": this.activity?.toJson(),
-    "activityBasis": this.activityBasis.toJson(),
+    if (this.activityBasis != null)
+      "activityBasis": this.activityBasis?.toJson(),
     "activityWorking": this.activityWorking.map((item) => item).toList(),
     "burn": this.burn,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     if (this.food != null) "food": this.food?.toJson(),
     "loggedKcal": this.loggedKcal,
     "targetKcal": this.targetKcal,

@@ -11,10 +11,10 @@ class MoneyImportView {
     required this.dateFormats,
     required this.duplicates,
     this.fileName,
-    required this.format,
+    this.format,
     this.from,
     required this.headers,
-    required this.id,
+    this.id,
     required this.inCents,
     this.mapping,
     required this.mappingSaved,
@@ -27,7 +27,7 @@ class MoneyImportView {
     required this.sample,
     this.statementBalanceCents,
     this.statementBalanceOn,
-    required this.status,
+    this.status,
     required this.suggested,
     this.to,
     required this.unreadable,
@@ -51,12 +51,12 @@ class MoneyImportView {
         .toList(),
     duplicates: json["duplicates"] as int,
     fileName: json.containsKey("fileName") ? json["fileName"] as String? : null,
-    format: json["format"] as String,
+    format: json.containsKey("format") ? json["format"] as String : null,
     from: json.containsKey("from") ? json["from"] as String? : null,
     headers: (json["headers"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    id: json["id"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
     inCents: json["inCents"] as int,
     mapping: json.containsKey("mapping")
         ? json["mapping"] == null
@@ -90,7 +90,7 @@ class MoneyImportView {
     statementBalanceOn: json.containsKey("statementBalanceOn")
         ? json["statementBalanceOn"] as String?
         : null,
-    status: json["status"] as String,
+    status: json.containsKey("status") ? json["status"] as String : null,
     suggested: json["suggested"] as int,
     to: json.containsKey("to") ? json["to"] as String? : null,
     unreadable: json["unreadable"] as int,
@@ -112,13 +112,13 @@ class MoneyImportView {
 
   final String? fileName;
 
-  final String format;
+  final String? format;
 
   final String? from;
 
   final List<String> headers;
 
-  final String id;
+  final String? id;
 
   final int inCents;
 
@@ -144,7 +144,7 @@ class MoneyImportView {
 
   final String? statementBalanceOn;
 
-  final String status;
+  final String? status;
 
   final int suggested;
 
@@ -193,10 +193,10 @@ class MoneyImportView {
     "dateFormats": this.dateFormats.map((item) => item).toList(),
     "duplicates": this.duplicates,
     if (this.fileName != null) "fileName": this.fileName,
-    "format": this.format,
+    if (this.format != null) "format": this.format,
     if (this.from != null) "from": this.from,
     "headers": this.headers.map((item) => item).toList(),
-    "id": this.id,
+    if (this.id != null) "id": this.id,
     "inCents": this.inCents,
     if (this.mapping != null) "mapping": this.mapping?.toJson(),
     "mappingSaved": this.mappingSaved,
@@ -213,7 +213,7 @@ class MoneyImportView {
       "statementBalanceCents": this.statementBalanceCents,
     if (this.statementBalanceOn != null)
       "statementBalanceOn": this.statementBalanceOn,
-    "status": this.status,
+    if (this.status != null) "status": this.status,
     "suggested": this.suggested,
     if (this.to != null) "to": this.to,
     "unreadable": this.unreadable,

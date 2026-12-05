@@ -2,13 +2,13 @@
 
 class EstimateLine {
   const EstimateLine({
-    required this.label,
+    this.label,
     required this.value,
     this.additionalProperties = const {},
   });
 
   factory EstimateLine.fromJson(Map<String, Object?> json) => EstimateLine(
-    label: json["label"] as String,
+    label: json.containsKey("label") ? json["label"] as String : null,
     value: json["value"] as num,
     additionalProperties: {
       for (final entry in json.entries)
@@ -16,7 +16,7 @@ class EstimateLine {
     },
   );
 
-  final String label;
+  final String? label;
 
   final num value;
 
@@ -27,7 +27,7 @@ class EstimateLine {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "label": this.label,
+    if (this.label != null) "label": this.label,
     "value": this.value,
   };
 }

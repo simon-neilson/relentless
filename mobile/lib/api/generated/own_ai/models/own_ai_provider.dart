@@ -4,47 +4,53 @@ import 'own_ai_models.dart';
 
 class OwnAiProvider {
   const OwnAiProvider({
-    required this.documents,
-    required this.family,
-    required this.id,
-    required this.keyRequired,
+    this.documents,
+    this.family,
+    this.id,
+    this.keyRequired,
     this.keyUrl,
-    required this.label,
-    required this.needsAddress,
-    required this.suggested,
+    this.label,
+    this.needsAddress,
+    this.suggested,
     this.additionalProperties = const {},
   });
 
   factory OwnAiProvider.fromJson(Map<String, Object?> json) => OwnAiProvider(
-    documents: json["documents"] as bool,
-    family: json["family"] as String,
-    id: json["id"] as String,
-    keyRequired: json["keyRequired"] as bool,
+    documents: json.containsKey("documents") ? json["documents"] as bool : null,
+    family: json.containsKey("family") ? json["family"] as String : null,
+    id: json.containsKey("id") ? json["id"] as String : null,
+    keyRequired: json.containsKey("keyRequired")
+        ? json["keyRequired"] as bool
+        : null,
     keyUrl: json.containsKey("keyUrl") ? json["keyUrl"] as String? : null,
-    label: json["label"] as String,
-    needsAddress: json["needsAddress"] as bool,
-    suggested: OwnAiModels.fromJson(json["suggested"] as Map<String, Object?>),
+    label: json.containsKey("label") ? json["label"] as String : null,
+    needsAddress: json.containsKey("needsAddress")
+        ? json["needsAddress"] as bool
+        : null,
+    suggested: json.containsKey("suggested")
+        ? OwnAiModels.fromJson(json["suggested"] as Map<String, Object?>)
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool documents;
+  final bool? documents;
 
-  final String family;
+  final String? family;
 
-  final String id;
+  final String? id;
 
-  final bool keyRequired;
+  final bool? keyRequired;
 
   final String? keyUrl;
 
-  final String label;
+  final String? label;
 
-  final bool needsAddress;
+  final bool? needsAddress;
 
-  final OwnAiModels suggested;
+  final OwnAiModels? suggested;
 
   static const _knownKeys = <String>{
     "documents",
@@ -62,13 +68,13 @@ class OwnAiProvider {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "documents": this.documents,
-    "family": this.family,
-    "id": this.id,
-    "keyRequired": this.keyRequired,
+    if (this.documents != null) "documents": this.documents,
+    if (this.family != null) "family": this.family,
+    if (this.id != null) "id": this.id,
+    if (this.keyRequired != null) "keyRequired": this.keyRequired,
     if (this.keyUrl != null) "keyUrl": this.keyUrl,
-    "label": this.label,
-    "needsAddress": this.needsAddress,
-    "suggested": this.suggested.toJson(),
+    if (this.label != null) "label": this.label,
+    if (this.needsAddress != null) "needsAddress": this.needsAddress,
+    if (this.suggested != null) "suggested": this.suggested?.toJson(),
   };
 }

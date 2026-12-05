@@ -12,7 +12,7 @@ import 'bmr_working_weigh_in_to_check.dart';
 
 class ExplanationBmr {
   const ExplanationBmr({
-    required this.about,
+    this.about,
     this.bandHigh,
     this.bandLow,
     this.confidence,
@@ -21,7 +21,7 @@ class ExplanationBmr {
     required this.days,
     required this.daysLogged,
     this.daysTitle,
-    required this.equation,
+    this.equation,
     this.flag,
     required this.fromWeighIns,
     this.gap,
@@ -33,9 +33,9 @@ class ExplanationBmr {
     required this.kcalPerKg,
     this.lastChecked,
     required this.lookBack,
-    required this.method,
+    this.method,
     this.movedNote,
-    required this.next,
+    this.next,
     required this.notes,
     this.periodDays,
     this.periodFrom,
@@ -59,7 +59,7 @@ class ExplanationBmr {
   });
 
   factory ExplanationBmr.fromJson(Map<String, Object?> json) => ExplanationBmr(
-    about: json["about"] as String,
+    about: json.containsKey("about") ? json["about"] as String : null,
     bandHigh: json.containsKey("bandHigh") ? json["bandHigh"] as num? : null,
     bandLow: json.containsKey("bandLow") ? json["bandLow"] as num? : null,
     confidence: json.containsKey("confidence")
@@ -80,7 +80,9 @@ class ExplanationBmr {
     daysTitle: json.containsKey("daysTitle")
         ? json["daysTitle"] as String?
         : null,
-    equation: BmrEquation.fromJson(json["equation"] as Map<String, Object?>),
+    equation: json.containsKey("equation")
+        ? BmrEquation.fromJson(json["equation"] as Map<String, Object?>)
+        : null,
     flag: json.containsKey("flag") ? json["flag"] as String? : null,
     fromWeighIns: json["fromWeighIns"] as bool,
     gap: json.containsKey("gap") ? json["gap"] as String? : null,
@@ -104,11 +106,11 @@ class ExplanationBmr {
     lookBack: (json["lookBack"] as List<Object?>)
         .map((item) => BmrLookBack.fromJson(item as Map<String, Object?>))
         .toList(),
-    method: json["method"] as String,
+    method: json.containsKey("method") ? json["method"] as String : null,
     movedNote: json.containsKey("movedNote")
         ? json["movedNote"] as String?
         : null,
-    next: json["next"] as String,
+    next: json.containsKey("next") ? json["next"] as String : null,
     notes: (json["notes"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
@@ -162,7 +164,7 @@ class ExplanationBmr {
     },
   );
 
-  final String about;
+  final String? about;
 
   final num? bandHigh;
 
@@ -180,7 +182,7 @@ class ExplanationBmr {
 
   final String? daysTitle;
 
-  final BmrEquation equation;
+  final BmrEquation? equation;
 
   final String? flag;
 
@@ -204,11 +206,11 @@ class ExplanationBmr {
 
   final List<BmrLookBack> lookBack;
 
-  final String method;
+  final String? method;
 
   final String? movedNote;
 
-  final String next;
+  final String? next;
 
   final List<String> notes;
 
@@ -299,7 +301,7 @@ class ExplanationBmr {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "about": this.about,
+    if (this.about != null) "about": this.about,
     if (this.bandHigh != null) "bandHigh": this.bandHigh,
     if (this.bandLow != null) "bandLow": this.bandLow,
     if (this.confidence != null) "confidence": this.confidence?.toJson(),
@@ -308,7 +310,7 @@ class ExplanationBmr {
     "days": this.days.map((item) => item.toJson()).toList(),
     "daysLogged": this.daysLogged,
     if (this.daysTitle != null) "daysTitle": this.daysTitle,
-    "equation": this.equation.toJson(),
+    if (this.equation != null) "equation": this.equation?.toJson(),
     if (this.flag != null) "flag": this.flag,
     "fromWeighIns": this.fromWeighIns,
     if (this.gap != null) "gap": this.gap,
@@ -320,9 +322,9 @@ class ExplanationBmr {
     "kcalPerKg": this.kcalPerKg,
     if (this.lastChecked != null) "lastChecked": this.lastChecked,
     "lookBack": this.lookBack.map((item) => item.toJson()).toList(),
-    "method": this.method,
+    if (this.method != null) "method": this.method,
     if (this.movedNote != null) "movedNote": this.movedNote,
-    "next": this.next,
+    if (this.next != null) "next": this.next,
     "notes": this.notes.map((item) => item).toList(),
     if (this.periodDays != null) "periodDays": this.periodDays,
     if (this.periodFrom != null) "periodFrom": this.periodFrom,

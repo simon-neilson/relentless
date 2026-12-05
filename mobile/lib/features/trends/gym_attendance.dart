@@ -69,7 +69,8 @@ String attendanceWindow(DateTimeRange? days) => days == null
 /// The days in [series] that were gym days.
 Set<DateTime> gymDaysIn(List<TrendPoint> series) => {
   for (final point in series)
-    if ((point.value ?? 0) > 0) DateUtils.dateOnly(DateTime.parse(point.date)),
+    if ((point.value ?? 0) > 0 && point.date != null)
+      DateUtils.dateOnly(DateTime.parse(point.date!)),
 };
 
 /// Each week from the first day to the last, oldest first, with its gym days.
@@ -138,8 +139,10 @@ num? attendanceGoal(
   for (final goal in goals ?? const <GoalProgress>[]) {
     if (counts(goal.metric) &&
         goal.cadence == GoalProgressCadence.weekly &&
-        (goal.comparator == GoalProgressComparator.atLeast) &&
-        goal.target > 0) {
+        (goal.comparator == null ||
+            goal.comparator == GoalProgressComparator.atLeast) &&
+        goal.target != null &&
+        goal.target! > 0) {
       return goal.target;
     }
   }
@@ -182,6 +185,7 @@ class GymAttendanceCard extends ConsumerWidget {
     final of = sessionMetricOf(sessions, metric);
     if (of == null) return null;
     final name = of.type?.name ?? of.category.name;
+    if (name == null) return null;
     return (metric: metric, name: name);
   }
 

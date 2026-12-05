@@ -3,11 +3,11 @@
 class BackfillFood {
   const BackfillFood({
     this.alcoholStd,
-    required this.carbsG,
-    required this.fatG,
+    this.carbsG,
+    this.fatG,
     this.fibreG,
-    required this.kcal,
-    required this.proteinG,
+    this.kcal,
+    this.proteinG,
     this.sugarG,
     this.additionalProperties = const {},
   });
@@ -16,11 +16,11 @@ class BackfillFood {
     alcoholStd: json.containsKey("alcoholStd")
         ? json["alcoholStd"] as num?
         : null,
-    carbsG: json["carbsG"] as num,
-    fatG: json["fatG"] as num,
+    carbsG: json.containsKey("carbsG") ? json["carbsG"] as num : null,
+    fatG: json.containsKey("fatG") ? json["fatG"] as num : null,
     fibreG: json.containsKey("fibreG") ? json["fibreG"] as num? : null,
-    kcal: json["kcal"] as num,
-    proteinG: json["proteinG"] as num,
+    kcal: json.containsKey("kcal") ? json["kcal"] as num : null,
+    proteinG: json.containsKey("proteinG") ? json["proteinG"] as num : null,
     sugarG: json.containsKey("sugarG") ? json["sugarG"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -30,15 +30,15 @@ class BackfillFood {
 
   final num? alcoholStd;
 
-  final num carbsG;
+  final num? carbsG;
 
-  final num fatG;
+  final num? fatG;
 
   final num? fibreG;
 
-  final num kcal;
+  final num? kcal;
 
-  final num proteinG;
+  final num? proteinG;
 
   final num? sugarG;
 
@@ -58,11 +58,11 @@ class BackfillFood {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.alcoholStd != null) "alcoholStd": this.alcoholStd,
-    "carbsG": this.carbsG,
-    "fatG": this.fatG,
+    if (this.carbsG != null) "carbsG": this.carbsG,
+    if (this.fatG != null) "fatG": this.fatG,
     if (this.fibreG != null) "fibreG": this.fibreG,
-    "kcal": this.kcal,
-    "proteinG": this.proteinG,
+    if (this.kcal != null) "kcal": this.kcal,
+    if (this.proteinG != null) "proteinG": this.proteinG,
     if (this.sugarG != null) "sugarG": this.sugarG,
   };
 }

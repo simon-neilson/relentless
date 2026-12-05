@@ -37,8 +37,8 @@ Map<String, Object?> watchSessionItem(
     'session': running
         ? {
             'id': workout.id,
-            'name': workout.name,
-            'startedAt': workout.startedAt.toUtc().toIso8601String(),
+            'name': workout.name ?? '',
+            'startedAt': workout.startedAt?.toUtc().toIso8601String(),
             'exercises': [for (final e in exercises) _exercise(e)],
             if (setNo != null && exercises.isNotEmpty)
               'at': {
@@ -100,7 +100,8 @@ Map<String, Object?>? _next(NextSession? next) {
 /// Every session of the block (FR-TRN-07).
 List<Map<String, Object?>> _sessions(BlockGrid? grid) => [
   for (final s in grid?.sessions ?? const <BlockGridSession>[])
-    {'ref': s.sessionTemplateId, 'name': s.name},
+    if (s.sessionTemplateId != null)
+      {'ref': s.sessionTemplateId, 'name': s.name ?? ''},
 ];
 
 /// The person's other workout types that start on the watch (FR-TRN-46).
@@ -109,7 +110,7 @@ List<Map<String, Object?>> _types(List<SessionCategoryView> categories) => [
     if (c.archived != true && _runsAProgramme(c))
       for (final t in c.types)
         if (t.archived != true && t.id != null && startsOnWatch(t))
-          {'ref': t.id, 'name': t.name},
+          {'ref': t.id, 'name': t.name ?? ''},
 ];
 
 /// The quantities [type]'s sets record, in lower case as the server names
@@ -141,8 +142,8 @@ bool startsOnWatch(SessionTypeView type) {
 Map<String, Object?> _exercise(ExerciseView e) => {
   'id': e.id,
   'exerciseId': e.exerciseId,
-  'name': e.name,
-  'weightUnit': e.weightUnit.value,
+  'name': e.name ?? '',
+  'weightUnit': e.weightUnit?.value,
   'weightStep': e.weightStep,
   'records': [for (final r in e.records) r.value],
   'supersetWithNext': e.supersetWithNext,
@@ -184,7 +185,7 @@ Map<String, Object?> _exercise(ExerciseView e) => {
             'distanceMeters': l.distanceMeters,
             'count': l.count,
             'value': l.value,
-            'kind': l.kind.value,
+            'kind': l.kind?.value,
           },
       },
   ],

@@ -4,19 +4,21 @@ import 'record_view_kind.dart';
 
 class RecordView {
   const RecordView({
-    required this.achievedAt,
+    this.achievedAt,
     this.atLoad,
     this.exerciseId,
     this.exerciseName,
-    required this.kind,
+    this.kind,
     this.previousValue,
     this.setId,
-    required this.value,
+    this.value,
     this.additionalProperties = const {},
   });
 
   factory RecordView.fromJson(Map<String, Object?> json) => RecordView(
-    achievedAt: DateTime.parse(json["achievedAt"] as String).toUtc(),
+    achievedAt: json.containsKey("achievedAt")
+        ? DateTime.parse(json["achievedAt"] as String).toUtc()
+        : null,
     atLoad: json.containsKey("atLoad") ? json["atLoad"] as num? : null,
     exerciseId: json.containsKey("exerciseId")
         ? json["exerciseId"] as String?
@@ -24,19 +26,21 @@ class RecordView {
     exerciseName: json.containsKey("exerciseName")
         ? json["exerciseName"] as String?
         : null,
-    kind: RecordViewKind.fromJson(json["kind"]),
+    kind: json.containsKey("kind")
+        ? RecordViewKind.fromJson(json["kind"])
+        : null,
     previousValue: json.containsKey("previousValue")
         ? json["previousValue"] as num?
         : null,
     setId: json.containsKey("setId") ? json["setId"] as String? : null,
-    value: json["value"] as num,
+    value: json.containsKey("value") ? json["value"] as num : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final DateTime achievedAt;
+  final DateTime? achievedAt;
 
   final num? atLoad;
 
@@ -44,13 +48,13 @@ class RecordView {
 
   final String? exerciseName;
 
-  final RecordViewKind kind;
+  final RecordViewKind? kind;
 
   final num? previousValue;
 
   final String? setId;
 
-  final num value;
+  final num? value;
 
   static const _knownKeys = <String>{
     "achievedAt",
@@ -68,13 +72,14 @@ class RecordView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "achievedAt": this.achievedAt.toUtc().toIso8601String(),
+    if (this.achievedAt != null)
+      "achievedAt": this.achievedAt?.toUtc().toIso8601String(),
     if (this.atLoad != null) "atLoad": this.atLoad,
     if (this.exerciseId != null) "exerciseId": this.exerciseId,
     if (this.exerciseName != null) "exerciseName": this.exerciseName,
-    "kind": this.kind.toJson(),
+    if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.previousValue != null) "previousValue": this.previousValue,
     if (this.setId != null) "setId": this.setId,
-    "value": this.value,
+    if (this.value != null) "value": this.value,
   };
 }

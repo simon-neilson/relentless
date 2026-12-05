@@ -115,6 +115,7 @@ class _EntryRow extends StatelessWidget {
             : '',
       EntryKind.measurement =>
         '${StatsFormat.oneDp(entry.measurement?.value)} ${entry.measurement?.unit ?? ''}',
+      _ => '',
     };
     final provenance = switch (entry.provenance) {
       EntryProvenance.estimated => l10n.provenanceEstimated,
@@ -138,7 +139,7 @@ class _EntryRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.description, style: TokenText.bodyS),
+                Text(entry.description ?? '', style: TokenText.bodyS),
                 if (provenance != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),

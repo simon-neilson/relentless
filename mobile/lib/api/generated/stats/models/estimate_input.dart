@@ -2,8 +2,8 @@
 
 class EstimateInput {
   const EstimateInput({
-    required this.key,
-    required this.label,
+    this.key,
+    this.label,
     this.purpose,
     this.site,
     this.unit,
@@ -11,8 +11,8 @@ class EstimateInput {
   });
 
   factory EstimateInput.fromJson(Map<String, Object?> json) => EstimateInput(
-    key: json["key"] as String,
-    label: json["label"] as String,
+    key: json.containsKey("key") ? json["key"] as String : null,
+    label: json.containsKey("label") ? json["label"] as String : null,
     purpose: json.containsKey("purpose") ? json["purpose"] as String? : null,
     site: json.containsKey("site") ? json["site"] as String? : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
@@ -22,9 +22,9 @@ class EstimateInput {
     },
   );
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
   final String? purpose;
 
@@ -39,8 +39,8 @@ class EstimateInput {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "key": this.key,
-    "label": this.label,
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
     if (this.purpose != null) "purpose": this.purpose,
     if (this.site != null) "site": this.site,
     if (this.unit != null) "unit": this.unit,

@@ -204,7 +204,9 @@ class _ImportMappingSheetState extends ConsumerState<ImportMappingSheet> {
       for (final type
           in ref.watch(measurementTypesProvider).value ??
               const <MeasurementTypeView>[])
-        if (type.valueKind == MeasurementTypeViewValueKind.number) type,
+        if (type.valueKind == MeasurementTypeViewValueKind.number &&
+            type.key != null)
+          type,
     ];
 
     return ListView(
@@ -291,7 +293,7 @@ class _ImportMappingSheetState extends ConsumerState<ImportMappingSheet> {
       decoration: InputDecoration(labelText: l10n.importFieldSheet),
       items: [
         for (final sheet in _sheets)
-          DropdownMenuItem(value: sheet.name, child: Text(sheet.name)),
+          DropdownMenuItem(value: sheet.name, child: Text(sheet.name ?? '')),
       ],
       onChanged: _pickSheet,
     ),
@@ -416,8 +418,8 @@ class _ImportMappingSheetState extends ConsumerState<ImportMappingSheet> {
               value: type.key,
               child: Text(
                 [
-                  type.label,
-                  if (type.unit case final unit) '($unit)',
+                  type.label ?? type.key!,
+                  if (type.unit case final unit?) '($unit)',
                 ].join(' '),
               ),
             ),

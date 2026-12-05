@@ -31,8 +31,8 @@ String _kcal(num? value) => _number.format((value ?? 0).round());
 /// "3 Feb 2026 to 4 Feb 2026", or the one day, with the year: history
 /// can go back more than a year.
 String backfillHistoryRange(AppLocalizations l10n, BackfillGap gap) {
-  final from = parseIsoDate(gap.from);
-  final to = parseIsoDate(gap.to);
+  final from = parseIsoDate(gap.from!);
+  final to = parseIsoDate(gap.to!);
   return from == to
       ? _range.format(from)
       : l10n.backfillRange(_range.format(from), _range.format(to));

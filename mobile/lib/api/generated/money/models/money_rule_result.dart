@@ -6,7 +6,7 @@ class MoneyRuleResult {
   const MoneyRuleResult({
     required this.applied,
     this.changesetId,
-    required this.rule,
+    this.rule,
     this.additionalProperties = const {},
   });
 
@@ -16,7 +16,9 @@ class MoneyRuleResult {
         changesetId: json.containsKey("changesetId")
             ? json["changesetId"] as String?
             : null,
-        rule: MoneyRuleView.fromJson(json["rule"] as Map<String, Object?>),
+        rule: json.containsKey("rule")
+            ? MoneyRuleView.fromJson(json["rule"] as Map<String, Object?>)
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -27,7 +29,7 @@ class MoneyRuleResult {
 
   final String? changesetId;
 
-  final MoneyRuleView rule;
+  final MoneyRuleView? rule;
 
   static const _knownKeys = <String>{"applied", "changesetId", "rule"};
 
@@ -38,6 +40,6 @@ class MoneyRuleResult {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "applied": this.applied,
     if (this.changesetId != null) "changesetId": this.changesetId,
-    "rule": this.rule.toJson(),
+    if (this.rule != null) "rule": this.rule?.toJson(),
   };
 }

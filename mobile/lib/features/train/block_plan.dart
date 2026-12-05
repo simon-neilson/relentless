@@ -67,9 +67,9 @@ class PlannedExercise {
     bool asCopy = false,
   }) => PlannedExercise(
     id: asCopy ? null : e.id,
-    exerciseId: e.exerciseId,
-    name: e.exerciseName,
-    rule: WeightRule.parse(e.weightRule.value),
+    exerciseId: e.exerciseId!,
+    name: e.exerciseName ?? '',
+    rule: WeightRule.parse(e.weightRule?.value),
     defaultRest: exercise?.defaultRestSeconds ?? e.restSeconds,
     sets: e.sets,
     repMin: e.repMin,
@@ -78,7 +78,7 @@ class PlannedExercise {
     startLoad: e.startLoad,
     superset: e.supersetWithNext,
     restAfter: e.restAfter,
-    notes: e.notes,
+    notes: e.notes ?? '',
     records: libraryRecords(exercise),
     targetSeconds: e.targetSeconds,
     targetMeters: e.targetMeters,
@@ -89,9 +89,9 @@ class PlannedExercise {
   /// planned for [exercise].
   PlannedExercise withExercise(ExerciseItem exercise) => PlannedExercise(
     id: id,
-    exerciseId: exercise.id,
-    name: exercise.name,
-    rule: WeightRule.parse(exercise.weightRule.value),
+    exerciseId: exercise.id!,
+    name: exercise.name ?? name,
+    rule: WeightRule.parse(exercise.weightRule?.value),
     defaultRest: exercise.defaultRestSeconds,
     sets: sets,
     repMin: repMin,
@@ -178,7 +178,7 @@ class PlannedSession {
     bool asCopy = false,
   }) => PlannedSession(
     id: asCopy ? null : s.id,
-    name: s.name,
+    name: s.name ?? '',
     typeId: s.sessionTypeId,
     setBy: s.clinicianPlan?.setBy,
     setOn: s.clinicianPlan?.setOn,

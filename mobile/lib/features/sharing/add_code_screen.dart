@@ -65,7 +65,7 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
         _preview = preview;
         _chosen = {
           for (final c in preview.categories)
-            if (c.asked == true) c.id,
+            if (c.asked == true) ?c.id,
         };
         _body = preview.bodyAsked;
       });
@@ -98,7 +98,7 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            l10n.sharingShared(_preview?.manager.displayName ?? ''),
+            l10n.sharingShared(_preview?.manager?.displayName ?? ''),
           ),
         ),
       );
@@ -139,7 +139,7 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
             if (preview == null) ..._enter(l10n),
             if (preview != null && !asking) ...[
               Text(
-                l10n.sharingAlready(preview.manager.displayName),
+                l10n.sharingAlready(preview.manager?.displayName ?? ''),
                 style: TokenText.body,
               ),
             ],
@@ -238,8 +238,8 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
   List<Widget> _ask(AppLocalizations l10n, SharingPreview preview) {
     final manager = preview.manager;
     final who = [
-      manager.displayName,
-      if (manager.title case final title when title.isNotEmpty) title,
+      manager?.displayName ?? '',
+      if (manager?.title case final title? when title.isNotEmpty) title,
     ].join(' · ');
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     return [
@@ -248,7 +248,7 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
       SharingChoices(
         areas: [
           for (final c in preview.categories)
-            (id: c.id, name: c.name, icon: c.icon),
+            if (c.id != null) (id: c.id!, name: c.name ?? '', icon: c.icon),
         ],
         chosen: _chosen,
         body: _body,

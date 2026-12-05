@@ -76,7 +76,7 @@ class GoalDetail extends StatelessWidget {
             ),
           ),
         ),
-      if (goal.sectionId case final section)
+      if (goal.sectionId case final section?)
         TextButton(
           key: const ValueKey('editGoal'),
           onPressed: () => context.push(AppRoutes.coachSection(section)),
@@ -115,11 +115,16 @@ class GoalDetail extends StatelessWidget {
     // A goal made of several, such as a budget's limits (FR-MON-11).
     for (final part in goal.parts)
       (
-        part.name,
+        part.name ?? '',
         [
-          '${goalAmount(part.value, goal.unit)} '
+          '${goalAmount(part.value, goal.unit ?? '')} '
               '${l10n.goalFigureOf(_amount(goal, part.target))}',
-          goalStatusLabel(l10n, GoalProgressStatus.fromJson(part.status.value)),
+          goalStatusLabel(
+            l10n,
+            part.status == null
+                ? null
+                : GoalProgressStatus.fromJson(part.status!.value),
+          ),
         ].join(' · '),
       ),
   ];
@@ -130,7 +135,7 @@ class GoalDetail extends StatelessWidget {
     GoalProgress goal,
   ) {
     final summary = goal.summary;
-    if (summary.isEmpty) return null;
+    if (summary == null || summary.isEmpty) return null;
     final prefix = '${goal.name}: ';
     final aim = summary.startsWith(prefix)
         ? summary.substring(prefix.length)
@@ -142,7 +147,7 @@ class GoalDetail extends StatelessWidget {
   }
 
   static String _amount(GoalProgress goal, num? v) {
-    final unit = goal.unit;
+    final unit = goal.unit ?? '';
     return '${goalAmount(v, unit)} $unit'.trim();
   }
 
@@ -151,7 +156,7 @@ class GoalDetail extends StatelessWidget {
     AppLocalizations l10n,
     GoalProgress goal,
   ) {
-    final unit = goal.unit;
+    final unit = goal.unit ?? '';
     return [
       (
         l10n.goalStarted,
@@ -172,7 +177,7 @@ class GoalDetail extends StatelessWidget {
     final pace = _amount(goal, expected);
     final value = goal.value;
     if (value == null) return pace;
-    final losing = (goal.target) < (goal.start ?? 0);
+    final losing = (goal.target ?? 0) < (goal.start ?? 0);
     final gap = value - expected;
     if (gap == 0) return pace;
     final ahead = losing ? gap < 0 : gap > 0;
@@ -193,7 +198,7 @@ class GoalDetail extends StatelessWidget {
     if (goal.recentChange case final change?)
       (
         l10n.goalLastTwoWeeks,
-        '${StatsFormat.change(change)} ${goal.unit}'.trim(),
+        '${StatsFormat.change(change)} ${goal.unit ?? ''}'.trim(),
       ),
   ];
 

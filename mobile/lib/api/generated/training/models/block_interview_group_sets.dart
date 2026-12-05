@@ -2,32 +2,31 @@
 
 class BlockInterviewGroupSets {
   const BlockInterviewGroupSets({
-    required this.groupKey,
+    this.groupKey,
     this.lastWeeks,
-    required this.name,
+    this.name,
     required this.sets,
     this.additionalProperties = const {},
   });
 
-  factory BlockInterviewGroupSets.fromJson(Map<String, Object?> json) =>
-      BlockInterviewGroupSets(
-        groupKey: json["groupKey"] as String,
-        lastWeeks: json.containsKey("lastWeeks")
-            ? json["lastWeeks"] as num?
-            : null,
-        name: json["name"] as String,
-        sets: json["sets"] as num,
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory BlockInterviewGroupSets.fromJson(
+    Map<String, Object?> json,
+  ) => BlockInterviewGroupSets(
+    groupKey: json.containsKey("groupKey") ? json["groupKey"] as String : null,
+    lastWeeks: json.containsKey("lastWeeks") ? json["lastWeeks"] as num? : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
+    sets: json["sets"] as num,
+    additionalProperties: {
+      for (final entry in json.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    },
+  );
 
-  final String groupKey;
+  final String? groupKey;
 
   final num? lastWeeks;
 
-  final String name;
+  final String? name;
 
   final num sets;
 
@@ -38,9 +37,9 @@ class BlockInterviewGroupSets {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "groupKey": this.groupKey,
+    if (this.groupKey != null) "groupKey": this.groupKey,
     if (this.lastWeeks != null) "lastWeeks": this.lastWeeks,
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     "sets": this.sets,
   };
 }

@@ -156,7 +156,7 @@ class MetricScreen extends ConsumerWidget {
     final isMeasurement = metric.startsWith('measurement.');
     final smoothed = isSmoothed(metric);
     final series = t.series;
-    final lastDate = series.isEmpty ? null : DateTime.parse(series.last.date);
+    final lastDate = series.isEmpty ? null : DateTime.parse(series.last.date!);
     final (:lowest, :highest) = lowestAndHighest(t);
     return GridView.count(
       crossAxisCount: 2,
@@ -266,7 +266,7 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
 
   static List<ChartPoint> _points(TrendResponse t) => [
     for (final p in t.series)
-      if (DateTime.tryParse(p.date) case final date?)
+      if (DateTime.tryParse(p.date ?? '') case final date?)
         ChartPoint(
           date: date,
           value: p.value?.toDouble(),
@@ -356,7 +356,7 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
               readingAndTrend: l10n.chartReadingAndTrend,
             ),
             semanticsLabel: l10n.metricChartSemantics(
-              t.label,
+              t.label ?? widget.metric,
               StatsFormat.inUnit(t.latest, unit),
               StatsFormat.change(t.change),
             ),

@@ -32,7 +32,6 @@ void main() {
         recordsThisWeek: 0,
         sessionsThisWeek: 0,
         shares: const [],
-        since: DateTime.utc(2026),
         shareId: name,
         name: name,
         lastSession: day == null
@@ -92,7 +91,6 @@ void main() {
           l10n,
           measures,
           const PersonSet(
-            kind: PersonSetKind.warmup,
             setNo: 0,
             loadEntered: 61.23,
             reps: 8,
@@ -108,12 +106,7 @@ void main() {
         setFigures(
           l10n,
           measures,
-          const PersonSet(
-            kind: PersonSetKind.warmup,
-            setNo: 0,
-            loadEntered: 60,
-            reps: 5,
-          ),
+          const PersonSet(setNo: 0, loadEntered: 60, reps: 5),
           null,
         ),
         '60 kg × 5',
@@ -123,14 +116,12 @@ void main() {
     test('puts the manager’s own label after the name', () {
       expect(
         personTitle(
-          PersonSummary(
+          const PersonSummary(
             newSinceLook: false,
             privateAccount: false,
             recordsThisWeek: 0,
             sessionsThisWeek: 0,
-            shareId: '',
             shares: [],
-            since: DateTime.utc(2026),
             name: 'Riley',
             label: 'Tuesday 6am',
           ),
@@ -139,14 +130,12 @@ void main() {
       );
       expect(
         personTitle(
-          PersonSummary(
+          const PersonSummary(
             newSinceLook: false,
             privateAccount: false,
             recordsThisWeek: 0,
             sessionsThisWeek: 0,
-            shareId: '',
             shares: [],
-            since: DateTime.utc(2026),
             name: 'Riley',
           ),
         ),

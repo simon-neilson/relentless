@@ -3,24 +3,26 @@
 /// A money account a feed fills
 class BankFeedAccountView {
   const BankFeedAccountView({
-    required this.accountId,
-    required this.name,
+    this.accountId,
+    this.name,
     this.additionalProperties = const {},
   });
 
   factory BankFeedAccountView.fromJson(Map<String, Object?> json) =>
       BankFeedAccountView(
-        accountId: json["accountId"] as String,
-        name: json["name"] as String,
+        accountId: json.containsKey("accountId")
+            ? json["accountId"] as String
+            : null,
+        name: json.containsKey("name") ? json["name"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String accountId;
+  final String? accountId;
 
-  final String name;
+  final String? name;
 
   static const _knownKeys = <String>{"accountId", "name"};
 
@@ -29,7 +31,7 @@ class BankFeedAccountView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "accountId": this.accountId,
-    "name": this.name,
+    if (this.accountId != null) "accountId": this.accountId,
+    if (this.name != null) "name": this.name,
   };
 }

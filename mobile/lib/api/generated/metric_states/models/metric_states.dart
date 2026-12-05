@@ -6,15 +6,15 @@ import 'sync_hub.dart';
 class MetricStates {
   const MetricStates({
     /// A phone's health hub (FR-DEV-12)
-    required this.hub,
+    this.hub,
     this.lastSyncedAt,
     required this.states,
-    required this.today,
+    this.today,
     this.additionalProperties = const {},
   });
 
   factory MetricStates.fromJson(Map<String, Object?> json) => MetricStates(
-    hub: SyncHub.fromJson(json["hub"]),
+    hub: json.containsKey("hub") ? SyncHub.fromJson(json["hub"]) : null,
     lastSyncedAt: json.containsKey("lastSyncedAt")
         ? json["lastSyncedAt"] == null
               ? null
@@ -23,7 +23,7 @@ class MetricStates {
     states: (json["states"] as List<Object?>)
         .map((item) => MetricStateView.fromJson(item as Map<String, Object?>))
         .toList(),
-    today: json["today"] as String,
+    today: json.containsKey("today") ? json["today"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -31,13 +31,13 @@ class MetricStates {
   );
 
   /// A phone's health hub (FR-DEV-12)
-  final SyncHub hub;
+  final SyncHub? hub;
 
   final DateTime? lastSyncedAt;
 
   final List<MetricStateView> states;
 
-  final String today;
+  final String? today;
 
   static const _knownKeys = <String>{"hub", "lastSyncedAt", "states", "today"};
 
@@ -46,10 +46,10 @@ class MetricStates {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "hub": this.hub.toJson(),
+    if (this.hub != null) "hub": this.hub?.toJson(),
     if (this.lastSyncedAt != null)
       "lastSyncedAt": this.lastSyncedAt?.toUtc().toIso8601String(),
     "states": this.states.map((item) => item.toJson()).toList(),
-    "today": this.today,
+    if (this.today != null) "today": this.today,
   };
 }

@@ -8,50 +8,55 @@ import 'person_set.dart';
 class PersonSessionExercise {
   const PersonSessionExercise({
     required this.bodyweightLeftOut,
-    required this.exerciseId,
+    this.exerciseId,
     required this.measures,
-    required this.name,
+    this.name,
     this.previousVolume,
     required this.sets,
     this.unit,
     this.volume,
-    required this.weightRule,
-    required this.weightUnit,
+    this.weightRule,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
-  factory PersonSessionExercise.fromJson(
-    Map<String, Object?> json,
-  ) => PersonSessionExercise(
-    bodyweightLeftOut: json["bodyweightLeftOut"] as bool,
-    exerciseId: json["exerciseId"] as String,
-    measures: (json["measures"] as List<Object?>)
-        .map((item) => PersonSessionExerciseMeasuresItem.fromJson(item))
-        .toList(),
-    name: json["name"] as String,
-    previousVolume: json.containsKey("previousVolume")
-        ? json["previousVolume"] as num?
-        : null,
-    sets: (json["sets"] as List<Object?>)
-        .map((item) => PersonSet.fromJson(item as Map<String, Object?>))
-        .toList(),
-    unit: json.containsKey("unit") ? json["unit"] as String? : null,
-    volume: json.containsKey("volume") ? json["volume"] as num? : null,
-    weightRule: PersonSessionExerciseWeightRule.fromJson(json["weightRule"]),
-    weightUnit: PersonSessionExerciseWeightUnit.fromJson(json["weightUnit"]),
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory PersonSessionExercise.fromJson(Map<String, Object?> json) =>
+      PersonSessionExercise(
+        bodyweightLeftOut: json["bodyweightLeftOut"] as bool,
+        exerciseId: json.containsKey("exerciseId")
+            ? json["exerciseId"] as String
+            : null,
+        measures: (json["measures"] as List<Object?>)
+            .map((item) => PersonSessionExerciseMeasuresItem.fromJson(item))
+            .toList(),
+        name: json.containsKey("name") ? json["name"] as String : null,
+        previousVolume: json.containsKey("previousVolume")
+            ? json["previousVolume"] as num?
+            : null,
+        sets: (json["sets"] as List<Object?>)
+            .map((item) => PersonSet.fromJson(item as Map<String, Object?>))
+            .toList(),
+        unit: json.containsKey("unit") ? json["unit"] as String? : null,
+        volume: json.containsKey("volume") ? json["volume"] as num? : null,
+        weightRule: json.containsKey("weightRule")
+            ? PersonSessionExerciseWeightRule.fromJson(json["weightRule"])
+            : null,
+        weightUnit: json.containsKey("weightUnit")
+            ? PersonSessionExerciseWeightUnit.fromJson(json["weightUnit"])
+            : null,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
   final bool bodyweightLeftOut;
 
-  final String exerciseId;
+  final String? exerciseId;
 
   final List<PersonSessionExerciseMeasuresItem> measures;
 
-  final String name;
+  final String? name;
 
   final num? previousVolume;
 
@@ -61,9 +66,9 @@ class PersonSessionExercise {
 
   final num? volume;
 
-  final PersonSessionExerciseWeightRule weightRule;
+  final PersonSessionExerciseWeightRule? weightRule;
 
-  final PersonSessionExerciseWeightUnit weightUnit;
+  final PersonSessionExerciseWeightUnit? weightUnit;
 
   static const _knownKeys = <String>{
     "bodyweightLeftOut",
@@ -84,14 +89,14 @@ class PersonSessionExercise {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "bodyweightLeftOut": this.bodyweightLeftOut,
-    "exerciseId": this.exerciseId,
+    if (this.exerciseId != null) "exerciseId": this.exerciseId,
     "measures": this.measures.map((item) => item.toJson()).toList(),
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
     "sets": this.sets.map((item) => item.toJson()).toList(),
     if (this.unit != null) "unit": this.unit,
     if (this.volume != null) "volume": this.volume,
-    "weightRule": this.weightRule.toJson(),
-    "weightUnit": this.weightUnit.toJson(),
+    if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

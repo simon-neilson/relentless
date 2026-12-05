@@ -8,18 +8,20 @@ import 'usage_month.dart';
 
 class UsageResponse {
   const UsageResponse({
-    required this.budget,
+    this.budget,
     required this.cache,
     this.month,
     required this.months,
     required this.ownAi,
     required this.tasks,
-    required this.totalCostAud,
+    this.totalCostAud,
     this.additionalProperties = const {},
   });
 
   factory UsageResponse.fromJson(Map<String, Object?> json) => UsageResponse(
-    budget: BudgetStatus.fromJson(json["budget"] as Map<String, Object?>),
+    budget: json.containsKey("budget")
+        ? BudgetStatus.fromJson(json["budget"] as Map<String, Object?>)
+        : null,
     cache: (json["cache"] as List<Object?>)
         .map((item) => CacheSaving.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -33,14 +35,16 @@ class UsageResponse {
     tasks: (json["tasks"] as List<Object?>)
         .map((item) => TaskSpend.fromJson(item as Map<String, Object?>))
         .toList(),
-    totalCostAud: json["totalCostAud"] as num,
+    totalCostAud: json.containsKey("totalCostAud")
+        ? json["totalCostAud"] as num
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final BudgetStatus budget;
+  final BudgetStatus? budget;
 
   final List<CacheSaving> cache;
 
@@ -52,7 +56,7 @@ class UsageResponse {
 
   final List<TaskSpend> tasks;
 
-  final num totalCostAud;
+  final num? totalCostAud;
 
   static const _knownKeys = <String>{
     "budget",
@@ -69,12 +73,12 @@ class UsageResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "budget": this.budget.toJson(),
+    if (this.budget != null) "budget": this.budget?.toJson(),
     "cache": this.cache.map((item) => item.toJson()).toList(),
     if (this.month != null) "month": this.month,
     "months": this.months.map((item) => item.toJson()).toList(),
     "ownAi": this.ownAi.map((item) => item.toJson()).toList(),
     "tasks": this.tasks.map((item) => item.toJson()).toList(),
-    "totalCostAud": this.totalCostAud,
+    if (this.totalCostAud != null) "totalCostAud": this.totalCostAud,
   };
 }

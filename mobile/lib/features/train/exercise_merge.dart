@@ -24,7 +24,7 @@ String _date(String? iso) =>
 /// offer first when merging.
 bool sameWords(ExerciseItem a, ExerciseItem b) {
   Set<String> words(ExerciseItem e) => {
-    for (final name in [e.name, ...e.aliases])
+    for (final name in [e.name ?? '', ...e.aliases])
       for (final w in name.toLowerCase().split(
         RegExp(r'[^\p{L}\p{N}]+', unicode: true),
       ))
@@ -70,7 +70,7 @@ Future<String?> startMerge(
       .toList();
   final picked = await pickExercise(
     context,
-    title: l10n.trainMergeSameAs(from.name),
+    title: l10n.trainMergeSameAs(from.name ?? ''),
     hint: l10n.trainMergePickHint,
     exercises: others,
     first: likely,
@@ -106,10 +106,10 @@ Future<String?> compareAndMerge(
   try {
     for (final other in group.where((e) => e.id != keep.id)) {
       final result = await api.postExercisesByIdMerge(
-        id: other.id,
-        body: MergeExerciseRequest(intoId: keep.id),
+        id: other.id!,
+        body: MergeExerciseRequest(intoId: keep.id!),
       );
-      if (result.mergeId case final id) merges.add(id);
+      if (result.mergeId case final id?) merges.add(id);
     }
   } on Object catch (error) {
     messenger.showSnackBar(
@@ -120,7 +120,7 @@ Future<String?> compareAndMerge(
   if (merges.isEmpty) return null;
   messenger.showSnackBar(
     SnackBar(
-      content: Text(l10n.trainMergedInto(keep.name)),
+      content: Text(l10n.trainMergedInto(keep.name ?? '')),
       action: SnackBarAction(
         label: l10n.logUndo,
         onPressed: () async {
@@ -161,7 +161,7 @@ Future<void> notTheSame(
         .training
         .postExercisesDuplicatesDismiss(
           body: DismissDuplicatesRequest(
-            exerciseIds: [for (final e in group) e.id],
+            exerciseIds: [for (final e in group) e.id!],
           ),
         );
   } on Object catch (error) {
@@ -213,7 +213,7 @@ class _KeepWhichState extends State<_KeepWhich> {
     );
     final rules = {
       for (final e in widget.group)
-        WeightRule.parse(e.weightRule.value).title(l10n),
+        WeightRule.parse(e.weightRule?.value).title(l10n),
     };
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     return Padding(
@@ -248,10 +248,10 @@ class _KeepWhichState extends State<_KeepWhich> {
             ),
             child: Text(
               l10n.trainMergeAfter(
-                _keep.name,
+                _keep.name ?? '',
                 l10n.trainSessionsN(sessions),
                 l10n.trainSetsN(sets),
-                others.map((e) => e.name).join(', '),
+                others.map((e) => e.name ?? '').join(', '),
               ),
               style: TokenText.bodyS.copyWith(fontSize: 13),
             ),
@@ -271,7 +271,7 @@ class _KeepWhichState extends State<_KeepWhich> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 GradientButton(
-                  label: l10n.trainMergeIntoButton(_keep.name),
+                  label: l10n.trainMergeIntoButton(_keep.name ?? ''),
                   onPressed: () => Navigator.of(context).pop(_keep),
                 ),
                 const SizedBox(height: TokenSpace.s8),
@@ -350,7 +350,7 @@ class _KeepCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        exercise.name,
+                        exercise.name ?? '',
                         style: TokenText.bodyS.copyWith(
                           fontWeight: FontWeight.w600,
                           fontSize: 15,

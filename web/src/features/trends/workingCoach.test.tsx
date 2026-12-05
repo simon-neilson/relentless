@@ -16,7 +16,7 @@ const explanation: Explanation = fixture({
   date: '2026-11-28',
   value: 1700,
   unit: 'kcal',
-  settings: [fixture({ key: 'bmr.windowDays', value: 7, description: 'Days it looks back' })],
+  settings: [{ key: 'bmr.windowDays', value: 7, description: 'Days it looks back' }],
 });
 
 const preview = {

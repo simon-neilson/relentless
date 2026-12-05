@@ -44,7 +44,7 @@ class BodyPhotoResultScreen extends ConsumerStatefulWidget {
 }
 
 class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
-  late final Uint8List _png = base64Decode(widget.preview.image);
+  late final Uint8List _png = base64Decode(widget.preview.image ?? '');
   late DateTime _day;
   final _note = TextEditingController();
   bool _saving = false;
@@ -88,7 +88,7 @@ class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
           .bodyPhotos
           .postBodyPhotos(
             body: BodyPhotoSaveRequest(
-              token: widget.preview.token,
+              token: widget.preview.token!,
               occurredOn: apiDay(_day),
               note: _note.text.trim().isEmpty ? null : _note.text.trim(),
             ),
@@ -177,7 +177,9 @@ class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
           l10n,
           // A photo that clearly shows the other pose is measured
           // as that one.
-          BodyPose.of(widget.preview.pose.value),
+          widget.preview.pose == null
+              ? widget.pose
+              : BodyPose.of(widget.preview.pose!.value),
         ),
       ),
     ),
@@ -205,7 +207,7 @@ class _BodyPhotoResultScreenState extends ConsumerState<BodyPhotoResultScreen> {
           color: TokenColors.statusWarning,
         ),
         const SizedBox(width: TokenSpace.s10),
-        Expanded(child: Text(problem.advice, style: TokenText.body)),
+        Expanded(child: Text(problem.advice ?? '', style: TokenText.body)),
       ],
     ),
   );

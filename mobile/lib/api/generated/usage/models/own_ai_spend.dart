@@ -4,20 +4,22 @@ class OwnAiSpend {
   const OwnAiSpend({
     required this.calls,
     required this.inputTokens,
-    required this.model,
+    this.model,
     required this.outputTokens,
-    required this.provider,
-    required this.providerLabel,
+    this.provider,
+    this.providerLabel,
     this.additionalProperties = const {},
   });
 
   factory OwnAiSpend.fromJson(Map<String, Object?> json) => OwnAiSpend(
     calls: json["calls"] as int,
     inputTokens: json["inputTokens"] as int,
-    model: json["model"] as String,
+    model: json.containsKey("model") ? json["model"] as String : null,
     outputTokens: json["outputTokens"] as int,
-    provider: json["provider"] as String,
-    providerLabel: json["providerLabel"] as String,
+    provider: json.containsKey("provider") ? json["provider"] as String : null,
+    providerLabel: json.containsKey("providerLabel")
+        ? json["providerLabel"] as String
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -28,13 +30,13 @@ class OwnAiSpend {
 
   final int inputTokens;
 
-  final String model;
+  final String? model;
 
   final int outputTokens;
 
-  final String provider;
+  final String? provider;
 
-  final String providerLabel;
+  final String? providerLabel;
 
   static const _knownKeys = <String>{
     "calls",
@@ -52,9 +54,9 @@ class OwnAiSpend {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "calls": this.calls,
     "inputTokens": this.inputTokens,
-    "model": this.model,
+    if (this.model != null) "model": this.model,
     "outputTokens": this.outputTokens,
-    "provider": this.provider,
-    "providerLabel": this.providerLabel,
+    if (this.provider != null) "provider": this.provider,
+    if (this.providerLabel != null) "providerLabel": this.providerLabel,
   };
 }

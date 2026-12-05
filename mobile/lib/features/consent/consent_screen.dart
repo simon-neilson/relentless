@@ -71,7 +71,9 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                 for (final consent in consents)
                   if (_ticked.contains(consent.kind))
                     ConsentDecision(
-                      kind: ConsentDecisionKind.fromJson(consent.kind.toJson()),
+                      kind: ConsentDecisionKind.fromJson(
+                        consent.kind!.toJson(),
+                      ),
                       action: ConsentDecisionAction.grant,
                       version: consent.currentVersion,
                     ),
@@ -166,17 +168,17 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                 ? null
                 : (value) => setState(() {
                     value == true
-                        ? _ticked.add(consent.kind)
+                        ? _ticked.add(consent.kind!)
                         : _ticked.remove(consent.kind);
                   }),
             controlAffinity: ListTileControlAffinity.leading,
-            title: Text(consent.kind.title(l10n), style: TokenText.title),
+            title: Text(consent.kind!.title(l10n), style: TokenText.title),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: TokenSpace.s4),
                 Text(
-                  consent.kind.body(l10n),
+                  consent.kind!.body(l10n),
                   style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
                 ),
                 if (hasLegalDocument(consent.kind)) ...[
@@ -188,7 +190,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                       // Read before agreeing (app review, recommendation 5).
                       TextButton(
                         onPressed: () =>
-                            showLegalDocument(context, consent.kind),
+                            showLegalDocument(context, consent.kind!),
                         child: Text(l10n.legalRead),
                       ),
                     ],

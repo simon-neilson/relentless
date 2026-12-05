@@ -7,7 +7,7 @@ class MoneySettingsView {
     required this.accountKinds,
     required this.coachCanSee,
     required this.enabled,
-    required this.homeCurrency,
+    this.homeCurrency,
     required this.monthStartDay,
     this.additionalProperties = const {},
   });
@@ -22,7 +22,9 @@ class MoneySettingsView {
             .toList(),
         coachCanSee: json["coachCanSee"] as bool,
         enabled: json["enabled"] as bool,
-        homeCurrency: json["homeCurrency"] as String,
+        homeCurrency: json.containsKey("homeCurrency")
+            ? json["homeCurrency"] as String
+            : null,
         monthStartDay: json["monthStartDay"] as int,
         additionalProperties: {
           for (final entry in json.entries)
@@ -36,7 +38,7 @@ class MoneySettingsView {
 
   final bool enabled;
 
-  final String homeCurrency;
+  final String? homeCurrency;
 
   final int monthStartDay;
 
@@ -56,7 +58,7 @@ class MoneySettingsView {
     "accountKinds": this.accountKinds.map((item) => item.toJson()).toList(),
     "coachCanSee": this.coachCanSee,
     "enabled": this.enabled,
-    "homeCurrency": this.homeCurrency,
+    if (this.homeCurrency != null) "homeCurrency": this.homeCurrency,
     "monthStartDay": this.monthStartDay,
   };
 }

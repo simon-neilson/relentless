@@ -9,8 +9,8 @@ class CalendarFeedView {
     this.categoryId,
 
     /// The site the link is on, shown in place of the link
-    required this.host,
-    required this.id,
+    this.host,
+    this.id,
 
     /// How many of its items are coming up
     required this.itemCount,
@@ -26,11 +26,11 @@ class CalendarFeedView {
     required this.leaveOutWords,
 
     /// The name you gave it
-    required this.name,
+    this.name,
 
     /// Only items whose title has one of these words; empty for all
     required this.onlyWords,
-    required this.status,
+    this.status,
     this.additionalProperties = const {},
   });
 
@@ -39,8 +39,8 @@ class CalendarFeedView {
         categoryId: json.containsKey("categoryId")
             ? json["categoryId"] as String?
             : null,
-        host: json["host"] as String,
-        id: json["id"] as String,
+        host: json.containsKey("host") ? json["host"] as String : null,
+        id: json.containsKey("id") ? json["id"] as String : null,
         itemCount: json["itemCount"] as int,
         lastError: json.containsKey("lastError")
             ? json["lastError"] as String?
@@ -54,11 +54,13 @@ class CalendarFeedView {
         leaveOutWords: (json["leaveOutWords"] as List<Object?>)
             .map((item) => item as String)
             .toList(),
-        name: json["name"] as String,
+        name: json.containsKey("name") ? json["name"] as String : null,
         onlyWords: (json["onlyWords"] as List<Object?>)
             .map((item) => item as String)
             .toList(),
-        status: CalendarFeedViewStatus.fromJson(json["status"]),
+        status: json.containsKey("status")
+            ? CalendarFeedViewStatus.fromJson(json["status"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -69,9 +71,9 @@ class CalendarFeedView {
   final String? categoryId;
 
   /// The site the link is on, shown in place of the link
-  final String host;
+  final String? host;
 
-  final String id;
+  final String? id;
 
   /// How many of its items are coming up
   final int itemCount;
@@ -88,12 +90,12 @@ class CalendarFeedView {
   final List<String> leaveOutWords;
 
   /// The name you gave it
-  final String name;
+  final String? name;
 
   /// Only items whose title has one of these words; empty for all
   final List<String> onlyWords;
 
-  final CalendarFeedViewStatus status;
+  final CalendarFeedViewStatus? status;
 
   static const _knownKeys = <String>{
     "categoryId",
@@ -115,16 +117,16 @@ class CalendarFeedView {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.categoryId != null) "categoryId": this.categoryId,
-    "host": this.host,
-    "id": this.id,
+    if (this.host != null) "host": this.host,
+    if (this.id != null) "id": this.id,
     "itemCount": this.itemCount,
     if (this.lastError != null) "lastError": this.lastError,
     if (this.lastReadAt != null)
       "lastReadAt": this.lastReadAt?.toUtc().toIso8601String(),
     "leaveOutRepeats": this.leaveOutRepeats,
     "leaveOutWords": this.leaveOutWords.map((item) => item).toList(),
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     "onlyWords": this.onlyWords.map((item) => item).toList(),
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
   };
 }

@@ -26,10 +26,7 @@ void main() {
   ExerciseView bench(Map<String, Object?> view) => ExerciseView.fromJson(
     apiJson(
       'ExerciseView',
-      apiJson(
-        'ExerciseView',
-        ((view['exercises']! as List).first as Map).cast<String, Object?>(),
-      ),
+      ((view['exercises']! as List).first as Map).cast<String, Object?>(),
     ),
   );
 

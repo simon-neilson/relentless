@@ -6,23 +6,27 @@ import 'person_exercise_item_weight_unit.dart';
 class PersonExerciseItem {
   const PersonExerciseItem({
     required this.bodyweightLeftOut,
-    required this.exerciseId,
-    required this.firstDone,
+    this.exerciseId,
+    this.firstDone,
     this.heaviestLoad,
     this.lastBest,
-    required this.lastDone,
-    required this.name,
+    this.lastDone,
+    this.name,
     required this.sessions,
     required this.sets,
-    required this.weightUnit,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
   factory PersonExerciseItem.fromJson(Map<String, Object?> json) =>
       PersonExerciseItem(
         bodyweightLeftOut: json["bodyweightLeftOut"] as bool,
-        exerciseId: json["exerciseId"] as String,
-        firstDone: json["firstDone"] as String,
+        exerciseId: json.containsKey("exerciseId")
+            ? json["exerciseId"] as String
+            : null,
+        firstDone: json.containsKey("firstDone")
+            ? json["firstDone"] as String
+            : null,
         heaviestLoad: json.containsKey("heaviestLoad")
             ? json["heaviestLoad"] as num?
             : null,
@@ -33,11 +37,15 @@ class PersonExerciseItem {
                       json["lastBest"] as Map<String, Object?>,
                     )
             : null,
-        lastDone: json["lastDone"] as String,
-        name: json["name"] as String,
+        lastDone: json.containsKey("lastDone")
+            ? json["lastDone"] as String
+            : null,
+        name: json.containsKey("name") ? json["name"] as String : null,
         sessions: json["sessions"] as int,
         sets: json["sets"] as int,
-        weightUnit: PersonExerciseItemWeightUnit.fromJson(json["weightUnit"]),
+        weightUnit: json.containsKey("weightUnit")
+            ? PersonExerciseItemWeightUnit.fromJson(json["weightUnit"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -46,23 +54,23 @@ class PersonExerciseItem {
 
   final bool bodyweightLeftOut;
 
-  final String exerciseId;
+  final String? exerciseId;
 
-  final String firstDone;
+  final String? firstDone;
 
   final num? heaviestLoad;
 
   final PersonExerciseItemLastBest? lastBest;
 
-  final String lastDone;
+  final String? lastDone;
 
-  final String name;
+  final String? name;
 
   final int sessions;
 
   final int sets;
 
-  final PersonExerciseItemWeightUnit weightUnit;
+  final PersonExerciseItemWeightUnit? weightUnit;
 
   static const _knownKeys = <String>{
     "bodyweightLeftOut",
@@ -83,14 +91,14 @@ class PersonExerciseItem {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "bodyweightLeftOut": this.bodyweightLeftOut,
-    "exerciseId": this.exerciseId,
-    "firstDone": this.firstDone,
+    if (this.exerciseId != null) "exerciseId": this.exerciseId,
+    if (this.firstDone != null) "firstDone": this.firstDone,
     if (this.heaviestLoad != null) "heaviestLoad": this.heaviestLoad,
     if (this.lastBest != null) "lastBest": this.lastBest?.toJson(),
-    "lastDone": this.lastDone,
-    "name": this.name,
+    if (this.lastDone != null) "lastDone": this.lastDone,
+    if (this.name != null) "name": this.name,
     "sessions": this.sessions,
     "sets": this.sets,
-    "weightUnit": this.weightUnit.toJson(),
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

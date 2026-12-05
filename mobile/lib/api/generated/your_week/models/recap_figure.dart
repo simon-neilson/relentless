@@ -4,13 +4,13 @@ import 'recap_figure_against.dart';
 
 class RecapFigure {
   const RecapFigure({
-    required this.against,
+    this.against,
     required this.average,
     this.change,
     required this.days,
-    required this.metric,
-    required this.name,
-    required this.unit,
+    this.metric,
+    this.name,
+    this.unit,
     this.usual,
     this.usualHigh,
     this.usualLow,
@@ -18,13 +18,15 @@ class RecapFigure {
   });
 
   factory RecapFigure.fromJson(Map<String, Object?> json) => RecapFigure(
-    against: RecapFigureAgainst.fromJson(json["against"]),
+    against: json.containsKey("against")
+        ? RecapFigureAgainst.fromJson(json["against"])
+        : null,
     average: json["average"] as num,
     change: json.containsKey("change") ? json["change"] as num? : null,
     days: json["days"] as int,
-    metric: json["metric"] as String,
-    name: json["name"] as String,
-    unit: json["unit"] as String,
+    metric: json.containsKey("metric") ? json["metric"] as String : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
+    unit: json.containsKey("unit") ? json["unit"] as String : null,
     usual: json.containsKey("usual") ? json["usual"] as num? : null,
     usualHigh: json.containsKey("usualHigh") ? json["usualHigh"] as num? : null,
     usualLow: json.containsKey("usualLow") ? json["usualLow"] as num? : null,
@@ -34,7 +36,7 @@ class RecapFigure {
     },
   );
 
-  final RecapFigureAgainst against;
+  final RecapFigureAgainst? against;
 
   final num average;
 
@@ -42,11 +44,11 @@ class RecapFigure {
 
   final int days;
 
-  final String metric;
+  final String? metric;
 
-  final String name;
+  final String? name;
 
-  final String unit;
+  final String? unit;
 
   final num? usual;
 
@@ -72,13 +74,13 @@ class RecapFigure {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "against": this.against.toJson(),
+    if (this.against != null) "against": this.against?.toJson(),
     "average": this.average,
     if (this.change != null) "change": this.change,
     "days": this.days,
-    "metric": this.metric,
-    "name": this.name,
-    "unit": this.unit,
+    if (this.metric != null) "metric": this.metric,
+    if (this.name != null) "name": this.name,
+    if (this.unit != null) "unit": this.unit,
     if (this.usual != null) "usual": this.usual,
     if (this.usualHigh != null) "usualHigh": this.usualHigh,
     if (this.usualLow != null) "usualLow": this.usualLow,

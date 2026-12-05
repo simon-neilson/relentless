@@ -7,9 +7,9 @@ import 'stall_target2.dart';
 class Stall {
   const Stall({
     this.best,
-    required this.exerciseId,
+    this.exerciseId,
     this.latest,
-    required this.name,
+    this.name,
     this.target,
     required this.weeks,
     this.additionalProperties = const {},
@@ -21,13 +21,15 @@ class Stall {
               ? null
               : StallBest.fromJson(json["best"] as Map<String, Object?>)
         : null,
-    exerciseId: json["exerciseId"] as String,
+    exerciseId: json.containsKey("exerciseId")
+        ? json["exerciseId"] as String
+        : null,
     latest: json.containsKey("latest")
         ? json["latest"] == null
               ? null
               : StallLatest.fromJson(json["latest"] as Map<String, Object?>)
         : null,
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     target: json.containsKey("target")
         ? json["target"] == null
               ? null
@@ -42,11 +44,11 @@ class Stall {
 
   final StallBest? best;
 
-  final String exerciseId;
+  final String? exerciseId;
 
   final StallLatest? latest;
 
-  final String name;
+  final String? name;
 
   final StallTarget2? target;
 
@@ -67,9 +69,9 @@ class Stall {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.best != null) "best": this.best?.toJson(),
-    "exerciseId": this.exerciseId,
+    if (this.exerciseId != null) "exerciseId": this.exerciseId,
     if (this.latest != null) "latest": this.latest?.toJson(),
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     if (this.target != null) "target": this.target?.toJson(),
     "weeks": this.weeks,
   };

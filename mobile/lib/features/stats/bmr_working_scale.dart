@@ -25,7 +25,7 @@ class _ScaleCard extends StatelessWidget {
       : l10n.workingGiveOrTakeValue(_kcal(row.value), _kcal(row.plusMinus));
 
   _ScaleLine _line(AppLocalizations l10n, BmrScaleRow row) => _ScaleLine(
-    label: row.label,
+    label: row.label ?? '',
     text: _text(l10n, row),
     value: row.value.toDouble(),
     give: row.plusMinus?.toDouble(),

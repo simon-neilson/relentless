@@ -19,8 +19,8 @@ class AppVersionResponseWatch {
     this.minimumBuild,
 
     /// android, wear or ios
-    required this.platform,
-    required this.status,
+    this.platform,
+    this.status,
     this.additionalProperties = const {},
   });
 
@@ -40,8 +40,12 @@ class AppVersionResponseWatch {
         minimumBuild: json.containsKey("minimumBuild")
             ? json["minimumBuild"] as int?
             : null,
-        platform: json["platform"] as String,
-        status: AppUpdateAnswerStatus.fromJson(json["status"]),
+        platform: json.containsKey("platform")
+            ? json["platform"] as String
+            : null,
+        status: json.containsKey("status")
+            ? AppUpdateAnswerStatus.fromJson(json["status"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -61,9 +65,9 @@ class AppVersionResponseWatch {
   final int? minimumBuild;
 
   /// android, wear or ios
-  final String platform;
+  final String? platform;
 
-  final AppUpdateAnswerStatus status;
+  final AppUpdateAnswerStatus? status;
 
   static const _knownKeys = <String>{
     "build",
@@ -83,7 +87,7 @@ class AppVersionResponseWatch {
     if (this.downloadUrl != null) "downloadUrl": this.downloadUrl,
     if (this.latest != null) "latest": this.latest?.toJson(),
     if (this.minimumBuild != null) "minimumBuild": this.minimumBuild,
-    "platform": this.platform,
-    "status": this.status.toJson(),
+    if (this.platform != null) "platform": this.platform,
+    if (this.status != null) "status": this.status?.toJson(),
   };
 }

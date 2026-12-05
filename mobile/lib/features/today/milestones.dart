@@ -53,7 +53,7 @@ String? milestoneLead(AppLocalizations l10n, GoalProgress goal) {
 String? milestoneFigure(AppLocalizations l10n, GoalProgress goal) {
   final next = nextMilestone(goal);
   if (next == null) return null;
-  final unit = goal.unit;
+  final unit = goal.unit ?? '';
   final value = goal.value;
   final target = goalAmount(next.value, unit);
   if (value == null) {
@@ -193,7 +193,7 @@ class MilestoneDetail extends StatelessWidget {
   static List<(String, String)> rows(AppLocalizations l10n, GoalProgress goal) {
     final m = goal.milestones;
     if (m == null) return const [];
-    final unit = goal.unit;
+    final unit = goal.unit ?? '';
     final next = nextMilestone(goal);
     return [
       if (next != null)
@@ -217,7 +217,7 @@ class MilestoneDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final unit = goal.unit;
+    final unit = goal.unit ?? '';
     final items = goal.milestones?.items ?? const <GoalMilestone>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,6 +369,7 @@ Future<void> answerGoal(
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final id = goal.id;
+  if (id == null) return;
   num? target;
   String? due;
   if (action == GoalProgressActionsItem.raise) {
@@ -426,7 +427,7 @@ Future<void> answerGoal(
 /// Asks for a raised goal's new target and date.
 Future<(num, String?)?> _askRaise(BuildContext context, GoalProgress goal) {
   final l10n = AppLocalizations.of(context);
-  final unit = goal.unit;
+  final unit = goal.unit ?? '';
   final value = TextEditingController();
   var due = DateTime.now().add(const Duration(days: 84));
   return showDialog<(num, String?)>(

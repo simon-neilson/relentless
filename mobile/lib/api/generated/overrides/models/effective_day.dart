@@ -4,29 +4,31 @@ import 'effective_value.dart';
 
 class EffectiveDay {
   const EffectiveDay({
-    required this.activeKcal,
-    required this.date,
-    required this.steps,
+    this.activeKcal,
+    this.date,
+    this.steps,
     this.additionalProperties = const {},
   });
 
   factory EffectiveDay.fromJson(Map<String, Object?> json) => EffectiveDay(
-    activeKcal: EffectiveValue.fromJson(
-      json["activeKcal"] as Map<String, Object?>,
-    ),
-    date: json["date"] as String,
-    steps: EffectiveValue.fromJson(json["steps"] as Map<String, Object?>),
+    activeKcal: json.containsKey("activeKcal")
+        ? EffectiveValue.fromJson(json["activeKcal"] as Map<String, Object?>)
+        : null,
+    date: json.containsKey("date") ? json["date"] as String : null,
+    steps: json.containsKey("steps")
+        ? EffectiveValue.fromJson(json["steps"] as Map<String, Object?>)
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final EffectiveValue activeKcal;
+  final EffectiveValue? activeKcal;
 
-  final String date;
+  final String? date;
 
-  final EffectiveValue steps;
+  final EffectiveValue? steps;
 
   static const _knownKeys = <String>{"activeKcal", "date", "steps"};
 
@@ -35,8 +37,8 @@ class EffectiveDay {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "activeKcal": this.activeKcal.toJson(),
-    "date": this.date,
-    "steps": this.steps.toJson(),
+    if (this.activeKcal != null) "activeKcal": this.activeKcal?.toJson(),
+    if (this.date != null) "date": this.date,
+    if (this.steps != null) "steps": this.steps?.toJson(),
   };
 }

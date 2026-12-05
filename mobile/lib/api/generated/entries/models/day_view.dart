@@ -8,10 +8,10 @@ class DayView {
   const DayView({
     required this.autoClosed,
     this.closedAt,
-    required this.date,
+    this.date,
     required this.entries,
-    required this.status,
-    required this.totals,
+    this.status,
+    this.totals,
     this.additionalProperties = const {},
   });
 
@@ -22,12 +22,16 @@ class DayView {
               ? null
               : DateTime.parse(json["closedAt"] as String).toUtc()
         : null,
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     entries: (json["entries"] as List<Object?>)
         .map((item) => Entry.fromJson(item as Map<String, Object?>))
         .toList(),
-    status: DayViewStatus.fromJson(json["status"]),
-    totals: DayTotals.fromJson(json["totals"] as Map<String, Object?>),
+    status: json.containsKey("status")
+        ? DayViewStatus.fromJson(json["status"])
+        : null,
+    totals: json.containsKey("totals")
+        ? DayTotals.fromJson(json["totals"] as Map<String, Object?>)
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -38,13 +42,13 @@ class DayView {
 
   final DateTime? closedAt;
 
-  final String date;
+  final String? date;
 
   final List<Entry> entries;
 
-  final DayViewStatus status;
+  final DayViewStatus? status;
 
-  final DayTotals totals;
+  final DayTotals? totals;
 
   static const _knownKeys = <String>{
     "autoClosed",
@@ -63,9 +67,9 @@ class DayView {
     "autoClosed": this.autoClosed,
     if (this.closedAt != null)
       "closedAt": this.closedAt?.toUtc().toIso8601String(),
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     "entries": this.entries.map((item) => item.toJson()).toList(),
-    "status": this.status.toJson(),
-    "totals": this.totals.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
+    if (this.totals != null) "totals": this.totals?.toJson(),
   };
 }

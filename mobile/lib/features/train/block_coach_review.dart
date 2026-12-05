@@ -40,7 +40,7 @@ class _AssumptionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
-    final source = item.source;
+    final source = item.source ?? '';
     return Semantics(
       button: true,
       hint: l10n.blockCoachTapToChange,
@@ -61,10 +61,10 @@ class _AssumptionRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(item.label, style: muted),
+                      Text(item.label ?? '', style: muted),
                       const SizedBox(height: 2),
                       Text(
-                        item.answerText,
+                        item.answerText ?? '',
                         style: TokenText.bodyS.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -145,7 +145,7 @@ class _SessionCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(session.name, style: TokenText.title)),
+              Expanded(child: Text(session.name ?? '', style: TokenText.title)),
               Text(l10n.blockCoachMinutes(session.minutes), style: muted),
             ],
           ),
@@ -162,7 +162,7 @@ class _SessionCard extends StatelessWidget {
                       children: [
                         Text.rich(
                           TextSpan(
-                            text: e.name,
+                            text: e.name ?? '',
                             children: [
                               if (e.isNew == true)
                                 TextSpan(
@@ -175,7 +175,8 @@ class _SessionCard extends StatelessWidget {
                           ),
                           style: TokenText.bodyS,
                         ),
-                        if ((e.note).isNotEmpty) Text(e.note, style: muted),
+                        if ((e.note ?? '').isNotEmpty)
+                          Text(e.note!, style: muted),
                       ],
                     ),
                   ),
@@ -225,7 +226,7 @@ class _GroupRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: TokenSpace.s4),
       child: Row(
         children: [
-          Expanded(child: Text(group.name, style: TokenText.bodyS)),
+          Expanded(child: Text(group.name ?? '', style: TokenText.bodyS)),
           Text(
             _format.format(sets),
             style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),

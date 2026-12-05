@@ -140,7 +140,7 @@ class _MilestoneMomentCardState extends ConsumerState<MilestoneMomentCard> {
     final l10n = AppLocalizations.of(context);
     final goal = shown.goal;
     final m = shown.milestone;
-    final unit = goal.unit;
+    final unit = goal.unit ?? '';
     final count = goal.milestones?.count ?? 0;
     final early = m.daysEarly ?? 0;
     final when = early < 0
@@ -156,7 +156,7 @@ class _MilestoneMomentCardState extends ConsumerState<MilestoneMomentCard> {
         label: l10n.milestoneOf(m.number, count),
         figure: goalAmount(m.value, unit),
         unit: unit.isEmpty ? null : unit,
-        subtitle: TextSpan(text: '${goal.name} · $when'),
+        subtitle: TextSpan(text: '${goal.name ?? ''} · $when'),
         facts: [
           (
             value: l10n.milestonesReached(goal.milestones?.reached ?? 0, count),

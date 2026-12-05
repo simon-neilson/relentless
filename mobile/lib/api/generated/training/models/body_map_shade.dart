@@ -3,13 +3,15 @@
 class BodyMapShade {
   const BodyMapShade({
     required this.intensity,
-    required this.muscleKey,
+    this.muscleKey,
     this.additionalProperties = const {},
   });
 
   factory BodyMapShade.fromJson(Map<String, Object?> json) => BodyMapShade(
     intensity: json["intensity"] as num,
-    muscleKey: json["muscleKey"] as String,
+    muscleKey: json.containsKey("muscleKey")
+        ? json["muscleKey"] as String
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -18,7 +20,7 @@ class BodyMapShade {
 
   final num intensity;
 
-  final String muscleKey;
+  final String? muscleKey;
 
   static const _knownKeys = <String>{"intensity", "muscleKey"};
 
@@ -28,6 +30,6 @@ class BodyMapShade {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "intensity": this.intensity,
-    "muscleKey": this.muscleKey,
+    if (this.muscleKey != null) "muscleKey": this.muscleKey,
   };
 }

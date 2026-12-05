@@ -2,44 +2,46 @@
 
 class SessionMenuItem {
   const SessionMenuItem({
-    required this.categoryId,
-    required this.icon,
-    required this.key,
+    this.categoryId,
+    this.icon,
+    this.key,
     this.mainTypeId,
     this.mainTypeName,
-    required this.name,
+    this.name,
     this.additionalProperties = const {},
   });
 
   factory SessionMenuItem.fromJson(Map<String, Object?> json) =>
       SessionMenuItem(
-        categoryId: json["categoryId"] as String,
-        icon: json["icon"] as String,
-        key: json["key"] as String,
+        categoryId: json.containsKey("categoryId")
+            ? json["categoryId"] as String
+            : null,
+        icon: json.containsKey("icon") ? json["icon"] as String : null,
+        key: json.containsKey("key") ? json["key"] as String : null,
         mainTypeId: json.containsKey("mainTypeId")
             ? json["mainTypeId"] as String?
             : null,
         mainTypeName: json.containsKey("mainTypeName")
             ? json["mainTypeName"] as String?
             : null,
-        name: json["name"] as String,
+        name: json.containsKey("name") ? json["name"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String categoryId;
+  final String? categoryId;
 
-  final String icon;
+  final String? icon;
 
-  final String key;
+  final String? key;
 
   final String? mainTypeId;
 
   final String? mainTypeName;
 
-  final String name;
+  final String? name;
 
   static const _knownKeys = <String>{
     "categoryId",
@@ -55,11 +57,11 @@ class SessionMenuItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "categoryId": this.categoryId,
-    "icon": this.icon,
-    "key": this.key,
+    if (this.categoryId != null) "categoryId": this.categoryId,
+    if (this.icon != null) "icon": this.icon,
+    if (this.key != null) "key": this.key,
     if (this.mainTypeId != null) "mainTypeId": this.mainTypeId,
     if (this.mainTypeName != null) "mainTypeName": this.mainTypeName,
-    "name": this.name,
+    if (this.name != null) "name": this.name,
   };
 }

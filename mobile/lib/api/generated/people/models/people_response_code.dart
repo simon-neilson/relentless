@@ -6,7 +6,7 @@ class PeopleResponseCode {
   const PeopleResponseCode({
     required this.body,
     required this.categories,
-    required this.code,
+    this.code,
     required this.joined,
     this.additionalProperties = const {},
   });
@@ -17,7 +17,7 @@ class PeopleResponseCode {
         categories: (json["categories"] as List<Object?>)
             .map((item) => PeopleAsk.fromJson(item as Map<String, Object?>))
             .toList(),
-        code: json["code"] as String,
+        code: json.containsKey("code") ? json["code"] as String : null,
         joined: json["joined"] as int,
         additionalProperties: {
           for (final entry in json.entries)
@@ -29,7 +29,7 @@ class PeopleResponseCode {
 
   final List<PeopleAsk> categories;
 
-  final String code;
+  final String? code;
 
   final int joined;
 
@@ -42,7 +42,7 @@ class PeopleResponseCode {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "body": this.body,
     "categories": this.categories.map((item) => item.toJson()).toList(),
-    "code": this.code,
+    if (this.code != null) "code": this.code,
     "joined": this.joined,
   };
 }

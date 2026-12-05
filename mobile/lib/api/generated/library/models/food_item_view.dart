@@ -7,16 +7,16 @@ class FoodItemView {
   const FoodItemView({
     this.alcoholStd,
     required this.aliases,
-    required this.basis,
+    this.basis,
     this.carbsG,
     this.fatG,
     this.fibreG,
-    required this.id,
-    required this.kcal,
+    this.id,
+    this.kcal,
     this.lastUsedAt,
-    required this.name,
+    this.name,
     this.proteinG,
-    required this.provenance,
+    this.provenance,
     this.serveSize,
     this.servingNote,
     this.sugarG,
@@ -31,20 +31,24 @@ class FoodItemView {
     aliases: (json["aliases"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    basis: FoodItemViewBasis.fromJson(json["basis"]),
+    basis: json.containsKey("basis")
+        ? FoodItemViewBasis.fromJson(json["basis"])
+        : null,
     carbsG: json.containsKey("carbsG") ? json["carbsG"] as num? : null,
     fatG: json.containsKey("fatG") ? json["fatG"] as num? : null,
     fibreG: json.containsKey("fibreG") ? json["fibreG"] as num? : null,
-    id: json["id"] as String,
-    kcal: json["kcal"] as num,
+    id: json.containsKey("id") ? json["id"] as String : null,
+    kcal: json.containsKey("kcal") ? json["kcal"] as num : null,
     lastUsedAt: json.containsKey("lastUsedAt")
         ? json["lastUsedAt"] == null
               ? null
               : DateTime.parse(json["lastUsedAt"] as String).toUtc()
         : null,
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     proteinG: json.containsKey("proteinG") ? json["proteinG"] as num? : null,
-    provenance: FoodItemViewProvenance.fromJson(json["provenance"]),
+    provenance: json.containsKey("provenance")
+        ? FoodItemViewProvenance.fromJson(json["provenance"])
+        : null,
     serveSize: json.containsKey("serveSize") ? json["serveSize"] as num? : null,
     servingNote: json.containsKey("servingNote")
         ? json["servingNote"] as String?
@@ -61,7 +65,7 @@ class FoodItemView {
 
   final List<String> aliases;
 
-  final FoodItemViewBasis basis;
+  final FoodItemViewBasis? basis;
 
   final num? carbsG;
 
@@ -69,17 +73,17 @@ class FoodItemView {
 
   final num? fibreG;
 
-  final String id;
+  final String? id;
 
-  final num kcal;
+  final num? kcal;
 
   final DateTime? lastUsedAt;
 
-  final String name;
+  final String? name;
 
   final num? proteinG;
 
-  final FoodItemViewProvenance provenance;
+  final FoodItemViewProvenance? provenance;
 
   final num? serveSize;
 
@@ -115,17 +119,17 @@ class FoodItemView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.alcoholStd != null) "alcoholStd": this.alcoholStd,
     "aliases": this.aliases.map((item) => item).toList(),
-    "basis": this.basis.toJson(),
+    if (this.basis != null) "basis": this.basis?.toJson(),
     if (this.carbsG != null) "carbsG": this.carbsG,
     if (this.fatG != null) "fatG": this.fatG,
     if (this.fibreG != null) "fibreG": this.fibreG,
-    "id": this.id,
-    "kcal": this.kcal,
+    if (this.id != null) "id": this.id,
+    if (this.kcal != null) "kcal": this.kcal,
     if (this.lastUsedAt != null)
       "lastUsedAt": this.lastUsedAt?.toUtc().toIso8601String(),
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     if (this.proteinG != null) "proteinG": this.proteinG,
-    "provenance": this.provenance.toJson(),
+    if (this.provenance != null) "provenance": this.provenance?.toJson(),
     if (this.serveSize != null) "serveSize": this.serveSize,
     if (this.servingNote != null) "servingNote": this.servingNote,
     if (this.sugarG != null) "sugarG": this.sugarG,

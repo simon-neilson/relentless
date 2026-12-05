@@ -5,8 +5,8 @@ import 'grid_exercise_cell.dart';
 class GridExercise {
   const GridExercise({
     required this.cells,
-    required this.exerciseId,
-    required this.name,
+    this.exerciseId,
+    this.name,
     this.additionalProperties = const {},
   });
 
@@ -14,8 +14,10 @@ class GridExercise {
     cells: (json["cells"] as List<Object?>)
         .map((item) => GridExerciseCell.fromJson(item as Map<String, Object?>))
         .toList(),
-    exerciseId: json["exerciseId"] as String,
-    name: json["name"] as String,
+    exerciseId: json.containsKey("exerciseId")
+        ? json["exerciseId"] as String
+        : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -24,9 +26,9 @@ class GridExercise {
 
   final List<GridExerciseCell> cells;
 
-  final String exerciseId;
+  final String? exerciseId;
 
-  final String name;
+  final String? name;
 
   static const _knownKeys = <String>{"cells", "exerciseId", "name"};
 
@@ -36,7 +38,7 @@ class GridExercise {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "cells": this.cells.map((item) => item.toJson()).toList(),
-    "exerciseId": this.exerciseId,
-    "name": this.name,
+    if (this.exerciseId != null) "exerciseId": this.exerciseId,
+    if (this.name != null) "name": this.name,
   };
 }

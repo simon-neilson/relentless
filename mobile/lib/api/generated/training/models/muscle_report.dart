@@ -6,9 +6,9 @@ import 'muscle_row.dart';
 class MuscleReport {
   const MuscleReport({
     required this.bodyMap,
-    required this.by,
+    this.by,
     required this.rows,
-    required this.secondaryWeight,
+    this.secondaryWeight,
     required this.weeks,
     this.additionalProperties = const {},
   });
@@ -17,11 +17,13 @@ class MuscleReport {
     bodyMap: (json["bodyMap"] as List<Object?>)
         .map((item) => BodyMapShade.fromJson(item as Map<String, Object?>))
         .toList(),
-    by: json["by"] as String,
+    by: json.containsKey("by") ? json["by"] as String : null,
     rows: (json["rows"] as List<Object?>)
         .map((item) => MuscleRow.fromJson(item as Map<String, Object?>))
         .toList(),
-    secondaryWeight: json["secondaryWeight"] as num,
+    secondaryWeight: json.containsKey("secondaryWeight")
+        ? json["secondaryWeight"] as num
+        : null,
     weeks: (json["weeks"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
@@ -33,11 +35,11 @@ class MuscleReport {
 
   final List<BodyMapShade> bodyMap;
 
-  final String by;
+  final String? by;
 
   final List<MuscleRow> rows;
 
-  final num secondaryWeight;
+  final num? secondaryWeight;
 
   final List<String> weeks;
 
@@ -55,9 +57,9 @@ class MuscleReport {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "bodyMap": this.bodyMap.map((item) => item.toJson()).toList(),
-    "by": this.by,
+    if (this.by != null) "by": this.by,
     "rows": this.rows.map((item) => item.toJson()).toList(),
-    "secondaryWeight": this.secondaryWeight,
+    if (this.secondaryWeight != null) "secondaryWeight": this.secondaryWeight,
     "weeks": this.weeks.map((item) => item).toList(),
   };
 }

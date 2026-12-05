@@ -5,10 +5,10 @@ import 'goal_part_status.dart';
 class GoalPart {
   const GoalPart({
     this.expected,
-    required this.metric,
-    required this.name,
+    this.metric,
+    this.name,
     required this.progress,
-    required this.status,
+    this.status,
     required this.target,
     this.value,
     this.additionalProperties = const {},
@@ -16,10 +16,12 @@ class GoalPart {
 
   factory GoalPart.fromJson(Map<String, Object?> json) => GoalPart(
     expected: json.containsKey("expected") ? json["expected"] as num? : null,
-    metric: json["metric"] as String,
-    name: json["name"] as String,
+    metric: json.containsKey("metric") ? json["metric"] as String : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
     progress: json["progress"] as num,
-    status: GoalPartStatus.fromJson(json["status"]),
+    status: json.containsKey("status")
+        ? GoalPartStatus.fromJson(json["status"])
+        : null,
     target: json["target"] as num,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
@@ -30,13 +32,13 @@ class GoalPart {
 
   final num? expected;
 
-  final String metric;
+  final String? metric;
 
-  final String name;
+  final String? name;
 
   final num progress;
 
-  final GoalPartStatus status;
+  final GoalPartStatus? status;
 
   final num target;
 
@@ -58,10 +60,10 @@ class GoalPart {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.expected != null) "expected": this.expected,
-    "metric": this.metric,
-    "name": this.name,
+    if (this.metric != null) "metric": this.metric,
+    if (this.name != null) "name": this.name,
     "progress": this.progress,
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
     "target": this.target,
     if (this.value != null) "value": this.value,
   };

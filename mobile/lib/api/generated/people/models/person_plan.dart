@@ -6,24 +6,26 @@ import 'person_plan_weight_unit.dart';
 
 class PersonPlan {
   const PersonPlan({
-    required this.blockId,
-    required this.blockVolume,
+    this.blockId,
+    this.blockVolume,
     required this.bodyweightLeftOut,
-    required this.name,
+    this.name,
     required this.sessions,
     required this.sessionsDone,
     required this.sessionsPlanned,
     required this.weekTotals,
     required this.weeks,
-    required this.weightUnit,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
   factory PersonPlan.fromJson(Map<String, Object?> json) => PersonPlan(
-    blockId: json["blockId"] as String,
-    blockVolume: json["blockVolume"] as num,
+    blockId: json.containsKey("blockId") ? json["blockId"] as String : null,
+    blockVolume: json.containsKey("blockVolume")
+        ? json["blockVolume"] as num
+        : null,
     bodyweightLeftOut: json["bodyweightLeftOut"] as bool,
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     sessions: (json["sessions"] as List<Object?>)
         .map((item) => PersonPlanSession.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -33,20 +35,22 @@ class PersonPlan {
         .map((item) => PersonPlanWeek.fromJson(item as Map<String, Object?>))
         .toList(),
     weeks: json["weeks"] as int,
-    weightUnit: PersonPlanWeightUnit.fromJson(json["weightUnit"]),
+    weightUnit: json.containsKey("weightUnit")
+        ? PersonPlanWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String blockId;
+  final String? blockId;
 
-  final num blockVolume;
+  final num? blockVolume;
 
   final bool bodyweightLeftOut;
 
-  final String name;
+  final String? name;
 
   final List<PersonPlanSession> sessions;
 
@@ -58,7 +62,7 @@ class PersonPlan {
 
   final int weeks;
 
-  final PersonPlanWeightUnit weightUnit;
+  final PersonPlanWeightUnit? weightUnit;
 
   static const _knownKeys = <String>{
     "blockId",
@@ -78,15 +82,15 @@ class PersonPlan {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "blockId": this.blockId,
-    "blockVolume": this.blockVolume,
+    if (this.blockId != null) "blockId": this.blockId,
+    if (this.blockVolume != null) "blockVolume": this.blockVolume,
     "bodyweightLeftOut": this.bodyweightLeftOut,
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     "sessions": this.sessions.map((item) => item.toJson()).toList(),
     "sessionsDone": this.sessionsDone,
     "sessionsPlanned": this.sessionsPlanned,
     "weekTotals": this.weekTotals.map((item) => item.toJson()).toList(),
     "weeks": this.weeks,
-    "weightUnit": this.weightUnit.toJson(),
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

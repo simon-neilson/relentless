@@ -6,7 +6,7 @@ class QuietPeriod {
   const QuietPeriod({
     required this.days,
     required this.endMinute,
-    required this.id,
+    this.id,
     required this.startMinute,
     this.additionalProperties = const {},
   });
@@ -16,7 +16,7 @@ class QuietPeriod {
         .map((item) => QuietPeriodDaysItem.fromJson(item))
         .toList(),
     endMinute: json["endMinute"] as int,
-    id: json["id"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
     startMinute: json["startMinute"] as int,
     additionalProperties: {
       for (final entry in json.entries)
@@ -28,7 +28,7 @@ class QuietPeriod {
 
   final int endMinute;
 
-  final String id;
+  final String? id;
 
   final int startMinute;
 
@@ -41,7 +41,7 @@ class QuietPeriod {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "days": this.days.map((item) => item.toJson()).toList(),
     "endMinute": this.endMinute,
-    "id": this.id,
+    if (this.id != null) "id": this.id,
     "startMinute": this.startMinute,
   };
 }

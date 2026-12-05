@@ -5,33 +5,35 @@ import 'admin_problem.dart';
 class AdminNote {
   const AdminNote({
     required this.actionable,
-    required this.at,
-    required this.build,
-    required this.client,
-    required this.key,
-    required this.label,
+    this.at,
+    this.build,
+    this.client,
+    this.key,
+    this.label,
     required this.problems,
-    required this.screen,
+    this.screen,
     this.screenshotRef,
-    required this.words,
+    this.words,
     this.additionalProperties = const {},
   });
 
   factory AdminNote.fromJson(Map<String, Object?> json) => AdminNote(
     actionable: json["actionable"] as bool,
-    at: DateTime.parse(json["at"] as String).toUtc(),
-    build: json["build"] as String,
-    client: json["client"] as String,
-    key: json["key"] as String,
-    label: json["label"] as String,
+    at: json.containsKey("at")
+        ? DateTime.parse(json["at"] as String).toUtc()
+        : null,
+    build: json.containsKey("build") ? json["build"] as String : null,
+    client: json.containsKey("client") ? json["client"] as String : null,
+    key: json.containsKey("key") ? json["key"] as String : null,
+    label: json.containsKey("label") ? json["label"] as String : null,
     problems: (json["problems"] as List<Object?>)
         .map((item) => AdminProblem.fromJson(item as Map<String, Object?>))
         .toList(),
-    screen: json["screen"] as String,
+    screen: json.containsKey("screen") ? json["screen"] as String : null,
     screenshotRef: json.containsKey("screenshotRef")
         ? json["screenshotRef"] as String?
         : null,
-    words: json["words"] as String,
+    words: json.containsKey("words") ? json["words"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -40,23 +42,23 @@ class AdminNote {
 
   final bool actionable;
 
-  final DateTime at;
+  final DateTime? at;
 
-  final String build;
+  final String? build;
 
-  final String client;
+  final String? client;
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
   final List<AdminProblem> problems;
 
-  final String screen;
+  final String? screen;
 
   final String? screenshotRef;
 
-  final String words;
+  final String? words;
 
   static const _knownKeys = <String>{
     "actionable",
@@ -77,14 +79,14 @@ class AdminNote {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "actionable": this.actionable,
-    "at": this.at.toUtc().toIso8601String(),
-    "build": this.build,
-    "client": this.client,
-    "key": this.key,
-    "label": this.label,
+    if (this.at != null) "at": this.at?.toUtc().toIso8601String(),
+    if (this.build != null) "build": this.build,
+    if (this.client != null) "client": this.client,
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
     "problems": this.problems.map((item) => item.toJson()).toList(),
-    "screen": this.screen,
+    if (this.screen != null) "screen": this.screen,
     if (this.screenshotRef != null) "screenshotRef": this.screenshotRef,
-    "words": this.words,
+    if (this.words != null) "words": this.words,
   };
 }

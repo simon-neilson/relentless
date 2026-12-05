@@ -12,11 +12,11 @@ class WorkoutView {
     this.blockId,
     this.endedAt,
     required this.exercises,
-    required this.id,
-    required this.name,
-    required this.notes,
-    required this.occurredOn,
-    required this.pace,
+    this.id,
+    this.name,
+    this.notes,
+    this.occurredOn,
+    this.pace,
     this.previousSessionId,
     this.previousVolume,
     required this.prompts,
@@ -24,10 +24,10 @@ class WorkoutView {
     this.sessionTypeId,
     required this.setsDone,
     required this.setsPlanned,
-    required this.startedAt,
-    required this.status,
+    this.startedAt,
+    this.status,
     this.summary,
-    required this.volume,
+    this.volume,
     this.weekNo,
     this.additionalProperties = const {},
   });
@@ -43,11 +43,15 @@ class WorkoutView {
     exercises: (json["exercises"] as List<Object?>)
         .map((item) => ExerciseView.fromJson(item as Map<String, Object?>))
         .toList(),
-    id: json["id"] as String,
-    name: json["name"] as String,
-    notes: json["notes"] as String,
-    occurredOn: json["occurredOn"] as String,
-    pace: Pace.fromJson(json["pace"] as Map<String, Object?>),
+    id: json.containsKey("id") ? json["id"] as String : null,
+    name: json.containsKey("name") ? json["name"] as String : null,
+    notes: json.containsKey("notes") ? json["notes"] as String : null,
+    occurredOn: json.containsKey("occurredOn")
+        ? json["occurredOn"] as String
+        : null,
+    pace: json.containsKey("pace")
+        ? Pace.fromJson(json["pace"] as Map<String, Object?>)
+        : null,
     previousSessionId: json.containsKey("previousSessionId")
         ? json["previousSessionId"] as String?
         : null,
@@ -68,8 +72,12 @@ class WorkoutView {
         : null,
     setsDone: json["setsDone"] as int,
     setsPlanned: json["setsPlanned"] as int,
-    startedAt: DateTime.parse(json["startedAt"] as String).toUtc(),
-    status: WorkoutViewStatus.fromJson(json["status"]),
+    startedAt: json.containsKey("startedAt")
+        ? DateTime.parse(json["startedAt"] as String).toUtc()
+        : null,
+    status: json.containsKey("status")
+        ? WorkoutViewStatus.fromJson(json["status"])
+        : null,
     summary: json.containsKey("summary")
         ? json["summary"] == null
               ? null
@@ -77,7 +85,7 @@ class WorkoutView {
                   json["summary"] as Map<String, Object?>,
                 )
         : null,
-    volume: json["volume"] as num,
+    volume: json.containsKey("volume") ? json["volume"] as num : null,
     weekNo: json.containsKey("weekNo") ? json["weekNo"] as int? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -93,15 +101,15 @@ class WorkoutView {
 
   final List<ExerciseView> exercises;
 
-  final String id;
+  final String? id;
 
-  final String name;
+  final String? name;
 
-  final String notes;
+  final String? notes;
 
-  final String occurredOn;
+  final String? occurredOn;
 
-  final Pace pace;
+  final Pace? pace;
 
   final String? previousSessionId;
 
@@ -117,13 +125,13 @@ class WorkoutView {
 
   final int setsPlanned;
 
-  final DateTime startedAt;
+  final DateTime? startedAt;
 
-  final WorkoutViewStatus status;
+  final WorkoutViewStatus? status;
 
   final WorkoutViewSummary? summary;
 
-  final num volume;
+  final num? volume;
 
   final int? weekNo;
 
@@ -161,11 +169,11 @@ class WorkoutView {
     if (this.endedAt != null)
       "endedAt": this.endedAt?.toUtc().toIso8601String(),
     "exercises": this.exercises.map((item) => item.toJson()).toList(),
-    "id": this.id,
-    "name": this.name,
-    "notes": this.notes,
-    "occurredOn": this.occurredOn,
-    "pace": this.pace.toJson(),
+    if (this.id != null) "id": this.id,
+    if (this.name != null) "name": this.name,
+    if (this.notes != null) "notes": this.notes,
+    if (this.occurredOn != null) "occurredOn": this.occurredOn,
+    if (this.pace != null) "pace": this.pace?.toJson(),
     if (this.previousSessionId != null)
       "previousSessionId": this.previousSessionId,
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
@@ -175,10 +183,11 @@ class WorkoutView {
     if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
     "setsDone": this.setsDone,
     "setsPlanned": this.setsPlanned,
-    "startedAt": this.startedAt.toUtc().toIso8601String(),
-    "status": this.status.toJson(),
+    if (this.startedAt != null)
+      "startedAt": this.startedAt?.toUtc().toIso8601String(),
+    if (this.status != null) "status": this.status?.toJson(),
     if (this.summary != null) "summary": this.summary?.toJson(),
-    "volume": this.volume,
+    if (this.volume != null) "volume": this.volume,
     if (this.weekNo != null) "weekNo": this.weekNo,
   };
 }

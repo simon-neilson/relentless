@@ -6,7 +6,7 @@ class GridWeek {
     this.previousVolume,
     required this.sessionsDone,
     required this.sessionsPlanned,
-    required this.volume,
+    this.volume,
     required this.week,
     this.additionalProperties = const {},
   });
@@ -20,7 +20,7 @@ class GridWeek {
         : null,
     sessionsDone: json["sessionsDone"] as int,
     sessionsPlanned: json["sessionsPlanned"] as int,
-    volume: json["volume"] as num,
+    volume: json.containsKey("volume") ? json["volume"] as num : null,
     week: json["week"] as int,
     additionalProperties: {
       for (final entry in json.entries)
@@ -36,7 +36,7 @@ class GridWeek {
 
   final int sessionsPlanned;
 
-  final num volume;
+  final num? volume;
 
   final int week;
 
@@ -58,7 +58,7 @@ class GridWeek {
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
     "sessionsDone": this.sessionsDone,
     "sessionsPlanned": this.sessionsPlanned,
-    "volume": this.volume,
+    if (this.volume != null) "volume": this.volume,
     "week": this.week,
   };
 }

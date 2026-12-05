@@ -196,10 +196,10 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
   /// The body map, shaded by how much each muscle was worked.
   Widget _bodyMap(AppLocalizations l10n, MuscleReport m) {
     final shades = {
-      for (final s in m.bodyMap) s.muscleKey: (s.intensity).toDouble(),
+      for (final s in m.bodyMap) s.muscleKey ?? '': (s.intensity).toDouble(),
     };
     final busiest = (m.rows)
-        .where((r) => (r.averageWeeklyVolume) > 0)
+        .where((r) => (r.averageWeeklyVolume ?? 0) > 0)
         .map((r) => r.name)
         .take(3)
         .join(', ');
@@ -225,15 +225,19 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
     final rows =
         (m.rows)
             .where(
-              (r) => (r.averageWeeklySets) > 0 || (r.averageWeeklyVolume) > 0,
+              (r) =>
+                  (r.averageWeeklySets ?? 0) > 0 ||
+                  (r.averageWeeklyVolume ?? 0) > 0,
             )
             .toList()
           ..sort(
-            (a, b) => (b.averageWeeklyVolume).compareTo(a.averageWeeklyVolume),
+            (a, b) => (b.averageWeeklyVolume ?? 0).compareTo(
+              a.averageWeeklyVolume ?? 0,
+            ),
           );
     final top = rows.isEmpty
         ? 0.0
-        : (rows.first.averageWeeklyVolume).toDouble();
+        : (rows.first.averageWeeklyVolume ?? 0).toDouble();
     return ReportCard(
       label: l10n.trainWeeklyAverage,
       note: l10n.trainWeeklyAverageNote(unit.symbol(l10n)),
@@ -249,7 +253,7 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
                   children: [
                     Expanded(
                       child: Text(
-                        r.name,
+                        r.name ?? '',
                         style: TokenText.bodyS.copyWith(fontSize: 13),
                       ),
                     ),
@@ -265,7 +269,7 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
                 ),
                 const SizedBox(height: 6),
                 ShareBar(
-                  top == 0 ? 0 : (r.averageWeeklyVolume).toDouble() / top,
+                  top == 0 ? 0 : (r.averageWeeklyVolume ?? 0).toDouble() / top,
                   height: 6,
                 ),
               ],
@@ -273,7 +277,9 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
           ),
         const SizedBox(height: TokenSpace.s8),
         Text(
-          l10n.trainSecondaryNote(TrainFormat.load((m.secondaryWeight) * 100)),
+          l10n.trainSecondaryNote(
+            TrainFormat.load((m.secondaryWeight ?? 0.5) * 100),
+          ),
           style: reportMuted,
         ),
       ],

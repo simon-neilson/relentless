@@ -8,40 +8,44 @@ import 'person_goal_status.dart';
 
 class PersonGoal {
   const PersonGoal({
-    required this.cadence,
-    required this.comparator,
+    this.cadence,
+    this.comparator,
     this.due,
     this.expected,
     required this.history,
-    required this.id,
-    required this.metric,
+    this.id,
+    this.metric,
     this.milestones,
-    required this.name,
+    this.name,
     this.neededPerWeek,
-    required this.periodFrom,
-    required this.periodTo,
+    this.periodFrom,
+    this.periodTo,
     required this.progress,
     required this.severity,
     this.start,
     this.startedOn,
-    required this.status,
-    required this.target,
+    this.status,
+    this.target,
     this.targetHigh,
-    required this.unit,
+    this.unit,
     this.value,
     this.additionalProperties = const {},
   });
 
   factory PersonGoal.fromJson(Map<String, Object?> json) => PersonGoal(
-    cadence: PersonGoalCadence.fromJson(json["cadence"]),
-    comparator: PersonGoalComparator.fromJson(json["comparator"]),
+    cadence: json.containsKey("cadence")
+        ? PersonGoalCadence.fromJson(json["cadence"])
+        : null,
+    comparator: json.containsKey("comparator")
+        ? PersonGoalComparator.fromJson(json["comparator"])
+        : null,
     due: json.containsKey("due") ? json["due"] as String? : null,
     expected: json.containsKey("expected") ? json["expected"] as num? : null,
     history: (json["history"] as List<Object?>)
         .map((item) => PersonGoalHistoryItem.fromJson(item))
         .toList(),
-    id: json["id"] as String,
-    metric: json["metric"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
+    metric: json.containsKey("metric") ? json["metric"] as String : null,
     milestones: json.containsKey("milestones")
         ? json["milestones"] == null
               ? null
@@ -49,24 +53,28 @@ class PersonGoal {
                   json["milestones"] as Map<String, Object?>,
                 )
         : null,
-    name: json["name"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
     neededPerWeek: json.containsKey("neededPerWeek")
         ? json["neededPerWeek"] as num?
         : null,
-    periodFrom: json["periodFrom"] as String,
-    periodTo: json["periodTo"] as String,
+    periodFrom: json.containsKey("periodFrom")
+        ? json["periodFrom"] as String
+        : null,
+    periodTo: json.containsKey("periodTo") ? json["periodTo"] as String : null,
     progress: json["progress"] as num,
     severity: json["severity"] as num,
     start: json.containsKey("start") ? json["start"] as num? : null,
     startedOn: json.containsKey("startedOn")
         ? json["startedOn"] as String?
         : null,
-    status: PersonGoalStatus.fromJson(json["status"]),
-    target: json["target"] as num,
+    status: json.containsKey("status")
+        ? PersonGoalStatus.fromJson(json["status"])
+        : null,
+    target: json.containsKey("target") ? json["target"] as num : null,
     targetHigh: json.containsKey("targetHigh")
         ? json["targetHigh"] as num?
         : null,
-    unit: json["unit"] as String,
+    unit: json.containsKey("unit") ? json["unit"] as String : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -74,9 +82,9 @@ class PersonGoal {
     },
   );
 
-  final PersonGoalCadence cadence;
+  final PersonGoalCadence? cadence;
 
-  final PersonGoalComparator comparator;
+  final PersonGoalComparator? comparator;
 
   final String? due;
 
@@ -84,19 +92,19 @@ class PersonGoal {
 
   final List<PersonGoalHistoryItem> history;
 
-  final String id;
+  final String? id;
 
-  final String metric;
+  final String? metric;
 
   final PersonGoalMilestones? milestones;
 
-  final String name;
+  final String? name;
 
   final num? neededPerWeek;
 
-  final String periodFrom;
+  final String? periodFrom;
 
-  final String periodTo;
+  final String? periodTo;
 
   final num progress;
 
@@ -106,13 +114,13 @@ class PersonGoal {
 
   final String? startedOn;
 
-  final PersonGoalStatus status;
+  final PersonGoalStatus? status;
 
-  final num target;
+  final num? target;
 
   final num? targetHigh;
 
-  final String unit;
+  final String? unit;
 
   final num? value;
 
@@ -145,26 +153,26 @@ class PersonGoal {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "cadence": this.cadence.toJson(),
-    "comparator": this.comparator.toJson(),
+    if (this.cadence != null) "cadence": this.cadence?.toJson(),
+    if (this.comparator != null) "comparator": this.comparator?.toJson(),
     if (this.due != null) "due": this.due,
     if (this.expected != null) "expected": this.expected,
     "history": this.history.map((item) => item.toJson()).toList(),
-    "id": this.id,
-    "metric": this.metric,
+    if (this.id != null) "id": this.id,
+    if (this.metric != null) "metric": this.metric,
     if (this.milestones != null) "milestones": this.milestones?.toJson(),
-    "name": this.name,
+    if (this.name != null) "name": this.name,
     if (this.neededPerWeek != null) "neededPerWeek": this.neededPerWeek,
-    "periodFrom": this.periodFrom,
-    "periodTo": this.periodTo,
+    if (this.periodFrom != null) "periodFrom": this.periodFrom,
+    if (this.periodTo != null) "periodTo": this.periodTo,
     "progress": this.progress,
     "severity": this.severity,
     if (this.start != null) "start": this.start,
     if (this.startedOn != null) "startedOn": this.startedOn,
-    "status": this.status.toJson(),
-    "target": this.target,
+    if (this.status != null) "status": this.status?.toJson(),
+    if (this.target != null) "target": this.target,
     if (this.targetHigh != null) "targetHigh": this.targetHigh,
-    "unit": this.unit,
+    if (this.unit != null) "unit": this.unit,
     if (this.value != null) "value": this.value,
   };
 }

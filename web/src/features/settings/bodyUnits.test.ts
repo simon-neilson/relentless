@@ -70,12 +70,12 @@ describe('body weight units', () => {
 
   it('converts only the normals in kg', () => {
     const out = normalsIn(
-      fixture({
+      {
         normals: [
           fixture({ metric: 'measurement.weight', unit: 'kg', low: 45.359237, high: 90.718474 }),
           fixture({ metric: 'measurement.waist', unit: 'cm', low: 80, high: 90 }),
         ],
-      }),
+      },
       'LB',
     );
     expect(out.normals?.[0]?.low).toBeCloseTo(100, 9);

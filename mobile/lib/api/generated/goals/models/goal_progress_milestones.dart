@@ -10,7 +10,7 @@ class GoalProgressMilestones {
     this.nextNeededPerWeek,
     required this.nextProgress,
     required this.plannedFrom,
-    required this.plannedOn,
+    this.plannedOn,
     required this.reached,
     this.toGo,
     this.additionalProperties = const {},
@@ -28,7 +28,9 @@ class GoalProgressMilestones {
             : null,
         nextProgress: json["nextProgress"] as num,
         plannedFrom: json["plannedFrom"] as num,
-        plannedOn: json["plannedOn"] as String,
+        plannedOn: json.containsKey("plannedOn")
+            ? json["plannedOn"] as String
+            : null,
         reached: json["reached"] as int,
         toGo: json.containsKey("toGo") ? json["toGo"] as num? : null,
         additionalProperties: {
@@ -49,7 +51,7 @@ class GoalProgressMilestones {
 
   final num plannedFrom;
 
-  final String plannedOn;
+  final String? plannedOn;
 
   final int reached;
 
@@ -79,7 +81,7 @@ class GoalProgressMilestones {
       "nextNeededPerWeek": this.nextNeededPerWeek,
     "nextProgress": this.nextProgress,
     "plannedFrom": this.plannedFrom,
-    "plannedOn": this.plannedOn,
+    if (this.plannedOn != null) "plannedOn": this.plannedOn,
     "reached": this.reached,
     if (this.toGo != null) "toGo": this.toGo,
   };

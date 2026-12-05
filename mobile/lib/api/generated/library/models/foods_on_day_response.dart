@@ -4,14 +4,14 @@ import 'food_on_day.dart';
 
 class FoodsOnDayResponse {
   const FoodsOnDayResponse({
-    required this.date,
+    this.date,
     required this.foods,
     this.additionalProperties = const {},
   });
 
   factory FoodsOnDayResponse.fromJson(Map<String, Object?> json) =>
       FoodsOnDayResponse(
-        date: json["date"] as String,
+        date: json.containsKey("date") ? json["date"] as String : null,
         foods: (json["foods"] as List<Object?>)
             .map((item) => FoodOnDay.fromJson(item as Map<String, Object?>))
             .toList(),
@@ -21,7 +21,7 @@ class FoodsOnDayResponse {
         },
       );
 
-  final String date;
+  final String? date;
 
   final List<FoodOnDay> foods;
 
@@ -32,7 +32,7 @@ class FoodsOnDayResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     "foods": this.foods.map((item) => item.toJson()).toList(),
   };
 }

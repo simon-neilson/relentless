@@ -34,7 +34,7 @@ final sharingLooksProvider = FutureProvider.autoDispose
 /// What a manager sees, in words: each category, then body measurements.
 String whatTheySee(AppLocalizations l10n, SharingEntry share) {
   final parts = [
-    for (final category in share.categories) category.name,
+    for (final category in share.categories) category.name ?? '',
     if (share.body == true) l10n.sharingBody,
   ];
   return parts.isEmpty ? l10n.sharingNothing : parts.join(', ');

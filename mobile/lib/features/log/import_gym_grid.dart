@@ -49,7 +49,7 @@ class _GymGridCardState extends ConsumerState<GymGridCard> {
           .imports
           .postImportsByIdGymGrid(
             id: widget.importId,
-            body: GymGridRequest(sheet: widget.sheet.name),
+            body: GymGridRequest(sheet: widget.sheet.name!),
           );
       if (mounted) setState(() => _added = added);
     } on Exception catch (error) {
@@ -76,7 +76,7 @@ class _GymGridCardState extends ConsumerState<GymGridCard> {
               const SizedBox(width: TokenSpace.s10),
               Expanded(
                 child: Text(
-                  l10n.importGymTitle(widget.sheet.name),
+                  l10n.importGymTitle(widget.sheet.name ?? ''),
                   style: TokenText.title,
                 ),
               ),

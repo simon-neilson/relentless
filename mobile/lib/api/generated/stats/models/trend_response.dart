@@ -9,39 +9,43 @@ class TrendResponse {
   const TrendResponse({
     required this.available,
     this.change,
-    required this.confidence,
+    this.confidence,
     required this.coverage,
     required this.daysUsed,
     this.highest,
-    required this.label,
+    this.label,
     this.latest,
     this.lowest,
-    required this.metric,
-    required this.paramsHash,
-    required this.provenanceMix,
+    this.metric,
+    this.paramsHash,
+    this.provenanceMix,
     this.restartedOn,
     required this.series,
     this.slopePerWeek,
     this.unit,
-    required this.window,
+    this.window,
     this.additionalProperties = const {},
   });
 
   factory TrendResponse.fromJson(Map<String, Object?> json) => TrendResponse(
     available: json["available"] as bool,
     change: json.containsKey("change") ? json["change"] as num? : null,
-    confidence: FigureConfidence.fromJson(
-      json["confidence"] as Map<String, Object?>,
-    ),
+    confidence: json.containsKey("confidence")
+        ? FigureConfidence.fromJson(json["confidence"] as Map<String, Object?>)
+        : null,
     coverage: json["coverage"] as num,
     daysUsed: json["daysUsed"] as int,
     highest: json.containsKey("highest") ? json["highest"] as num? : null,
-    label: json["label"] as String,
+    label: json.containsKey("label") ? json["label"] as String : null,
     latest: json.containsKey("latest") ? json["latest"] as num? : null,
     lowest: json.containsKey("lowest") ? json["lowest"] as num? : null,
-    metric: json["metric"] as String,
-    paramsHash: json["paramsHash"] as String,
-    provenanceMix: Mix.fromJson(json["provenanceMix"] as Map<String, Object?>),
+    metric: json.containsKey("metric") ? json["metric"] as String : null,
+    paramsHash: json.containsKey("paramsHash")
+        ? json["paramsHash"] as String
+        : null,
+    provenanceMix: json.containsKey("provenanceMix")
+        ? Mix.fromJson(json["provenanceMix"] as Map<String, Object?>)
+        : null,
     restartedOn: json.containsKey("restartedOn")
         ? json["restartedOn"] as String?
         : null,
@@ -52,7 +56,9 @@ class TrendResponse {
         ? json["slopePerWeek"] as num?
         : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
-    window: WindowView.fromJson(json["window"] as Map<String, Object?>),
+    window: json.containsKey("window")
+        ? WindowView.fromJson(json["window"] as Map<String, Object?>)
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -63,7 +69,7 @@ class TrendResponse {
 
   final num? change;
 
-  final FigureConfidence confidence;
+  final FigureConfidence? confidence;
 
   final num coverage;
 
@@ -71,17 +77,17 @@ class TrendResponse {
 
   final num? highest;
 
-  final String label;
+  final String? label;
 
   final num? latest;
 
   final num? lowest;
 
-  final String metric;
+  final String? metric;
 
-  final String paramsHash;
+  final String? paramsHash;
 
-  final Mix provenanceMix;
+  final Mix? provenanceMix;
 
   final String? restartedOn;
 
@@ -91,7 +97,7 @@ class TrendResponse {
 
   final String? unit;
 
-  final WindowView window;
+  final WindowView? window;
 
   static const _knownKeys = <String>{
     "available",
@@ -120,20 +126,21 @@ class TrendResponse {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "available": this.available,
     if (this.change != null) "change": this.change,
-    "confidence": this.confidence.toJson(),
+    if (this.confidence != null) "confidence": this.confidence?.toJson(),
     "coverage": this.coverage,
     "daysUsed": this.daysUsed,
     if (this.highest != null) "highest": this.highest,
-    "label": this.label,
+    if (this.label != null) "label": this.label,
     if (this.latest != null) "latest": this.latest,
     if (this.lowest != null) "lowest": this.lowest,
-    "metric": this.metric,
-    "paramsHash": this.paramsHash,
-    "provenanceMix": this.provenanceMix.toJson(),
+    if (this.metric != null) "metric": this.metric,
+    if (this.paramsHash != null) "paramsHash": this.paramsHash,
+    if (this.provenanceMix != null)
+      "provenanceMix": this.provenanceMix?.toJson(),
     if (this.restartedOn != null) "restartedOn": this.restartedOn,
     "series": this.series.map((item) => item.toJson()).toList(),
     if (this.slopePerWeek != null) "slopePerWeek": this.slopePerWeek,
     if (this.unit != null) "unit": this.unit,
-    "window": this.window.toJson(),
+    if (this.window != null) "window": this.window?.toJson(),
   };
 }

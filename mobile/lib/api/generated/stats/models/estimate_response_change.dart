@@ -6,8 +6,8 @@ class EstimateResponseChange {
   const EstimateResponseChange({
     required this.change,
     required this.drivers,
-    required this.from,
-    required this.to,
+    this.from,
+    this.to,
     this.additionalProperties = const {},
   });
 
@@ -19,8 +19,8 @@ class EstimateResponseChange {
               (item) => EstimateDriver.fromJson(item as Map<String, Object?>),
             )
             .toList(),
-        from: json["from"] as String,
-        to: json["to"] as String,
+        from: json.containsKey("from") ? json["from"] as String : null,
+        to: json.containsKey("to") ? json["to"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -31,9 +31,9 @@ class EstimateResponseChange {
 
   final List<EstimateDriver> drivers;
 
-  final String from;
+  final String? from;
 
-  final String to;
+  final String? to;
 
   static const _knownKeys = <String>{"change", "drivers", "from", "to"};
 
@@ -44,7 +44,7 @@ class EstimateResponseChange {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "change": this.change,
     "drivers": this.drivers.map((item) => item.toJson()).toList(),
-    "from": this.from,
-    "to": this.to,
+    if (this.from != null) "from": this.from,
+    if (this.to != null) "to": this.to,
   };
 }

@@ -135,7 +135,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     if (interview.status == InterviewViewStatus.review &&
         _interview?.status != InterviewViewStatus.review &&
         draft != null) {
-      _body.text = draft.bodyMd;
+      _body.text = draft.bodyMd ?? '';
       _keep = {for (final t in draft.targets) t.position};
     }
     setState(() {
@@ -167,7 +167,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
   Future<void> _control(ControlRequestControl control) => _run(
     () => _api.postContextInterviewsByIdControl(
       options: aiCall,
-      id: _interview!.id,
+      id: _interview!.id!,
       body: ControlRequest(control: control, questionId: _draft?.question.id),
     ),
   );
@@ -178,7 +178,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     await _run(
       () => _api.postContextInterviewsByIdAnswer(
         options: aiCall,
-        id: _interview!.id,
+        id: _interview!.id!,
         body: answer,
       ),
     );
@@ -187,7 +187,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
   Future<void> _finish() => _run(
     () => _api.postContextInterviewsByIdFinish(
       options: aiCall,
-      id: _interview!.id,
+      id: _interview!.id!,
     ),
   );
 
@@ -204,7 +204,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
 
   Future<void> _discard() async {
     final router = GoRouter.of(context);
-    await _api.deleteContextInterviewsById(id: _interview!.id);
+    await _api.deleteContextInterviewsById(id: _interview!.id!);
     ref.invalidate(openInterviewsProvider);
     router.pop();
   }
@@ -216,7 +216,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     setState(() => _busy = true);
     try {
       final interview = await _api.postContextInterviewsByIdApprove(
-        id: _interview!.id,
+        id: _interview!.id!,
         body: ApproveRequest(
           bodyMd: _body.text,
           activate: _activate,
@@ -229,7 +229,9 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
         ..invalidate(openInterviewsProvider)
         ..invalidate(sectionTargetsProvider(widget.sectionId));
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.interviewSaved(interview.sectionTitle))),
+        SnackBar(
+          content: Text(l10n.interviewSaved(interview.sectionTitle ?? '')),
+        ),
       );
       router.pop();
     } on Object catch (error) {
@@ -262,7 +264,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
           title: Text(
             interview == null
                 ? ''
-                : l10n.interviewTitle(interview.sectionTitle),
+                : l10n.interviewTitle(interview.sectionTitle ?? ''),
           ),
           actions: [
             if (open) ...[
@@ -328,7 +330,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     if (interview.status == InterviewViewStatus.finished) {
       return [...header, ..._done(l10n, interview)];
     }
-    final message = interview.message;
+    final message = interview.message ?? '';
     final question = interview.question;
     final draft = _draft;
     return [
@@ -369,7 +371,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
             ),
           ),
         ),
-      CoverageMeter(coverage),
+      if (coverage != null) CoverageMeter(coverage),
       const SizedBox(height: TokenSpace.s4),
       Text(
         l10n.interviewAnswered(answered),
@@ -400,11 +402,11 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
               ].join(' · '),
             ),
           const SizedBox(height: TokenSpace.s8),
-          Text(question.prompt, style: TokenText.title),
-          if ((question.why).isNotEmpty) ...[
+          Text(question.prompt ?? '', style: TokenText.title),
+          if ((question.why ?? '').isNotEmpty) ...[
             const SizedBox(height: TokenSpace.s4),
             Text(
-              l10n.interviewWhy(question.why),
+              l10n.interviewWhy(question.why!),
               style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
             ),
           ],
@@ -505,7 +507,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     final covered = interview.draft?.covered ?? '';
     final open = [
-      for (final item in interview.coverage.items)
+      for (final item in interview.coverage?.items ?? const <CoverageItem>[])
         if (item.importance == CoverageItemImportance.core &&
             (item.status == CoverageItemStatus.notCovered ||
                 item.status == CoverageItemStatus.skipped ||
@@ -527,7 +529,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
                 const SizedBox(width: TokenSpace.s8),
                 Expanded(
                   child: Text(
-                    l10n.interviewSavedTitle(interview.sectionTitle),
+                    l10n.interviewSavedTitle(interview.sectionTitle ?? ''),
                     style: TokenText.title,
                   ),
                 ),
@@ -555,9 +557,9 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
             padding: const EdgeInsets.symmetric(vertical: TokenSpace.s4),
             child: Row(
               children: [
-                Icon(item.status.icon, size: 18, color: item.status.color),
+                Icon(item.status!.icon, size: 18, color: item.status!.color),
                 const SizedBox(width: TokenSpace.s8),
-                Expanded(child: Text(item.label, style: TokenText.bodyS)),
+                Expanded(child: Text(item.label ?? '', style: TokenText.bodyS)),
               ],
             ),
           ),
@@ -594,16 +596,16 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     List<DraftTarget> targets,
     TextStyle muted,
   ) => [
-    if ((draft.covered).isNotEmpty) ...[
+    if ((draft.covered ?? '').isNotEmpty) ...[
       SectionLabel(l10n.interviewCovered),
       const SizedBox(height: TokenSpace.s4),
-      Text(draft.covered, style: TokenText.bodyS),
+      Text(draft.covered!, style: TokenText.bodyS),
       const SizedBox(height: TokenSpace.s12),
     ],
-    if ((draft.missing).isNotEmpty) ...[
+    if ((draft.missing ?? '').isNotEmpty) ...[
       SectionLabel(l10n.interviewMissing),
       const SizedBox(height: TokenSpace.s4),
-      Text(draft.missing, style: TokenText.bodyS),
+      Text(draft.missing!, style: TokenText.bodyS),
       const SizedBox(height: TokenSpace.s12),
     ],
     if (targets.isNotEmpty) ...[
@@ -623,10 +625,10 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
                     _keep.remove(target.position);
                   }
                 }),
-          title: Text(target.summary, style: TokenText.bodyS),
-          subtitle: (target.rationale).isEmpty
+          title: Text(target.summary ?? '', style: TokenText.bodyS),
+          subtitle: (target.rationale ?? '').isEmpty
               ? null
-              : Text(target.rationale, style: muted),
+              : Text(target.rationale!, style: muted),
         ),
       const SizedBox(height: TokenSpace.s12),
     ],

@@ -84,7 +84,7 @@ ExerciseItem? matching(List<ExerciseItem> all, String? wanted) {
     if (exercise.id == wanted) return exercise;
   }
   for (final exercise in all) {
-    if (exercise.name.toLowerCase() == key ||
+    if (exercise.name?.toLowerCase() == key ||
         (exercise.aliases).any((a) => a.toLowerCase() == key)) {
       return exercise;
     }
@@ -177,9 +177,9 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen> {
 
   Widget _body(BuildContext context, ExerciseItem item) {
     final l10n = AppLocalizations.of(context);
-    final key = (item.id, _period);
+    final key = (item.id!, _period);
     final report = ref.watch(_reportProvider(key));
-    final rule = WeightRule.parse(item.weightRule.value);
+    final rule = WeightRule.parse(item.weightRule?.value);
     final quantities = quantitiesNamed([for (final r in item.records) r.value]);
     final weights = isWeightAndReps(quantities);
     final unit = WeightUnit.from(item.weightUnit) ?? WeightUnit.kg;
@@ -200,7 +200,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen> {
                 Expanded(
                   child: Text(
                     [
-                      equipmentLabel(l10n, item.equipment.value),
+                      equipmentLabel(l10n, item.equipment?.value),
                       if (weights) rule.title(l10n),
                       if (weights)
                         l10n.trainStepKg(
@@ -214,8 +214,8 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen> {
                 // The unit the exercise's weights are in (FR-TRN-49).
                 if (weights)
                   WeightUnitChip(
-                    exerciseId: item.id,
-                    exerciseName: item.name,
+                    exerciseId: item.id!,
+                    exerciseName: item.name ?? '',
                     unit: unit,
                     onChanged: () async {
                       if (!mounted) return;
@@ -254,7 +254,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen> {
   }
 
   Future<void> _edit(ExerciseItem item) async {
-    await context.push(AppRoutes.trainExerciseEdit(item.id));
+    await context.push(AppRoutes.trainExerciseEdit(item.id!));
     ref
       ..invalidate(exercisesProvider)
       ..invalidate(_exerciseProvider(widget.exercise));
@@ -294,7 +294,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen> {
     );
     if (ok != true) return;
     try {
-      await ref.read(apiProvider).training.deleteExercisesById(id: item.id);
+      await ref.read(apiProvider).training.deleteExercisesById(id: item.id!);
       ref
         ..invalidate(exercisesProvider)
         ..invalidate(exerciseSummariesProvider);
@@ -386,7 +386,7 @@ class _SessionBlock extends ConsumerWidget {
                   exercise: exercise,
                   text: _setText(l10n, scale, set),
                   record: recordSets.contains(set.id),
-                  onTap: () => onSet(set),
+                  onTap: set.id == null ? null : () => onSet(set),
                 ),
             ],
           ),
@@ -419,7 +419,7 @@ class _SessionBlock extends ConsumerWidget {
   /// The date, the session and its week, and the volume with its change.
   Widget _header(AppLocalizations l10n) {
     final h = session;
-    final on = DateTime.parse(h.occurredOn);
+    final on = h.occurredOn == null ? null : DateTime.parse(h.occurredOn!);
     return InkWell(
       onTap: onOpenSession,
       borderRadius: BorderRadius.circular(TokenRadius.chip),
@@ -431,11 +431,11 @@ class _SessionBlock extends ConsumerWidget {
             child: Column(
               children: [
                 Text(
-                  DateFormat('d').format(on),
+                  on == null ? '' : DateFormat('d').format(on),
                   style: TokenText.title.copyWith(height: 1.1),
                 ),
                 Text(
-                  DateFormat('MMM').format(on).toUpperCase(),
+                  on == null ? '' : DateFormat('MMM').format(on).toUpperCase(),
                   style: TokenText.label.copyWith(
                     fontSize: 10,
                     color: TokenColors.textMuted,
@@ -451,7 +451,7 @@ class _SessionBlock extends ConsumerWidget {
               children: [
                 Text(
                   [
-                    h.sessionName,
+                    h.sessionName ?? '',
                     if (h.weekNo != null) l10n.trainWeekShort(h.weekNo!),
                   ].join(' · '),
                   style: reportFigure,
@@ -475,7 +475,7 @@ class _SessionBlock extends ConsumerWidget {
   Widget _volume(AppLocalizations l10n) {
     final volume = session.volume;
     final before = previous?.volume;
-    final change = before == null || before == 0
+    final change = before == null || before == 0 || volume == null
         ? null
         : (volume - before) / before * 100;
     return Text.rich(
@@ -521,7 +521,7 @@ class _SetButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final warmUp = set.kind.value == 'WARMUP';
+    final warmUp = set.kind?.value == 'WARMUP';
     return Semantics(
       button: true,
       excludeSemantics: true,

@@ -11,10 +11,10 @@ class ChartDay {
     this.bmrConfidence,
     required this.bmrLeaningOnPrior,
     required this.bmrLowConfidence,
-    required this.date,
+    this.date,
     required this.logged,
     required this.reconstructed,
-    required this.status,
+    this.status,
     this.waist,
     required this.waistNewLow,
     this.waistTrend,
@@ -37,10 +37,12 @@ class ChartDay {
         : null,
     bmrLeaningOnPrior: json["bmrLeaningOnPrior"] as bool,
     bmrLowConfidence: json["bmrLowConfidence"] as bool,
-    date: json["date"] as String,
+    date: json.containsKey("date") ? json["date"] as String : null,
     logged: json["logged"] as bool,
     reconstructed: json["reconstructed"] as bool,
-    status: ChartDayStatus.fromJson(json["status"]),
+    status: json.containsKey("status")
+        ? ChartDayStatus.fromJson(json["status"])
+        : null,
     waist: json.containsKey("waist") ? json["waist"] as num? : null,
     waistNewLow: json["waistNewLow"] as bool,
     waistTrend: json.containsKey("waistTrend")
@@ -69,13 +71,13 @@ class ChartDay {
 
   final bool bmrLowConfidence;
 
-  final String date;
+  final String? date;
 
   final bool logged;
 
   final bool reconstructed;
 
-  final ChartDayStatus status;
+  final ChartDayStatus? status;
 
   final num? waist;
 
@@ -120,10 +122,10 @@ class ChartDay {
       "bmrConfidence": this.bmrConfidence?.toJson(),
     "bmrLeaningOnPrior": this.bmrLeaningOnPrior,
     "bmrLowConfidence": this.bmrLowConfidence,
-    "date": this.date,
+    if (this.date != null) "date": this.date,
     "logged": this.logged,
     "reconstructed": this.reconstructed,
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
     if (this.waist != null) "waist": this.waist,
     "waistNewLow": this.waistNewLow,
     if (this.waistTrend != null) "waistTrend": this.waistTrend,

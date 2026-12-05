@@ -93,7 +93,7 @@ Future<void> makeSectionActive(
         .read(apiProvider)
         .context
         .patchContextSectionsById(
-          id: section.id,
+          id: section.id!,
           body: UpdateSectionRequest(
             expectedVersion: section.version,
             status: UpdateSectionRequestStatus.active,
@@ -101,7 +101,7 @@ Future<void> makeSectionActive(
         );
     ref.invalidate(contextSectionsProvider);
     messenger.showSnackBar(
-      SnackBar(content: Text(l10n.coachSectionMadeActive(section.title))),
+      SnackBar(content: Text(l10n.coachSectionMadeActive(section.title ?? ''))),
     );
   } on Object catch (error) {
     messenger.showSnackBar(
@@ -123,7 +123,7 @@ Future<void> clearSection(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(l10n.coachSectionClear),
-      content: Text(l10n.coachSectionClearBody(section.title)),
+      content: Text(l10n.coachSectionClearBody(section.title ?? '')),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
@@ -141,13 +141,13 @@ Future<void> clearSection(
     await ref
         .read(apiProvider)
         .interview
-        .postContextSectionsBySectionIdClear(sectionId: section.id);
-    await ref.read(sectionDraftStoreProvider).clear(section.id);
+        .postContextSectionsBySectionIdClear(sectionId: section.id!);
+    await ref.read(sectionDraftStoreProvider).clear(section.id!);
     ref
       ..invalidate(contextSectionsProvider)
       ..invalidate(contextCoverageProvider)
       ..invalidate(openInterviewsProvider)
-      ..invalidate(sectionTargetsProvider(section.id));
+      ..invalidate(sectionTargetsProvider(section.id!));
     messenger.showSnackBar(SnackBar(content: Text(l10n.coachSectionCleared)));
   } on Object catch (error) {
     messenger.showSnackBar(

@@ -12,15 +12,15 @@ class ExerciseView {
   const ExerciseView({
     this.barLoad,
     this.baseLoad,
-    required this.equipment,
-    required this.exerciseId,
-    required this.id,
+    this.equipment,
+    this.exerciseId,
+    this.id,
     required this.lastTime,
     required this.muscles,
-    required this.name,
-    required this.notes,
+    this.name,
+    this.notes,
     required this.ord,
-    required this.pace,
+    this.pace,
     required this.plannedSets,
     this.previousVolume,
     required this.records,
@@ -37,31 +37,37 @@ class ExerciseView {
     this.targetSeconds,
     this.unit,
     required this.unplanned,
-    required this.volume,
+    this.volume,
     required this.warmupSets,
-    required this.weightRule,
-    required this.weightStep,
+    this.weightRule,
+    this.weightStep,
     required this.weightStepLearned,
-    required this.weightUnit,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
   factory ExerciseView.fromJson(Map<String, Object?> json) => ExerciseView(
     barLoad: json.containsKey("barLoad") ? json["barLoad"] as num? : null,
     baseLoad: json.containsKey("baseLoad") ? json["baseLoad"] as num? : null,
-    equipment: ExerciseViewEquipment.fromJson(json["equipment"]),
-    exerciseId: json["exerciseId"] as String,
-    id: json["id"] as String,
+    equipment: json.containsKey("equipment")
+        ? ExerciseViewEquipment.fromJson(json["equipment"])
+        : null,
+    exerciseId: json.containsKey("exerciseId")
+        ? json["exerciseId"] as String
+        : null,
+    id: json.containsKey("id") ? json["id"] as String : null,
     lastTime: (json["lastTime"] as List<Object?>)
         .map((item) => LastSet.fromJson(item as Map<String, Object?>))
         .toList(),
     muscles: (json["muscles"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
-    name: json["name"] as String,
-    notes: json["notes"] as String,
+    name: json.containsKey("name") ? json["name"] as String : null,
+    notes: json.containsKey("notes") ? json["notes"] as String : null,
     ord: json["ord"] as int,
-    pace: Pace.fromJson(json["pace"] as Map<String, Object?>),
+    pace: json.containsKey("pace")
+        ? Pace.fromJson(json["pace"] as Map<String, Object?>)
+        : null,
     plannedSets: json["plannedSets"] as int,
     previousVolume: json.containsKey("previousVolume")
         ? json["previousVolume"] as num?
@@ -90,12 +96,18 @@ class ExerciseView {
         : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     unplanned: json["unplanned"] as bool,
-    volume: json["volume"] as num,
+    volume: json.containsKey("volume") ? json["volume"] as num : null,
     warmupSets: json["warmupSets"] as int,
-    weightRule: ExerciseViewWeightRule.fromJson(json["weightRule"]),
-    weightStep: json["weightStep"] as num,
+    weightRule: json.containsKey("weightRule")
+        ? ExerciseViewWeightRule.fromJson(json["weightRule"])
+        : null,
+    weightStep: json.containsKey("weightStep")
+        ? json["weightStep"] as num
+        : null,
     weightStepLearned: json["weightStepLearned"] as bool,
-    weightUnit: ExerciseViewWeightUnit.fromJson(json["weightUnit"]),
+    weightUnit: json.containsKey("weightUnit")
+        ? ExerciseViewWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -106,23 +118,23 @@ class ExerciseView {
 
   final num? baseLoad;
 
-  final ExerciseViewEquipment equipment;
+  final ExerciseViewEquipment? equipment;
 
-  final String exerciseId;
+  final String? exerciseId;
 
-  final String id;
+  final String? id;
 
   final List<LastSet> lastTime;
 
   final List<String> muscles;
 
-  final String name;
+  final String? name;
 
-  final String notes;
+  final String? notes;
 
   final int ord;
 
-  final Pace pace;
+  final Pace? pace;
 
   final int plannedSets;
 
@@ -156,17 +168,17 @@ class ExerciseView {
 
   final bool unplanned;
 
-  final num volume;
+  final num? volume;
 
   final int warmupSets;
 
-  final ExerciseViewWeightRule weightRule;
+  final ExerciseViewWeightRule? weightRule;
 
-  final num weightStep;
+  final num? weightStep;
 
   final bool weightStepLearned;
 
-  final ExerciseViewWeightUnit weightUnit;
+  final ExerciseViewWeightUnit? weightUnit;
 
   static const _knownKeys = <String>{
     "barLoad",
@@ -211,15 +223,15 @@ class ExerciseView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.barLoad != null) "barLoad": this.barLoad,
     if (this.baseLoad != null) "baseLoad": this.baseLoad,
-    "equipment": this.equipment.toJson(),
-    "exerciseId": this.exerciseId,
-    "id": this.id,
+    if (this.equipment != null) "equipment": this.equipment?.toJson(),
+    if (this.exerciseId != null) "exerciseId": this.exerciseId,
+    if (this.id != null) "id": this.id,
     "lastTime": this.lastTime.map((item) => item.toJson()).toList(),
     "muscles": this.muscles.map((item) => item).toList(),
-    "name": this.name,
-    "notes": this.notes,
+    if (this.name != null) "name": this.name,
+    if (this.notes != null) "notes": this.notes,
     "ord": this.ord,
-    "pace": this.pace.toJson(),
+    if (this.pace != null) "pace": this.pace?.toJson(),
     "plannedSets": this.plannedSets,
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
     "records": this.records.map((item) => item.toJson()).toList(),
@@ -236,11 +248,11 @@ class ExerciseView {
     if (this.targetSeconds != null) "targetSeconds": this.targetSeconds,
     if (this.unit != null) "unit": this.unit,
     "unplanned": this.unplanned,
-    "volume": this.volume,
+    if (this.volume != null) "volume": this.volume,
     "warmupSets": this.warmupSets,
-    "weightRule": this.weightRule.toJson(),
-    "weightStep": this.weightStep,
+    if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
+    if (this.weightStep != null) "weightStep": this.weightStep,
     "weightStepLearned": this.weightStepLearned,
-    "weightUnit": this.weightUnit.toJson(),
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

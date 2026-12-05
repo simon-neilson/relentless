@@ -70,7 +70,7 @@ class SetFigures {
     int? heartRateMax,
   }) => LogSetRequest(
     id: id,
-    workoutExerciseId: exercise.id,
+    workoutExerciseId: exercise.id!,
     setNo: setNo,
     kind: LogSetRequestKind.fromJson(draft.kind),
     loadEntered: loadEntered,
@@ -91,7 +91,7 @@ class SetFigures {
 
   static bool _countsBodyweight(ExerciseView exercise, num? bodyweight) =>
       bodyweight != null &&
-      WeightRule.parse(exercise.weightRule.value).needsBodyweight;
+      WeightRule.parse(exercise.weightRule?.value).needsBodyweight;
 
   /// The request that corrects a set already logged to these figures, with
   /// [draft]'s kind and effort, and [rest] when it was changed by hand.

@@ -5,11 +5,11 @@ import 'working_suggestions_status.dart';
 
 class WorkingSuggestions {
   const WorkingSuggestions({
-    required this.date,
-    required this.figure,
+    this.date,
+    this.figure,
     required this.notes,
     this.settingsLookRight,
-    required this.status,
+    this.status,
     required this.suggestions,
     this.writtenAt,
     this.additionalProperties = const {},
@@ -17,15 +17,17 @@ class WorkingSuggestions {
 
   factory WorkingSuggestions.fromJson(Map<String, Object?> json) =>
       WorkingSuggestions(
-        date: json["date"] as String,
-        figure: json["figure"] as String,
+        date: json.containsKey("date") ? json["date"] as String : null,
+        figure: json.containsKey("figure") ? json["figure"] as String : null,
         notes: (json["notes"] as List<Object?>)
             .map((item) => item as String)
             .toList(),
         settingsLookRight: json.containsKey("settingsLookRight")
             ? json["settingsLookRight"] as String?
             : null,
-        status: WorkingSuggestionsStatus.fromJson(json["status"]),
+        status: json.containsKey("status")
+            ? WorkingSuggestionsStatus.fromJson(json["status"])
+            : null,
         suggestions: (json["suggestions"] as List<Object?>)
             .map(
               (item) =>
@@ -43,15 +45,15 @@ class WorkingSuggestions {
         },
       );
 
-  final String date;
+  final String? date;
 
-  final String figure;
+  final String? figure;
 
   final List<String> notes;
 
   final String? settingsLookRight;
 
-  final WorkingSuggestionsStatus status;
+  final WorkingSuggestionsStatus? status;
 
   final List<WorkingSuggestion> suggestions;
 
@@ -72,12 +74,12 @@ class WorkingSuggestions {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "date": this.date,
-    "figure": this.figure,
+    if (this.date != null) "date": this.date,
+    if (this.figure != null) "figure": this.figure,
     "notes": this.notes.map((item) => item).toList(),
     if (this.settingsLookRight != null)
       "settingsLookRight": this.settingsLookRight,
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
     "suggestions": this.suggestions.map((item) => item.toJson()).toList(),
     if (this.writtenAt != null)
       "writtenAt": this.writtenAt?.toUtc().toIso8601String(),

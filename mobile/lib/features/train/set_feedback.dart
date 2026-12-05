@@ -69,6 +69,6 @@ class SetFeedback {
     if (sets.isEmpty || sets.any((s) => s.done != true)) return null;
     final before = exercise.previousVolume;
     if (before == null || before == 0) return null;
-    return (((exercise.volume) - before) / before * 1000).round() / 10;
+    return (((exercise.volume ?? 0) - before) / before * 1000).round() / 10;
   }
 }

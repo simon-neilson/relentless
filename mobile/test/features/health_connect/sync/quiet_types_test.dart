@@ -38,15 +38,11 @@ void main() {
   }) => (
     type,
     TypeStatus(
-      aggregation: TypeStatusAggregation.sum,
       claudeSees: false,
       count: 0,
       countLast7Days: 0,
-      defaultState: TypeStatusDefaultState.enabled,
       enabled: false,
       importable: false,
-      record: '',
-      storedAs: TypeStatusStoredAs.dailyActivity,
       key: type.name,
       health: TypeStatusHealth.fromJson(health),
       ignored: ignored,

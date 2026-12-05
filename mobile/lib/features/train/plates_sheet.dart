@@ -38,13 +38,13 @@ Future<void> showPlatesSheet(
     bar = await _askBar(context, unit, null);
     if (bar == null || !context.mounted) return;
     final id = exercise.exerciseId;
-    ref.read(liveSessionProvider.notifier).setBarLoad(id, bar);
+    if (id != null) ref.read(liveSessionProvider.notifier).setBarLoad(id, bar);
   }
   if (!context.mounted) return;
   await showAppSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => _PlatesSheet(entryId: exercise.id),
+    builder: (_) => _PlatesSheet(entryId: exercise.id ?? ''),
   );
 }
 
@@ -232,7 +232,7 @@ class _PlatesSheet extends ConsumerWidget {
           onTap: () async {
             final changed = await _askBar(context, unit, bar);
             final id = exercise.exerciseId;
-            if (changed != null) {
+            if (changed != null && id != null) {
               controller.setBarLoad(id, changed);
             }
           },

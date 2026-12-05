@@ -49,7 +49,7 @@ class _Comparison {
   };
 
   String unit(AppLocalizations l10n) => switch (headline) {
-    final h? => h.unit,
+    final h? => h.unit ?? '',
     null when _minutes => l10n.trainMinutesUnit,
     null => weightUnit.symbol(l10n),
   };
@@ -57,25 +57,25 @@ class _Comparison {
   /// How far toward last time's [previous] figure it got, 1 when it matched.
   double share(num previous) => switch (headline) {
     final h? => _share(h),
-    null => ((workout.volume) / previous).toDouble(),
+    null => ((workout.volume ?? 0) / previous).toDouble(),
   };
 
   /// Last time's [previous] figure in words.
   String lastTime(AppLocalizations l10n, num previous) => switch (headline) {
     final h? => l10n.trainLastTimeHeadline(
-      h.name,
+      h.name ?? '',
       TrainFormat.load(previous),
-      h.unit,
+      h.unit ?? '',
     ),
     null when workout.weekNo != null && workout.weekNo! > 1 =>
       l10n.trainLastSessionWeek(
-        workout.name,
+        workout.name ?? '',
         workout.weekNo! - 1,
         WeightFormat.volume(previous, weightUnit),
         weightUnit.symbol(l10n),
       ),
     null => l10n.trainLastSession(
-      workout.name,
+      workout.name ?? '',
       WeightFormat.volume(previous, weightUnit),
       weightUnit.symbol(l10n),
     ),
@@ -84,7 +84,7 @@ class _Comparison {
   /// Whether [h] beat last time, in the direction its type counts as better.
   static bool _beats(WorkoutViewSummaryHeadline h) {
     final value = h.value, previous = h.previousValue;
-    if (previous == null) return false;
+    if (value == null || previous == null) return false;
     return switch (h.better) {
       'LESS' => value < previous,
       'MORE' => value > previous,
@@ -95,14 +95,14 @@ class _Comparison {
   /// [h] against last time, in percent; null with nothing to compare.
   static num? _change(WorkoutViewSummaryHeadline h) {
     final value = h.value, previous = h.previousValue;
-    if (previous == null || previous == 0) return null;
+    if (value == null || previous == null || previous == 0) return null;
     if (h.better != 'MORE' && h.better != 'LESS') return null;
     return (value - previous) / previous * 100;
   }
 
   /// How far toward last time's figure [h] got, 1 when it matched.
   static double _share(WorkoutViewSummaryHeadline h) {
-    final value = h.value, previous = h.previousValue ?? 0;
+    final value = h.value ?? 0, previous = h.previousValue ?? 0;
     if (h.better == 'LESS') {
       return value <= 0 ? 0 : (previous / value).toDouble();
     }

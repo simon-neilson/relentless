@@ -7,25 +7,29 @@ import 'admin_own_ai_provider.dart';
 
 class AdminAiUsageResponse {
   const AdminAiUsageResponse({
-    required this.by,
-    required this.costPerPersonMonthAud,
-    required this.demo,
-    required this.from,
+    this.by,
+    this.costPerPersonMonthAud,
+    this.demo,
+    this.from,
     required this.groups,
     required this.ownAi,
     required this.people,
     this.then,
-    required this.to,
-    required this.total,
+    this.to,
+    this.total,
     this.additionalProperties = const {},
   });
 
   factory AdminAiUsageResponse.fromJson(Map<String, Object?> json) =>
       AdminAiUsageResponse(
-        by: json["by"] as String,
-        costPerPersonMonthAud: json["costPerPersonMonthAud"] as num,
-        demo: AdminAiDemoUse.fromJson(json["demo"] as Map<String, Object?>),
-        from: json["from"] as String,
+        by: json.containsKey("by") ? json["by"] as String : null,
+        costPerPersonMonthAud: json.containsKey("costPerPersonMonthAud")
+            ? json["costPerPersonMonthAud"] as num
+            : null,
+        demo: json.containsKey("demo")
+            ? AdminAiDemoUse.fromJson(json["demo"] as Map<String, Object?>)
+            : null,
+        from: json.containsKey("from") ? json["from"] as String : null,
         groups: (json["groups"] as List<Object?>)
             .map((item) => AdminAiGroup.fromJson(item as Map<String, Object?>))
             .toList(),
@@ -37,21 +41,23 @@ class AdminAiUsageResponse {
             .toList(),
         people: json["people"] as int,
         then: json.containsKey("then") ? json["then"] as String? : null,
-        to: json["to"] as String,
-        total: AdminAiFigures.fromJson(json["total"] as Map<String, Object?>),
+        to: json.containsKey("to") ? json["to"] as String : null,
+        total: json.containsKey("total")
+            ? AdminAiFigures.fromJson(json["total"] as Map<String, Object?>)
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final String by;
+  final String? by;
 
-  final num costPerPersonMonthAud;
+  final num? costPerPersonMonthAud;
 
-  final AdminAiDemoUse demo;
+  final AdminAiDemoUse? demo;
 
-  final String from;
+  final String? from;
 
   final List<AdminAiGroup> groups;
 
@@ -61,9 +67,9 @@ class AdminAiUsageResponse {
 
   final String? then;
 
-  final String to;
+  final String? to;
 
-  final AdminAiFigures total;
+  final AdminAiFigures? total;
 
   static const _knownKeys = <String>{
     "by",
@@ -83,15 +89,16 @@ class AdminAiUsageResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "by": this.by,
-    "costPerPersonMonthAud": this.costPerPersonMonthAud,
-    "demo": this.demo.toJson(),
-    "from": this.from,
+    if (this.by != null) "by": this.by,
+    if (this.costPerPersonMonthAud != null)
+      "costPerPersonMonthAud": this.costPerPersonMonthAud,
+    if (this.demo != null) "demo": this.demo?.toJson(),
+    if (this.from != null) "from": this.from,
     "groups": this.groups.map((item) => item.toJson()).toList(),
     "ownAi": this.ownAi.map((item) => item.toJson()).toList(),
     "people": this.people,
     if (this.then != null) "then": this.then,
-    "to": this.to,
-    "total": this.total.toJson(),
+    if (this.to != null) "to": this.to,
+    if (this.total != null) "total": this.total?.toJson(),
   };
 }

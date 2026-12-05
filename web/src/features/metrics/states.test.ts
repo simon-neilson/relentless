@@ -59,16 +59,14 @@ describe('metric states', () => {
 
   it('counts key metrics that have come in, leaving out I don’t track this', () => {
     expect(
-      keyCount(
-        fixture({
-          states: [
-            fixture({ state: 'COMING_IN' }),
-            fixture({ state: 'LATE' }),
-            fixture({ state: 'NO_SOURCE' }),
-            fixture({ state: 'NO_SOURCE', notTracked: true }),
-          ],
-        }),
-      ),
+      keyCount({
+        states: [
+          fixture({ state: 'COMING_IN' }),
+          fixture({ state: 'LATE' }),
+          fixture({ state: 'NO_SOURCE' }),
+          fixture({ state: 'NO_SOURCE', notTracked: true }),
+        ],
+      }),
     ).toEqual({ arrived: 2, total: 3 });
   });
 });

@@ -263,7 +263,7 @@ void main() {
     for (final (name, fromList, onPhone, quantitiesOn, json) in scenarios) {
       TrainFeatures.quantities = quantitiesOn;
       final view = WorkoutView.fromJson(apiJson('WorkoutView', json));
-      final id = view.id;
+      final id = view.id!;
       await tester.pumpWidget(
         ProviderScope(
           key: UniqueKey(),

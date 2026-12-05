@@ -43,10 +43,10 @@ class SessionEditSheet extends ConsumerStatefulWidget {
 }
 
 class _SessionEditSheetState extends ConsumerState<SessionEditSheet> {
-  late final _name = TextEditingController(text: widget.workout.name);
-  late final _notes = TextEditingController(text: widget.workout.notes);
+  late final _name = TextEditingController(text: widget.workout.name ?? '');
+  late final _notes = TextEditingController(text: widget.workout.notes ?? '');
   late String? _typeId = widget.workout.sessionTypeId;
-  late DateTime _start = (widget.workout.startedAt).toLocal();
+  late DateTime _start = (widget.workout.startedAt ?? DateTime.now()).toLocal();
   late DateTime _end = (widget.workout.endedAt ?? _start).toLocal();
   bool _busy = false;
   Object? _error;
@@ -122,11 +122,11 @@ class _SessionEditSheetState extends ConsumerState<SessionEditSheet> {
     final w = widget.workout;
     final name = _name.text.trim();
     final notes = _notes.text.trim();
-    final started = (w.startedAt).toLocal();
+    final started = (w.startedAt ?? _start).toLocal();
     final ended = (w.endedAt ?? _end).toLocal();
     final request = UpdateWorkoutRequest(
       name: name.isEmpty || name == w.name ? null : name,
-      notes: notes == (w.notes) ? null : notes,
+      notes: notes == (w.notes ?? '') ? null : notes,
       sessionTypeId: _typeId == w.sessionTypeId ? null : _typeId,
       startedAt: _start == started ? null : _start.toUtc(),
       endedAt: _end == ended ? null : _end.toUtc(),
@@ -143,7 +143,7 @@ class _SessionEditSheetState extends ConsumerState<SessionEditSheet> {
       final saved = await ref
           .read(apiProvider)
           .training
-          .patchWorkoutsById(id: w.id, body: request);
+          .patchWorkoutsById(id: w.id!, body: request);
       if (mounted) Navigator.of(context).pop(saved);
     } on Object catch (error) {
       if (mounted) {
@@ -199,7 +199,7 @@ class _SessionEditSheetState extends ConsumerState<SessionEditSheet> {
           ).pop(SessionDeleted(EntryEdit(result: result, deletedId: entryId)));
         }
       } else {
-        await api.training.deleteWorkoutsById(id: widget.workout.id);
+        await api.training.deleteWorkoutsById(id: widget.workout.id!);
         if (mounted) Navigator.of(context).pop(const SessionDeleted(null));
       }
     } on Object catch (error) {

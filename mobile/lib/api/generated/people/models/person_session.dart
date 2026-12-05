@@ -12,8 +12,8 @@ class PersonSession {
     this.headline,
     this.percentChange,
     required this.records,
-    required this.session,
-    required this.weightUnit,
+    this.session,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
@@ -37,10 +37,12 @@ class PersonSession {
     records: (json["records"] as List<Object?>)
         .map((item) => PersonRecord.fromJson(item as Map<String, Object?>))
         .toList(),
-    session: PersonSessionItem.fromJson(
-      json["session"] as Map<String, Object?>,
-    ),
-    weightUnit: PersonSessionWeightUnit.fromJson(json["weightUnit"]),
+    session: json.containsKey("session")
+        ? PersonSessionItem.fromJson(json["session"] as Map<String, Object?>)
+        : null,
+    weightUnit: json.containsKey("weightUnit")
+        ? PersonSessionWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -55,9 +57,9 @@ class PersonSession {
 
   final List<PersonRecord> records;
 
-  final PersonSessionItem session;
+  final PersonSessionItem? session;
 
-  final PersonSessionWeightUnit weightUnit;
+  final PersonSessionWeightUnit? weightUnit;
 
   static const _knownKeys = <String>{
     "exercises",
@@ -77,7 +79,7 @@ class PersonSession {
     if (this.headline != null) "headline": this.headline?.toJson(),
     if (this.percentChange != null) "percentChange": this.percentChange,
     "records": this.records.map((item) => item.toJson()).toList(),
-    "session": this.session.toJson(),
-    "weightUnit": this.weightUnit.toJson(),
+    if (this.session != null) "session": this.session?.toJson(),
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

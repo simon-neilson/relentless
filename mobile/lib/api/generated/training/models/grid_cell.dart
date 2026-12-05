@@ -8,7 +8,7 @@ class GridCell {
     this.percentChange,
     this.previousVolume,
     this.progress,
-    required this.status,
+    this.status,
     this.volume,
     required this.week,
     this.workoutId,
@@ -26,7 +26,9 @@ class GridCell {
         ? json["previousVolume"] as num?
         : null,
     progress: json.containsKey("progress") ? json["progress"] as num? : null,
-    status: GridCellStatus.fromJson(json["status"]),
+    status: json.containsKey("status")
+        ? GridCellStatus.fromJson(json["status"])
+        : null,
     volume: json.containsKey("volume") ? json["volume"] as num? : null,
     week: json["week"] as int,
     workoutId: json.containsKey("workoutId")
@@ -46,7 +48,7 @@ class GridCell {
 
   final num? progress;
 
-  final GridCellStatus status;
+  final GridCellStatus? status;
 
   final num? volume;
 
@@ -74,7 +76,7 @@ class GridCell {
     if (this.percentChange != null) "percentChange": this.percentChange,
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
     if (this.progress != null) "progress": this.progress,
-    "status": this.status.toJson(),
+    if (this.status != null) "status": this.status?.toJson(),
     if (this.volume != null) "volume": this.volume,
     "week": this.week,
     if (this.workoutId != null) "workoutId": this.workoutId,

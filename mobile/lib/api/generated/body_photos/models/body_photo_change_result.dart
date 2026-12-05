@@ -5,7 +5,7 @@ import 'body_photo_view.dart';
 class BodyPhotoChangeResult {
   const BodyPhotoChangeResult({
     this.changesetId,
-    required this.photo,
+    this.photo,
     required this.undoSeconds,
     this.additionalProperties = const {},
   });
@@ -15,7 +15,9 @@ class BodyPhotoChangeResult {
         changesetId: json.containsKey("changesetId")
             ? json["changesetId"] as String?
             : null,
-        photo: BodyPhotoView.fromJson(json["photo"] as Map<String, Object?>),
+        photo: json.containsKey("photo")
+            ? BodyPhotoView.fromJson(json["photo"] as Map<String, Object?>)
+            : null,
         undoSeconds: json["undoSeconds"] as int,
         additionalProperties: {
           for (final entry in json.entries)
@@ -25,7 +27,7 @@ class BodyPhotoChangeResult {
 
   final String? changesetId;
 
-  final BodyPhotoView photo;
+  final BodyPhotoView? photo;
 
   final int undoSeconds;
 
@@ -37,7 +39,7 @@ class BodyPhotoChangeResult {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.changesetId != null) "changesetId": this.changesetId,
-    "photo": this.photo.toJson(),
+    if (this.photo != null) "photo": this.photo?.toJson(),
     "undoSeconds": this.undoSeconds,
   };
 }

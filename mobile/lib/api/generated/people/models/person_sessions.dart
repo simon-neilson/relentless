@@ -5,33 +5,35 @@ import 'person_sessions_weight_unit.dart';
 
 class PersonSessions {
   const PersonSessions({
-    required this.from,
+    this.from,
     required this.sessions,
-    required this.to,
-    required this.weightUnit,
+    this.to,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
   factory PersonSessions.fromJson(Map<String, Object?> json) => PersonSessions(
-    from: json["from"] as String,
+    from: json.containsKey("from") ? json["from"] as String : null,
     sessions: (json["sessions"] as List<Object?>)
         .map((item) => PersonSessionItem.fromJson(item as Map<String, Object?>))
         .toList(),
-    to: json["to"] as String,
-    weightUnit: PersonSessionsWeightUnit.fromJson(json["weightUnit"]),
+    to: json.containsKey("to") ? json["to"] as String : null,
+    weightUnit: json.containsKey("weightUnit")
+        ? PersonSessionsWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final String from;
+  final String? from;
 
   final List<PersonSessionItem> sessions;
 
-  final String to;
+  final String? to;
 
-  final PersonSessionsWeightUnit weightUnit;
+  final PersonSessionsWeightUnit? weightUnit;
 
   static const _knownKeys = <String>{"from", "sessions", "to", "weightUnit"};
 
@@ -40,9 +42,9 @@ class PersonSessions {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "from": this.from,
+    if (this.from != null) "from": this.from,
     "sessions": this.sessions.map((item) => item.toJson()).toList(),
-    "to": this.to,
-    "weightUnit": this.weightUnit.toJson(),
+    if (this.to != null) "to": this.to,
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

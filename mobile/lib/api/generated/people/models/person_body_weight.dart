@@ -5,8 +5,8 @@ import 'person_point.dart';
 class PersonBodyWeight {
   const PersonBodyWeight({
     this.change,
-    required this.key,
-    required this.label,
+    this.key,
+    this.label,
     this.latest,
     required this.series,
     this.unit,
@@ -16,8 +16,8 @@ class PersonBodyWeight {
   factory PersonBodyWeight.fromJson(Map<String, Object?> json) =>
       PersonBodyWeight(
         change: json.containsKey("change") ? json["change"] as num? : null,
-        key: json["key"] as String,
-        label: json["label"] as String,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        label: json.containsKey("label") ? json["label"] as String : null,
         latest: json.containsKey("latest") ? json["latest"] as num? : null,
         series: (json["series"] as List<Object?>)
             .map((item) => PersonPoint.fromJson(item as Map<String, Object?>))
@@ -31,9 +31,9 @@ class PersonBodyWeight {
 
   final num? change;
 
-  final String key;
+  final String? key;
 
-  final String label;
+  final String? label;
 
   final num? latest;
 
@@ -56,8 +56,8 @@ class PersonBodyWeight {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.change != null) "change": this.change,
-    "key": this.key,
-    "label": this.label,
+    if (this.key != null) "key": this.key,
+    if (this.label != null) "label": this.label,
     if (this.latest != null) "latest": this.latest,
     "series": this.series.map((item) => item.toJson()).toList(),
     if (this.unit != null) "unit": this.unit,

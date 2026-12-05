@@ -16,7 +16,7 @@ class _MuscleCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final grew = [...?change?.drivers]
         .where((d) => (d.inputChange) > 0 && (d.contribution) < 0);
-    final input = grew.isEmpty ? '' : (grew.first.label).toLowerCase();
+    final input = grew.isEmpty ? '' : (grew.first.label ?? '').toLowerCase();
     return Container(
       padding: const EdgeInsets.all(TokenSpace.s14),
       decoration: BoxDecoration(
@@ -47,7 +47,7 @@ class _MuscleCard extends StatelessWidget {
                 Text(
                   l10n.estimateMuscleBody(
                     input,
-                    (equation.label).toLowerCase(),
+                    (equation.label ?? '').toLowerCase(),
                   ),
                   style: TokenText.caption.copyWith(
                     color: TokenColors.textMuted,
@@ -249,7 +249,7 @@ class _Needs extends StatelessWidget {
         children: [
           SectionLabel(l10n.estimateNeedsTitle),
           const SizedBox(height: TokenSpace.s8),
-          Text(equation.about, style: TokenText.bodyS),
+          Text(equation.about ?? '', style: TokenText.bodyS),
           if (needs?.underAge ?? false) ...[
             const SizedBox(height: TokenSpace.s10),
             Text(l10n.estimateNeedsUnderAge, style: TokenText.bodyS),
@@ -312,7 +312,7 @@ class _InputRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  input.label,
+                  input.label ?? input.key ?? '',
                   style: TokenText.bodyS.copyWith(fontWeight: FontWeight.w600),
                 ),
                 if (input.site case final site?) Text(site, style: muted),

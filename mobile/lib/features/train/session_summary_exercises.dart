@@ -61,7 +61,7 @@ class _ExerciseLine extends StatelessWidget {
               onTap: onTap,
               child: Text.rich(
                 TextSpan(
-                  text: e.name,
+                  text: e.name ?? '',
                   children: [
                     if (onTap != null)
                       const TextSpan(
@@ -149,11 +149,11 @@ String recordText(
   WorkoutView workout, [
   WeightUnit gymUnit = WeightUnit.kg,
 ]) {
-  final name = r.exerciseName ?? workout.name;
+  final name = r.exerciseName ?? workout.name ?? '';
   final unit = exerciseUnit(workout, r.exerciseId, gymUnit);
   final symbol = unit.symbol(l10n);
   final set = _setOf(r, workout, unit, l10n);
-  return switch (r.kind.value) {
+  return switch (r.kind?.value) {
     'HEAVIEST_LOAD' => l10n.trainRecordHeaviest(
       name,
       WeightFormat.load(r.value, unit),
@@ -167,7 +167,7 @@ String recordText(
     ),
     'MOST_REPS_AT_LOAD' => l10n.trainRecordReps(
       name,
-      TrainFormat.set(loadIn(r.atLoad, unit), r.value.round()),
+      TrainFormat.set(loadIn(r.atLoad, unit), r.value?.round()),
       WeightFormat.load(r.atLoad, unit),
       symbol,
     ),
@@ -177,7 +177,7 @@ String recordText(
       symbol,
     ),
     _ => l10n.trainRecordSessionVolume(
-      workout.name,
+      workout.name ?? '',
       WeightFormat.volume(r.value, gymUnit),
       gymUnit.symbol(l10n),
     ),
@@ -256,7 +256,7 @@ class _SetPills extends ConsumerWidget {
               excludeSemantics: true,
               label: l10n.trainEditSetSemantics(
                 set.setNo,
-                e.name,
+                e.name ?? '',
                 figures(e, set),
               ),
               child: Material(

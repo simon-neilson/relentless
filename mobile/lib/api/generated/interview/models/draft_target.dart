@@ -3,15 +3,17 @@
 class DraftTarget {
   const DraftTarget({
     required this.position,
-    required this.rationale,
-    required this.summary,
+    this.rationale,
+    this.summary,
     this.additionalProperties = const {},
   });
 
   factory DraftTarget.fromJson(Map<String, Object?> json) => DraftTarget(
     position: json["position"] as int,
-    rationale: json["rationale"] as String,
-    summary: json["summary"] as String,
+    rationale: json.containsKey("rationale")
+        ? json["rationale"] as String
+        : null,
+    summary: json.containsKey("summary") ? json["summary"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -20,9 +22,9 @@ class DraftTarget {
 
   final int position;
 
-  final String rationale;
+  final String? rationale;
 
-  final String summary;
+  final String? summary;
 
   static const _knownKeys = <String>{"position", "rationale", "summary"};
 
@@ -32,7 +34,7 @@ class DraftTarget {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "position": this.position,
-    "rationale": this.rationale,
-    "summary": this.summary,
+    if (this.rationale != null) "rationale": this.rationale,
+    if (this.summary != null) "summary": this.summary,
   };
 }

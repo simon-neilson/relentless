@@ -5,19 +5,25 @@ import 'grid_set_kind.dart';
 
 class GridSet {
   const GridSet({
-    required this.enteredAmount,
-    required this.enteredUnit,
-    required this.kind,
-    required this.loadEntered,
+    this.enteredAmount,
+    this.enteredUnit,
+    this.kind,
+    this.loadEntered,
     required this.reps,
     this.additionalProperties = const {},
   });
 
   factory GridSet.fromJson(Map<String, Object?> json) => GridSet(
-    enteredAmount: json["enteredAmount"] as num,
-    enteredUnit: GridSetEnteredUnit.fromJson(json["enteredUnit"]),
-    kind: GridSetKind.fromJson(json["kind"]),
-    loadEntered: json["loadEntered"] as num,
+    enteredAmount: json.containsKey("enteredAmount")
+        ? json["enteredAmount"] as num
+        : null,
+    enteredUnit: json.containsKey("enteredUnit")
+        ? GridSetEnteredUnit.fromJson(json["enteredUnit"])
+        : null,
+    kind: json.containsKey("kind") ? GridSetKind.fromJson(json["kind"]) : null,
+    loadEntered: json.containsKey("loadEntered")
+        ? json["loadEntered"] as num
+        : null,
     reps: json["reps"] as int,
     additionalProperties: {
       for (final entry in json.entries)
@@ -25,13 +31,13 @@ class GridSet {
     },
   );
 
-  final num enteredAmount;
+  final num? enteredAmount;
 
-  final GridSetEnteredUnit enteredUnit;
+  final GridSetEnteredUnit? enteredUnit;
 
-  final GridSetKind kind;
+  final GridSetKind? kind;
 
-  final num loadEntered;
+  final num? loadEntered;
 
   final int reps;
 
@@ -48,10 +54,10 @@ class GridSet {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "enteredAmount": this.enteredAmount,
-    "enteredUnit": this.enteredUnit.toJson(),
-    "kind": this.kind.toJson(),
-    "loadEntered": this.loadEntered,
+    if (this.enteredAmount != null) "enteredAmount": this.enteredAmount,
+    if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
+    if (this.kind != null) "kind": this.kind?.toJson(),
+    if (this.loadEntered != null) "loadEntered": this.loadEntered,
     "reps": this.reps,
   };
 }

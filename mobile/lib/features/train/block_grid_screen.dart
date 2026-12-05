@@ -78,7 +78,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
     final unit = _unit;
     final sessions = grid.sessions;
     if (_first && sessions.isNotEmpty) {
-      _open.add(sessions.first.sessionTemplateId);
+      _open.add(sessions.first.sessionTemplateId ?? '');
       _first = false;
     }
     final rows = <_Row>[];
@@ -86,7 +86,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
       final open = _open.contains(s.sessionTemplateId);
       rows.add(_Row.session(s, open));
       if (open) {
-        for (final e in s.exercises) {
+        for (final e in s.exercises ?? const <GridExercise>[]) {
           rows.add(_Row.exercise(e));
         }
       }
@@ -98,7 +98,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 24).clearSystemBar(context),
       children: [
-        Text(grid.name, style: TokenText.title),
+        Text(grid.name ?? '', style: TokenText.title),
         Text(l10n.trainGridSubtitle(unit.symbol(l10n)), style: muted),
         const SizedBox(height: 10),
         Container(
@@ -216,14 +216,16 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
 
   /// Opens or closes a session's exercises.
   void _toggle(BlockGridSession session) => setState(() {
-    final id = session.sessionTemplateId;
+    final id = session.sessionTemplateId ?? '';
     _open.contains(id) ? _open.remove(id) : _open.add(id);
   });
 
   Widget _sessionCell(BuildContext context, BlockGridSession s, int week) {
     final l10n = AppLocalizations.of(context);
-    final cell = (s.cells).where((c) => c.week == week).firstOrNull;
-    final live = cell?.status.value == 'LIVE';
+    final cell = (s.cells ?? const <GridCell>[])
+        .where((c) => c.week == week)
+        .firstOrNull;
+    final live = cell?.status?.value == 'LIVE';
     return _ValueCell(
       volume: cell?.volume,
       unit: _unit,
@@ -264,7 +266,9 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
   /// An exercise's row and its weeks open its page, where every set can be
   /// changed (FR-TRN-47, FR-TRN-48).
   VoidCallback? _openExercise(BuildContext context, GridExercise e) =>
-      () => context.push(AppRoutes.trainExercise(e.exerciseId));
+      e.exerciseId == null
+      ? null
+      : () => context.push(AppRoutes.trainExercise(e.exerciseId!));
 }
 
 class _Row {

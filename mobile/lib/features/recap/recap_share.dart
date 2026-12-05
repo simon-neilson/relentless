@@ -32,7 +32,7 @@ WeekRecap recapWithoutNames(AppLocalizations l10n, WeekRecap recap) {
         final kind = goalKindLabel(l10n, goal.kind, goal.cadence);
         final n = used.update(kind, (v) => v + 1, ifAbsent: () => 1);
         final label = n == 1 ? kind : l10n.recapKindNumbered(kind, n);
-        labels[goal.id] = label;
+        if (goal.id != null) labels[goal.id!] = label;
         return {...goal.toJson(), 'name': label};
       }(),
   ];
@@ -45,7 +45,7 @@ WeekRecap recapWithoutNames(AppLocalizations l10n, WeekRecap recap) {
       for (final m in recap.moments)
         {...m.toJson(), 'name': goalLabel(m.goalId)},
     ],
-    if (recap.next case final next)
+    if (recap.next case final next?)
       'next': {
         ...next.toJson(),
         if (next.name != null) 'name': goalLabel(next.goalId),
@@ -134,7 +134,7 @@ class _RecapShareDialogState extends ConsumerState<RecapShareDialog> {
       image.dispose();
       if (data == null) throw StateError('No image');
       await ref.read(shareFileProvider)(
-        name: 'your-week-${widget.recap.weekStart}.png',
+        name: 'your-week-${widget.recap.weekStart ?? ''}.png',
         mimeType: 'image/png',
         bytes: Uint8List.view(data.buffer),
       );

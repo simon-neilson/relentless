@@ -63,7 +63,7 @@ class MoneyFeedsCard extends ConsumerWidget {
     final api = ref.read(apiProvider).money;
     try {
       final started = await api.postMoneyFeedsConnect();
-      final url = Uri.parse(started.url);
+      final url = Uri.parse(started.url ?? '');
       if (url.scheme != moneyFeedsReturnScheme) {
         // INTEGRATION(money-feeds): open the provider's consent pages in the
         // browser and finish when its link back to the app arrives.
@@ -117,12 +117,12 @@ class MoneyFeedsCard extends ConsumerWidget {
         ],
       ),
     );
-    if (keep == null) return;
+    if (keep == null || feed.id == null) return;
     try {
       await ref
           .read(apiProvider)
           .money
-          .deleteMoneyFeedsById(id: feed.id, keepRecords: keep);
+          .deleteMoneyFeedsById(id: feed.id!, keepRecords: keep);
       ref
         ..invalidate(bankFeedsProvider)
         ..invalidate(moneySummaryProvider)
@@ -188,7 +188,7 @@ class _FeedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final names = [for (final a in feed.accounts) a.name].join(', ');
+    final names = [for (final a in feed.accounts) a.name ?? ''].join(', ');
     final ends = DateTime.tryParse(feed.consentEndsOn ?? '');
     final synced = feed.lastSyncedAt?.toLocal();
     final line = switch (feed.status) {
