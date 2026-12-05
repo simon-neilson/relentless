@@ -514,3 +514,63 @@
   font-size: var(--type-caption-size);
   color: var(--color-text-muted);
 }
+
+/* A food chip's count for the day, and its menu (FR-FOOD-05, D76). */
+.chipOn {
+  border-color: var(--color-accent-light);
+}
+
+.chipCount {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-right: -6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-light);
+  color: var(--color-text-on-gradient);
+  font-weight: 700;
+  font-size: var(--type-caption-size);
+  display: inline-grid;
+  place-items: center;
+}
+
+.chipMenu {
+  display: flex;
+  flex-direction: column;
+  margin: 0 18px 10px;
+  padding: 4px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-surface-pill);
+}
+
+.chipMenu button {
+  text-align: left;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chipMenu button:hover,
+.chipMenu button:focus-visible {
+  background: var(--color-surface-glass);
+}
+
+.danger {
+  color: var(--color-status-error);
+}
+
+.amountTitle {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+
+.amountRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

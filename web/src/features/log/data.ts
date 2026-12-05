@@ -127,11 +127,6 @@ export interface FoodAmount {
   in: 'serves' | 'g' | 'ml';
 }
 
-/** Whether a favourite asks before it logs: a food with a serve, or one measured by weight or volume. */
-export function asksFirst(favourite: Favourite): boolean {
-  return favourite.kind === 'food' && (favourite.serve !== undefined || favourite.unit !== undefined);
-}
-
 /** The unit a food measured per 100 g or per 100 ml is logged in; none for a piece or a serving. */
 export function amountUnit(basis: string | undefined): 'g' | 'ml' | undefined {
   return basis === 'PER_100G' ? 'g' : basis === 'PER_100ML' ? 'ml' : undefined;
@@ -212,6 +207,48 @@ export async function logFavourite(favourite: Favourite, occurredOn: string, amo
     case 'activity':
       return data(await api.POST('/api/v1/library/activities/{id}/log', { ...path, body: { occurredOn } }));
   }
+}
+
+export type FoodOnDay = components['schemas']['FoodOnDay'];
+
+/** Each library food's entry on a day, by its id, for the chips' counts (D76). */
+export function useFoodsOnDay(date: string) {
+  return useQuery({
+    queryKey: ['library', 'foods', 'day', date],
+    queryFn: async () => {
+      const day = data(await api.GET('/api/v1/library/foods/day', { params: { query: { date } } }));
+      return new Map((day.foods ?? []).map((f) => [f.foodItemId, f] as const));
+    },
+  });
+}
+
+/**
+ * A tap on a chip (D76): a food gets one serve more on the day's entry of it, or one serve
+ * logged; a meal or an activity logs as it is.
+ */
+export async function tapFavourite(favourite: Favourite, occurredOn: string) {
+  if (favourite.kind !== 'food') return logFavourite(favourite, occurredOn);
+  return data(
+    await api.POST('/api/v1/library/foods/{id}/tap', {
+      params: { path: { id: favourite.id } },
+      body: { occurredOn },
+    }),
+  );
+}
+
+/** Sets how much of a food the day holds, in serves or its unit, logging it when there's none (D76). */
+export async function setFoodOnDay(favourite: Favourite, occurredOn: string, amount: FoodAmount) {
+  const unit = amount.in === 'serves' ? (favourite.unit ? 'serve' : null) : amount.in;
+  return data(
+    await api.PUT('/api/v1/library/foods/{id}/day', {
+      params: { path: { id: favourite.id } },
+      body: { occurredOn, quantity: amount.value, unit },
+    }),
+  );
+}
+
+export async function deleteEntry(entryId: string) {
+  return data(await api.DELETE('/api/v1/entries/{id}', { params: { path: { id: entryId } } }));
 }
 
 /** The longest edge a photo is sent at, as the phone sends it. */
