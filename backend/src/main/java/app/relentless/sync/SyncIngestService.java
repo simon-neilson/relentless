@@ -275,8 +275,7 @@ public class SyncIngestService {
         if (tolerance == null) {
             return Optional.empty();
         }
-        Duration window = Duration.ofMinutes(
-                settings.value(batch.userId, "sync.measurementMergeMinutes").asInt());
+        Duration window = batch.mergeWindow();
         List<LoggedMeasurement> candidates = entryReader
                 .loggedMeasurements(
                         batch.userId,
@@ -800,6 +799,7 @@ public class SyncIngestService {
         private final List<EntryChanges.Update> updates = new ArrayList<>();
         private final List<EntryChanges.Delete> deletes = new ArrayList<>();
         private @Nullable Changeset sleepChangeset;
+        private @Nullable Duration mergeWindow;
         int created;
         int updated;
         int unchanged;
@@ -814,6 +814,15 @@ public class SyncIngestService {
             this.zone = zone;
             this.enabledKeys = enabledKeys;
             this.now = now;
+        }
+
+        /** How close in time a reading must be to one logged by hand to be the same reading. */
+        Duration mergeWindow() {
+            if (mergeWindow == null) {
+                mergeWindow = Duration.ofMinutes(
+                        settings.value(userId, "sync.measurementMergeMinutes").asInt());
+            }
+            return mergeWindow;
         }
 
         /** The type, if it's switched on and stored this way. */

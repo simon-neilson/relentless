@@ -7,6 +7,7 @@ import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
 import app.relentless.context.SectionTemplates;
 import app.relentless.dataset.ProfileDataSetService;
+import app.relentless.goals.GoalLifecycle;
 import app.relentless.goals.GoalsApi;
 import app.relentless.goals.GoalsService;
 import app.relentless.goals.MilestoneService;
@@ -19,18 +20,27 @@ import app.relentless.logging.EntriesApi.MeasurementFields;
 import app.relentless.logging.EntryKind;
 import app.relentless.logging.EntryService;
 import app.relentless.logging.MealSlot;
+import app.relentless.reminders.RemindersApi;
+import app.relentless.reminders.RemindersService;
 import app.relentless.sync.Hub;
 import app.relentless.sync.SyncApi;
 import app.relentless.sync.SyncIngestService;
+import app.relentless.sync.SyncStatusService;
+import app.relentless.training.BlockApi;
+import app.relentless.training.BlockService;
 import app.relentless.training.HistoryImportApi;
 import app.relentless.training.HistoryImportService;
+import app.relentless.training.WorkoutApi;
+import app.relentless.training.WorkoutService;
 import app.relentless.user.AppUser;
 import app.relentless.user.AppUserRepository;
 import app.relentless.user.Units;
+import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -42,6 +52,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -84,7 +95,13 @@ class DemoSeeder {
     private final JsonMapper json;
     private final Clock clock;
     private final SectionTemplates templates;
+    private final WorkoutService workouts;
+    private final BlockService blocks;
+    private final SyncStatusService syncStatus;
+    private final GoalLifecycle lifecycle;
+    private final RemindersService reminders;
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     DemoSeeder(
             AppUserRepository users,
             DemoUsers demoUsers,
@@ -98,8 +115,18 @@ class DemoSeeder {
             MilestoneService milestones,
             JsonMapper json,
             Clock clock,
-            SectionTemplates templates) {
+            SectionTemplates templates,
+            WorkoutService workouts,
+            BlockService blocks,
+            SyncStatusService syncStatus,
+            GoalLifecycle lifecycle,
+            RemindersService reminders) {
         this.templates = templates;
+        this.workouts = workouts;
+        this.blocks = blocks;
+        this.syncStatus = syncStatus;
+        this.lifecycle = lifecycle;
+        this.reminders = reminders;
         this.users = users;
         this.demoUsers = demoUsers;
         this.rowLevelSecurity = rowLevelSecurity;
@@ -141,11 +168,16 @@ class DemoSeeder {
         dataSets.load(userId, dataSet(persona, timezone, today));
         rowLevelSecurity.bindUser(userId);
         if (persona.training() != null) {
-            training.load(userId, trainingFile(persona.training(), today, new Random(persona.seed())), false);
+            TrainingPlan plan = new TrainingPlan(persona, today);
+            training.load(userId, trainingFile(persona, plan, new Random(persona.seed())), false);
             rowLevelSecurity.bindUser(userId);
+            activateLatest(userId);
         }
+        switchOn(userId, persona);
         feed(userId, persona, zone, today, null, now);
         milestones(userId, persona, today);
+        goalActions(userId, persona, today);
+        reminders(userId, persona, today);
         return new Built(userId, now, today);
     }
 
@@ -164,14 +196,175 @@ class DemoSeeder {
             return;
         }
         rowLevelSecurity.bindUser(userId);
-        History history = new History(persona, zone, origin, from, to);
+        TrainingPlan plan = new TrainingPlan(persona, origin);
+        History history = new History(persona, plan, zone, origin, from, to);
         history.build();
         save(userId, history.entries);
+        history.gym.forEach(live -> train(userId, plan, live));
         history.sync.forEach(batch -> {
             sync.ingest(userId, Hub.HEALTH_CONNECT, batch);
             rowLevelSecurity.bindUser(userId);
         });
         habits(userId, persona, zone, from, to);
+    }
+
+    /**
+     * The block under way, loaded as history like the rest, carries on: the last block made is
+     * active again, as if the person were part-way through it.
+     */
+    private void activateLatest(UUID userId) {
+        blocks.list(userId).blocks().stream()
+                .filter(b -> b.startDate() != null)
+                .max((a, b) -> a.startDate().compareTo(b.startDate()))
+                .ifPresent(latest -> blocks.activate(userId, latest.id()));
+        rowLevelSecurity.bindUser(userId);
+    }
+
+    /**
+     * Logs a session they did, through the same services a live session uses: started at its time,
+     * the next session of the block under way with each set at the plan's load, then finished. A
+     * block that's done is started again, as a person carries on with a plan that works. Nothing
+     * is logged while someone has a session of their own under way in the account.
+     */
+    private void train(UUID userId, TrainingPlan plan, Live live) {
+        Instant start = live.start();
+        Instant end = live.end();
+        rowLevelSecurity.bindUser(userId);
+        WorkoutApi.NextSession next = workouts.next(userId);
+        if (next.activeWorkoutId() != null) {
+            return;
+        }
+        if (next.sessionTemplateId() == null) {
+            Optional<BlockApi.BlockItem> latest = blocks.list(userId).blocks().stream()
+                    .filter(b -> b.startDate() != null)
+                    .max((a, b) -> a.startDate().compareTo(b.startDate()));
+            if (latest.isEmpty()) {
+                return;
+            }
+            if (next.blockId() != null) {
+                blocks.end(userId, next.blockId());
+            }
+            BlockApi.BlockItem copy =
+                    blocks.copy(userId, latest.get().id(), new BlockApi.CopyBlockRequest(null, live.day()));
+            blocks.activate(userId, copy.id());
+            rowLevelSecurity.bindUser(userId);
+            next = workouts.next(userId);
+            if (next.sessionTemplateId() == null) {
+                return;
+            }
+        }
+        WorkoutApi.WorkoutView view = workouts.start(
+                userId, new WorkoutApi.StartWorkoutRequest(null, next.sessionTemplateId(), null, null, start, null));
+        int week = view.weekNo() == null ? 1 : view.weekNo();
+        Optional<Persona.Session> planned = plan.session(view.name());
+        Random random = new Random(start.getEpochSecond());
+        WeightUnit unit = gymUnit(plan.persona());
+        List<Persona.Lift> lifts = planned.map(Persona.Session::exercises).orElse(List.of());
+        int total = 0;
+        for (WorkoutApi.ExerciseView exercise : view.exercises()) {
+            if (exercise.ord() < lifts.size()) {
+                total += plan.sets(lifts.get(exercise.ord()), week);
+            }
+        }
+        long gap = Math.max(60, Duration.between(start, end).getSeconds() / Math.max(1, total + 1));
+        Instant at = start;
+        for (WorkoutApi.ExerciseView exercise : view.exercises()) {
+            if (exercise.ord() >= lifts.size()) {
+                continue;
+            }
+            Persona.Lift lift = lifts.get(exercise.ord());
+            for (int s = 0; s < plan.sets(lift, week); s++) {
+                at = at.plusSeconds(gap);
+                workouts.logSet(
+                        userId,
+                        view.id(),
+                        new WorkoutApi.LogSetRequest(
+                                null,
+                                exercise.id(),
+                                s + 1,
+                                null,
+                                plan.load(lift, week),
+                                TrainingPlan.reps(lift, s, random),
+                                null,
+                                null,
+                                at,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                unit,
+                                null,
+                                null));
+            }
+        }
+        workouts.finish(userId, view.id(), new WorkoutApi.FinishWorkoutRequest(end, null));
+        rowLevelSecurity.bindUser(userId);
+    }
+
+    /** A session done live: the day, and when it started and ended. */
+    record Live(LocalDate day, Instant start, Instant end) {}
+
+    private static @Nullable WeightUnit gymUnit(Persona persona) {
+        String unit = persona.profile().gymWeightUnit();
+        return unit == null ? null : WeightUnit.valueOf(unit);
+    }
+
+    /** Switches on the types their devices send that are off until a person turns them on. */
+    private void switchOn(UUID userId, Persona persona) {
+        if (persona.device() == null) {
+            return;
+        }
+        for (Persona.DeviceReading reading : persona.device().readingsOrEmpty()) {
+            syncStatus.updateType(userId, Hub.HEALTH_CONNECT, reading.type(), new SyncApi.UpdateSyncTypeRequest(true));
+        }
+        rowLevelSecurity.bindUser(userId);
+    }
+
+    /** Does to some goals what the person did after setting them, such as pausing one. */
+    private void goalActions(UUID userId, Persona persona, LocalDate today) {
+        if (persona.goalActionsOrEmpty().isEmpty()) {
+            return;
+        }
+        Map<String, UUID> byName = goalIds(userId, today);
+        for (Persona.GoalAction action : persona.goalActionsOrEmpty()) {
+            UUID goalId = byName.get(action.goal());
+            if (goalId == null) {
+                throw new IllegalStateException("Demo persona " + persona.key() + " has no goal " + action.goal());
+            }
+            lifecycle.answer(
+                    userId,
+                    goalId,
+                    new GoalsApi.GoalLifecycleRequest(GoalsApi.GoalAction.valueOf(action.action()), null, null, null));
+            rowLevelSecurity.bindUser(userId);
+        }
+    }
+
+    /** Their own reminders and quiet hours. */
+    private void reminders(UUID userId, Persona persona, LocalDate today) {
+        for (Persona.Reminder r : persona.remindersOrEmpty()) {
+            LocalTime time = LocalTime.parse(r.time());
+            reminders.create(
+                    userId,
+                    new RemindersApi.CustomReminderRequest(
+                            null, r.name(), r.days(), time.getHour() * 60 + time.getMinute(), null, null),
+                    today);
+            rowLevelSecurity.bindUser(userId);
+        }
+        if (!persona.quietHoursOrEmpty().isEmpty()) {
+            reminders.putQuietHours(
+                    userId,
+                    persona.quietHoursOrEmpty().stream()
+                            .map(q -> new RemindersApi.QuietPeriodInput(q.days(), minutes(q.start()), minutes(q.end())))
+                            .toList());
+            rowLevelSecurity.bindUser(userId);
+        }
+    }
+
+    private static int minutes(String time) {
+        LocalTime t = LocalTime.parse(time);
+        return t.getHour() * 60 + t.getMinute();
     }
 
     /** The made-up person agrees to what a new account agrees to before it holds any health data. */
@@ -206,6 +399,9 @@ class DemoSeeder {
         }
         if (p.heightCm() != null) {
             profile.put("heightCm", p.heightCm());
+        }
+        if (p.gymWeightUnit() != null) {
+            profile.put("gymWeightUnit", p.gymWeightUnit());
         }
         ArrayNode sections = json.createArrayNode();
         if (persona.sections() != null) {
@@ -284,14 +480,18 @@ class DemoSeeder {
             if (goalId == null) {
                 throw new IllegalStateException("Demo persona " + persona.key() + " has no goal " + habit.goal());
             }
+            List<LocalDate> kept = new ArrayList<>();
             for (LocalDate day = first; day.isBefore(today); day = day.plusDays(1)) {
                 Instant ended = day.plusDays(1).atStartOfDay(zone).toInstant();
                 boolean inWindow = (from == null || ended.isAfter(from)) && !ended.isAfter(to);
                 Random random = new Random(persona.seed() * 31 + day.toEpochDay() * 7 + i);
                 if (inWindow && random.nextDouble() < habit.chance()) {
-                    goals.tick(userId, goalId, day, true);
-                    rowLevelSecurity.bindUser(userId);
+                    kept.add(day);
                 }
+            }
+            if (!kept.isEmpty()) {
+                goals.tickDays(userId, goalId, kept);
+                rowLevelSecurity.bindUser(userId);
             }
         }
     }
@@ -328,16 +528,22 @@ class DemoSeeder {
     }
 
     /**
-     * The persona's past blocks as a training history file: blocks back to back, the last ending
-     * yesterday, each session's sets at the week's load with a rep or two of give.
+     * The sessions done before the profile was built, block by block, as a training history file:
+     * each set at the plan's load for its week, with a rep or two of give as they tire.
      */
-    private static HistoryImportApi.HistoryImportFile trainingFile(
-            Persona.Training plan, LocalDate today, Random random) {
+    private static HistoryImportApi.HistoryImportFile trainingFile(Persona persona, TrainingPlan plan, Random random) {
+        Persona.Training training = persona.training();
+        WeightUnit unit = gymUnit(persona);
         Map<String, HistoryImportApi.HistoryImportExercise> exercises = new LinkedHashMap<>();
-        List<HistoryImportApi.HistoryImportBlock> blocks = new ArrayList<>();
-        int totalWeeks = plan.blocks().stream().mapToInt(Persona.Block::weeks).sum();
-        LocalDate blockStart = today.minusDays(1).minusWeeks(totalWeeks).plusDays(1);
-        for (Persona.Block block : plan.blocks()) {
+        List<HistoryImportApi.HistoryImportBlock> out = new ArrayList<>();
+        for (int i = 0; i < training.blocks().size(); i++) {
+            int index = i;
+            List<TrainingPlan.Done> done =
+                    plan.past().stream().filter(d -> d.block() == index).toList();
+            if (done.isEmpty()) {
+                continue;
+            }
+            Persona.Block block = training.blocks().get(i);
             List<HistoryImportApi.HistoryImportTemplate> templates = new ArrayList<>();
             for (Persona.Session session : block.sessions()) {
                 List<HistoryImportApi.HistoryImportTemplateExercise> lifts = new ArrayList<>();
@@ -352,36 +558,26 @@ class DemoSeeder {
                 templates.add(new HistoryImportApi.HistoryImportTemplate(session.name(), lifts));
             }
             List<HistoryImportApi.HistoryImportWorkout> workouts = new ArrayList<>();
-            int turn = 0;
-            LocalDate blockEnd = blockStart.plusWeeks(block.weeks());
-            for (LocalDate day = blockStart; day.isBefore(blockEnd) && day.isBefore(today); day = day.plusDays(1)) {
-                if (!block.days().contains(day.getDayOfWeek()) || random.nextDouble() < 0.08) {
-                    continue;
-                }
-                int week = (int) (ChronoUnit.DAYS.between(blockStart, day) / 7) + 1;
-                Persona.Session session =
-                        block.sessions().get(turn++ % block.sessions().size());
-                List<HistoryImportApi.HistoryImportWorkoutExercise> done = new ArrayList<>();
-                for (Persona.Lift lift : session.exercises()) {
-                    double load = lift.start() + lift.step() * (week - 1);
-                    List<HistoryImportApi.HistoryImportSet> sets = new ArrayList<>();
-                    for (int s = 0; s < lift.sets(); s++) {
-                        int reps = lift.repMax() - s - random.nextInt(2);
-                        sets.add(new HistoryImportApi.HistoryImportSet(
-                                decimal(load), Math.max(lift.repMin() - 1, Math.max(1, reps))));
+            for (TrainingPlan.Done d : done) {
+                List<HistoryImportApi.HistoryImportWorkoutExercise> sets = new ArrayList<>();
+                for (Persona.Lift lift : d.session().exercises()) {
+                    List<HistoryImportApi.HistoryImportSet> lifted = new ArrayList<>();
+                    for (int s = 0; s < plan.sets(lift, d.week()); s++) {
+                        lifted.add(new HistoryImportApi.HistoryImportSet(
+                                plan.load(lift, d.week()), TrainingPlan.reps(lift, s, random), unit));
                     }
-                    done.add(new HistoryImportApi.HistoryImportWorkoutExercise(lift.name(), sets));
+                    sets.add(new HistoryImportApi.HistoryImportWorkoutExercise(lift.name(), lifted));
                 }
-                workouts.add(new HistoryImportApi.HistoryImportWorkout(day, week, session.name(), null, done));
+                workouts.add(new HistoryImportApi.HistoryImportWorkout(
+                        d.day(), d.week(), d.session().name(), null, sets));
             }
-            blocks.add(new HistoryImportApi.HistoryImportBlock(block.name(), block.weeks(), templates, workouts));
-            blockStart = blockEnd;
+            out.add(new HistoryImportApi.HistoryImportBlock(block.name(), block.weeks(), templates, workouts));
         }
         return new HistoryImportApi.HistoryImportFile(
                 List.copyOf(exercises.values()),
-                blocks,
-                plan.startTime(),
-                plan.sessionMinutes() <= 0 ? 60 : plan.sessionMinutes(),
+                out,
+                training.startTime(),
+                training.sessionMinutes() <= 0 ? 60 : training.sessionMinutes(),
                 null);
     }
 
@@ -401,6 +597,8 @@ class DemoSeeder {
         private static final String CHANGE_TOKEN = "demo";
 
         private final Persona persona;
+        private final TrainingPlan plan;
+        private final java.util.Set<LocalDate> trainedBefore;
         private final ZoneId zone;
         private final LocalDate first;
         private final long span;
@@ -412,10 +610,15 @@ class DemoSeeder {
         private final List<SyncApi.MeasurementRecord> measurements = new ArrayList<>();
         private final List<SyncApi.SleepRecord> sleep = new ArrayList<>();
         private final List<SyncApi.ExerciseRecord> exercises = new ArrayList<>();
+        private final List<SyncApi.HeartRateDay> heartRates = new ArrayList<>();
+        private final List<Live> gym = new ArrayList<>();
         private Random random = new Random();
 
-        History(Persona persona, ZoneId zone, LocalDate origin, @Nullable Instant from, Instant to) {
+        History(Persona persona, TrainingPlan plan, ZoneId zone, LocalDate origin, @Nullable Instant from, Instant to) {
             this.persona = persona;
+            this.plan = plan;
+            this.trainedBefore =
+                    plan.past().stream().map(TrainingPlan.Done::day).collect(java.util.stream.Collectors.toSet());
             this.zone = zone;
             this.first = origin.minusDays(persona.historyDays());
             this.span = Math.max(1, persona.historyDays());
@@ -429,12 +632,60 @@ class DemoSeeder {
             for (LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
                 random = new Random(persona.seed() * 1_000_003L + day.toEpochDay());
                 double progress = Math.clamp((double) ChronoUnit.DAYS.between(first, day) / span, 0.0, 1.0);
-                device(day, progress);
+                boolean off = persona.breakOn(day, origin()).isPresent();
+                boolean trained = training(day);
+                device(day, progress, off, trained);
                 readings(day, progress);
                 food(day);
-                activities(day);
+                if (!off) {
+                    activities(day);
+                }
             }
             flushSync();
+        }
+
+        private LocalDate origin() {
+            return first.plusDays(persona.historyDays());
+        }
+
+        /**
+         * A gym session on the day, if they trained: one from the history the watch also recorded,
+         * or one done live, to log once it has ended.
+         */
+        private boolean training(LocalDate day) {
+            boolean before = trainedBefore.contains(day);
+            boolean live = plan.trainsLive(day);
+            if (!before && !live) {
+                return false;
+            }
+            Instant[] times = plan.times(day, zone);
+            if (!within(times[1])) {
+                return true;
+            }
+            if (live) {
+                gym.add(new Live(day, times[0], times[1]));
+            }
+            Persona.Device d = persona.device();
+            if (d != null && persona.training().watch()) {
+                Random r = new Random(persona.seed() * 17L + day.toEpochDay());
+                double active = 220 + r.nextInt(180);
+                exercises.add(new SyncApi.ExerciseRecord(
+                        "demo-gym-" + day,
+                        "1",
+                        times[0],
+                        times[1],
+                        "STRENGTH_TRAINING",
+                        "Strength training",
+                        active + 90,
+                        active,
+                        null,
+                        78 + r.nextInt(10),
+                        112.0 + r.nextInt(18),
+                        148 + r.nextInt(22),
+                        d.origin(),
+                        d.model()));
+            }
+            return true;
         }
 
         /** True when the moment falls in the window: after {@code from}, up to {@code to}. */
@@ -446,14 +697,24 @@ class DemoSeeder {
             return day.atTime(time).atZone(zone).toInstant();
         }
 
-        private void device(LocalDate day, double progress) {
+        private void device(LocalDate day, double progress, boolean off, boolean trained) {
             Persona.Device d = persona.device();
             if (d == null) {
                 return;
             }
             boolean weekend = day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY;
+            double factor = persona.breakOn(day, origin())
+                    .map(Persona.Break::stepsFactor)
+                    .orElse(1.0);
             if (d.steps() != null) {
-                steps(day, d, d.steps().on(progress, random) * (weekend ? d.weekendFactor() : 1.0));
+                double floors = d.floors() == null ? 0 : Math.max(0, d.floors().on(progress, random));
+                steps(day, d, d.steps().on(progress, random) * (weekend ? d.weekendFactor() : 1.0) * factor, floors);
+            }
+            if (d.heartRate() != null) {
+                heartRate(day, d.heartRate().on(progress, random), trained && !off);
+            }
+            for (Persona.DeviceReading reading : d.readingsOrEmpty()) {
+                deviceReading(day, progress, d, reading);
             }
             if (d.sleepHours() != null) {
                 LocalTime bed = LocalTime.parse(d.bedtime() == null ? "22:45" : d.bedtime())
@@ -501,7 +762,7 @@ class DemoSeeder {
          * The day's step totals so far, for a day the window reaches: the whole day once it's over,
          * otherwise the hours up to the window's end.
          */
-        private void steps(LocalDate day, Persona.Device d, double target) {
+        private void steps(LocalDate day, Persona.Device d, double target, double floorsTarget) {
             int steps = (int) Math.max(600, Math.round(target));
             double[] shares = new double[24];
             for (int h = 0; h < 24; h++) {
@@ -530,6 +791,9 @@ class DemoSeeder {
                 hours[h] = (int) Math.round(share);
                 sum += hours[h];
             }
+            List<String> origins = new ArrayList<>();
+            origins.add(d.origin());
+            origins.addAll(d.alsoCountingOrEmpty());
             days.add(new SyncApi.DeviceDayTotals(
                     day,
                     asOf,
@@ -538,8 +802,52 @@ class DemoSeeder {
                     null,
                     (double) Math.round(sum * 0.045 + 60),
                     (double) Math.round(sum * 0.75),
-                    null,
-                    List.of(d.origin())));
+                    floorsTarget <= 0 ? null : (double) Math.round(floorsTarget * sum / (double) steps),
+                    origins));
+        }
+
+        /**
+         * The day's heart rate so far, as the phone sums it up from the watch's samples: its low near
+         * resting, its high from the hardest part of the day.
+         */
+        private void heartRate(LocalDate day, double average, boolean trained) {
+            int low = (int) Math.round(average - 16 - random.nextDouble() * 6);
+            int high = (int) Math.round(average + 38 + random.nextDouble() * 22 + (trained ? 40 : 0));
+            Instant dayStart = day.atStartOfDay(zone).toInstant();
+            Instant dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant();
+            if (!dayStart.isBefore(to) || (from != null && !dayEnd.isAfter(from))) {
+                return;
+            }
+            Instant last = dayEnd.isAfter(to) ? to : dayEnd.minusSeconds(60);
+            int samples = (int) Math.max(1, Duration.between(dayStart, last).toMinutes());
+            heartRates.add(new SyncApi.HeartRateDay(
+                    day, Math.max(30, low), (double) Math.round(average), Math.min(220, high), samples, last));
+        }
+
+        /** Another type the devices record, on about so many days a week, at its times. */
+        private void deviceReading(LocalDate day, double progress, Persona.Device d, Persona.DeviceReading reading) {
+            boolean recorded = random.nextDouble() < reading.perWeek() / 7.0;
+            List<String> times =
+                    reading.times() == null || reading.times().isEmpty() ? List.of("07:00") : reading.times();
+            for (int i = 0; i < times.size(); i++) {
+                double value = Math.round(reading.value().on(progress, random) * 10) / 10.0;
+                Double value2 = reading.value2() == null
+                        ? null
+                        : (double) Math.round(reading.value2().on(progress, random));
+                LocalTime time = LocalTime.parse(times.get(i)).plusMinutes(random.nextInt(21) - 10);
+                Instant at = at(day, time);
+                if (recorded && within(at)) {
+                    measurements.add(new SyncApi.MeasurementRecord(
+                            reading.type(),
+                            "demo-" + reading.type() + "-" + day + "-" + i,
+                            "1",
+                            at,
+                            value,
+                            value2,
+                            d.origin(),
+                            reading.model() == null ? d.model() : reading.model()));
+                }
+            }
         }
 
         /** A night in plain cycles of light, deep and REM sleep. */
@@ -577,13 +885,22 @@ class DemoSeeder {
             if (f == null || random.nextDouble() >= f.daysLogged()) {
                 return;
             }
-            meal(day, "07:40", MealSlot.BREAKFAST, f.breakfast());
-            meal(day, "12:50", MealSlot.LUNCH, f.lunch());
-            meal(day, "19:10", MealSlot.DINNER, f.dinner());
+            Persona.MealTimes times = f.times();
+            meal(
+                    day,
+                    times == null || times.breakfast() == null ? "07:40" : times.breakfast(),
+                    MealSlot.BREAKFAST,
+                    f.breakfast());
+            meal(day, times == null || times.lunch() == null ? "12:50" : times.lunch(), MealSlot.LUNCH, f.lunch());
+            meal(day, times == null || times.dinner() == null ? "19:10" : times.dinner(), MealSlot.DINNER, f.dinner());
+            List<String> snackTimes =
+                    times == null || times.snacks() == null || times.snacks().isEmpty()
+                            ? List.of("15:30", "10:30")
+                            : times.snacks();
             if (f.snacks() != null && f.snacksPerDay() != null) {
                 int count = (int) Math.round(f.snacksPerDay().pick(random));
                 for (int i = 0; i < count; i++) {
-                    meal(day, i % 2 == 0 ? "15:30" : "10:30", MealSlot.SNACK, f.snacks());
+                    meal(day, snackTimes.get(i % snackTimes.size()), MealSlot.SNACK, f.snacks());
                 }
             }
             Persona.Drinks drinks = f.drinks();
@@ -708,15 +1025,16 @@ class DemoSeeder {
          * of the persona's sources read cleanly, which is what connection health shows.
          */
         private void flushSync() {
-            int longest =
-                    Math.max(days.size(), Math.max(measurements.size(), Math.max(sleep.size(), exercises.size())));
+            int longest = Math.max(
+                    Math.max(days.size(), heartRates.size()),
+                    Math.max(measurements.size(), Math.max(sleep.size(), exercises.size())));
             for (int i = 0; i < longest; i += RECORDS_PER_SYNC) {
                 sync.add(new SyncApi.SyncBatchRequest(
                         slice(days, i),
                         slice(exercises, i),
                         slice(measurements, i),
                         slice(sleep, i),
-                        null,
+                        slice(heartRates, i),
                         null,
                         null,
                         null));
@@ -736,9 +1054,20 @@ class DemoSeeder {
             if (d.steps() != null) {
                 keys.addAll(List.of("steps", "totalCalories", "activeCalories", "distance"));
             }
-            if (persona.activitiesOrEmpty().stream().anyMatch(Persona.Activity::fromWatch)) {
+            if (d.floors() != null) {
+                keys.add("floors");
+            }
+            if (d.heartRate() != null) {
+                keys.add("heartRate");
+            }
+            if (persona.activitiesOrEmpty().stream().anyMatch(Persona.Activity::fromWatch)
+                    || (persona.training() != null && persona.training().watch())) {
                 keys.add("exercise");
             }
+            d.readingsOrEmpty().stream()
+                    .map(Persona.DeviceReading::type)
+                    .distinct()
+                    .forEach(keys::add);
             if (d.sleepHours() != null) {
                 keys.add("sleep");
             }
