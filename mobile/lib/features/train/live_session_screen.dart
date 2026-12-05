@@ -58,10 +58,19 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   /// The session whose prompts are set, so they're set once (FR-NOT-05).
   String? _promptsSetFor;
 
+  /// Finish or Discard was pressed here, so this screen says where to go.
+  bool _ending = false;
+
   @override
   void initState() {
     super.initState();
-    unawaited(ref.read(liveSessionProvider.notifier).open(widget.workoutId));
+    // After this build: opening changes the session, which the sync status
+    // in the app bar is already watching.
+    unawaited(
+      Future.microtask(
+        () => ref.read(liveSessionProvider.notifier).open(widget.workoutId),
+      ),
+    );
     unawaited(_alerts.keepAwake(true));
     // The session's running time in the header.
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -210,6 +219,30 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     }
   }
 
+  /// The session ended somewhere else while it was on screen: on the
+  /// watch, or the server hasn't got it any more (discarded on another
+  /// device, say). Nothing is left to show, so back to Train.
+  void _leaveIfEnded(LiveSessionState? before, LiveSessionState now) {
+    if (_ending || !mounted) return;
+    final gone = now.error == LiveSessionController.gone;
+    final ended = before?.view?['id'] == widget.workoutId && now.view == null;
+    if (gone || ended) _leave(gone: gone);
+  }
+
+  void _leave({required bool gone}) {
+    _ending = true;
+    final l10n = AppLocalizations.of(context);
+    ref.read(sessionNoticeProvider).stop();
+    ref.read(restTimerProvider.notifier).dismiss();
+    if (gone) {
+      ref.read(liveSessionProvider.notifier).dismissError();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.trainSessionGone)));
+    }
+    GoRouter.of(context).go(AppRoutes.train);
+  }
+
   Future<void> _discard() async {
     final l10n = AppLocalizations.of(context);
     final router = GoRouter.of(context);
@@ -236,6 +269,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       ),
     );
     if (confirmed != true) return;
+    _ending = true;
     try {
       await ref.read(liveSessionProvider.notifier).discard();
       ref.read(sessionNoticeProvider).stop();
@@ -246,6 +280,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
         ..showSnackBar(SnackBar(content: Text(l10n.trainSessionDiscarded)));
       router.go(AppRoutes.train);
     } on Object catch (error) {
+      _ending = false;
       messenger.showSnackBar(
         SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
       );
@@ -306,6 +341,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     if (!mounted) return;
     if (choice == _FinishChoice.discard) return _discard();
     if (choice != _FinishChoice.finish) return;
+    _ending = true;
     try {
       final finished = await ref
           .read(liveSessionProvider.notifier)
@@ -322,6 +358,11 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       ref.read(restTimerProvider.notifier).dismiss();
       router.go(AppRoutes.trainSummary(finished.id!));
     } on Object catch (error) {
+      _ending = false;
+      if (error == LiveSessionController.gone) {
+        if (mounted) _leave(gone: true);
+        return;
+      }
       messenger.showSnackBar(
         SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
       );
@@ -386,7 +427,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(liveSessionProvider);
     final workout = state.workout;
+    ref.listen(liveSessionProvider, _leaveIfEnded);
     ref.listen(liveSessionProvider.select((s) => s.error), (_, error) {
+      if (error == LiveSessionController.gone) return;
       if (error != null && error.kind != ApiProblemKind.offline) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(error.message(l10n))));

@@ -92,7 +92,7 @@ describe('the AI usage page', () => {
     await waitFor(() =>
       expect(server.to('GET /api/v1/usage').some((c) => c.query.get('month') === '2026-11')).toBe(true),
     );
-    await user.click(screen.getByRole('radio', { name: 'All time' }));
+    await user.click(screen.getByRole('button', { name: /All time/ }));
     await waitFor(() =>
       expect(server.to('GET /api/v1/usage').some((c) => c.query.get('allTime') === 'true')).toBe(true),
     );

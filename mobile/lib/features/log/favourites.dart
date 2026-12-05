@@ -334,7 +334,7 @@ class FavouritesRow extends ConsumerWidget {
   }
 }
 
-/// A food chip's count of serves for the day.
+/// A food chip's count of serves for the day, read as a total: "2 today".
 class _Count extends StatelessWidget {
   const _Count(this.count, {super.key});
 
@@ -355,7 +355,7 @@ class _Count extends StatelessWidget {
         shape: StadiumBorder(),
       ),
       child: Text(
-        shown,
+        AppLocalizations.of(context).logFavouriteToday(shown),
         style: TokenText.caption.copyWith(
           color: TokenColors.textOnGradient,
           fontWeight: FontWeight.w700,

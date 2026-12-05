@@ -1022,6 +1022,9 @@ class LogChatController extends Notifier<LogChatState> {
   }
 
   /// Something logged without the coach, such as a favourite (FR-FOOD-09).
+  /// Another tap on a food changes the day's one entry of it (D76), so its
+  /// card takes the place of the earlier tap's card for that entry rather
+  /// than reading as a second thing logged.
   void logged(String summary, EntryChangeResult result) {
     final applied = CoachApplied(
       kind: 'entries_logged',
@@ -1029,6 +1032,19 @@ class LogChatController extends Notifier<LogChatState> {
       changesetId: result.changesetId,
       entries: result.entries ?? const [],
     );
+    final ids = {for (final entry in applied.entries) ?entry.id};
+    if (ids.isNotEmpty) {
+      state = state.copyWith(
+        items: [
+          for (final item in state.items)
+            if (!(item is AppliedCard &&
+                item.byTap &&
+                !item.undone &&
+                item.applied.entries.any((e) => ids.contains(e.id))))
+              item,
+        ],
+      );
+    }
     _add([AppliedCard(_nextKey++, applied, byTap: true)]);
     _signals.add(Saved(applied, undoSeconds: result.undoSeconds));
   }

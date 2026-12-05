@@ -1,4 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { Link } from 'react-router';
+import { ApiError } from '../../api/client';
 import type { ExerciseView, WorkoutView } from '../../api/types';
 import { exercisePath } from './exercisePath';
 import { StatusChip } from '../../ui/StatusChip';
@@ -34,7 +37,20 @@ export function WorkoutDetails({ id }: { id: string }) {
   const catalog = useSessionCatalog();
   const editor = useSetEditor();
   const gym = useGymUnit();
+  const client = useQueryClient();
+  const gone = workout.error instanceof ApiError && workout.error.status === 404;
+  useEffect(() => {
+    // Removed or merged since the list was read (on the phone, say): read the lists again.
+    if (gone) {
+      void client.invalidateQueries({
+        queryKey: ['train'],
+        predicate: (query) => query.queryKey[1] !== 'workout',
+      });
+    }
+  }, [gone, client]);
   if (workout.isPending) return <p className="muted">Loading the session…</p>;
+  if (gone)
+    return <p className="muted">This session isn’t there any more. It may have been removed or merged.</p>;
   if (workout.isError) return <p className="muted">This session couldn’t load.</p>;
   const view = workout.data;
   const minutes = view.summary?.durationMinutes ?? minutesBetween(view.startedAt, view.endedAt);

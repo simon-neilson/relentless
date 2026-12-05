@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/core/clock.dart';
+import 'package:relentless/core/device_store.dart';
 import 'package:relentless/features/train/effort.dart';
 import 'package:relentless/features/train/live_session.dart';
 import 'package:relentless/features/train/rest_buzz.dart';
@@ -201,6 +204,60 @@ void main() {
     expect(
       backend.requests.where(
         (r) => r.key == 'DELETE /api/v1/workouts/$workoutId',
+      ),
+      hasLength(1),
+    );
+  });
+
+  test('discarding on the watch a session the server no longer has clears '
+      'it, once', () async {
+    // Discarded on another device already: the server has no such session.
+    backend.prefixHandlers['DELETE /api/v1/workouts/'] = (_) =>
+        FakeBackend.json(404, {'status': 404, 'detail': 'No such session'});
+    final store = container.read(deviceStoreProvider);
+    await store.setString(
+      DeviceKeys.trainingNext,
+      jsonEncode({'blockId': 'block-1', 'activeWorkoutId': workoutId}),
+    );
+
+    final ack = await ops().apply({
+      'v': 1,
+      'op': 'discard',
+      'id': 'op-gone',
+      'workoutId': workoutId,
+    });
+
+    // Done, so the watch stops sending it, and the phone lets it go.
+    expect(ack['ok'], true);
+    expect(session().workout, isNull);
+    expect(session().pending, 0);
+    expect(store.getString(DeviceKeys.trainingSession), isNull);
+    await pumpEventQueue();
+    final next = jsonDecode(store.getString(DeviceKeys.trainingNext)!) as Map;
+    expect(next.containsKey('activeWorkoutId'), isFalse);
+  });
+
+  test('finishing on the watch a session the server no longer has is turned '
+      'down once, and the phone lets it go', () async {
+    backend.handlers['POST /api/v1/workouts/$workoutId/finish'] = (_) =>
+        FakeBackend.json(404, {'status': 404, 'detail': 'No such session'});
+    final op = {
+      'v': 1,
+      'op': 'finish',
+      'id': 'op-end-gone',
+      'workoutId': workoutId,
+      'at': '2026-11-29T08:00:00Z',
+    };
+
+    final ack = await ops().apply(op);
+    expect(ack['ok'], false);
+    expect(ack['problem'], 'refused');
+    expect(session().workout, isNull);
+    // Sent again, it's answered the same without asking the server.
+    expect(await ops().apply(op), ack);
+    expect(
+      backend.requests.where(
+        (r) => r.key == 'POST /api/v1/workouts/$workoutId/finish',
       ),
       hasLength(1),
     );

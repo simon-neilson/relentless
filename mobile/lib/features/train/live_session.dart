@@ -239,6 +239,14 @@ final liveSessionProvider =
 class LiveSessionController extends Notifier<LiveSessionState> {
   Future<void>? _flushing;
 
+  /// Why a session can't be opened or finished: the server hasn't got it,
+  /// so it has gone from the phone too.
+  static const gone = ApiProblem(
+    kind: ApiProblemKind.refused,
+    status: 404,
+    reason: 'SESSION_GONE',
+  );
+
   @override
   LiveSessionState build() {
     final store = ref.read(deviceStoreProvider);
@@ -274,6 +282,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       _show(fresh.toJson(), keepPlace: state.view?['id'] == workoutId);
     } on Object catch (error) {
       final problem = ApiProblem.from(error);
+      if (problem.notFound) {
+        // Discarded or removed elsewhere, or it never reached the server:
+        // the phone lets it go rather than offer it for ever.
+        _gone(workoutId, error: gone);
+        return;
+      }
       state = state.copyWith(
         error: problem,
         offline: problem.kind == ApiProblemKind.offline,
@@ -1249,7 +1263,14 @@ class LiveSessionController extends Notifier<LiveSessionState> {
           _clear();
           return await _withCoachBurn(id, done);
         } on Object catch (error) {
-          if (ApiProblem.from(error).kind != ApiProblemKind.offline) rethrow;
+          final problem = ApiProblem.from(error);
+          // The server hasn't got it, so there's nothing to finish: it goes
+          // from the phone too, and nothing is made in its place (FR-TRN-45).
+          if (problem.notFound) {
+            _gone(id);
+            throw gone;
+          }
+          if (problem.kind != ApiProblemKind.offline) rethrow;
         }
       }
       final endedAt = ref.read(clockProvider)();
@@ -1304,19 +1325,17 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     if (id == null) return _clear();
     final outbox = _outbox();
     final neverSent = outbox.any((op) => op.starts && op.body?['id'] == id);
-    if (neverSent) {
-      _saveOutbox([
-        for (final op in outbox)
-          if (!op.path.contains(id) && op.body?['id'] != id) op,
-      ]);
-      return _clearSession();
-    }
+    if (neverSent) return _gone(id);
     if (outbox.isEmpty) {
       try {
         await ref.read(apiProvider).training.deleteWorkoutsById(id: id);
         return _clear();
       } on Object catch (error) {
-        if (ApiProblem.from(error).kind != ApiProblemKind.offline) rethrow;
+        final problem = ApiProblem.from(error);
+        // Gone already, discarded on the watch or another device, say: what
+        // was asked for is done.
+        if (problem.notFound) return _gone(id);
+        if (problem.kind != ApiProblemKind.offline) rethrow;
       }
     }
     _enqueue(TrainingOp.discard(id));
@@ -1419,6 +1438,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
 
   void _clear() {
     final store = ref.read(deviceStoreProvider);
+    _ended(state.view?['id'] as String?);
     unawaited(store.remove(DeviceKeys.trainingSession));
     unawaited(store.remove(DeviceKeys.trainingOutbox));
     unawaited(store.remove(DeviceKeys.trainingPlans));
@@ -1426,12 +1446,44 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   }
 
   /// Ends the session on the phone, keeping its changes still to send.
-  void _clearSession() {
+  void _clearSession({ApiProblem? error}) {
     final store = ref.read(deviceStoreProvider);
+    _ended(state.view?['id'] as String?);
     unawaited(store.remove(DeviceKeys.trainingSession));
     unawaited(store.remove(DeviceKeys.trainingPlans));
     final pending = _outbox().length;
-    state = LiveSessionState(pending: pending, offline: pending > 0);
+    state = LiveSessionState(
+      pending: pending,
+      offline: pending > 0,
+      error: error,
+    );
+  }
+
+  /// The server hasn't got session [id]: discarded on another device, or
+  /// it never reached it. It goes from the phone with every change still
+  /// waiting for it; other sessions' changes stay. [error] is shown with it.
+  void _gone(String id, {ApiProblem? error}) {
+    _saveOutbox([
+      for (final op in _outbox())
+        if (!op.isFor(id)) op,
+    ]);
+    if (state.view?['id'] == id) {
+      _clearSession(error: error);
+    } else {
+      _ended(id);
+      state = state.copyWith(pending: _outbox().length, error: error);
+    }
+  }
+
+  /// Session [id] is no longer under way, so the Train tab and the watch
+  /// stop offering to go back to it, and ask the server what's next.
+  void _ended(String? id) {
+    if (id == null) return;
+    unawaited(
+      TrainingCache.ended(ref.read(deviceStoreProvider), id).whenComplete(() {
+        if (ref.mounted) ref.invalidate(nextSessionProvider);
+      }),
+    );
   }
 }
 

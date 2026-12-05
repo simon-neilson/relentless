@@ -106,8 +106,14 @@ describe('training figures', () => {
 });
 
 describe('block grid', () => {
+  it('starts with every session closed, so the whole block is in view', () => {
+    const rows = gridRows(grid, initiallyOpen());
+    expect(rows.every((r) => r.kind === 'session')).toBe(true);
+  });
+
   it('lists open sessions with their exercises under them', () => {
-    const rows = gridRows(grid, initiallyOpen(grid));
+    const first = grid.sessions?.[0]?.sessionTemplateId ?? '';
+    const rows = gridRows(grid, new Set([first]));
     expect(rows.map((r) => (r.kind === 'session' ? r.session.name : r.exercise.name))).toEqual([
       'Push',
       'Bench press',
@@ -140,6 +146,9 @@ describe('block grid', () => {
     expect(within(table).getByRole('columnheader', { name: /week 3/i })).toBeInTheDocument();
     expect(within(table).getByText('live · 40%')).toBeInTheDocument();
     expect(within(table).getAllByText('not done').length).toBeGreaterThan(0);
+    // Every session starts closed; opening one shows its exercises.
+    expect(within(table).queryByText('80 × 8')).not.toBeInTheDocument();
+    await user.click(within(table).getByRole('button', { name: 'Push' }));
     expect(within(table).getByText('80 × 8')).toBeInTheDocument();
 
     const names = () =>

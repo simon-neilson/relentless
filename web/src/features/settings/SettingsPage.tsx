@@ -33,6 +33,7 @@ import {
 import { useIsDemo } from '../../auth/demo';
 import { CalendarFeedsCard } from './CalendarFeedsCard';
 import { DefaultMacrosCard } from './DefaultMacrosCard';
+import { MenuCard } from './MenuCard';
 import { WhatsComingInCard } from '../metrics/WhatsComingInCard';
 import { OwnAiCard } from './OwnAiCard';
 import { YourKeyCard } from './YourKeyCard';
@@ -154,7 +155,15 @@ function CategoryCards({ category }: { category: CategoryId }) {
         </>
       );
     case 'training':
-      return <More category="training" empty="Sessions and training are set up on the phone." />;
+      return (
+        <>
+          <Anchor id="menu">
+            <MenuCard />
+          </Anchor>
+          <More category="training" />
+          <p className="caption muted">Your sessions and training are set up on the phone.</p>
+        </>
+      );
     case 'devices':
       return (
         <>

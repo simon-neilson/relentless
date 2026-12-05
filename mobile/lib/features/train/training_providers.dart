@@ -140,6 +140,21 @@ abstract final class TrainingCache {
     }
   }
 
+  /// Session [workoutId] is no longer under way: finished, discarded, or
+  /// not on the server at all. The saved next session stops offering to go
+  /// back to it.
+  static Future<void> ended(
+    SharedPreferencesWithCache store,
+    String workoutId,
+  ) async {
+    final saved = store.getString(DeviceKeys.trainingNext);
+    if (saved == null) return;
+    final json = (jsonDecode(saved) as Map).cast<String, Object?>();
+    if (json['activeWorkoutId'] != workoutId) return;
+    json.remove('activeWorkoutId');
+    await store.setString(DeviceKeys.trainingNext, jsonEncode(json));
+  }
+
   /// Marks the saved next session as under way, so the Train tab offers to
   /// go back to it rather than start it again.
   static Future<void> started(

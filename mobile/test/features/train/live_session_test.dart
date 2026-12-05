@@ -762,6 +762,38 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a session the server no longer has is let go, and the block carries on',
+    (tester) async {
+      tester.usePhoneScreen();
+      final backend = FakeBackend()..serveTraining(underWay: true);
+      await tester.pumpApp(
+        backend: backend,
+        overrides: [
+          restAlertsProvider.overrideWithValue(FakeRestAlerts()),
+          clockProvider.overrideWithValue(clock.now),
+        ],
+      );
+      await tester.skipSplash();
+      await tester.tap(find.text('Workout').last);
+      await tester.settle();
+      expect(find.text('Back to the session'), findsOneWidget);
+
+      // Discarded on another device: the server has nothing under way.
+      backend.serveTraining();
+      backend.handlers['GET /api/v1/workouts/$workoutId'] = (_) =>
+          FakeBackend.json(404, {'status': 404, 'detail': 'No such session'});
+      await tester.tap(find.text('Back to the session'));
+      await tester.settle();
+
+      expect(find.textContaining('no longer saved'), findsOneWidget);
+      expect(find.text('Back to the session'), findsNothing);
+      expect(find.text('Start Push'), findsOneWidget);
+      expect(backend.sentTo('DELETE /api/v1/workouts/$workoutId'), isEmpty);
+      await tester.pump(const Duration(seconds: 100));
+    },
+  );
+
   testWidgets('finishing says how many sets are left out, if any', (
     tester,
   ) async {

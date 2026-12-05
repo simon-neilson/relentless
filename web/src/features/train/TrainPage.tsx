@@ -119,8 +119,9 @@ export default function TrainPage() {
     >
       <div className={styles.train}>
         <div className={styles.topRow}>
-          <NextSessionCard next={next.data} loading={next.isPending} failed={next.isError} />
+          {/* The block you're in, then what's next to its right. */}
           {grid.data && <BlockCard grid={grid.data} block={list.find((b) => b.id === grid.data.blockId)} />}
+          <NextSessionCard next={next.data} loading={next.isPending} failed={next.isError} />
         </div>
         {noBlock ? null : (
           <>
