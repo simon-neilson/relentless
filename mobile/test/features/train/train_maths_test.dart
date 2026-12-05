@@ -42,7 +42,7 @@ void main() {
     test('updates volume, pace and the set the way the server does', () {
       final view = OverviewMath.logSet(
         pushWeek3(),
-        entryId: 'entry-0',
+        entryId: pushEntryId(0),
         setNo: 3,
         setId: 'set-3',
         entered: 78.2,
@@ -67,7 +67,7 @@ void main() {
     test('leaves warm-ups out of the volume', () {
       final view = OverviewMath.logSet(
         pushWeek3(),
-        entryId: 'entry-1',
+        entryId: pushEntryId(1),
         setNo: 1,
         setId: 'warm',
         entered: 20,

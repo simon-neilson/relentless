@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:dio/dio.dart' show ListParam, ResponseBody;
 
 import 'fake_backend.dart';
+import 'recorded.dart';
 import 'resting_burn_people.dart';
 
 /// The engine's answers for the fake backend, laid out like the design
@@ -48,6 +49,16 @@ class FakeStats {
     'lastOn': '2026-06-15',
     'from': <Object?>[],
     'inputs': <Object?>[],
+    'cause': null,
+    'lateOn': null,
+    'hiddenOn': null,
+    'lastDevice': null,
+    'lastApp': null,
+    'key': null,
+    'notTracked': false,
+    'plausibleMin': null,
+    'plausibleMax': null,
+    'about': null,
     ...?metricStates[metric],
   };
 
@@ -162,6 +173,9 @@ class FakeStats {
       'leaningOnPrior': false,
       'coverage': 0.86,
       'startingEstimate': 2200,
+      'confidence': 'FIRM',
+      'plusMinus': 160,
+      'note': null,
     },
     'out': 3006,
     'balance': -1052,
@@ -254,7 +268,20 @@ class FakeStats {
     'status': 'OPEN',
     'closedAt': null,
     'autoClosed': false,
-    'totals': {'kcal': 1954, 'proteinG': 190},
+    'totals': {
+      'kcal': 1954,
+      'proteinG': 190,
+      'carbsG': 160,
+      'fatG': 70,
+      'sugarG': 0,
+      'fibreG': 0,
+      'alcoholStd': 0,
+      'activeKcal': 0,
+      'steps': 0,
+      'foodCount': 2,
+      'activityCount': 1,
+      'measurementCount': 0,
+    },
     'entries': [
       _food(date, '07:10:00', 'Porridge with berries', 420, 'PRECISE'),
       _food(date, '12:40:00', 'Chicken and avocado salad', 610, 'ESTIMATED'),
@@ -567,49 +594,41 @@ class FakeStats {
       'available': available,
       'series': series,
       'paramsHash': '5f1c0e9a7d2b4c61',
+      'restartedOn': null,
+      'confidence': available
+          ? _confidence(series.length, 'readings')
+          : {
+              'tier': 'NONE',
+              'readings': 0,
+              'noun': 'readings',
+              'note': 'No readings yet',
+            },
     };
   }
 
-  /// The engine settings for Advanced → Calculations, a few of the 17.
+  /// The engine settings for Advanced → Calculations, a few of them, as the
+  /// API describes them, with made-up values.
   final calcSettings = <Map<String, Object?>>[
-    {
-      'key': 'bmr.minCoverage',
-      'type': 'DECIMAL',
-      'value': 0.7,
-      'defaultValue': 0.7,
-      'overridden': false,
-      'min': 0,
-      'max': 1,
-      'choices': <String>[],
-      'nullable': false,
-      'description': 'Coverage needed to fully trust the observed value',
-    },
-    {
-      'key': 'bmr.startKcal',
-      'type': 'INTEGER',
+    _setting('bmr.minCoverage', {'value': 0.7, 'overridden': false}),
+    _setting('bmr.startKcal', {
       'value': 2200,
       'defaultValue': null,
       'overridden': true,
-      'min': 800,
-      'max': 6000,
-      'choices': <String>[],
-      'nullable': true,
-      'description':
-          'Your starting BMR estimate, also drawn as the Start BMR line',
-    },
-    {
-      'key': 'trend.method',
-      'type': 'CHOICE',
-      'value': 'ewma',
-      'defaultValue': 'ewma',
-      'overridden': false,
-      'min': null,
-      'max': null,
-      'choices': ['ewma', 'rollingMean'],
-      'nullable': false,
-      'description': 'Trend method for weight, waist and other measurements',
-    },
+    }),
+    _setting('trend.method', {'value': 'ewma', 'overridden': false}),
   ];
+
+  /// The setting [key] as the API sent it (recorded.dart), with [values].
+  static Map<String, Object?> _setting(
+    String key,
+    Map<String, Object?> values,
+  ) => {
+    ...(Recorded('stats').response('GET /api/v1/calc-profiles')['settings']!
+            as List)
+        .cast<Map<String, Object?>>()
+        .firstWhere((setting) => setting['key'] == key),
+    ...values,
+  };
 
   final calcHistory = <Map<String, Object?>>[
     {
@@ -746,13 +765,18 @@ class FakeStats {
         return FakeBackend.json(200, {
           'today': '2026-06-15',
           'hub': 'HEALTH_CONNECT',
+          'lastSyncedAt': null,
           'states': [for (final m in metrics) metricState('$m')],
         });
       },
       'GET /api/v1/metrics/key': (_) => FakeBackend.json(200, {
         'today': '2026-06-15',
         'hub': 'HEALTH_CONNECT',
-        'states': [for (final m in keyMetrics) metricState(m)],
+        'lastSyncedAt': null,
+        'states': [
+          for (final (i, m) in keyMetrics.indexed)
+            {...metricState(m), 'key': i + 1},
+        ],
       }),
       // Every chart has data but drinking and heart rate.
       'GET /api/v1/trends/with-data': (request) {
@@ -803,6 +827,8 @@ class FakeStats {
         'available': true,
         'series': null,
         'paramsHash': '5f1c0e9a7d2b4c61',
+        'restartedOn': null,
+        'confidence': _confidence(170, 'days'),
       }),
       'GET /api/v1/measurement-types': (_) => FakeBackend.json(200, {
         'types': [
@@ -889,6 +915,9 @@ class FakeStats {
       'decimals': 2,
       'about': 'Your waist at midpoint divided by your height.',
       'source': 'A published guideline',
+      'sourceNote': null,
+      'population': 'A simple screening sign for adults, not a diagnosis.',
+      'errorNote': null,
       'lines': [
         {'value': 0.5, 'label': 'Sign of fat around the middle'},
       ],
@@ -1087,6 +1116,7 @@ class FakeStats {
             'balanceSmoothed': _round(smoothed),
             'bmr': _round(bmr),
             'bmrLowConfidence': false,
+            'bmrConfidence': 'FIRM',
             'bmrLeaningOnPrior': thin,
             'weightNewLow': weightNewLow,
             'waistNewLow': waistNewLow,
@@ -1096,6 +1126,14 @@ class FakeStats {
   }
 
   static num _round(num v) => (v * 100).round() / 100;
+
+  /// A figure that rests on [readings], enough to be firm (FR-COACH-13).
+  static Map<String, Object?> _confidence(int readings, String noun) => {
+    'tier': 'FIRM',
+    'readings': readings,
+    'noun': noun,
+    'note': 'Based on $readings $noun',
+  };
 
   static String _iso(DateTime d) =>
       '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
