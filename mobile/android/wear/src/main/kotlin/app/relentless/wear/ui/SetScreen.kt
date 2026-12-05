@@ -379,7 +379,7 @@ private fun FigureBox(
     }
 }
 
-private fun figureText(field: Field, f: Figures) = when (field) {
+internal fun figureText(field: Field, f: Figures) = when (field) {
     Field.WEIGHT -> Format.number(f.load)
     Field.REPS -> Format.reps(f.reps)
     Field.TIME -> Format.clock(f.seconds)

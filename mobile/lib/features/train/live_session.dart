@@ -222,9 +222,16 @@ class RestCue {
     required this.nextLabel,
     required this.exerciseName,
     this.setId,
+    this.nextSetNo,
+    this.nextFigures,
   });
 
   final int seconds;
+
+  /// The number of the set now open, and its target as "78.2 × 6" for a
+  /// set of weight and reps, for "Rest over" (FR-TRN-10).
+  final int? nextSetNo;
+  final String? nextFigures;
 
   /// The set just done, whose rest this is: changing the timer changes it.
   final String? setId;
@@ -808,13 +815,20 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final nextRow = nextExercise?.sets
         ?.where((s) => s.setNo == nextSet)
         .firstOrNull;
+    final open = !done && nextRow != null && nextSet != null;
+    final figures = open && isWeightAndReps(quantitiesOf(nextExercise))
+        ? '${_label(_suggested(nextRow, unitOf(nextExercise)))} × '
+              '${nextRow.suggestion?.reps ?? '–'}'
+        : null;
     return RestCue(
       seconds: rest,
       setId: setId,
       exerciseName: nextExercise?.name ?? fallbackName,
-      nextLabel: done || nextRow == null || nextSet == null
+      nextSetNo: open ? nextSet : null,
+      nextFigures: figures,
+      nextLabel: !open
           ? null
-          : isWeightAndReps(quantitiesOf(nextExercise))
+          : figures != null
           ? '$nextSet · ${_label(_suggested(nextRow, unitOf(nextExercise)))} '
                 '${unitOf(nextExercise).json.toLowerCase()} × '
                 '${nextRow.suggestion?.reps ?? '–'}'
