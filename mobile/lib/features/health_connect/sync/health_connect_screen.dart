@@ -26,6 +26,7 @@ import 'session_writes.dart';
 import 'quiet_types.dart';
 import 'quiet_types_card.dart';
 import 'sync_types.dart';
+import '../../stats/whats_coming_in.dart';
 
 final _availabilityProvider =
     FutureProvider.autoDispose<HealthConnectAvailability>(
@@ -261,6 +262,8 @@ class HealthConnectScreen extends ConsumerWidget {
         const SizedBox(height: TokenSpace.s16),
         QuietTypesCard(groups: quiet),
       ],
+      const SizedBox(height: TokenSpace.s24),
+      const WhatsComingInCard(),
       const SizedBox(height: TokenSpace.s24),
       const _RecentDays(),
       const SizedBox(height: TokenSpace.s24),

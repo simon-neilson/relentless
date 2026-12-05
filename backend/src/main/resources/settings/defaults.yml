@@ -265,6 +265,21 @@ settings:
       Food logged within this many days shows Today's food cards, Calories left, the energy ring
       and Macros, unless you've set them yourself (FR-TRD-12)
 
+  # Where each metric comes from (SPEC §4.28).
+
+  - key: metrics.goneAfterDays
+    title: "Days a figure that stopped arriving stays shown"
+    category: help
+    level: advanced
+    also: ["missing", "not coming in", "late"]
+    type: integer
+    default: 14
+    min: 1
+    max: 90
+    description: >-
+      A figure that has stopped arriving shows with a (!) for this many days, then it's hidden until
+      data comes back (FR-MET-02)
+
   # Your normal (FR-TRD-13).
 
   - key: stats.normalDays

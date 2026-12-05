@@ -3884,6 +3884,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/metrics/ignored": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ignore a late metric until newer data of it arrives (FR-MET-04) */
+        post: operations["ignoreMetric"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/ignored/{metric}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop ignoring a metric */
+        delete: operations["stopIgnoringMetric"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The person's key metrics and what's coming in (FR-MET-05)
+         * @description The source map's key metrics, then any other metric an active goal measures.
+         */
+        get: operations["getKeyMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/states": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Each metric's state: coming in, late, no source or ignored
+         * @description A metric with no source isn't shown or used; a late one is shown with the (!) (FR-MET-02). Metrics the stats service doesn't know are left out. At most 80 are checked.
+         */
+        get: operations["getMetricStates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/{metric}/not-tracked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a key metric I don't track this, or put it back (FR-MET-05) */
+        put: operations["setMetricNotTracked"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/money/accounts": {
         parameters: {
             query?: never;
@@ -8469,6 +8560,13 @@ export interface components {
             date?: string | null;
             logged: string;
         };
+        FeedingType: {
+            error?: string | null;
+            /** @enum {string} */
+            health?: "OFF" | "OK" | "WAITING" | "NO_DATA" | "STALE" | "ERROR";
+            ignored?: boolean;
+            key?: string;
+        };
         FigureConfidence: {
             note?: string;
             noun?: string;
@@ -8976,6 +9074,9 @@ export interface components {
             /** Format: uuid */
             workoutExerciseId?: string;
         };
+        IgnoreMetricRequest: {
+            metric: string;
+        };
         IgnoreQuietTypesRequest: {
             types: string[];
         };
@@ -9463,6 +9564,42 @@ export interface components {
             date?: string;
             normals?: components["schemas"]["MetricNormal"][];
         };
+        MetricStateView: {
+            about?: string | null;
+            /** @enum {string|null} */
+            cause?: "NEVER" | "SWITCHED_OFF" | "STOPPED" | "PHONE_NOT_SYNCED" | "READ_FAILED" | "NOT_ALLOWED" | "NOT_LOGGED" | "GONE" | "NOT_IN_USE" | "INPUTS" | "IGNORED" | null;
+            from?: string[];
+            /** Format: date */
+            hiddenOn?: string | null;
+            inputs?: string[];
+            /** Format: int32 */
+            key?: number | null;
+            label?: string;
+            lastApp?: string | null;
+            lastDevice?: string | null;
+            /** Format: date */
+            lastOn?: string | null;
+            /** Format: date */
+            lateOn?: string | null;
+            logged?: boolean;
+            metric?: string;
+            notTracked?: boolean;
+            /** Format: double */
+            plausibleMax?: number | null;
+            /** Format: double */
+            plausibleMin?: number | null;
+            /** @enum {string} */
+            state?: "COMING_IN" | "LATE" | "NO_SOURCE" | "IGNORED";
+            types?: components["schemas"]["FeedingType"][];
+        };
+        MetricStates: {
+            hub?: components["schemas"]["SyncHub"];
+            /** Format: date-time */
+            lastSyncedAt?: string | null;
+            states?: components["schemas"]["MetricStateView"][];
+            /** Format: date */
+            today?: string;
+        };
         MetricsWithData: {
             metrics?: components["schemas"]["MetricDays"][];
             window?: components["schemas"]["WindowView"];
@@ -9907,6 +10044,9 @@ export interface components {
             weekNo?: number | null;
             /** Format: int32 */
             weeks?: number | null;
+        };
+        NotTrackedRequest: {
+            notTracked?: boolean;
         };
         Nutrition: {
             /** Format: double */
@@ -18273,6 +18413,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeasurementDefinitionVersionsResponse"];
+                };
+            };
+        };
+    };
+    ignoreMetric: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IgnoreMetricRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStateView"];
+                };
+            };
+        };
+    };
+    stopIgnoringMetric: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                metric: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStateView"];
+                };
+            };
+        };
+    };
+    getKeyMetrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStates"];
+                };
+            };
+        };
+    };
+    getMetricStates: {
+        parameters: {
+            query: {
+                /** @description Such as sleep.duration, measurement.waist or activity.steps */
+                metrics: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStates"];
+                };
+            };
+        };
+    };
+    setMetricNotTracked: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                metric: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotTrackedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStateView"];
                 };
             };
         };

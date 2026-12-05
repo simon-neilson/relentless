@@ -102,6 +102,12 @@ export const WEB_PLACES: Place[] = [
     notInDemo: true,
   },
   {
+    anchor: 'whatsComingIn',
+    category: 'devices',
+    name: 'What’s coming in',
+    also: ['key metrics', 'sleep', 'heart rate', 'missing data', 'health connect', 'sources'],
+  },
+  {
     anchor: 'calendarFeeds',
     category: 'devices',
     name: 'Calendar feeds',

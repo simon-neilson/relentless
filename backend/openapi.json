@@ -8360,6 +8360,34 @@
         ],
         "type": "object"
       },
+      "FeedingType": {
+        "properties": {
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "health": {
+            "enum": [
+              "OFF",
+              "OK",
+              "WAITING",
+              "NO_DATA",
+              "STALE",
+              "ERROR"
+            ],
+            "type": "string"
+          },
+          "ignored": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "FigureConfidence": {
         "properties": {
           "note": {
@@ -10273,6 +10301,18 @@
         },
         "type": "object"
       },
+      "IgnoreMetricRequest": {
+        "properties": {
+          "metric": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric"
+        ],
+        "type": "object"
+      },
       "IgnoreQuietTypesRequest": {
         "properties": {
           "types": {
@@ -12147,6 +12187,155 @@
         },
         "type": "object"
       },
+      "MetricStateView": {
+        "properties": {
+          "about": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cause": {
+            "enum": [
+              "NEVER",
+              "SWITCHED_OFF",
+              "STOPPED",
+              "PHONE_NOT_SYNCED",
+              "READ_FAILED",
+              "NOT_ALLOWED",
+              "NOT_LOGGED",
+              "GONE",
+              "NOT_IN_USE",
+              "INPUTS",
+              "IGNORED",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "hiddenOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "key": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "lastApp": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastDevice": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lateOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logged": {
+            "type": "boolean"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "notTracked": {
+            "type": "boolean"
+          },
+          "plausibleMax": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "plausibleMin": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "state": {
+            "enum": [
+              "COMING_IN",
+              "LATE",
+              "NO_SOURCE",
+              "IGNORED"
+            ],
+            "type": "string"
+          },
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/FeedingType"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MetricStates": {
+        "properties": {
+          "hub": {
+            "$ref": "#/components/schemas/SyncHub"
+          },
+          "lastSyncedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/MetricStateView"
+            },
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "MetricsWithData": {
         "properties": {
           "metrics": {
@@ -13650,6 +13839,14 @@
               "integer",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "NotTrackedRequest": {
+        "properties": {
+          "notTracked": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -30801,6 +30998,167 @@
         ]
       }
     },
+    "/api/v1/metrics/ignored": {
+      "post": {
+        "operationId": "ignoreMetric",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IgnoreMetricRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricStateView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ignore a late metric until newer data of it arrives (FR-MET-04)",
+        "tags": [
+          "Metric states"
+        ]
+      }
+    },
+    "/api/v1/metrics/ignored/{metric}": {
+      "delete": {
+        "operationId": "stopIgnoringMetric",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "metric",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricStateView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Stop ignoring a metric",
+        "tags": [
+          "Metric states"
+        ]
+      }
+    },
+    "/api/v1/metrics/key": {
+      "get": {
+        "description": "The source map's key metrics, then any other metric an active goal measures.",
+        "operationId": "getKeyMetrics",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricStates"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The person's key metrics and what's coming in (FR-MET-05)",
+        "tags": [
+          "Metric states"
+        ]
+      }
+    },
+    "/api/v1/metrics/states": {
+      "get": {
+        "description": "A metric with no source isn't shown or used; a late one is shown with the (!) (FR-MET-02). Metrics the stats service doesn't know are left out. At most 80 are checked.",
+        "operationId": "getMetricStates",
+        "parameters": [
+          {
+            "description": "Such as sleep.duration, measurement.waist or activity.steps",
+            "in": "query",
+            "name": "metrics",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricStates"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Each metric's state: coming in, late, no source or ignored",
+        "tags": [
+          "Metric states"
+        ]
+      }
+    },
+    "/api/v1/metrics/{metric}/not-tracked": {
+      "put": {
+        "operationId": "setMetricNotTracked",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "metric",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotTrackedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricStateView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Mark a key metric I don't track this, or put it back (FR-MET-05)",
+        "tags": [
+          "Metric states"
+        ]
+      }
+    },
     "/api/v1/money/accounts": {
       "get": {
         "operationId": "getMoneyAccounts",
@@ -35594,6 +35952,10 @@
     {
       "description": "What you measure, and exactly how (FR-MEAS-01, FR-MEAS-04, FR-MEAS-05)",
       "name": "Measurement types"
+    },
+    {
+      "description": "Where each metric comes from and whether it's arriving (SPEC §4.28)",
+      "name": "Metric states"
     },
     {
       "description": "Money accounts, records, categories and the month's figures (SPEC §4.25)",

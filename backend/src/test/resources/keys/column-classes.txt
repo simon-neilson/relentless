@@ -896,6 +896,14 @@ bank_feed_connection.last_synced_at READABLE
 bank_feed_connection.created_at READABLE
 bank_feed_connection.updated_at READABLE
 
+# metric_choice
+metric_choice.user_id READABLE
+metric_choice.metric READABLE
+metric_choice.ignored_through READABLE
+metric_choice.not_tracked READABLE
+metric_choice.created_at READABLE
+metric_choice.updated_at READABLE
+
 # money_account
 money_account.id READABLE
 money_account.user_id READABLE

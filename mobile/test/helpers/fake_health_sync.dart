@@ -58,8 +58,14 @@ class FakeHealthSyncSource implements HealthSyncSource {
   @override
   Future<bool> historyGranted() async => history;
 
+  /// Asking for history fails, as a closed or broken dialog can.
+  bool historyFails = false;
+
   @override
-  Future<bool> requestHistory() async => history = true;
+  Future<bool> requestHistory() async {
+    if (historyFails) throw StateError('history request failed');
+    return history = true;
+  }
 
   @override
   Future<bool> backgroundGranted() async => background;
