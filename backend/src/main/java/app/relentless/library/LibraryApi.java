@@ -182,6 +182,23 @@ public final class LibraryApi {
             @Schema(nullable = true) @Size(max = 30) String unit,
             @Schema(nullable = true) MealSlot mealSlot) {}
 
+    /**
+     * A library food's entry on a day, for its chip's count (FR-FOOD-05, D76): the latest entry
+     * logged from it that day.
+     *
+     * @param serves how many serves the entry is; null when it can't be counted in serves (a food
+     *     measured by weight or volume with no serve, or an amount in another unit)
+     */
+    public record FoodOnDay(
+            UUID foodItemId,
+            UUID entryId,
+            @Schema(nullable = true) BigDecimal serves,
+            @Schema(nullable = true) BigDecimal quantity,
+            @Schema(nullable = true) String unit,
+            @Schema(nullable = true) BigDecimal kcal) {}
+
+    public record FoodsOnDayResponse(LocalDate date, List<FoodOnDay> foods) {}
+
     public record LogMealRequest(
             @Schema(nullable = true) LocalDate occurredOn,
             @Schema(nullable = true) LocalTime time,

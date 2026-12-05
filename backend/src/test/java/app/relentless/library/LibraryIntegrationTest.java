@@ -380,6 +380,67 @@ class LibraryIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void eachTapAddsAServeToTheDaysEntryOfTheFood() {
+        TestUser user = Consents.consentedUser(api);
+        String drink =
+                createFood(user, Map.of("name", "Test drink", "basis", "PER_100ML", "serveSize", 250, "kcal", 60));
+        String bun = createFood(user, Map.of("name", "Test bun", "basis", "PER_PIECE", "kcal", 200));
+
+        JsonNode first = tap(user, drink);
+        JsonNode second = tap(user, drink);
+        assertThat(second.get("id").stringValue())
+                .as("the same entry, not a second one")
+                .isEqualTo(first.get("id").stringValue());
+        assertThat(second.get("description").stringValue()).isEqualTo("2 × Test drink");
+        assertThat(second.get("food").get("quantity").decimalValue()).isEqualByComparingTo("500");
+        assertThat(second.get("food").get("kcal").decimalValue()).isEqualByComparingTo("300");
+        tap(user, bun);
+        tap(user, bun);
+        JsonNode buns = tap(user, bun);
+        assertThat(buns.get("description").stringValue()).isEqualTo("3 × Test bun");
+        assertThat(buns.get("food").get("kcal").decimalValue()).isEqualByComparingTo("600");
+
+        JsonNode onDay = api.body(api.get("/api/v1/library/foods/day?date=" + DAY, user.accessToken()));
+        assertThat(onDay.get("foods")).hasSize(2);
+        for (JsonNode f : onDay.get("foods")) {
+            String expected = f.get("foodItemId").stringValue().equals(drink) ? "2" : "3";
+            assertThat(f.get("serves").decimalValue()).isEqualByComparingTo(expected);
+        }
+        assertThat(api.body(api.get("/api/v1/entries?from=" + DAY + "&to=" + DAY, user.accessToken()))
+                        .get("entries"))
+                .hasSize(2);
+    }
+
+    @Test
+    void theDaysAmountCanBeSetInServesOrItsUnit() {
+        TestUser user = Consents.consentedUser(api);
+        String drink = createFood(user, Map.of("name", "Test juice", "basis", "PER_100ML", "kcal", 40));
+        assertThat(api.post("/api/v1/library/foods/" + drink + "/tap", user.accessToken(), Map.of("occurredOn", DAY)))
+                .as("no serve yet: it needs an amount first")
+                .hasStatus(HttpStatus.BAD_REQUEST);
+
+        JsonNode set = setOnDay(user, drink, Map.of("occurredOn", DAY, "quantity", 300, "unit", "ml"));
+        assertThat(set.get("food").get("kcal").decimalValue()).isEqualByComparingTo("120");
+        JsonNode serves = setOnDay(user, drink, Map.of("occurredOn", DAY, "quantity", 2, "unit", "serve"));
+        assertThat(serves.get("id").stringValue()).isEqualTo(set.get("id").stringValue());
+        assertThat(serves.get("food").get("quantity").decimalValue()).isEqualByComparingTo("600");
+        JsonNode more = tap(user, drink);
+        assertThat(more.get("food").get("quantity").decimalValue()).isEqualByComparingTo("900");
+    }
+
+    private JsonNode tap(TestUser user, String id) {
+        var result = api.post("/api/v1/library/foods/" + id + "/tap", user.accessToken(), Map.of("occurredOn", DAY));
+        assertThat(result).hasStatus(HttpStatus.OK);
+        return api.body(result).get("entries").get(0);
+    }
+
+    private JsonNode setOnDay(TestUser user, String id, Map<String, Object> request) {
+        var result = api.put("/api/v1/library/foods/" + id + "/day", user.accessToken(), request);
+        assertThat(result).hasStatus(HttpStatus.OK);
+        return api.body(result).get("entries").get(0);
+    }
+
+    @Test
     void aServeIsOnlyKeptForAFoodMeasuredByWeightOrVolume() {
         TestUser user = Consents.consentedUser(api);
         createFood(user, Map.of("name", "Test bun", "basis", "PER_PIECE", "serveSize", 80, "kcal", 200));

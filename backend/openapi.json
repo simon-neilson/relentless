@@ -8882,6 +8882,43 @@
         },
         "type": "object"
       },
+      "FoodOnDay": {
+        "properties": {
+          "entryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "foodItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kcal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "serves": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "FoodSavedFromEntry": {
         "properties": {
           "created": {
@@ -8912,6 +8949,21 @@
           "times": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "FoodsOnDayResponse": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "foods": {
+            "items": {
+              "$ref": "#/components/schemas/FoodOnDay"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -29804,6 +29856,38 @@
         ]
       }
     },
+    "/api/v1/library/foods/day": {
+      "get": {
+        "operationId": "getLibraryFoodsOnDay",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodsOnDayResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Each library food's latest entry on a day, for its chip's count (D76)",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
     "/api/v1/library/foods/from-entry/{entryId}": {
       "post": {
         "operationId": "saveLibraryFoodFromEntry",
@@ -29909,6 +29993,56 @@
         ]
       }
     },
+    "/api/v1/library/foods/{id}/day": {
+      "put": {
+        "operationId": "setLibraryFoodOnDay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogFoodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryChangeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Set how much of a food the day holds, in serves or its unit; logs it when there's none (D76)",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
     "/api/v1/library/foods/{id}/log": {
       "post": {
         "operationId": "logLibraryFood",
@@ -29954,6 +30088,56 @@
           }
         },
         "summary": "Log a library food, with no AI call",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/foods/{id}/tap": {
+      "post": {
+        "operationId": "tapLibraryFood",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogFoodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryChangeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A tap on a food's chip: one serve more on the day's entry of it, or one serve logged (D76)",
         "tags": [
           "Library"
         ]

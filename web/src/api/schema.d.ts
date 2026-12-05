@@ -3184,6 +3184,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/foods/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Each library food's latest entry on a day, for its chip's count (D76) */
+        get: operations["getLibraryFoodsOnDay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/foods/from-entry/{entryId}": {
         parameters: {
             query?: never;
@@ -3219,6 +3236,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/foods/{id}/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set how much of a food the day holds, in serves or its unit; logs it when there's none (D76) */
+        put: operations["setLibraryFoodOnDay"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/foods/{id}/log": {
         parameters: {
             query?: never;
@@ -3230,6 +3264,23 @@ export interface paths {
         put?: never;
         /** Log a library food, with no AI call */
         post: operations["logLibraryFood"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/foods/{id}/tap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A tap on a food's chip: one serve more on the day's entry of it, or one serve logged (D76) */
+        post: operations["tapLibraryFood"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8701,6 +8752,16 @@ export interface components {
             /** Format: int32 */
             useCount?: number;
         };
+        FoodOnDay: {
+            /** Format: uuid */
+            entryId?: string;
+            /** Format: uuid */
+            foodItemId?: string;
+            kcal?: number | null;
+            quantity?: number | null;
+            serves?: number | null;
+            unit?: string | null;
+        };
         FoodSavedFromEntry: {
             created?: boolean;
             food?: components["schemas"]["FoodItemView"];
@@ -8713,6 +8774,11 @@ export interface components {
             food?: components["schemas"]["FoodItemInput"];
             /** Format: int32 */
             times?: number;
+        };
+        FoodsOnDayResponse: {
+            /** Format: date */
+            date?: string;
+            foods?: components["schemas"]["FoodOnDay"][];
         };
         FoodsResponse: {
             foods?: components["schemas"]["FoodItemView"][];
@@ -17454,6 +17520,28 @@ export interface operations {
             };
         };
     };
+    getLibraryFoodsOnDay: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodsOnDayResponse"];
+                };
+            };
+        };
+    };
     saveLibraryFoodFromEntry: {
         parameters: {
             query?: never;
@@ -17524,6 +17612,34 @@ export interface operations {
             };
         };
     };
+    setLibraryFoodOnDay: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogFoodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryChangeResult"];
+                };
+            };
+        };
+    };
     logLibraryFood: {
         parameters: {
             query?: never;
@@ -17543,6 +17659,34 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryChangeResult"];
+                };
+            };
+        };
+    };
+    tapLibraryFood: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogFoodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
