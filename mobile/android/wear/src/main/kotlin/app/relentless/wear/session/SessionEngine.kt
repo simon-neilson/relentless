@@ -99,10 +99,8 @@ object SessionEngine {
                     rest = rest?.copy(seconds = op.restSeconds) ?: view.rest,
                 )
             }
-            is Op.Skip -> {
-                val updated = withSet(exercise, op.setNo) { it.copy(restSeconds = op.takenSeconds) }
-                view.copy(session = session.withExercise(index, Rests.cascade(updated)), rest = null)
-            }
+            // Skipping ends the rest and leaves its length as set (FR-TRN-10).
+            is Op.Skip -> view.copy(rest = null)
             is Op.AddSet -> {
                 val last = exercise.sets.lastOrNull()
                 val setNo = exercise.sets.size + 1

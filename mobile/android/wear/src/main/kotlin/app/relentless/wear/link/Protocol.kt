@@ -276,7 +276,7 @@ sealed interface Op {
         override val v: Int = Protocol.VERSION,
     ) : Op
 
-    /** Skips the rest running, keeping the rest actually taken (FR-WATCH-05). */
+    /** Skips the rest running. Its length stays as set (FR-TRN-10); [takenSeconds] is only what was rested. */
     @Serializable
     @SerialName("skip")
     data class Skip(

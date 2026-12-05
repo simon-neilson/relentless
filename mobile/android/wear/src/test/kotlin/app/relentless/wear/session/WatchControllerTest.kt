@@ -165,6 +165,8 @@ class WatchControllerTest {
         assertEquals(listOf(150, 150, 150), view.session!!.exercises[0].sets.map { it.restSeconds })
         c.act(Op.Skip(id = "op-3", entryId = "entry-a", setNo = 1, takenSeconds = 40))
         assertNull(c.state.value.view.rest)
+        // Skipping early keeps the length set.
+        assertEquals(listOf(150, 150, 150), c.state.value.view.session!!.exercises[0].sets.map { it.restSeconds })
     }
 
     @Test

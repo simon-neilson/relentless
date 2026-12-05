@@ -35,8 +35,9 @@ import androidx.wear.compose.material3.Text
 import app.relentless.wear.R
 
 /**
- * The rest after a set (FR-WATCH-05): a ring that empties, the time left, the set up next, −15 s,
- * +15 s and Skip. The bezel moves it by 15 s too, a tick on the wrist each.
+ * The rest after a set (FR-WATCH-05): a ring that empties, the time left, the rest's whole length
+ * under it ("of 2:30"), the set up next, −15 s, +15 s and Skip. The bezel moves it by 15 s too, a
+ * tick on the wrist each.
  */
 @Composable
 fun RestScreen(
@@ -82,7 +83,7 @@ fun RestScreen(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = 36.dp),
+                modifier = Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = 50.dp),
             ) {
                 chip?.let {
                     Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -96,6 +97,12 @@ fun RestScreen(
                     Text(Format.clock(secondsLeft), style = MaterialTheme.typography.displaySmall)
                     CompactButton(onClick = { onChange(15) }) { Text(stringResource(R.string.plus_15)) }
                 }
+                // The whole rest, which the bezel changes, beside what's left of it.
+                Text(
+                    stringResource(R.string.rest_of, Format.clock(total)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(
                     upNext?.let { stringResource(R.string.up_next, it) } ?: stringResource(R.string.all_done),
                     style = MaterialTheme.typography.labelSmall,
@@ -104,7 +111,7 @@ fun RestScreen(
                     // One line when the heart rate or the chip takes the room above.
                     maxLines = if (heartRate != null || chip != null) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 6.dp),
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
             EdgeButton(
