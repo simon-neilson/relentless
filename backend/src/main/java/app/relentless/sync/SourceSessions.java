@@ -8,7 +8,7 @@ import app.relentless.logging.EntryService;
 import app.relentless.sessions.SessionRegistry;
 import app.relentless.sessions.SessionRegistryService;
 import app.relentless.sync.seams.LoggedWorkout;
-import app.relentless.sync.seams.WorkoutSessions;
+import app.relentless.training.TrainingWorkouts;
 import app.relentless.user.ProfileService;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -50,14 +50,14 @@ public class SourceSessions {
     private final ExternalRefRepository refs;
     private final EntryService entries;
     private final SessionRegistryService registries;
-    private final WorkoutSessions workouts;
+    private final TrainingWorkouts workouts;
     private final ProfileService profiles;
 
     SourceSessions(
             ExternalRefRepository refs,
             EntryService entries,
             SessionRegistryService registries,
-            WorkoutSessions workouts,
+            TrainingWorkouts workouts,
             ProfileService profiles) {
         this.refs = refs;
         this.entries = entries;

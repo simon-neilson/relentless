@@ -81,21 +81,40 @@ export function pace(minutesPerKm: Num): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-/** A value in the unit it's measured in: whole numbers for counts and kcal, else one place. */
+/** Counts said without their unit: "1 to go", not "1 sessions to go". */
+const COUNT_UNITS = new Set(['sessions', 'times', 'days', 'workouts']);
+
+/**
+ * Units whose figures are whole numbers; every other unit shows one decimal place. The one list for
+ * the web: the phone's StatsFormat matches it, and both run testdata/unit_places.json (docs/RULES.md).
+ */
+const WHOLE_UNITS = new Set([
+  'kcal',
+  'kcal/day',
+  'steps',
+  'g',
+  'min',
+  'bpm',
+  'ms',
+  'count',
+  'records',
+  'meals',
+  'runs',
+  ...COUNT_UNITS,
+]);
+
+/** How many decimal places a figure in this unit shows: 0 or 1. */
+export function places(unit: string | null | undefined): 0 | 1 {
+  return unit != null && WHOLE_UNITS.has(unit) ? 0 : 1;
+}
+
+/** Whether the unit is a count, said without its unit. */
+export function isCount(unit: string | null | undefined): boolean {
+  return unit != null && COUNT_UNITS.has(unit);
+}
+
+/** A value in the unit it's measured in, to its places; a pace in min/km as minutes and seconds. */
 export function inUnit(value: Num, unit: string | null | undefined): string {
-  switch (unit) {
-    case 'kcal':
-    case 'steps':
-    case 'workouts':
-    case 'days':
-    case 'meals':
-    case 'runs':
-    case 'min':
-    case 'hours':
-      return whole(value);
-    case 'min/km':
-      return pace(value);
-    default:
-      return oneDp(value);
-  }
+  if (unit === 'min/km') return pace(value);
+  return places(unit) === 0 ? whole(value) : oneDp(value);
 }

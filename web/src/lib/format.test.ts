@@ -3,15 +3,18 @@ import {
   change,
   hoursAndMinutes,
   inUnit,
+  isCount,
   MISSING,
   nearest,
   oneDp,
   pace,
+  places,
   tidy,
   weighIn,
   whole,
 } from './format';
 import { addDays, dayShareAt, formatDay, formatTime, isoDate, parseIsoDate } from './dates';
+import unitCases from '../../../testdata/unit_places.json?raw';
 
 describe('format', () => {
   it('writes whole numbers with separators and a true minus', () => {
@@ -70,5 +73,16 @@ describe('dates', () => {
     const day = new Date(2026, 11, 2);
     expect(dayShareAt(day, new Date(2026, 11, 2, 12))).toBeCloseTo(0.5);
     expect(dayShareAt(day, new Date(2026, 11, 3, 1))).toBe(1);
+  });
+});
+
+// The cases the phone runs too (docs/RULES.md).
+describe('unit places', () => {
+  const cases = (
+    JSON.parse(unitCases) as { cases: { unit: string | null; places: number; count: boolean }[] }
+  ).cases;
+  it.each(cases)('$unit', ({ unit, places: expected, count }) => {
+    expect(places(unit)).toBe(expected);
+    expect(isCount(unit)).toBe(count);
   });
 });

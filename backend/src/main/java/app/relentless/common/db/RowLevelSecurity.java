@@ -36,6 +36,8 @@ public class RowLevelSecurity {
      */
     public static final String BOUND_USER = "app.relentless.boundUser";
 
+    private static final String BOUND_TO_SHARE = "app.relentless.boundToShare";
+
     /**
      * Binds the transaction to the user.
      *
@@ -83,6 +85,14 @@ public class RowLevelSecurity {
     }
 
     /**
+     * Whether the transaction is bound to a share ({@link #bindShare}): a manager's read, which sees
+     * only what's shared and may write nothing of the person's, not even a cache of what it read.
+     */
+    public boolean boundToShare() {
+        return Boolean.TRUE.equals(entityManager.getProperties().get(BOUND_TO_SHARE));
+    }
+
+    /**
      * Whether a share bound with {@link #bindShare} covers sessions with no type, which are of the
      * type sessions start as (FR-TRN-39): the person's catalogue says which that is.
      */
@@ -115,6 +125,7 @@ public class RowLevelSecurity {
                 .isEmpty();
         if (bound) {
             entityManager.setProperty(BOUND_USER, userId);
+            entityManager.setProperty(BOUND_TO_SHARE, shareId != null);
         }
         return bound;
     }

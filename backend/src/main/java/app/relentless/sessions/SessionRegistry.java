@@ -199,6 +199,35 @@ public final class SessionRegistry {
         return fromHub && word != null && hubs.activeMinutes().contains(word);
     }
 
+    /**
+     * Everything {@link #resolve} and {@link #activeMinutes} answer from, as text: two registries with
+     * the same text treat every entry alike. A day's figures worked out with one registry are stale
+     * once this changes ({@code stats.source.DaySummaries}). Holds the person's own words, so it is
+     * only ever kept hashed and sealed.
+     */
+    public String resolvingText() {
+        StringBuilder text = new StringBuilder();
+        for (Type t : types) {
+            text.append(t.id())
+                    .append('|')
+                    .append(t.key())
+                    .append('|')
+                    .append(t.archived())
+                    .append('|')
+                    .append(t.burns())
+                    .append('|')
+                    .append(t.countsAsExercise())
+                    .append('|')
+                    .append(String.join(",", t.aliases()).toLowerCase(Locale.ROOT))
+                    .append('\n');
+        }
+        text.append(existing == null ? "" : existing.key()).append('\n');
+        text.append(fallback == null ? "" : fallback.key()).append('\n');
+        text.append(String.join(",", hubs.notSessions())).append('\n');
+        text.append(String.join(",", hubs.activeMinutes()));
+        return text.toString();
+    }
+
     /** The metric attendance shows by default (FR-TRN-29), as its name. */
     public Optional<String> attendance() {
         return Optional.ofNullable(attendance);

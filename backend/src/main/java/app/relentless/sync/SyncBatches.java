@@ -2,7 +2,6 @@ package app.relentless.sync;
 
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
-import app.relentless.sync.seams.DeviceEntryWriter;
 import app.relentless.user.ProfileService;
 import java.time.Clock;
 import java.time.ZoneId;
@@ -21,7 +20,7 @@ class SyncBatches {
     private final HealthConnectTypes types;
     private final ExternalRefRepository refs;
     private final HealthSyncStateRepository states;
-    private final DeviceEntryWriter entries;
+    private final LoggedEntries entries;
     private final ConsentService consents;
     private final ProfileService profiles;
     private final Clock clock;
@@ -30,7 +29,7 @@ class SyncBatches {
             HealthConnectTypes types,
             ExternalRefRepository refs,
             HealthSyncStateRepository states,
-            DeviceEntryWriter entries,
+            LoggedEntries entries,
             ConsentService consents,
             ProfileService profiles,
             Clock clock) {

@@ -101,6 +101,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("hr_sample_day", FULL),
             entry("health_sync_state", FULL),
             entry("steps_by_hour", FULL),
+            // Each day's figures: read, and written back once summed; only triggers mark or remove them.
+            entry("day_summary", NO_DELETE),
             entry("device_day_hub", FULL),
             entry("coach_output", FULL),
             entry("context_proposal", FULL),

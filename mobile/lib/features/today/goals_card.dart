@@ -367,7 +367,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
     return GoalBar(
       progress: (goal.progress ?? 0).toDouble(),
       colour: colour,
-      pace: paceShare(goal),
+      pace: goal.paceShare?.toDouble(),
       mood: goalIsGood(goal.status) ? MotionMood.win : MotionMood.soft,
       reveal: widget.reveal,
     );
@@ -428,9 +428,8 @@ class _HeadlineFigure extends StatelessWidget {
   static _HeadlineFigure? forGoal(AppLocalizations l10n, GoalProgress goal) {
     final value = goal.value;
     final goalTarget = goal.target;
-    if (value == null ||
-        goalTarget == null ||
-        goal.status == GoalProgressStatus.paused) {
+    // The server decides which goals show "3 / 5" (showsCount).
+    if (goal.showsCount != true || value == null || goalTarget == null) {
       return null;
     }
     final unit = goal.unit ?? '';

@@ -3,6 +3,7 @@ package app.relentless.goals;
 import app.relentless.context.targets.TargetCadence;
 import app.relentless.context.targets.TargetComparator;
 import app.relentless.metrics.MetricStatesApi;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -13,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Request and response shapes for {@code /api/v1/goals} and {@code /api/v1/today/layout} (SPEC §4.18). */
 public final class GoalsApi {
@@ -275,6 +277,39 @@ public final class GoalsApi {
                     pausedOn,
                     null,
                     onDeficit);
+        }
+
+        /**
+         * Where a by-date goal's pace line is on the day, as a share of the way from its start to its
+         * target, 0 to 1: the mark on its bar. Null for any other goal, or one without a start.
+         */
+        @JsonProperty
+        @Schema(nullable = true)
+        public @Nullable Double paceShare() {
+            if (cadence != TargetCadence.BY_DATE
+                    || start == null
+                    || expected == null
+                    || target == null
+                    || target.doubleValue() == start) {
+                return null;
+            }
+            double share = (expected - start) / (target.doubleValue() - start);
+            return Math.min(1, Math.max(0, share));
+        }
+
+        /**
+         * Whether the goal's row shows its figure against its target, "3 / 5": a measured goal counted
+         * by the day, week or month, with a figure and not paused.
+         */
+        @JsonProperty
+        public boolean showsCount() {
+            return kind != GoalKind.HABIT
+                    && value != null
+                    && target != null
+                    && status != GoalStatus.PAUSED
+                    && (cadence == TargetCadence.DAILY
+                            || cadence == TargetCadence.WEEKLY
+                            || cadence == TargetCadence.MONTHLY);
         }
 
         /** This goal held by its metric's source (FR-MET-07): its status, and why. */

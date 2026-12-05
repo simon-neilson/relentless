@@ -207,7 +207,7 @@ class _Headline extends StatelessWidget {
             GoalBar(
               progress: goal.progress!.toDouble(),
               colour: colour,
-              pace: paceShare(goal),
+              pace: goal.paceShare?.toDouble(),
             ),
           ],
           const SizedBox(height: TokenSpace.s8),

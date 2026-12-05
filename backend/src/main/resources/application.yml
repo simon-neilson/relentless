@@ -317,6 +317,12 @@ relentless:
     # Once a day, one instance moves what's due for every account.
     sweep-on-start: true
 
+  stats:
+    # Keep each day's sums from its entries (stats.source.DaySummaries, backend README "Day
+    # summaries"), so the engine doesn't read every entry since the account began on each screen.
+    # false sums every day from its entries on every read, as before.
+    day-summaries: ${DAY_SUMMARIES:true}
+
   anthropic:
     api-key: ${ANTHROPIC_API_KEY:}
     timeout: 60s

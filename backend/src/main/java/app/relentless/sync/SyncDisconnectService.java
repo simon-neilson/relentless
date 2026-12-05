@@ -7,10 +7,9 @@ import app.relentless.history.ChangesetService;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
-import app.relentless.sync.seams.DeviceEntryWriter;
 import app.relentless.sync.seams.EntryChanges;
 import app.relentless.sync.seams.EntryKind;
-import app.relentless.sync.seams.WorkoutSessions;
+import app.relentless.training.TrainingWorkouts;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -49,10 +48,10 @@ public class SyncDisconnectService {
     private final HealthSyncStateRepository states;
     private final DeviceDays deviceDays;
     private final DeviceDayHubRepository hubDays;
-    private final DeviceEntryWriter entries;
+    private final LoggedEntries entries;
     private final ReadingContest readingContest;
     private final RecordContests contests;
-    private final WorkoutSessions workouts;
+    private final TrainingWorkouts workouts;
     private final ChangesetService changesets;
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
@@ -68,10 +67,10 @@ public class SyncDisconnectService {
             HealthSyncStateRepository states,
             DeviceDays deviceDays,
             DeviceDayHubRepository hubDays,
-            DeviceEntryWriter entries,
+            LoggedEntries entries,
             ReadingContest readingContest,
             RecordContests contests,
-            WorkoutSessions workouts,
+            TrainingWorkouts workouts,
             ChangesetService changesets,
             RowLevelSecurity rowLevelSecurity,
             AuditService audit,

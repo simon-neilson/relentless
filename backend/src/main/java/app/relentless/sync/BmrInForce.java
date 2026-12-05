@@ -1,8 +1,7 @@
 package app.relentless.sync;
 
+import app.relentless.stats.EngineEstimatedBmr;
 import app.relentless.sync.SyncBatch.BmrReading;
-import app.relentless.sync.seams.EntryReader;
-import app.relentless.sync.seams.EstimatedBmr;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -22,10 +21,10 @@ class BmrInForce {
     static final String BMR_TYPE = "basalMetabolicRate";
 
     private final HealthConnectTypes types;
-    private final EntryReader entryReader;
-    private final EstimatedBmr estimatedBmr;
+    private final LoggedEntries entryReader;
+    private final EngineEstimatedBmr estimatedBmr;
 
-    BmrInForce(HealthConnectTypes types, EntryReader entryReader, EstimatedBmr estimatedBmr) {
+    BmrInForce(HealthConnectTypes types, LoggedEntries entryReader, EngineEstimatedBmr estimatedBmr) {
         this.types = types;
         this.entryReader = entryReader;
         this.estimatedBmr = estimatedBmr;

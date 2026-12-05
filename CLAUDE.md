@@ -18,6 +18,8 @@ The docs are large (SPEC alone is about 64,000 tokens), so don't read them whole
 - **Only what was done.** Nothing creates, assumes or estimates a session that wasn't done (SPEC FR-TRN-45). A missed session stays missed.
 - **The repo is public.** Commit no personal data: no names, emails, real health figures, or exports of anyone's logs. Test fixtures use made-up figures.
 - **Health data stays out of logs**, and secrets are never printed or committed. Secrets live in Google Secret Manager.
+- **One home for each rule.** A rule the apps show (a figure's places, whether a goal is on pace, what counts as a count) is worked out on the server and sent ready to show; the apps only word it. If the phone, web or watch must work it out too, it gets shared cases in `testdata/` and a row in [docs/RULES.md](docs/RULES.md). Check that page, and `git grep` the rule's name across `mobile/lib` and `web/src`, before writing one.
+- **Code a person can maintain.** Prefer changing or reusing what's there to adding beside it. Keep functions small enough to read in one go (the complexity budgets fail CI on new or grown outliers), split a class before it needs ten collaborators, and delete what a change makes unused. A weekly code health check posts size and complexity in the project chat.
 
 ## Git and pull requests
 

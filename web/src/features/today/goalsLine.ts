@@ -2,10 +2,9 @@
 // from goal progress, with no AI; this words it, as the phone does (app_en.arb, todayLine*).
 
 import type { TodayLine, TodayLineItem } from '../../api/types';
-import { oneDp, whole } from '../../lib/format';
+import { inUnit } from '../../lib/format';
 
 /** Units counted in whole numbers; the rest show one decimal place, as on the phone. */
-const WHOLE_UNITS = new Set(['sessions', 'times', 'days', 'g', 'kcal', 'steps', 'workouts', 'min']);
 
 const STATUS: Record<string, string> = {
   DONE: 'Done',
@@ -31,7 +30,7 @@ const SINGULAR: Record<string, string> = {
 
 function amountOf(item: TodayLineItem): string {
   const plural = item.unit ?? '';
-  const amount = WHOLE_UNITS.has(plural) ? whole(item.amount) : oneDp(item.amount);
+  const amount = inUnit(item.amount, plural);
   const one = item.amount != null && Math.round(item.amount) === 1;
   const unit = one ? (SINGULAR[plural] ?? plural) : plural;
   return unit ? `${amount} ${unit}` : amount;
