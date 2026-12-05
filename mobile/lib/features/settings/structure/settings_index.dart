@@ -63,6 +63,11 @@ List<SettingsEntry> buildSettingsIndex({
     ),
     PlaceNeed.watch when !reach.watchShown => Unreachable(
       l10n.settingsWhyWatch,
+      fixLabel: l10n.settingsFixShowMe,
+      fix: () => go(
+        categoryDef(SettingValueCategory.devices)
+            .route(at: moreAnchor('watch.enabled')),
+      ),
     ),
     _ => null,
   };

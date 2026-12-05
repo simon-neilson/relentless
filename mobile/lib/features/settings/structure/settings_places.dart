@@ -12,7 +12,6 @@ import '../../money/money_data.dart';
 import '../../privacy/profile_data_set.dart';
 import '../../sharing/sharing_data.dart';
 import '../../train/watch_link.dart';
-import '../../train/watch_settings.dart';
 import '../advanced_tools.dart';
 import '../own_ai/own_ai.dart';
 import 'setting_anchor.dart';
@@ -52,11 +51,9 @@ class SettingsReach {
           key != null &&
           (key.privateOffered == true ||
               key.custody == KeyStatusResponseCustody.private),
-      // Shows once the watch link is on and a watch is connected
-      // (FR-WATCH-11, FR-WATCH-12).
-      watchShown:
-          ref.watch(watchEnabledProvider) &&
-          (ref.watch(watchStatusProvider).value?.paired ?? false),
+      // Shows whenever the watch link is on, watch or no watch, so the
+      // install steps are there to find (FR-WATCH-11, FR-WATCH-12).
+      watchShown: ref.watch(watchEnabledProvider),
       appLockOn: ref.watch(appLockSettingsProvider).enabled,
       // While the server offers sharing with a manager (FR-SHR-04); a demo
       // account can't share (FR-SHR-12).

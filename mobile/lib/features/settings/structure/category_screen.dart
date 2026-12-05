@@ -419,9 +419,8 @@ class _DevicesSection extends ConsumerWidget {
           route: AppRoutes.calendarFeeds,
         ),
       ],
-      // Shows once the watch link is on and a watch is connected, with or
-      // without the app on it yet, so the install steps are there to find
-      // (FR-WATCH-11).
+      // Shows whenever the watch link is on, so the install steps and the
+      // reason nothing is connected are always there to find (FR-WATCH-11).
       if (reach.watchShown)
         _LinkRow(
           anchor: 'watch',

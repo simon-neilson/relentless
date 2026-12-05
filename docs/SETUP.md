@@ -218,6 +218,16 @@ Apple has no sign-in sheet on Android, so Android and the web use Apple's web si
 
 The API also needs `APPLE_TEAM_ID`, `APPLE_SIWA_KEY_ID` and the `apple-siwa-key` secret as `APPLE_SIWA_KEY` (§7, step 5), which the iPhone needs too. Until all of them are set, the Apple button stays hidden on Android and the web.
 
+## 12. Investigations that start themselves (once, about 5 minutes)
+
+A Something's off note or a new problem pokes a Claude scheduled task, which reads the reports and investigates (SPEC FR-ADM-19, D70; how it fits together: [INVESTIGATOR.md](INVESTIGATOR.md)). Claude creates the **Investigate problem reports** task and its **relentless-investigator** cloud environment first; then:
+
+1. **The task's API trigger.** Open [claude.ai/code/routines](https://claude.ai/code/routines), open **Investigate problem reports**, and choose **Edit**. In the **Trigger** row press **+**, then **API**. Copy the **Fire URL**, press **Generate token**, and copy the token too (it's shown once).
+2. **The secrets.** On your Mac, in the repository, run `tool/investigator-setup.sh` and paste the fire URL and the token when it asks. It keeps them and a new investigator key in Secret Manager, sets all three on Cloud Run (later deploys keep them), and puts the key on your clipboard.
+3. **The key for the environment.** At [claude.ai/code](https://claude.ai/code), open the environment list, hover over **relentless-investigator** and press its settings icon. Choose **Network secrets**, then **Add secret**. Under **Allowed websites** put `relentless-api-t6hxkpnk5a-ts.a.run.app`. In the header row, change the name to `X-Relentless-Investigator`, clear the **Prefix**, and paste the key as the **Value**. Press **Add**.
+
+Investigations start with the next note or problem. To stop them, delete the task's token (step 1's panel), or run `gcloud run services update relentless-api --project relentless-prod-4f56 --region australia-southeast1 --remove-secrets INVESTIGATOR_KEY,INVESTIGATION_FIRE_TOKEN`.
+
 ## What I set up
 
 - **Tools.** Everything installed and checked with `flutter doctor`.

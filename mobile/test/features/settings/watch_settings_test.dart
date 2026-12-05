@@ -22,7 +22,7 @@ class _LinkOn extends WatchEnabledController {
   Future<void> sync() async {}
 }
 
-/// Settings → Watch (FR-WATCH-11): shown once a watch is connected, its
+/// Settings → Watch (FR-WATCH-11): shown while the watch link is on, its
 /// settings kept on the phone, and the steps to put the app on the watch.
 void main() {
   Future<void> openWatch(
@@ -65,9 +65,13 @@ void main() {
     expect(find.text('Log sets from your watch'), findsNothing);
   });
 
-  testWidgets('it isn\'t offered with no watch connected', (tester) async {
+  testWidgets('with no watch connected it\'s still there, and says so', (
+    tester,
+  ) async {
     await openWatch(tester, status: const WatchStatus());
-    expect(find.text('Log sets from your watch'), findsNothing);
+    await tapWatch(tester);
+    expect(find.text('No watch is connected to this phone'), findsOneWidget);
+    expect(find.text('Put Relentless on your watch'), findsOneWidget);
   });
 
   testWidgets('its settings are kept on the phone', (tester) async {

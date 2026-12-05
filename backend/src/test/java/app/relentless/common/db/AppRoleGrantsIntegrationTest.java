@@ -146,6 +146,8 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             // Something's off notes (FR-ADM-16) and first uses (FR-ADM-17): written once, gone with the account.
             entry("feedback_note", READ_APPEND),
             entry("first_use", READ_APPEND),
+            // When the investigation task was last poked (FR-ADM-19): reached only through its functions.
+            entry("investigation_poke", Set.of()),
             // Coach suggestions per figure (FR-TRD-10): written over in place; gone with the account.
             entry("working_suggestion", NO_DELETE),
             // Demo profiles (FR-ACC-12): shared by every demo account, kept by the app.

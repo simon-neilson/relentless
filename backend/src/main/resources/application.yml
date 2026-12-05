@@ -179,6 +179,19 @@ relentless:
     name: ${OPERATOR_NAME:}
     privacy-email: ${PRIVACY_CONTACT_EMAIL:}
 
+  # Investigations start themselves (SPEC FR-ADM-19, D70). A new Something's off note or problem
+  # pokes the owner's investigation task: a Claude scheduled task with an API trigger, whose fire
+  # URL and token are INVESTIGATION_FIRE_URL and INVESTIGATION_FIRE_TOKEN (Secret Manager). The task
+  # reads reports at /api/v1/investigator with INVESTIGATOR_KEY (Secret Manager too). Each is off
+  # until set: no pokes without the first two, and no investigator routes without the key.
+  investigation:
+    fire-url: ${INVESTIGATION_FIRE_URL:}
+    fire-token: ${INVESTIGATION_FIRE_TOKEN:}
+    investigator-key: ${INVESTIGATOR_KEY:}
+    # A note pokes within this; a problem, which comes in bursts, within problem-gap.
+    note-gap: 2m
+    problem-gap: 15m
+
   # Calendar feeds (SPEC FR-SRC-08): iCal links a person subscribes to, read while they use the app.
   calendar-feeds:
     # How far ahead a calendar's items are brought in, in days.
