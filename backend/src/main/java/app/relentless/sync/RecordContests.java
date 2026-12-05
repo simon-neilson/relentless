@@ -1,7 +1,6 @@
 package app.relentless.sync;
 
 import app.relentless.sync.seams.EntryKind;
-import app.relentless.sync.seams.EntryReader;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,7 +20,7 @@ class RecordContests {
     private final SessionContest sessionContest;
     private final ExerciseIngest exercises;
     private final SleepIngest sleep;
-    private final EntryReader entryReader;
+    private final LoggedEntries entryReader;
     private final ExternalRefRepository refs;
     private final SyncBatches batches;
 
@@ -30,7 +29,7 @@ class RecordContests {
             SessionContest sessionContest,
             ExerciseIngest exercises,
             SleepIngest sleep,
-            EntryReader entryReader,
+            LoggedEntries entryReader,
             ExternalRefRepository refs,
             SyncBatches batches) {
         this.readingContest = readingContest;

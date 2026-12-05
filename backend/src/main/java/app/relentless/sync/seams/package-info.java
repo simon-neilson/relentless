@@ -1,17 +1,8 @@
 /**
- * What device sync needs from features other milestones own, as small interfaces.
- *
- * <ul>
- *   <li>{@link app.relentless.sync.seams.DeviceEntryWriter} and {@link
- *       app.relentless.sync.seams.EntryReader}: entries, implemented over the logging feature's
- *       {@code EntryService} by {@code app.relentless.sync.LoggedEntries}.
- *   <li>{@link app.relentless.sync.seams.WorkoutSessions}: workouts logged in the app, implemented by
- *       {@code app.relentless.training.TrainingWorkouts}.
- *   <li>{@link app.relentless.sync.seams.EstimatedBmr}: the engine's Estimated BMR, implemented by
- *       {@code app.relentless.stats.EngineEstimatedBmr}.
- * </ul>
- *
- * <p>Each implementation is a plain component, so a second bean of one interface stops the app from
- * starting rather than one silently winning.
+ * The records device sync shares with the features it reads from and writes to: entries
+ * ({@code app.relentless.sync.LoggedEntries}, over the logging feature's {@code EntryService}),
+ * workouts logged in the app ({@code app.relentless.training.TrainingWorkouts}) and the engine's
+ * Estimated BMR ({@code app.relentless.stats.EngineEstimatedBmr}). Sync calls those classes
+ * directly.
  */
 package app.relentless.sync.seams;
