@@ -318,7 +318,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Your coach knows 0%'), findsOneWidget);
+    expect(find.text('Tell your coach about yourself'), findsOneWidget);
 
     await tester.tap(find.text('Coach & AI'));
     await tester.pumpAndSettle();
@@ -334,6 +334,6 @@ void main() {
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Your coach knows 100%'), findsOneWidget);
+    expect(find.text('Your coach has everything it needs'), findsOneWidget);
   });
 }

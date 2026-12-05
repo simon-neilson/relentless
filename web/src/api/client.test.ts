@@ -59,9 +59,11 @@ describe('calling the API', () => {
     fetchMock
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
       .mockResolvedValueOnce(new Response(null, { status: 404 }));
 
     await authFetch(new Request('http://localhost/api/v1/me/manager'));
+    await authFetch(new Request('http://localhost/api/v1/me/shares'));
     await authFetch(new Request('http://localhost/api/v1/money/settings'));
     await authFetch(new Request('http://localhost/api/v1/goals'));
 

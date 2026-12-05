@@ -30,6 +30,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import app.relentless.wear.R
+import app.relentless.wear.link.Place
 import app.relentless.wear.session.Figures
 import app.relentless.wear.session.Targets
 import app.relentless.wear.session.WatchState
@@ -136,6 +137,9 @@ fun WatchApp(
                     val chip = if (state.waiting > 0 && !phoneNear) stringResource(R.string.phone_away, state.waiting) else null
                     val pager = rememberPagerState { 2 }
                     val scope = rememberCoroutineScope()
+                    // The set a rest just ran out before, shown as "Rest over" for a moment (FR-WATCH-05).
+                    var restOver by remember { mutableStateOf<Place?>(null) }
+                    LaunchedEffect(view.at) { if (restOver != view.at) restOver = null }
                     HorizontalPager(state = pager) { page ->
                         // Only the page in view takes the bezel or crown: the other page's list would
                         // otherwise scroll unseen, ticking, while the set's figures stay put.
@@ -160,6 +164,7 @@ fun WatchApp(
                                         while (true) {
                                             now = clock()
                                             if (now >= rest.endsAt) {
+                                                restOver = view.at
                                                 actions.restEnded()
                                                 break
                                             }
@@ -195,6 +200,8 @@ fun WatchApp(
                                     val set = exercise?.sets?.firstOrNull { it.setNo == at.setNo }
                                     if (exercise == null || set == null) {
                                         Message(stringResource(R.string.all_done), "")
+                                    } else if (restOver == at) {
+                                        RestOver(exercise, set, Targets.of(exercise, set, view.plans), onDone = { restOver = null })
                                     } else {
                                         SetScreen(
                                             exercise = exercise,

@@ -137,6 +137,8 @@ void startRest(
     seconds: cue.seconds,
     exerciseName: cue.exerciseName,
     nextLabel: cue.nextLabel,
+    nextSetNo: cue.nextSetNo,
+    nextFigures: cue.nextFigures,
     notificationTitle: l10n.trainNotificationTitle,
     notificationBody: l10n.trainNotificationBody(
       cue.nextLabel!,
