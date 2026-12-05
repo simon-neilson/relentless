@@ -55,6 +55,7 @@ import '../features/settings/structure/category_screen.dart';
 import '../features/settings/structure/every_setting_screen.dart';
 import '../features/settings/structure/settings_search_screen.dart';
 import '../features/sharing/add_code_screen.dart';
+import '../features/sharing/manager_only.dart';
 import '../features/sharing/people_screen.dart';
 import '../features/sharing/person_screen.dart';
 import '../features/sharing/sharing_screen.dart';
@@ -103,6 +104,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(sessionProvider, changed)
     ..listen(googleLinkNeededProvider, changed)
     ..listen(consentsCompleteProvider, changed)
+    ..listen(managerOnlyProvider, changed)
     ..listen(profileSetupDoneProvider, changed)
     ..listen<SetupStep?>(setupStepProvider, changed)
     ..listen(tourSeenProvider, changed);
@@ -403,6 +405,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const SharingScreen(),
       ),
       GoRoute(
+        path: AppRoutes.shareLink,
+        redirect: (_, state) =>
+            AppRoutes.sharingAdd(state.pathParameters['code']),
+      ),
+      GoRoute(
         path: AppRoutes.sharingAdd(),
         builder: (_, state) =>
             AddCodeScreen(code: state.uri.queryParameters['code']),
@@ -560,6 +567,15 @@ String? _redirect(Ref ref, String location) {
 
   if (!ref.read(consentsCompleteProvider)) {
     return location == AppRoutes.consent ? null : AppRoutes.consent;
+  }
+
+  // A manager here only for the people they look after skips their own
+  // profile and setup, and has People, Profile and Settings (FR-SHR-01).
+  if (ref.read(managerOnlyProvider)) {
+    final allowed = AppRoutes.managerOnly.any(
+      (place) => location == place || location.startsWith('$place/'),
+    );
+    return allowed ? null : AppRoutes.people;
   }
 
   if (!ref.read(profileSetupDoneProvider)) {

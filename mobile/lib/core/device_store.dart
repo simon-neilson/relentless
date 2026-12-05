@@ -10,6 +10,10 @@ abstract final class DeviceKeys {
   /// The signed-in user has every consent at its current version (FR-ACC-03).
   static const consentsComplete = 'consents.complete';
 
+  /// The signed-in manager uses Relentless only for the people they look
+  /// after (FR-SHR-01): no health setup of their own, and People first.
+  static const managerOnly = 'manager.only';
+
   /// The Quick profile step is behind the signed-in user: saved, skipped, or
   /// already on the server (FR-ACC-04).
   static const profileSetupDone = 'profile.setupDone';
@@ -178,6 +182,7 @@ abstract final class DeviceKeys {
     trainingFinished,
     tourSeen,
     consentsComplete,
+    managerOnly,
     profileSetupDone,
     appLockEnabled,
     appLockTimeoutMinutes,

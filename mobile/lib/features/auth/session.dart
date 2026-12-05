@@ -13,6 +13,7 @@ import '../lock/app_lock_settings.dart';
 import '../profile/profile_setup.dart';
 import '../setup/setup_step.dart';
 import '../shell/goals_layout.dart';
+import '../sharing/manager_only.dart';
 import '../train/effort.dart';
 import '../train/watch_link.dart';
 import 'browser_sign_in.dart';
@@ -195,7 +196,9 @@ class SessionController extends Notifier<SessionStatus> {
     await _tokens.write(AuthTokens.fromResponse(response, now: DateTime.now()));
     // Learn where onboarding stands and how the lock is set before moving on.
     // If any of these fails, the onboarding screens and the next start-up try
-    // again.
+    // again. Which consents count depends on whether a manager is here only
+    // for their people (FR-SHR-01), so that's asked first.
+    await ref.read(managerOnlyProvider.notifier).refresh().catchError((_) {});
     await Future.wait([
       ref.read(consentsCompleteProvider.notifier).refresh().catchError((_) {}),
       ref.read(profileSetupDoneProvider.notifier).refresh().catchError((_) {}),
@@ -216,6 +219,7 @@ class SessionController extends Notifier<SessionStatus> {
     await ref.read(demoAccountProvider.notifier).set(false);
     await ref.read(sectionDraftStoreProvider).clearAll();
     await ref.read(consentsCompleteProvider.notifier).forget();
+    await ref.read(managerOnlyProvider.notifier).forget();
     await ref.read(profileSetupDoneProvider.notifier).forget();
     await ref.read(setupStepProvider.notifier).forget();
     ref.read(appLockProvider.notifier).release();

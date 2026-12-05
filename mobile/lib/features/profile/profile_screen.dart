@@ -19,6 +19,7 @@ import '../reminders/own_reminders.dart';
 import '../reminders/reminder_settings.dart';
 import '../settings/structure/category_screen.dart';
 import '../settings/structure/settings_places.dart';
+import '../sharing/manager_only.dart';
 import '../train/rest_buzz.dart';
 import 'profile_setup.dart';
 
@@ -85,6 +86,21 @@ class ProfileScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            if (ref.watch(managerOnlyProvider)) ...[
+              const SizedBox(height: TokenSpace.s12),
+              GlassCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(LucideIcons.userPlus),
+                  title: Text(l10n.managerOnlyYourself, style: TokenText.body),
+                  subtitle: Text(l10n.managerOnlyYourselfAbout),
+                  trailing: const Icon(LucideIcons.chevronRight),
+                  // The consents and setup they skipped come next (FR-SHR-01).
+                  onTap: () =>
+                      ref.read(managerOnlyProvider.notifier).set(false),
+                ),
+              ),
+            ],
             const SizedBox(height: TokenSpace.s12),
             GlassCard(
               padding: EdgeInsets.zero,
