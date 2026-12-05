@@ -343,15 +343,15 @@ class WatchOps {
         _session.goTo(place);
         _figures(op);
         return _ack(id);
-      case 'rest' || 'skip':
+      case 'rest':
         final setId = row?.id;
         if (setId == null || row!.done != true) {
           return _ack(id, problem: 'unknown-set');
         }
-        _session.recordRest(
-          setId,
-          (op['restSeconds'] ?? op['takenSeconds'])! as int,
-        );
+        _session.recordRest(setId, op['restSeconds']! as int);
+        return _ack(id);
+      case 'skip':
+        // Skipping ends the rest and changes nothing (FR-TRN-10).
         return _ack(id);
       case 'effort':
         final setId = row?.id;
