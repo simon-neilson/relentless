@@ -41,13 +41,33 @@ final _due = DateFormat('d MMMM');
 /// One goal in the line, with what would put it right today.
 String goalsLineItemText(AppLocalizations l10n, TodayLineItem item) {
   final name = item.name ?? '';
+  final text =
+      _amountText(l10n, item, name) ??
+      switch (item.fix) {
+        TodayLineItemFix.tickToday => l10n.todayLineTick(name),
+        TodayLineItemFix.noData => l10n.todayLineNoData(name),
+        TodayLineItemFix.tooEarly => l10n.todayLineTooEarly(name),
+        _ => l10n.todayLineStatus(
+          name,
+          goalStatusLabel(l10n, switch (item.status) {
+            final s? => GoalProgressStatus.fromJson(s.value),
+            null => null,
+          }),
+        ),
+      };
+  // A goal with no unit leaves no gap.
+  return text.replaceAll('  ', ' ');
+}
+
+/// The words for a fix that names an amount, or null for one that doesn't.
+String? _amountText(AppLocalizations l10n, TodayLineItem item, String name) {
   final amount = goalAmount(item.amount, item.unit ?? '');
   final unit = goalUnit(item.amount, item.unit ?? '');
-  final due = switch (DateTime.tryParse(item.due ?? '')) {
+  String due() => switch (DateTime.tryParse(item.due ?? '')) {
     final d? => _due.format(d),
     null => '',
   };
-  final text = switch (item.fix) {
+  return switch (item.fix) {
     TodayLineItemFix.shortToday => l10n.todayLineShortToday(name, amount, unit),
     TodayLineItemFix.overToday => l10n.todayLineOverToday(name, amount, unit),
     TodayLineItemFix.shortThisWeek => l10n.todayLineShortWeek(
@@ -76,42 +96,35 @@ String goalsLineItemText(AppLocalizations l10n, TodayLineItem item) {
       amount,
       unit,
     ),
-    TodayLineItemFix.aboveLine => l10n.todayLineAboveLine(
-      name,
-      amount,
-      unit,
-      due,
-    ),
-    TodayLineItemFix.belowLine => l10n.todayLineBelowLine(
-      name,
-      amount,
-      unit,
-      due,
-    ),
-    TodayLineItemFix.aboveTarget => l10n.todayLineAboveTarget(
-      name,
-      amount,
-      unit,
-    ),
-    TodayLineItemFix.belowTarget => l10n.todayLineBelowTarget(
-      name,
-      amount,
-      unit,
-    ),
-    TodayLineItemFix.tickToday => l10n.todayLineTick(name),
-    TodayLineItemFix.noData => l10n.todayLineNoData(name),
-    TodayLineItemFix.tooEarly => l10n.todayLineTooEarly(name),
-    TodayLineItemFix.status || null => l10n.todayLineStatus(
-      name,
-      goalStatusLabel(l10n, switch (item.status) {
-        final s? => GoalProgressStatus.fromJson(s.value),
-        null => null,
-      }),
-    ),
+    _ => _targetText(l10n, item, name, amount, unit, due),
   };
-  // A goal with no unit leaves no gap.
-  return text.replaceAll('  ', ' ');
 }
+
+/// The words for a fix against a by-date goal's line or its target.
+String? _targetText(
+  AppLocalizations l10n,
+  TodayLineItem item,
+  String name,
+  String amount,
+  String unit,
+  String Function() due,
+) => switch (item.fix) {
+  TodayLineItemFix.aboveLine => l10n.todayLineAboveLine(
+    name,
+    amount,
+    unit,
+    due(),
+  ),
+  TodayLineItemFix.belowLine => l10n.todayLineBelowLine(
+    name,
+    amount,
+    unit,
+    due(),
+  ),
+  TodayLineItemFix.aboveTarget => l10n.todayLineAboveTarget(name, amount, unit),
+  TodayLineItemFix.belowTarget => l10n.todayLineBelowTarget(name, amount, unit),
+  _ => null,
+};
 
 /// Today's line as styled text for the goal hero (DESIGN.md §6 `GoalHero`):
 /// the same words as [goalsLineText], with each goal's figure in 700 and the
@@ -124,14 +137,45 @@ InlineSpan? goalsLineSpan(
   List<GoalProgress> goals = const [],
 }) {
   if (line == null) return null;
+  final parts = _lineParts(l10n, line);
+  if (parts.isEmpty) return null;
+
+  final watch = parts
+      .map((p) => p.$2)
+      .nonNulls
+      .where(
+        (i) =>
+            i.status == TodayLineItemStatus.behind ||
+            i.status == TodayLineItemStatus.offTrack,
+      )
+      .firstOrNull;
+  final spans = <InlineSpan>[];
+  for (final (i, (text, item)) in parts.indexed) {
+    if (i > 0) spans.add(const TextSpan(text: ' '));
+    if (item == null) {
+      spans.add(TextSpan(text: text));
+      continue;
+    }
+    spans.addAll(_itemSpans(text, item, identical(item, watch), goals));
+  }
+  return TextSpan(children: spans);
+}
+
+const _strong = TextStyle(fontWeight: FontWeight.w700);
+
+/// Each part of the line: words, or one goal's words with the goal behind
+/// them.
+List<(String, TodayLineItem?)> _lineParts(
+  AppLocalizations l10n,
+  TodayLine line,
+) {
   final total = line.total ?? 0;
   final good = line.onTrack ?? 0;
   final missing = switch (line.missing) {
     final m? => TodayLineItem.fromJson(m.toJson()),
     null => null,
   };
-  // Each part is words, or one goal's words with the goal behind them.
-  final List<(String, TodayLineItem?)> parts = switch (line.kind) {
+  return switch (line.kind) {
     TodayLineKind.attention => [
       for (final item in line.items ?? const <TodayLineItem>[])
         (goalsLineItemText(l10n, item), item),
@@ -150,72 +194,64 @@ InlineSpan? goalsLineSpan(
     ],
     _ => const [],
   };
-  if (parts.isEmpty) return null;
+}
 
-  final watch = parts
-      .map((p) => p.$2)
-      .nonNulls
-      .where(
-        (i) =>
-            i.status == TodayLineItemStatus.behind ||
-            i.status == TodayLineItemStatus.offTrack,
-      )
-      .firstOrNull;
-  const strong = TextStyle(fontWeight: FontWeight.w700);
+/// One goal's words: the goal to watch named in its colour after an alert
+/// icon, and its figure, with its unit, in 700.
+List<InlineSpan> _itemSpans(
+  String text,
+  TodayLineItem item,
+  bool watched,
+  List<GoalProgress> goals,
+) {
   final spans = <InlineSpan>[];
-  for (final (i, (text, item)) in parts.indexed) {
-    if (i > 0) spans.add(const TextSpan(text: ' '));
-    if (item == null) {
-      spans.add(TextSpan(text: text));
-      continue;
-    }
-    var rest = text;
-    final name = item.name ?? '';
-    if (identical(item, watch) && name.isNotEmpty && rest.startsWith(name)) {
-      final severity = goals
-          .where((g) => g.id != null && g.id == item.goalId)
-          .firstOrNull
-          ?.severity;
-      final colour = goalStatusColour(
-        GoalProgressStatus.fromJson(item.status!.value),
-        severity,
-      );
-      spans
-        ..add(
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Padding(
-              padding: const EdgeInsets.only(right: TokenSpace.s4),
-              child: Icon(LucideIcons.circleAlert, size: 15, color: colour),
-            ),
-          ),
-        )
-        ..add(
-          TextSpan(
-            text: name,
-            style: strong.copyWith(color: colour),
-          ),
-        );
-      rest = rest.substring(name.length);
-    }
-    final amount = item.amount == null
-        ? ''
-        : goalAmount(item.amount, item.unit ?? '');
-    final at = amount.isEmpty ? -1 : rest.indexOf(amount);
-    if (at < 0) {
-      spans.add(TextSpan(text: rest));
-    } else {
-      final end = at + amount.length;
-      // The unit goes with its figure: "1,580 steps".
-      final unit = goalUnit(item.amount, item.unit ?? '');
-      final withUnit = unit.isNotEmpty && rest.startsWith(' $unit', end)
-          ? end + unit.length + 1
-          : end;
-      spans
-        ..add(TextSpan(text: rest.substring(0, at)))
-        ..add(TextSpan(text: rest.substring(at, withUnit), style: strong))
-        ..add(TextSpan(text: rest.substring(withUnit)));
-    }
+  var rest = text;
+  final name = item.name ?? '';
+  if (watched && name.isNotEmpty && rest.startsWith(name)) {
+    spans.addAll(_watchedName(item, name, goals));
+    rest = rest.substring(name.length);
   }
-  return TextSpan(children: spans);
+  final amount = item.amount == null
+      ? ''
+      : goalAmount(item.amount, item.unit ?? '');
+  final at = amount.isEmpty ? -1 : rest.indexOf(amount);
+  if (at < 0) return spans..add(TextSpan(text: rest));
+  final end = at + amount.length;
+  // The unit goes with its figure: "1,580 steps".
+  final unit = goalUnit(item.amount, item.unit ?? '');
+  final withUnit = unit.isNotEmpty && rest.startsWith(' $unit', end)
+      ? end + unit.length + 1
+      : end;
+  return spans
+    ..add(TextSpan(text: rest.substring(0, at)))
+    ..add(TextSpan(text: rest.substring(at, withUnit), style: _strong))
+    ..add(TextSpan(text: rest.substring(withUnit)));
+}
+
+List<InlineSpan> _watchedName(
+  TodayLineItem item,
+  String name,
+  List<GoalProgress> goals,
+) {
+  final severity = goals
+      .where((g) => g.id != null && g.id == item.goalId)
+      .firstOrNull
+      ?.severity;
+  final colour = goalStatusColour(
+    GoalProgressStatus.fromJson(item.status!.value),
+    severity,
+  );
+  return [
+    WidgetSpan(
+      alignment: PlaceholderAlignment.middle,
+      child: Padding(
+        padding: const EdgeInsets.only(right: TokenSpace.s4),
+        child: Icon(LucideIcons.circleAlert, size: 15, color: colour),
+      ),
+    ),
+    TextSpan(
+      text: name,
+      style: _strong.copyWith(color: colour),
+    ),
+  ];
 }

@@ -118,19 +118,31 @@ String balanceCaption(
   num? balance, {
   required bool partial,
   required bool holding,
-}) => switch ((balance, partial)) {
-  (null, true) => l10n.balanceSoFar,
-  (null, false) => l10n.balanceCaption,
-  (final b?, true) when holding && b.round() == 0 => l10n.balanceLevelSoFar,
-  (final b?, true) when holding && b > 0 => l10n.balanceOverLevelSoFar,
-  (_, true) when holding => l10n.balanceUnderLevelSoFar,
-  (final b?, false) when holding && b.round() == 0 => l10n.balanceLevelCaption,
-  (final b?, false) when holding && b > 0 => l10n.balanceOverLevelCaption,
-  (_, false) when holding => l10n.balanceUnderLevelCaption,
-  (final b?, true) when b > 0 => l10n.balanceSurplusSoFar,
-  (_, true) => l10n.balanceDeficitSoFar,
-  (final b?, false) when b > 0 => l10n.balanceSurplusCaption,
-  (_, false) => l10n.balanceDeficitCaption,
+}) {
+  if (balance == null) {
+    return partial ? l10n.balanceSoFar : l10n.balanceCaption;
+  }
+  if (holding) return _levelCaption(l10n, balance, partial: partial);
+  return switch ((balance > 0, partial)) {
+    (true, true) => l10n.balanceSurplusSoFar,
+    (false, true) => l10n.balanceDeficitSoFar,
+    (true, false) => l10n.balanceSurplusCaption,
+    (false, false) => l10n.balanceDeficitCaption,
+  };
+}
+
+/// Level, over or under, for someone holding steady (NFR-UX-12).
+String _levelCaption(
+  AppLocalizations l10n,
+  num balance, {
+  required bool partial,
+}) => switch ((balance.round() == 0, balance > 0, partial)) {
+  (true, _, true) => l10n.balanceLevelSoFar,
+  (_, true, true) => l10n.balanceOverLevelSoFar,
+  (_, _, true) => l10n.balanceUnderLevelSoFar,
+  (true, _, false) => l10n.balanceLevelCaption,
+  (_, true, false) => l10n.balanceOverLevelCaption,
+  (_, _, false) => l10n.balanceUnderLevelCaption,
 };
 
 /// What the ring says aloud.
