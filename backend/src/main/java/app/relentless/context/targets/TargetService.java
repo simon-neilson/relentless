@@ -8,10 +8,10 @@ import app.relentless.context.ContextService;
 import app.relentless.context.ContextService.SectionRef;
 import app.relentless.context.ContextService.SectionText;
 import app.relentless.context.SectionStatus;
-import app.relentless.context.UserToday;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
+import app.relentless.settings.UserDay;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -28,6 +28,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.ErrorResponseException;
@@ -55,7 +56,7 @@ public class TargetService {
     private final DerivedTargetVersionRepository versions;
     private final ContextService context;
     private final TargetProposer proposer;
-    private final UserToday today;
+    private final UserDay today;
     private final RowLevelSecurity rowLevelSecurity;
     private final FieldCipher cipher;
     private final AuditService audit;
@@ -68,7 +69,7 @@ public class TargetService {
             DerivedTargetVersionRepository versions,
             ContextService context,
             TargetProposer proposer,
-            UserToday today,
+            UserDay today,
             RowLevelSecurity rowLevelSecurity,
             FieldCipher cipher,
             AuditService audit,
@@ -121,6 +122,15 @@ public class TargetService {
     @Transactional
     public List<TargetsApi.Target> confirmed(UUID userId, LocalDate date) {
         rowLevelSecurity.bindUser(userId);
+        return confirmedBound(userId, date);
+    }
+
+    /**
+     * As {@link #confirmed}, under the binding the caller's transaction already has: the user's own,
+     * or a share a manager reads through (FR-SHR-07), which it never widens.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<TargetsApi.Target> confirmedBound(UUID userId, LocalDate date) {
         return listBound(userId, null, TargetStatus.CONFIRMED).stream()
                 .filter(t -> t.validFrom() == null || !t.validFrom().isAfter(date))
                 .filter(t -> t.validTo() == null || !t.validTo().isBefore(date) || t.cadence() == TargetCadence.BY_DATE)
@@ -560,7 +570,7 @@ public class TargetService {
                 }
                 existing.add(tag + t.summary() + " [" + t.status().name().toLowerCase(java.util.Locale.ROOT) + "]");
             }
-            return new Prepared(section, existing, tags, today.dateBound(userId));
+            return new Prepared(section, existing, tags, today.todayBound(userId));
         });
         List<TargetProposal.Tagged> tagged =
                 proposer.propose(userId, prepared.section(), prepared.existing(), prepared.today());

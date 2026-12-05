@@ -134,7 +134,11 @@ public class ResponsesMatchTheSpec {
                     if (property != null) {
                         walk(field.getValue(), property, where + "." + field.getKey(), problems);
                     } else if (schema.path("additionalProperties").isObject()) {
-                        walk(field.getValue(), schema.get("additionalProperties"), where + "." + field.getKey(), problems);
+                        walk(
+                                field.getValue(),
+                                schema.get("additionalProperties"),
+                                where + "." + field.getKey(),
+                                problems);
                     }
                 }
             } else if (value.isArray() && schema.has("items")) {
@@ -179,7 +183,8 @@ public class ResponsesMatchTheSpec {
                 regex.append(Pattern.quote(path.substring(at, matcher.start()))).append("[^/]+");
                 at = matcher.end();
             }
-            return Pattern.compile(regex.append(Pattern.quote(path.substring(at))).toString());
+            return Pattern.compile(
+                    regex.append(Pattern.quote(path.substring(at))).toString());
         }
     }
 }

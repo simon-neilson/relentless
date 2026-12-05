@@ -352,67 +352,79 @@ void main() {
   test('the watch is offered what can be started only while nothing runs', () {
     final start = watchStartList(
       next: NextSession.fromJson(
-        apiJson('NextSession', {
-          'sessionTemplateId': pushTemplateId,
-          'name': 'Push',
-          'weekNo': 3,
-          'exercises': 5,
-          'sets': 18,
-          'volumeToBeat': 5202.2,
-          'blockComplete': false,
-        }),
+        apiJson(
+          'NextSession',
+          apiJson('NextSession', {
+            'sessionTemplateId': pushTemplateId,
+            'name': 'Push',
+            'weekNo': 3,
+            'exercises': 5,
+            'sets': 18,
+            'volumeToBeat': 5202.2,
+            'blockComplete': false,
+          }),
+        ),
       ),
       grid: BlockGrid.fromJson(
-        apiJson('BlockGrid', {
-          'sessions': [
-            {'sessionTemplateId': pushTemplateId, 'name': 'Push'},
-            {'sessionTemplateId': 'pull-1', 'name': 'Pull'},
-          ],
-        }),
-      ),
-      categories: [
-        SessionCategoryView.fromJson(
-          apiJson('SessionCategoryView', {
-            'id': 'cat-1',
-            'name': 'Made-up training',
-            'types': [
-              {
-                'id': 'type-lift',
-                'name': 'Lifting',
-                'setRecords': ['weight', 'reps'],
-              },
-              {
-                'id': 'type-move',
-                'name': 'Moving about',
-                'setRecords': ['time'],
-              },
-              {
-                'id': 'type-far',
-                'name': 'Going far',
-                'setRecords': ['distance', 'time'],
-              },
-              {
-                'id': 'type-old',
-                'name': 'Old',
-                'setRecords': ['time'],
-                'archived': true,
-              },
+        apiJson(
+          'BlockGrid',
+          apiJson('BlockGrid', {
+            'sessions': [
+              {'sessionTemplateId': pushTemplateId, 'name': 'Push'},
+              {'sessionTemplateId': 'pull-1', 'name': 'Pull'},
             ],
           }),
         ),
+      ),
+      categories: [
+        SessionCategoryView.fromJson(
+          apiJson(
+            'SessionCategoryView',
+            apiJson('SessionCategoryView', {
+              'id': 'cat-1',
+              'name': 'Made-up training',
+              'types': [
+                {
+                  'id': 'type-lift',
+                  'name': 'Lifting',
+                  'setRecords': ['weight', 'reps'],
+                },
+                {
+                  'id': 'type-move',
+                  'name': 'Moving about',
+                  'setRecords': ['time'],
+                },
+                {
+                  'id': 'type-far',
+                  'name': 'Going far',
+                  'setRecords': ['distance', 'time'],
+                },
+                {
+                  'id': 'type-old',
+                  'name': 'Old',
+                  'setRecords': ['time'],
+                  'archived': true,
+                },
+              ],
+            }),
+          ),
+        ),
         // A category with no programme isn't offered on the watch.
         SessionCategoryView.fromJson(
-          apiJson('SessionCategoryView', {
-            'id': 'cat-2',
-            'name': 'Practice',
-            'types': [
-              {
-                'id': 'type-1',
-                'name': 'Scales',
-                'setRecords': ['time'],
-              },
-            ],
-          }),
+          apiJson(
+            'SessionCategoryView',
+            apiJson('SessionCategoryView', {
+              'id': 'cat-2',
+              'name': 'Practice',
+              'types': [
+                {
+                  'id': 'type-1',
+                  'name': 'Scales',
+                  'setRecords': ['time'],
+                },
+              ],
+            }),
+          ),
         ),
       ],
       quickName: 'Workout',

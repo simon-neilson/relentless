@@ -481,35 +481,65 @@ class _PreviewCard extends ConsumerWidget {
     final weightUnit = body.symbol(l10n);
     final now = bodyEnergyIn(preview.current, body);
     final proposed = bodyEnergyIn(preview.proposed, body);
-    final lines = {...ChartLine.values};
     final labels = ChartLabels(
       leftUnit: l10n.chartLeftUnit(weightUnit),
       rightUnit: l10n.kcal,
       startBmr: l10n.startBmr,
       newLow: l10n.newLow,
     );
-    Widget chart(String title, ChartResponse c) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionLabel(title),
-        const SizedBox(height: TokenSpace.s4),
-        BodyEnergyChart(
-          chart: c,
-          lines: lines,
-          labels: labels,
-          height: 190,
-          semanticLabel: l10n.chartSemantics(
-            StatsFormat.oneDp(c.summary.weightTrend),
-            StatsFormat.change(c.summary.weightChange),
-            StatsFormat.oneDp(c.summary.waistTrend),
-            StatsFormat.change(c.summary.waistChange),
-            balanceInWords(l10n, c.summary.balanceSmoothed),
-            StatsFormat.whole(c.summary.bmr),
-            weightUnit,
-          ),
-        ),
-      ],
+    Widget chart(String title, ChartResponse c) =>
+        _chart(l10n, title, c, labels, weightUnit);
+    return GlassCard(
+      hero: true,
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          chart(l10n.calcNow, now),
+          const SizedBox(height: TokenSpace.s12),
+          chart(l10n.calcWithChanges, proposed),
+          const SizedBox(height: TokenSpace.s12),
+          _table(l10n, now, proposed),
+        ],
+      ),
     );
+  }
+
+  static Widget _chart(
+    AppLocalizations l10n,
+    String title,
+    ChartResponse c,
+    ChartLabels labels,
+    String weightUnit,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SectionLabel(title),
+      const SizedBox(height: TokenSpace.s4),
+      BodyEnergyChart(
+        chart: c,
+        lines: {...ChartLine.values},
+        labels: labels,
+        height: 190,
+        semanticLabel: l10n.chartSemantics(
+          StatsFormat.oneDp(c.summary.weightTrend),
+          StatsFormat.change(c.summary.weightChange),
+          StatsFormat.oneDp(c.summary.waistTrend),
+          StatsFormat.change(c.summary.waistChange),
+          balanceInWords(l10n, c.summary.balanceSmoothed),
+          StatsFormat.whole(c.summary.bmr),
+          weightUnit,
+        ),
+      ),
+    ],
+  );
+
+  /// The figures now and with the changes, the changed ones picked out.
+  static Widget _table(
+    AppLocalizations l10n,
+    ChartResponse now,
+    ChartResponse proposed,
+  ) {
     final rows = [
       (l10n.estimatedBmrShort, now.summary.bmr, proposed.summary.bmr, true),
       (
@@ -531,66 +561,49 @@ class _PreviewCard extends ConsumerWidget {
         false,
       ),
     ];
-    return GlassCard(
-      hero: true,
-      padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          chart(l10n.calcNow, now),
-          const SizedBox(height: TokenSpace.s12),
-          chart(l10n.calcWithChanges, proposed),
-          const SizedBox(height: TokenSpace.s12),
-          Table(
-            columnWidths: const {
-              0: FlexColumnWidth(2),
-              1: FlexColumnWidth(),
-              2: FlexColumnWidth(),
-            },
+    return Table(
+      columnWidths: const {
+        0: FlexColumnWidth(2),
+        1: FlexColumnWidth(),
+        2: FlexColumnWidth(),
+      },
+      children: [
+        TableRow(
+          children: [
+            const SizedBox(),
+            Text(
+              l10n.calcNow,
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+            Text(
+              l10n.calcNew,
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+          ],
+        ),
+        for (final (label, a, b, kcal) in rows)
+          TableRow(
             children: [
-              TableRow(
-                children: [
-                  const SizedBox(),
-                  Text(
-                    l10n.calcNow,
-                    style: TokenText.caption.copyWith(
-                      color: TokenColors.textMuted,
-                    ),
-                  ),
-                  Text(
-                    l10n.calcNew,
-                    style: TokenText.caption.copyWith(
-                      color: TokenColors.textMuted,
-                    ),
-                  ),
-                ],
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(label, style: TokenText.bodyS),
               ),
-              for (final (label, a, b, kcal) in rows)
-                TableRow(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text(label, style: TokenText.bodyS),
-                    ),
-                    Text(
-                      kcal ? StatsFormat.whole(a) : StatsFormat.oneDp(a),
-                      style: TokenText.bodyS,
-                    ),
-                    Text(
-                      kcal ? StatsFormat.whole(b) : StatsFormat.oneDp(b),
-                      style: TokenText.bodyS.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: a == b
-                            ? TokenColors.textPrimary
-                            : TokenColors.accentLight,
-                      ),
-                    ),
-                  ],
+              Text(
+                kcal ? StatsFormat.whole(a) : StatsFormat.oneDp(a),
+                style: TokenText.bodyS,
+              ),
+              Text(
+                kcal ? StatsFormat.whole(b) : StatsFormat.oneDp(b),
+                style: TokenText.bodyS.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: a == b
+                      ? TokenColors.textPrimary
+                      : TokenColors.accentLight,
                 ),
+              ),
             ],
           ),
-        ],
-      ),
+      ],
     );
   }
 }

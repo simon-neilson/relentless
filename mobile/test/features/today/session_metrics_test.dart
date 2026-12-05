@@ -38,7 +38,10 @@ void main() {
       'types': <Object?>[],
     });
     return SessionCategoriesResponse.fromJson(
-      apiJson('SessionCategoriesResponse', json),
+      apiJson(
+        'SessionCategoriesResponse',
+        apiJson('SessionCategoriesResponse', json),
+      ),
     );
   }
 

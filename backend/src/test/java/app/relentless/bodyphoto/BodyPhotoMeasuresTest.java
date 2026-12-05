@@ -115,8 +115,8 @@ class BodyPhotoMeasuresTest {
         BodyFigures same = withLegs(earlier, 1.62);
         BodyFigures lower = withLegs(earlier, 1.75);
 
-        assertThat(BodyPhotoService.cameraHeight(earlier, same)).isEmpty();
-        assertThat(BodyPhotoService.cameraHeight(earlier, lower))
+        assertThat(BodyPhotoEngine.cameraHeight(earlier, same)).isEmpty();
+        assertThat(BodyPhotoEngine.cameraHeight(earlier, lower))
                 .hasValueSatisfying(p -> assertThat(p.advice()).contains("lower"));
     }
 

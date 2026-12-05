@@ -14,7 +14,13 @@ void main() {
 
   MetricStateView view(String state, {bool notTracked = false}) =>
       MetricStateView.fromJson(
-        apiJson('MetricStateView', {'state': state, 'notTracked': notTracked}),
+        apiJson(
+          'MetricStateView',
+          apiJson('MetricStateView', {
+            'state': state,
+            'notTracked': notTracked,
+          }),
+        ),
       );
 
   test('counts late ones as arrived and leaves out I don\'t track this', () {

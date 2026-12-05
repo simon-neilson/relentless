@@ -62,61 +62,7 @@ class LiveOverview extends ConsumerWidget {
       return const Center(child: CircularProgressIndicator());
     }
     if (!weights) {
-      final typeId = workout.sessionTypeId;
-      final kind = kindOf(categories.value ?? const [], typeId);
-      // Exercises of this type in your library, to add any as you go.
-      final library = (ref.watch(exercisesProvider).value ?? const []).any(
-        (e) => typeId != null && e.sessionTypeId == typeId,
-      );
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(
-          12,
-          10,
-          12,
-          120,
-        ).clearSystemBar(context),
-        children: [
-          TimedClockCard(workout: workout, kind: kind),
-          if (exercises.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            _ExerciseChips(
-              exercises: exercises,
-              selected: index,
-              sessionTypeId: typeId,
-              canAdd: library,
-            ),
-            const SizedBox(height: 10),
-            LiveExerciseCard(
-              state: state,
-              exercise: exercises[index],
-              onTimerFinish: onTimerFinish,
-              onTick: onTick,
-            ),
-            if (next != null) ...[
-              const SizedBox(height: 10),
-              _UpNext(exercise: next),
-            ],
-          ],
-          const SizedBox(height: 10),
-          SessionNotesCard(
-            key: ValueKey(('notes', workout.id)),
-            notes: workout.notes,
-            onChanged: ref.read(liveSessionProvider.notifier).setNotes,
-          ),
-          if (exercises.isEmpty && library) ...[
-            const SizedBox(height: 4),
-            Center(
-              child: TextButton.icon(
-                key: const ValueKey('trainAddFromLibrary'),
-                icon: const Icon(LucideIcons.plus, size: 16),
-                label: Text(AppLocalizations.of(context).trainAddOwnExercise),
-                onPressed: () =>
-                    addExerciseToSession(context, ref, sessionTypeId: typeId),
-              ),
-            ),
-          ],
-        ],
-      );
+      return _timed(context, ref, categories.value ?? const [], index);
     }
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -146,6 +92,74 @@ class LiveOverview extends ConsumerWidget {
         if (next != null) ...[
           const SizedBox(height: 10),
           _UpNext(exercise: next),
+        ],
+      ],
+    );
+  }
+
+  /// A session that records no weight: its clock, its own exercises and
+  /// notes (FR-TRN-40).
+  Widget _timed(
+    BuildContext context,
+    WidgetRef ref,
+    List<SessionCategoryView> categories,
+    int index,
+  ) {
+    final workout = state.workout!;
+    final exercises = workout.exercises;
+    final next = index + 1 < exercises.length ? exercises[index + 1] : null;
+    final typeId = workout.sessionTypeId;
+    final kind = kindOf(categories, typeId);
+    // Exercises of this type in your library, to add any as you go.
+    final library = (ref.watch(exercisesProvider).value ?? const []).any(
+      (e) => typeId != null && e.sessionTypeId == typeId,
+    );
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        12,
+        10,
+        12,
+        120,
+      ).clearSystemBar(context),
+      children: [
+        TimedClockCard(workout: workout, kind: kind),
+        if (exercises.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _ExerciseChips(
+            exercises: exercises,
+            selected: index,
+            sessionTypeId: typeId,
+            canAdd: library,
+          ),
+          const SizedBox(height: 10),
+          LiveExerciseCard(
+            state: state,
+            exercise: exercises[index],
+            onTimerFinish: onTimerFinish,
+            onTick: onTick,
+          ),
+          if (next != null) ...[
+            const SizedBox(height: 10),
+            _UpNext(exercise: next),
+          ],
+        ],
+        const SizedBox(height: 10),
+        SessionNotesCard(
+          key: ValueKey(('notes', workout.id)),
+          notes: workout.notes,
+          onChanged: ref.read(liveSessionProvider.notifier).setNotes,
+        ),
+        if (exercises.isEmpty && library) ...[
+          const SizedBox(height: 4),
+          Center(
+            child: TextButton.icon(
+              key: const ValueKey('trainAddFromLibrary'),
+              icon: const Icon(LucideIcons.plus, size: 16),
+              label: Text(AppLocalizations.of(context).trainAddOwnExercise),
+              onPressed: () =>
+                  addExerciseToSession(context, ref, sessionTypeId: typeId),
+            ),
+          ),
         ],
       ],
     );
@@ -199,69 +213,12 @@ class _VolumeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              GradientText(
-                WeightFormat.volume(volume, unit),
-                style: TokenText.displayL.copyWith(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  previous == null
-                      ? unit.symbol(l10n)
-                      : l10n.trainOfLast(
-                          WeightFormat.volume(previous, unit),
-                          workout.name,
-                          unit.symbol(l10n),
-                        ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-                ),
-              ),
-              Text(
-                l10n.trainSetsOf(workout.setsDone, workout.setsPlanned),
-                style: TokenText.caption.copyWith(
-                  fontSize: 12,
-                  color: TokenColors.textMuted,
-                ),
-              ),
-            ],
-          ),
+          _figures(l10n, volume, previous),
           const SizedBox(height: 8),
           _VolumeBar(share: share, lastShare: lastShare),
           if (pace.percent != null) ...[
             const SizedBox(height: 8),
-            Row(
-              children: [
-                _Badge(TrainFormat.percent(pace.percent)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    (pace.percent ?? 0) >= 0
-                        ? l10n.trainAheadOfLast(
-                            workout.name,
-                            WeightFormat.volume(pace.last, unit),
-                            unit.symbol(l10n),
-                          )
-                        : l10n.trainBehindLast(
-                            workout.name,
-                            WeightFormat.volume(pace.last, unit),
-                            unit.symbol(l10n),
-                          ),
-                    style: TokenText.caption.copyWith(
-                      fontSize: 12,
-                      color: TokenColors.textMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            _pace(l10n, pace),
           ],
           if (workout.beatPrevious == true) ...[
             const SizedBox(height: 6),
@@ -274,6 +231,69 @@ class _VolumeCard extends StatelessWidget {
       ),
     );
   }
+
+  /// The volume so far, of last time's, and the sets done of planned.
+  Widget _figures(AppLocalizations l10n, num volume, num? previous) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      GradientText(
+        WeightFormat.volume(volume, unit),
+        style: TokenText.displayL.copyWith(
+          fontSize: 26,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          previous == null
+              ? unit.symbol(l10n)
+              : l10n.trainOfLast(
+                  WeightFormat.volume(previous, unit),
+                  workout.name,
+                  unit.symbol(l10n),
+                ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        ),
+      ),
+      Text(
+        l10n.trainSetsOf(workout.setsDone, workout.setsPlanned),
+        style: TokenText.caption.copyWith(
+          fontSize: 12,
+          color: TokenColors.textMuted,
+        ),
+      ),
+    ],
+  );
+
+  /// Ahead of or behind last time at this point in the session.
+  Widget _pace(AppLocalizations l10n, Pace pace) => Row(
+    children: [
+      _Badge(TrainFormat.percent(pace.percent)),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          (pace.percent ?? 0) >= 0
+              ? l10n.trainAheadOfLast(
+                  workout.name,
+                  WeightFormat.volume(pace.last, unit),
+                  unit.symbol(l10n),
+                )
+              : l10n.trainBehindLast(
+                  workout.name,
+                  WeightFormat.volume(pace.last, unit),
+                  unit.symbol(l10n),
+                ),
+          style: TokenText.caption.copyWith(
+            fontSize: 12,
+            color: TokenColors.textMuted,
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Today's volume as a share of last time's, over how far last time had got
@@ -380,88 +400,91 @@ class _ExerciseChips extends ConsumerWidget {
           if (i == exercises.length) {
             return _AddExerciseChip(sessionTypeId: sessionTypeId);
           }
-          final e = exercises[i];
-          final active = i == selected;
-          // A finished exercise shows how it went against last time.
-          final change = SetFeedback.exercisePercent(e);
-          return Semantics(
-            selected: active,
-            button: true,
-            label: change == null
-                ? l10n.trainChipSemantics(e.name, e.setsDone, e.plannedSets)
-                : l10n.trainChipDoneSemantics(
-                    e.name,
-                    e.setsDone,
-                    TrainFormat.percent(change),
-                  ),
-            excludeSemantics: true,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(22),
-              onTap: () =>
-                  ref.read(liveSessionProvider.notifier).selectExercise(i),
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 170),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  color: active
-                      ? TokenColors.selectedFillStrong
-                      : TokenColors.surfaceInset,
-                  border: Border.all(
-                    color: active
-                        ? TokenColors.selectedBorderStrong
-                        : TokenColors.borderGlass,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        e.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TokenText.caption.copyWith(
-                          fontSize: 12,
-                          fontWeight: active
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                          color: TokenColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${e.setsDone}/${e.plannedSets}',
-                      style: TokenText.caption.copyWith(
-                        fontSize: 12,
-                        color: active
-                            ? TokenColors.accentLight
-                            : TokenColors.textMuted,
-                      ),
-                    ),
-                    if (change != null) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        TrainFormat.percent(change),
-                        style: TokenText.caption.copyWith(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: change >= 0
-                              ? TokenColors.accentLight
-                              : TokenColors.statusWarning,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          );
+          return _chip(l10n, ref, i);
         },
       ),
     );
   }
+
+  /// One exercise's chip: its name, sets done of planned, and how a finished
+  /// one went against last time.
+  Widget _chip(AppLocalizations l10n, WidgetRef ref, int i) {
+    final e = exercises[i];
+    final active = i == selected;
+    // A finished exercise shows how it went against last time.
+    final change = SetFeedback.exercisePercent(e);
+    return Semantics(
+      selected: active,
+      button: true,
+      label: change == null
+          ? l10n.trainChipSemantics(e.name, e.setsDone, e.plannedSets)
+          : l10n.trainChipDoneSemantics(
+              e.name,
+              e.setsDone,
+              TrainFormat.percent(change),
+            ),
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: () => ref.read(liveSessionProvider.notifier).selectExercise(i),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 170),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            color: active
+                ? TokenColors.selectedFillStrong
+                : TokenColors.surfaceInset,
+            border: Border.all(
+              color: active
+                  ? TokenColors.selectedBorderStrong
+                  : TokenColors.borderGlass,
+            ),
+          ),
+          child: _chipText(e, active, change),
+        ),
+      ),
+    );
+  }
+
+  static Widget _chipText(ExerciseView e, bool active, num? change) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Flexible(
+        child: Text(
+          e.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TokenText.caption.copyWith(
+            fontSize: 12,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+            color: TokenColors.textPrimary,
+          ),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Text(
+        '${e.setsDone}/${e.plannedSets}',
+        style: TokenText.caption.copyWith(
+          fontSize: 12,
+          color: active ? TokenColors.accentLight : TokenColors.textMuted,
+        ),
+      ),
+      if (change != null) ...[
+        const SizedBox(width: 6),
+        Text(
+          TrainFormat.percent(change),
+          style: TokenText.caption.copyWith(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: change >= 0
+                ? TokenColors.accentLight
+                : TokenColors.statusWarning,
+          ),
+        ),
+      ],
+    ],
+  );
 }
 
 /// Picks an exercise from the library and adds it to this session only

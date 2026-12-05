@@ -162,14 +162,17 @@ void main() {
     test('a trend in kg shows in lb', () {
       final out = trendIn(
         TrendResponse.fromJson(
-          apiJson('TrendResponse', {
-            'unit': 'kg',
-            'latest': 45.359237,
-            'change': -0.45359237,
-            'series': [
-              {'date': '2026-11-01', 'value': 45.359237, 'trend': 45.359237},
-            ],
-          }),
+          apiJson(
+            'TrendResponse',
+            apiJson('TrendResponse', {
+              'unit': 'kg',
+              'latest': 45.359237,
+              'change': -0.45359237,
+              'series': [
+                {'date': '2026-11-01', 'value': 45.359237, 'trend': 45.359237},
+              ],
+            }),
+          ),
         ),
         WeightUnit.lb,
       );
@@ -182,15 +185,18 @@ void main() {
     test('the body and energy chart shows its weights in lb', () {
       final out = bodyEnergyIn(
         ChartResponse.fromJson(
-          apiJson('ChartResponse', {
-            'days': [
-              {'date': '2026-11-01', 'weight': 45.359237, 'waist': 90},
-            ],
-            'summary': {'weightChange': 0.45359237},
-            'targets': [
-              {'metric': 'weight', 'unit': 'kg', 'value': 45.359237},
-            ],
-          }),
+          apiJson(
+            'ChartResponse',
+            apiJson('ChartResponse', {
+              'days': [
+                {'date': '2026-11-01', 'weight': 45.359237, 'waist': 90},
+              ],
+              'summary': {'weightChange': 0.45359237},
+              'targets': [
+                {'metric': 'weight', 'unit': 'kg', 'value': 45.359237},
+              ],
+            }),
+          ),
         ),
         WeightUnit.lb,
       );

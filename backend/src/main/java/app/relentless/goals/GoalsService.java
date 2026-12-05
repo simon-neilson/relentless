@@ -187,7 +187,7 @@ public class GoalsService {
         for (Goal goal : retired) {
             LocalDate retiredOn = goal.target().updatedAt() == null
                     ? snapshot.today()
-                    : goal.target().updatedAt().atZone(snapshot.zone()).toLocalDate();
+                    : snapshot.dayOf(goal.target().updatedAt());
             GoalProgress judged = judge(
                     userId, goal, snapshot, retiredOn, plans.get(goal.target().id()), minWeeks, null);
             found.add(new GoalsApi.PastGoal(judged, retiredOn, reachedOn(judged)));
@@ -335,9 +335,7 @@ public class GoalsService {
     /** The day a goal started from: its first valid day, or the day it was added. */
     static LocalDate startedOn(Goal goal, Snapshot snapshot) {
         TargetsApi.Target t = goal.target();
-        return t.validFrom() != null
-                ? t.validFrom()
-                : goal.createdAt().atZone(snapshot.zone()).toLocalDate();
+        return t.validFrom() != null ? t.validFrom() : snapshot.dayOf(goal.createdAt());
     }
 
     /** The figure a goal aims for, with a deficit's sign put right. */

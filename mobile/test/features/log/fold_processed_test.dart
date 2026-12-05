@@ -10,12 +10,15 @@ import 'package:relentless/features/log/log_chat.dart';
 /// message (§7.4 Log).
 void main() {
   Entry food(String id, num kcal) => Entry.fromJson(
-    apiJson('Entry', {
-      'id': id,
-      'kind': 'FOOD',
-      'description': id,
-      'food': {'kcal': kcal},
-    }),
+    apiJson(
+      'Entry',
+      apiJson('Entry', {
+        'id': id,
+        'kind': 'FOOD',
+        'description': id,
+        'food': {'kcal': kcal},
+      }),
+    ),
   );
 
   AppliedCard card(

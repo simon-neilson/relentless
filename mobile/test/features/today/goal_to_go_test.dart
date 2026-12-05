@@ -18,14 +18,17 @@ void main() {
     num? value = 3,
     String unit = 'sessions',
   }) => GoalProgress.fromJson(
-    apiJson('GoalProgress', {
-      'id': 'g1',
-      'kind': 'MEASURED',
-      'status': status,
-      'target': ?target,
-      'value': ?value,
-      'unit': unit,
-    }),
+    apiJson(
+      'GoalProgress',
+      apiJson('GoalProgress', {
+        'id': 'g1',
+        'kind': 'MEASURED',
+        'status': status,
+        'target': ?target,
+        'value': ?value,
+        'unit': unit,
+      }),
+    ),
   );
 
   test('counts say the number alone, measures keep their unit', () {

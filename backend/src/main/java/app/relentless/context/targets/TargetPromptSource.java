@@ -1,7 +1,7 @@
 package app.relentless.context.targets;
 
 import app.relentless.ai.TargetSource;
-import app.relentless.context.UserToday;
+import app.relentless.settings.UserDay;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -14,15 +14,15 @@ import org.springframework.stereotype.Component;
 class TargetPromptSource implements TargetSource {
 
     private final TargetService targets;
-    private final UserToday today;
+    private final UserDay today;
 
-    TargetPromptSource(TargetService targets, UserToday today) {
+    TargetPromptSource(TargetService targets, UserDay today) {
         this.targets = targets;
         this.today = today;
     }
 
     @Override
     public List<String> confirmedTargets(UUID userId) {
-        return targets.confirmedLines(userId, today.dateBound(userId));
+        return targets.confirmedLines(userId, today.today(userId));
     }
 }

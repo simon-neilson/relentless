@@ -93,7 +93,10 @@ void main() {
 
   group('a day on the strip', () {
     GoalProgress goal(String status) => GoalProgress.fromJson(
-      apiJson('GoalProgress', {...heart, 'status': status}),
+      apiJson(
+        'GoalProgress',
+        apiJson('GoalProgress', {...heart, 'status': status}),
+      ),
     );
 
     test('counts goals on track or done, of those being judged', () {
@@ -114,7 +117,10 @@ void main() {
   group('your normal', () {
     final band = yourNormal(
       MetricNormal.fromJson(
-        apiJson('MetricNormal', normal('heart.resting', 50, 56)),
+        apiJson(
+          'MetricNormal',
+          apiJson('MetricNormal', normal('heart.resting', 50, 56)),
+        ),
       ),
     );
 
@@ -122,7 +128,10 @@ void main() {
       final atMost = [GoalProgress.fromJson(apiJson('GoalProgress', heart))];
       final atLeast = [
         GoalProgress.fromJson(
-          apiJson('GoalProgress', {...heart, 'comparator': 'AT_LEAST'}),
+          apiJson(
+            'GoalProgress',
+            apiJson('GoalProgress', {...heart, 'comparator': 'AT_LEAST'}),
+          ),
         ),
       ];
 

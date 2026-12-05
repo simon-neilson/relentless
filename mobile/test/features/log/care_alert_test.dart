@@ -68,12 +68,15 @@ void main() {
         changesetId: 'c$key',
         entries: [
           Entry.fromJson(
-            apiJson('Entry', {
-              'id': 'banana',
-              'kind': 'FOOD',
-              'description': 'Banana',
-              'food': {'kcal': 105},
-            }),
+            apiJson(
+              'Entry',
+              apiJson('Entry', {
+                'id': 'banana',
+                'kind': 'FOOD',
+                'description': 'Banana',
+                'food': {'kcal': 105},
+              }),
+            ),
           ),
         ],
       ),

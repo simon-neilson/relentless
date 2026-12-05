@@ -53,43 +53,83 @@ Future<int?> followSessionBurns(
   void Function(int remaining)? onProgress,
   bool Function()? stop,
 }) async {
-  final training = ref.read(apiProvider).training;
-  int? first;
-  int? remaining;
+  final seen = _BurnsSeen();
   try {
-    var status = await training.postWorkoutsBurnsStart();
-    var lowest = status.remaining;
-    var still = Duration.zero;
-    var restarts = 0;
-    while (true) {
-      remaining = status.remaining;
-      first ??= remaining;
-      onProgress?.call(remaining);
-      if (remaining == 0) break;
-      if (remaining < lowest) {
-        lowest = remaining;
-        still = Duration.zero;
-        restarts = 0;
-      }
-      if (!(status.running) && still >= restartAfter) {
-        if (restarts == 2) break;
-        restarts++;
-        still = Duration.zero;
-        status = await training.postWorkoutsBurnsStart();
-        continue;
-      }
-      await Future<void>.delayed(every);
-      if (stop?.call() ?? false) break;
-      still += every;
-      status = await training.getWorkoutsBurnsStatus();
-    }
+    await _followBurns(
+      ref,
+      seen,
+      every: every,
+      restartAfter: restartAfter,
+      onProgress: onProgress,
+      stop: stop,
+    );
   } on Exception {
     // The server carries on, or the app starts it again when it next opens.
   }
-  if (ref.mounted && first != null && (remaining ?? first) < first) {
+  final first = seen.first;
+  if (ref.mounted && first != null && (seen.remaining ?? first) < first) {
     ref.read(entriesChangedProvider.notifier).changed();
   }
-  return remaining;
+  return seen.remaining;
+}
+
+/// How many burns were left when following started, and at the last look.
+class _BurnsSeen {
+  int? first;
+  int? remaining;
+}
+
+/// Whether the count is still coming down: the lowest it's been, how long
+/// since it moved, and how many restarts since then.
+class _BurnsStall {
+  _BurnsStall(this.lowest);
+
+  int lowest;
+  Duration still = Duration.zero;
+  int restarts = 0;
+
+  /// A new low starts the wait and the restarts afresh.
+  void saw(int remaining) {
+    if (remaining < lowest) {
+      lowest = remaining;
+      still = Duration.zero;
+      restarts = 0;
+    }
+  }
+}
+
+/// Follows the burns until none remain, [stop] says so, or the server has
+/// been started again twice without progress. Notes what it sees in [seen].
+Future<void> _followBurns(
+  Ref ref,
+  _BurnsSeen seen, {
+  required Duration every,
+  required Duration restartAfter,
+  void Function(int remaining)? onProgress,
+  bool Function()? stop,
+}) async {
+  final training = ref.read(apiProvider).training;
+  var status = await training.postWorkoutsBurnsStart();
+  final stall = _BurnsStall(status.remaining);
+  while (true) {
+    final remaining = status.remaining;
+    seen.remaining = remaining;
+    seen.first ??= remaining;
+    onProgress?.call(remaining);
+    if (remaining == 0) break;
+    stall.saw(remaining);
+    if (!(status.running) && stall.still >= restartAfter) {
+      if (stall.restarts == 2) break;
+      stall.restarts++;
+      stall.still = Duration.zero;
+      status = await training.postWorkoutsBurnsStart();
+      continue;
+    }
+    await Future<void>.delayed(every);
+    if (stop?.call() ?? false) break;
+    stall.still += every;
+    status = await training.getWorkoutsBurnsStatus();
+  }
 }
 
 final sessionBurnsProvider = Provider<Future<int?> Function(bool Function())>(

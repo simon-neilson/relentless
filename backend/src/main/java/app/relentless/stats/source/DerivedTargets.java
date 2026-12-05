@@ -10,6 +10,6 @@ import java.util.UUID;
  */
 public interface DerivedTargets {
 
-    /** The targets in effect on {@code date}. */
+    /** The targets in effect on {@code date}, in the caller's transaction, under the binding it has. */
     List<Target> activeOn(UUID userId, LocalDate date);
 }

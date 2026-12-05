@@ -124,56 +124,8 @@ class _KeyMetricRowState extends ConsumerState<_KeyMetricRow> {
     final l10n = AppLocalizations.of(context);
     final name = view.label;
     final notTracked = view.notTracked;
-    final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
-    final sync = ref.read(healthSyncProvider.notifier);
-    final router = GoRouter.of(context);
-
-    final (Widget icon, String line) = switch (view.state) {
-      _ when notTracked => (
-        const Icon(LucideIcons.circleMinus, color: TokenColors.textMuted),
-        l10n.whatsComingInNotTracked,
-      ),
-      MetricStateViewState.comingIn => (
-        const Icon(LucideIcons.circleCheck, color: TokenColors.accentLight),
-        metricSourceLine(l10n, view, hub: widget.hub),
-      ),
-      MetricStateViewState.late2 => (
-        MetricLateBadge(
-          size: 22,
-          onTap: () => showMetricStateSheet(context, view, hub: widget.hub),
-        ),
-        metricLateLine(l10n, view, hub: widget.hub),
-      ),
-      _ => (
-        const Icon(LucideIcons.circleDashed, color: TokenColors.textMuted),
-        metricNoSourceLine(l10n, view, hub: widget.hub),
-      ),
-    };
-
-    // The one fix for one that isn't coming in.
-    final (String, Future<void> Function())? fix = notTracked
-        ? null
-        : switch (view.cause) {
-            _ when view.state == MetricStateViewState.comingIn => null,
-            MetricStateViewCause.ignored => (
-              l10n.whatsComingInStopIgnoring,
-              () => ref
-                  .read(apiProvider)
-                  .metricStates
-                  .deleteMetricsIgnoredByMetric(metric: view.metric),
-            ),
-            MetricStateViewCause.notAllowed ||
-            MetricStateViewCause.switchedOff ||
-            MetricStateViewCause.never when _types.isNotEmpty => (
-              l10n.metricAllowIn(widget.hub),
-              () => sync.allow(_types),
-            ),
-            MetricStateViewCause.notLogged || MetricStateViewCause.never
-                when view.logged =>
-              (l10n.metricLogIt, () async => router.go(AppRoutes.log)),
-            _ when _types.isNotEmpty => (l10n.syncNow, () => sync.syncNow()),
-            _ => null,
-          };
+    final (icon, line) = _status(l10n, notTracked: notTracked);
+    final fix = _fix(l10n, notTracked: notTracked);
 
     return Padding(
       key: ValueKey('keyMetric-${view.metric}'),
@@ -198,43 +150,9 @@ class _KeyMetricRowState extends ConsumerState<_KeyMetricRow> {
                     color: notTracked ? TokenColors.textMuted : null,
                   ),
                 ),
-                Text(line, style: muted),
+                Text(line, style: _muted),
                 if (fix != null || view.state != MetricStateViewState.comingIn)
-                  Wrap(
-                    spacing: TokenSpace.s4,
-                    children: [
-                      if (fix != null)
-                        TextButton(
-                          key: ValueKey('keyMetricFix-${view.metric}'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: TokenColors.accentLight,
-                            padding: EdgeInsets.zero,
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          onPressed: _busy ? null : () => _run(fix.$2),
-                          child: Text(fix.$1),
-                        ),
-                      if (view.state != MetricStateViewState.comingIn)
-                        TextButton(
-                          key: ValueKey('keyMetricNotTracked-${view.metric}'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: TokenColors.textMuted,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: TokenSpace.s8,
-                            ),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          onPressed: _busy
-                              ? null
-                              : () => _notTracked(!notTracked),
-                          child: Text(
-                            notTracked
-                                ? l10n.whatsComingInTrackIt
-                                : l10n.whatsComingInDontTrack,
-                          ),
-                        ),
-                    ],
-                  ),
+                  _buttons(l10n, fix, notTracked: notTracked),
               ],
             ),
           ),
@@ -242,4 +160,100 @@ class _KeyMetricRowState extends ConsumerState<_KeyMetricRow> {
       ),
     );
   }
+
+  static final _muted = TokenText.caption.copyWith(
+    color: TokenColors.textMuted,
+  );
+
+  /// Its icon, and the line under its name.
+  (Widget, String) _status(AppLocalizations l10n, {required bool notTracked}) =>
+      switch (view.state) {
+        _ when notTracked => (
+          const Icon(LucideIcons.circleMinus, color: TokenColors.textMuted),
+          l10n.whatsComingInNotTracked,
+        ),
+        MetricStateViewState.comingIn => (
+          const Icon(LucideIcons.circleCheck, color: TokenColors.accentLight),
+          metricSourceLine(l10n, view, hub: widget.hub),
+        ),
+        MetricStateViewState.late2 => (
+          MetricLateBadge(
+            size: 22,
+            onTap: () => showMetricStateSheet(context, view, hub: widget.hub),
+          ),
+          metricLateLine(l10n, view, hub: widget.hub),
+        ),
+        _ => (
+          const Icon(LucideIcons.circleDashed, color: TokenColors.textMuted),
+          metricNoSourceLine(l10n, view, hub: widget.hub),
+        ),
+      };
+
+  /// The one fix for one that isn't coming in.
+  (String, Future<void> Function())? _fix(
+    AppLocalizations l10n, {
+    required bool notTracked,
+  }) {
+    final sync = ref.read(healthSyncProvider.notifier);
+    final router = GoRouter.of(context);
+    return notTracked
+        ? null
+        : switch (view.cause) {
+            _ when view.state == MetricStateViewState.comingIn => null,
+            MetricStateViewCause.ignored => (
+              l10n.whatsComingInStopIgnoring,
+              () => ref
+                  .read(apiProvider)
+                  .metricStates
+                  .deleteMetricsIgnoredByMetric(metric: view.metric),
+            ),
+            MetricStateViewCause.notAllowed ||
+            MetricStateViewCause.switchedOff ||
+            MetricStateViewCause.never when _types.isNotEmpty => (
+              l10n.metricAllowIn(widget.hub),
+              () => sync.allow(_types),
+            ),
+            MetricStateViewCause.notLogged || MetricStateViewCause.never
+                when view.logged =>
+              (l10n.metricLogIt, () async => router.go(AppRoutes.log)),
+            _ when _types.isNotEmpty => (l10n.syncNow, () => sync.syncNow()),
+            _ => null,
+          };
+  }
+
+  Widget _buttons(
+    AppLocalizations l10n,
+    (String, Future<void> Function())? fix, {
+    required bool notTracked,
+  }) => Wrap(
+    spacing: TokenSpace.s4,
+    children: [
+      if (fix != null)
+        TextButton(
+          key: ValueKey('keyMetricFix-${view.metric}'),
+          style: TextButton.styleFrom(
+            foregroundColor: TokenColors.accentLight,
+            padding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
+          ),
+          onPressed: _busy ? null : () => _run(fix.$2),
+          child: Text(fix.$1),
+        ),
+      if (view.state != MetricStateViewState.comingIn)
+        TextButton(
+          key: ValueKey('keyMetricNotTracked-${view.metric}'),
+          style: TextButton.styleFrom(
+            foregroundColor: TokenColors.textMuted,
+            padding: const EdgeInsets.symmetric(horizontal: TokenSpace.s8),
+            visualDensity: VisualDensity.compact,
+          ),
+          onPressed: _busy ? null : () => _notTracked(!notTracked),
+          child: Text(
+            notTracked
+                ? l10n.whatsComingInTrackIt
+                : l10n.whatsComingInDontTrack,
+          ),
+        ),
+    ],
+  );
 }

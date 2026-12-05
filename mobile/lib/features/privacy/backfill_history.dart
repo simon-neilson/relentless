@@ -104,37 +104,7 @@ class _BackfillHistoryReviewState extends ConsumerState<BackfillHistoryReview> {
     final days = history.value?.days ?? 0;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            TokenLayout.screenPaddingX,
-            TokenSpace.s12,
-            TokenSpace.s8,
-            0,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.backfillHistoryTitle, style: TokenText.title),
-                    Text(
-                      l10n.backfillHistoryDryRun,
-                      style: TokenText.caption.copyWith(
-                        color: TokenColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: const Icon(LucideIcons.x),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-        ),
+        _header(context, l10n),
         Expanded(
           child: switch (history) {
             AsyncValue(:final error?) => Padding(
@@ -151,45 +121,7 @@ class _BackfillHistoryReviewState extends ConsumerState<BackfillHistoryReview> {
                 style: TokenText.body.copyWith(color: TokenColors.textMuted),
               ),
             ),
-            _ => ListView(
-              padding: const EdgeInsets.fromLTRB(
-                TokenLayout.screenPaddingX,
-                TokenSpace.s12,
-                TokenLayout.screenPaddingX,
-                TokenSpace.s16,
-              ),
-              children: [
-                GlassCard(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: StatLine(
-                          label: l10n.backfillHistoryGaps,
-                          value: _kcal(gaps.length),
-                        ),
-                      ),
-                      Expanded(
-                        child: StatLine(
-                          label: l10n.backfillHistoryDays,
-                          value: _kcal(days),
-                        ),
-                      ),
-                      Expanded(
-                        child: StatLine(
-                          label: l10n.backfillFoodLabel,
-                          value: _kcal(history.value?.estimatedKcal),
-                          unit: 'kcal',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                for (final gap in gaps) ...[
-                  const SizedBox(height: TokenSpace.s12),
-                  _GapCard(gap: gap),
-                ],
-              ],
-            ),
+            _ => _gaps(l10n, gaps, days, history.value?.estimatedKcal),
           },
         ),
         // showAppSheet keeps it above the phone's navigation bar.
@@ -209,6 +141,81 @@ class _BackfillHistoryReviewState extends ConsumerState<BackfillHistoryReview> {
       ],
     );
   }
+
+  Widget _header(BuildContext context, AppLocalizations l10n) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      TokenLayout.screenPaddingX,
+      TokenSpace.s12,
+      TokenSpace.s8,
+      0,
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.backfillHistoryTitle, style: TokenText.title),
+              Text(
+                l10n.backfillHistoryDryRun,
+                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          icon: const Icon(LucideIcons.x),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+    ),
+  );
+
+  Widget _gaps(
+    AppLocalizations l10n,
+    List<BackfillGap> gaps,
+    int days,
+    num? estimatedKcal,
+  ) => ListView(
+    padding: const EdgeInsets.fromLTRB(
+      TokenLayout.screenPaddingX,
+      TokenSpace.s12,
+      TokenLayout.screenPaddingX,
+      TokenSpace.s16,
+    ),
+    children: [
+      GlassCard(
+        child: Row(
+          children: [
+            Expanded(
+              child: StatLine(
+                label: l10n.backfillHistoryGaps,
+                value: _kcal(gaps.length),
+              ),
+            ),
+            Expanded(
+              child: StatLine(
+                label: l10n.backfillHistoryDays,
+                value: _kcal(days),
+              ),
+            ),
+            Expanded(
+              child: StatLine(
+                label: l10n.backfillFoodLabel,
+                value: _kcal(estimatedKcal),
+                unit: 'kcal',
+              ),
+            ),
+          ],
+        ),
+      ),
+      for (final gap in gaps) ...[
+        const SizedBox(height: TokenSpace.s12),
+        _GapCard(gap: gap),
+      ],
+    ],
+  );
 }
 
 /// One gap: its dates, what the weight says, and its days when opened.

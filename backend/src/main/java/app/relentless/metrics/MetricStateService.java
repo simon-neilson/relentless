@@ -224,8 +224,8 @@ public class MetricStateService {
     }
 
     private Context context(UUID userId, Snapshot snapshot) {
-        SyncApi.SyncStatus status = sync.status(userId);
-        ZoneId zone = ZoneId.of(profiles.get(userId).timezone());
+        SyncApi.SyncStatus status = sync.statusBound(userId);
+        ZoneId zone = ZoneId.of(profiles.getBound(userId).timezone());
         Map<String, Choice> choices = new HashMap<>();
         jdbc.query(
                 "select metric, ignored_through, not_tracked from metric_choice where user_id = ?",

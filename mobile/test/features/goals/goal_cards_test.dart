@@ -60,12 +60,15 @@ void main() {
   test('a sparkline has a figure per day, the trend where there is one', () {
     final values = sparklineValues(
       TrendResponse.fromJson(
-        apiJson('TrendResponse', {
-          'series': [
-            {'date': '2026-06-13', 'value': 84.0, 'trend': 84.4},
-            {'date': '2026-06-15', 'value': 83.8},
-          ],
-        }),
+        apiJson(
+          'TrendResponse',
+          apiJson('TrendResponse', {
+            'series': [
+              {'date': '2026-06-13', 'value': 84.0, 'trend': 84.4},
+              {'date': '2026-06-15', 'value': 83.8},
+            ],
+          }),
+        ),
       ),
       DateTime(2026, 6, 15),
       3,
@@ -76,7 +79,13 @@ void main() {
 
   test('paused goals and reached dated goals are folded', () {
     GoalProgress of(String status, String cadence) => GoalProgress.fromJson(
-      apiJson('GoalProgress', {...goal('g', 'G', status), 'cadence': cadence}),
+      apiJson(
+        'GoalProgress',
+        apiJson('GoalProgress', {
+          ...goal('g', 'G', status),
+          'cadence': cadence,
+        }),
+      ),
     );
 
     expect(foldedGoal(of('PAUSED', 'DAILY')), isTrue);

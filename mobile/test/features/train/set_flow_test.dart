@@ -9,13 +9,16 @@ import 'package:relentless/features/train/set_flow.dart';
 void main() {
   ExerciseView exercise(String id, List<bool> done, {bool superset = false}) =>
       ExerciseView.fromJson(
-        apiJson('ExerciseView', {
-          'id': id,
-          'supersetWithNext': superset,
-          'sets': [
-            for (final (i, d) in done.indexed) {'setNo': i + 1, 'done': d},
-          ],
-        }),
+        apiJson(
+          'ExerciseView',
+          apiJson('ExerciseView', {
+            'id': id,
+            'supersetWithNext': superset,
+            'sets': [
+              for (final (i, d) in done.indexed) {'setNo': i + 1, 'done': d},
+            ],
+          }),
+        ),
       );
 
   test('after a set, the next one left after it, then the next exercise', () {

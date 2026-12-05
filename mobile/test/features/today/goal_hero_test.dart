@@ -29,26 +29,29 @@ GoalProgress _goal(
   int streak = 0,
   Map<String, Object?> more = const {},
 }) => GoalProgress.fromJson(
-  apiJson('GoalProgress', {
-    'id': id,
-    'name': name,
-    'kind': kind,
-    'metric': kind == 'HABIT' ? null : 'activity.steps',
-    'comparator': 'AT_LEAST',
-    'target': target,
-    'unit': unit,
-    'cadence': cadence,
-    'value': value,
-    'status': status,
-    'severity': 0.2,
-    'progress': progress,
-    'periodFrom': '2026-06-15',
-    'periodTo': '2026-06-15',
-    'streak': streak,
-    'history': <Object?>[],
-    'summary': name,
-    ...more,
-  }),
+  apiJson(
+    'GoalProgress',
+    apiJson('GoalProgress', {
+      'id': id,
+      'name': name,
+      'kind': kind,
+      'metric': kind == 'HABIT' ? null : 'activity.steps',
+      'comparator': 'AT_LEAST',
+      'target': target,
+      'unit': unit,
+      'cadence': cadence,
+      'value': value,
+      'status': status,
+      'severity': 0.2,
+      'progress': progress,
+      'periodFrom': '2026-06-15',
+      'periodTo': '2026-06-15',
+      'streak': streak,
+      'history': <Object?>[],
+      'summary': name,
+      ...more,
+    }),
+  ),
 );
 
 final _goals = [
@@ -95,29 +98,32 @@ final _goals = [
 ];
 
 final _line = TodayLine.fromJson(
-  apiJson('TodayLine', {
-    'kind': 'ATTENTION',
-    'total': 4,
-    'onTrack': 2,
-    'items': [
-      {
-        'goalId': 'g2',
-        'name': 'Sleep',
-        'status': 'BEHIND',
-        'fix': 'UNDER_A_DAY_THIS_WEEK',
-        'amount': 0.3,
-        'unit': 'h',
-      },
-      {
-        'goalId': 'g1',
-        'name': 'Steps',
-        'status': 'TO_GO',
-        'fix': 'SHORT_TODAY',
-        'amount': 1580,
-        'unit': 'steps',
-      },
-    ],
-  }),
+  apiJson(
+    'TodayLine',
+    apiJson('TodayLine', {
+      'kind': 'ATTENTION',
+      'total': 4,
+      'onTrack': 2,
+      'items': [
+        {
+          'goalId': 'g2',
+          'name': 'Sleep',
+          'status': 'BEHIND',
+          'fix': 'UNDER_A_DAY_THIS_WEEK',
+          'amount': 0.3,
+          'unit': 'h',
+        },
+        {
+          'goalId': 'g1',
+          'name': 'Steps',
+          'status': 'TO_GO',
+          'fix': 'SHORT_TODAY',
+          'amount': 1580,
+          'unit': 'steps',
+        },
+      ],
+    }),
+  ),
 );
 
 Widget _app(Widget child) => ProviderScope(

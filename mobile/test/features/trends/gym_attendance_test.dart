@@ -92,17 +92,26 @@ void main() {
   test('the goal is a days or workouts a week goal', () {
     GoalProgress goal(String metric, {String cadence = 'WEEKLY'}) =>
         GoalProgress.fromJson(
-          apiJson('GoalProgress', {
-            'id': metric,
-            'kind': 'MEASURED',
-            'metric': metric,
-            'comparator': 'AT_LEAST',
-            'target': 5,
-            'cadence': cadence,
-          }),
+          apiJson(
+            'GoalProgress',
+            apiJson('GoalProgress', {
+              'id': metric,
+              'kind': 'MEASURED',
+              'metric': metric,
+              'comparator': 'AT_LEAST',
+              'target': 5,
+              'cadence': cadence,
+            }),
+          ),
         );
     final sessions = SessionCategoriesResponse.fromJson(
-      apiJson('SessionCategoriesResponse', FakeBackend.starterSessionCatalog()),
+      apiJson(
+        'SessionCategoriesResponse',
+        apiJson(
+          'SessionCategoriesResponse',
+          FakeBackend.starterSessionCatalog(),
+        ),
+      ),
     );
     const days = 'sessions.workout.strength.days';
     num? of(List<GoalProgress>? goals) =>

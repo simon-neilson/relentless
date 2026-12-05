@@ -260,8 +260,6 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    const gap = SizedBox(height: TokenSpace.s20);
-    const labelGap = SizedBox(height: TokenSpace.s8);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -283,71 +281,10 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
         // Imperial only changes the height field so far, so the choice is
         // offered only to someone who already has it, to switch back
         // (app review, recommendation 8).
-        if (_imperialOffered) ...[
-          gap,
-          SectionLabel(l10n.profileUnits),
-          labelGap,
-          SegmentedButton<_Units>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: _Units.metric,
-                label: Text(l10n.profileUnitsMetric),
-              ),
-              ButtonSegment(
-                value: _Units.imperial,
-                label: Text(l10n.profileUnitsImperial),
-              ),
-            ],
-            selected: {_units},
-            onSelectionChanged: (selected) => _unitsChanged(selected.single),
-          ),
-        ],
-        gap,
-        SettingAnchor(
-          id: 'details.gymWeight',
-          child: SectionLabel(l10n.profileGymWeights),
-        ),
-        labelGap,
-        SegmentedButton<_GymUnit>(
-          key: const ValueKey('gymWeightUnit'),
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(value: _GymUnit.kg, label: Text(l10n.trainKg)),
-            ButtonSegment(value: _GymUnit.lb, label: Text(l10n.trainLb)),
-          ],
-          selected: {_gymUnit},
-          onSelectionChanged: (selected) =>
-              setState(() => _gymUnit = selected.single),
-        ),
-        const SizedBox(height: TokenSpace.s4),
-        Text(
-          l10n.profileGymWeightsHint,
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-        ),
-        gap,
-        SettingAnchor(
-          id: 'details.bodyWeight',
-          child: SectionLabel(l10n.profileBodyWeight),
-        ),
-        labelGap,
-        SegmentedButton<_BodyUnit>(
-          key: const ValueKey('bodyWeightUnit'),
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(value: _BodyUnit.kg, label: Text(l10n.trainKg)),
-            ButtonSegment(value: _BodyUnit.lb, label: Text(l10n.trainLb)),
-          ],
-          selected: {_bodyUnit},
-          onSelectionChanged: (selected) =>
-              setState(() => _bodyUnit = selected.single),
-        ),
-        const SizedBox(height: TokenSpace.s4),
-        Text(
-          l10n.profileBodyWeightHint,
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-        ),
-        gap,
+        if (_imperialOffered) ...[_gap, ..._unitsChoice(l10n)],
+        _gap,
+        ..._weightUnits(l10n),
+        _gap,
         SettingAnchor(
           id: 'details.dob',
           child: TextField(
@@ -361,60 +298,12 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             ),
           ),
         ),
-        gap,
-        SettingAnchor(id: 'details.sex', child: SectionLabel(l10n.profileSex)),
-        labelGap,
-        SegmentedButton<_Sex>(
-          showSelectedIcon: false,
-          emptySelectionAllowed: true,
-          segments: [
-            ButtonSegment(
-              value: _Sex.female,
-              label: Text(l10n.profileSexFemale),
-            ),
-            ButtonSegment(value: _Sex.male, label: Text(l10n.profileSexMale)),
-          ],
-          selected: {?_sex},
-          onSelectionChanged: (selected) =>
-              setState(() => _sex = selected.firstOrNull),
-        ),
-        labelGap,
-        Text(
-          l10n.profileSexHelp,
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-        ),
-        gap,
-        if (_metric)
-          SettingAnchor(
-            id: 'details.height',
-            child: _heightField(_cm, l10n.profileHeightCm, decimal: true),
-          )
-        else ...[
-          SettingAnchor(
-            id: 'details.height',
-            child: SectionLabel(l10n.profileHeight),
-          ),
-          labelGap,
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _heightField(_feet, l10n.profileHeightFeet)),
-              const SizedBox(width: TokenSpace.s12),
-              Expanded(child: _heightField(_inches, l10n.profileHeightInches)),
-            ],
-          ),
-        ],
-        if (_heightInvalid || _problem?.fieldErrors['heightCm'] != null) ...[
-          labelGap,
-          ErrorMessage(
-            _problem?.fieldErrors['heightCm'] ??
-                (_metric
-                    ? l10n.profileHeightRangeMetric
-                    : l10n.profileHeightRangeImperial),
-          ),
-        ],
+        _gap,
+        ..._sexChoice(l10n),
+        _gap,
+        ..._height(l10n),
         if (_problem case final problem?) ...[
-          gap,
+          _gap,
           ErrorMessage(problem.message(l10n)),
         ],
         const SizedBox(height: TokenSpace.s24),
@@ -432,6 +321,130 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
       ],
     );
   }
+
+  static const _gap = SizedBox(height: TokenSpace.s20);
+  static const _labelGap = SizedBox(height: TokenSpace.s8);
+
+  List<Widget> _unitsChoice(AppLocalizations l10n) => [
+    SectionLabel(l10n.profileUnits),
+    _labelGap,
+    SegmentedButton<_Units>(
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(
+          value: _Units.metric,
+          label: Text(l10n.profileUnitsMetric),
+        ),
+        ButtonSegment(
+          value: _Units.imperial,
+          label: Text(l10n.profileUnitsImperial),
+        ),
+      ],
+      selected: {_units},
+      onSelectionChanged: (selected) => _unitsChanged(selected.single),
+    ),
+  ];
+
+  /// Gym weights and body weight, each in kg or lb.
+  List<Widget> _weightUnits(AppLocalizations l10n) => [
+    SettingAnchor(
+      id: 'details.gymWeight',
+      child: SectionLabel(l10n.profileGymWeights),
+    ),
+    _labelGap,
+    SegmentedButton<_GymUnit>(
+      key: const ValueKey('gymWeightUnit'),
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(value: _GymUnit.kg, label: Text(l10n.trainKg)),
+        ButtonSegment(value: _GymUnit.lb, label: Text(l10n.trainLb)),
+      ],
+      selected: {_gymUnit},
+      onSelectionChanged: (selected) =>
+          setState(() => _gymUnit = selected.single),
+    ),
+    const SizedBox(height: TokenSpace.s4),
+    Text(
+      l10n.profileGymWeightsHint,
+      style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+    ),
+    _gap,
+    SettingAnchor(
+      id: 'details.bodyWeight',
+      child: SectionLabel(l10n.profileBodyWeight),
+    ),
+    _labelGap,
+    SegmentedButton<_BodyUnit>(
+      key: const ValueKey('bodyWeightUnit'),
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(value: _BodyUnit.kg, label: Text(l10n.trainKg)),
+        ButtonSegment(value: _BodyUnit.lb, label: Text(l10n.trainLb)),
+      ],
+      selected: {_bodyUnit},
+      onSelectionChanged: (selected) =>
+          setState(() => _bodyUnit = selected.single),
+    ),
+    const SizedBox(height: TokenSpace.s4),
+    Text(
+      l10n.profileBodyWeightHint,
+      style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+    ),
+  ];
+
+  List<Widget> _sexChoice(AppLocalizations l10n) => [
+    SettingAnchor(id: 'details.sex', child: SectionLabel(l10n.profileSex)),
+    _labelGap,
+    SegmentedButton<_Sex>(
+      showSelectedIcon: false,
+      emptySelectionAllowed: true,
+      segments: [
+        ButtonSegment(value: _Sex.female, label: Text(l10n.profileSexFemale)),
+        ButtonSegment(value: _Sex.male, label: Text(l10n.profileSexMale)),
+      ],
+      selected: {?_sex},
+      onSelectionChanged: (selected) =>
+          setState(() => _sex = selected.firstOrNull),
+    ),
+    _labelGap,
+    Text(
+      l10n.profileSexHelp,
+      style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+    ),
+  ];
+
+  /// Height in the units in use, and why it was turned down.
+  List<Widget> _height(AppLocalizations l10n) => [
+    if (_metric)
+      SettingAnchor(
+        id: 'details.height',
+        child: _heightField(_cm, l10n.profileHeightCm, decimal: true),
+      )
+    else ...[
+      SettingAnchor(
+        id: 'details.height',
+        child: SectionLabel(l10n.profileHeight),
+      ),
+      _labelGap,
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: _heightField(_feet, l10n.profileHeightFeet)),
+          const SizedBox(width: TokenSpace.s12),
+          Expanded(child: _heightField(_inches, l10n.profileHeightInches)),
+        ],
+      ),
+    ],
+    if (_heightInvalid || _problem?.fieldErrors['heightCm'] != null) ...[
+      _labelGap,
+      ErrorMessage(
+        _problem?.fieldErrors['heightCm'] ??
+            (_metric
+                ? l10n.profileHeightRangeMetric
+                : l10n.profileHeightRangeImperial),
+      ),
+    ],
+  ];
 
   Widget _heightField(
     TextEditingController controller,
