@@ -8,7 +8,6 @@ import app.relentless.context.targets.TargetComparator;
 import app.relentless.context.targets.TargetService;
 import app.relentless.context.targets.TargetService.Goal;
 import app.relentless.context.targets.TargetsApi;
-import app.relentless.engine.DayRules;
 import app.relentless.goals.GoalsApi.GoalKind;
 import app.relentless.goals.GoalsApi.GoalProgress;
 import app.relentless.goals.GoalsApi.GoalsResponse;
@@ -188,10 +187,7 @@ public class GoalsService {
         for (Goal goal : retired) {
             LocalDate retiredOn = goal.target().updatedAt() == null
                     ? snapshot.today()
-                    : DayRules.dayOf(
-                            goal.target().updatedAt(),
-                            snapshot.zone(),
-                            snapshot.params().dayCutoffHour());
+                    : snapshot.dayOf(goal.target().updatedAt());
             GoalProgress judged = judge(
                     userId, goal, snapshot, retiredOn, plans.get(goal.target().id()), minWeeks, null);
             found.add(new GoalsApi.PastGoal(judged, retiredOn, reachedOn(judged)));
@@ -339,10 +335,7 @@ public class GoalsService {
     /** The day a goal started from: its first valid day, or the day it was added. */
     static LocalDate startedOn(Goal goal, Snapshot snapshot) {
         TargetsApi.Target t = goal.target();
-        return t.validFrom() != null
-                ? t.validFrom()
-                : DayRules.dayOf(
-                        goal.createdAt(), snapshot.zone(), snapshot.params().dayCutoffHour());
+        return t.validFrom() != null ? t.validFrom() : snapshot.dayOf(goal.createdAt());
     }
 
     /** The figure a goal aims for, with a deficit's sign put right. */

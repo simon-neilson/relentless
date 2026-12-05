@@ -202,7 +202,7 @@ class AgentLoopIntegrationTest extends IntegrationTest {
             assertThat(request._additionalBodyProperties().get("thinking").toString())
                     .contains("drop_block");
             assertThat(String.join(",", request._additionalHeaders().values("anthropic-beta")))
-                    .contains(AgentLoop.THINKING_BINDING_BETA);
+                    .contains(ClaudeRequests.THINKING_BINDING_BETA);
         }
         assertThat(String.join(",", retry._additionalHeaders().values("anthropic-beta")))
                 .contains("server-side-fallback-2026-07-01");

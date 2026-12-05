@@ -137,7 +137,7 @@ public class StatsTargets implements DerivedTargets {
         List<Target> drawn = new ArrayList<>();
         // The most recently changed first: where two goals aim at the same figure, such as protein
         // from two sections, what the person said last is the one a single bar or budget uses.
-        List<TargetsApi.Target> confirmed = new ArrayList<>(targets.confirmed(userId, date));
+        List<TargetsApi.Target> confirmed = new ArrayList<>(targets.confirmedBound(userId, date));
         confirmed.sort(java.util.Comparator.comparing(
                 TargetsApi.Target::updatedAt, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
         for (TargetsApi.Target t : confirmed) {

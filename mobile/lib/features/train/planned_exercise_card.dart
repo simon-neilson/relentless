@@ -59,189 +59,206 @@ class PlannedExerciseCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  ReorderableDragStartListener(
-                    index: index,
-                    child: SizedBox.square(
-                      dimension: TokenLayout.minTouchTarget,
-                      child: Icon(
-                        LucideIcons.gripVertical,
-                        size: 18,
-                        semanticLabel: l10n.trainDragToReorder,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: InkWell(
-                      onTap: onTap,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.name,
-                              style: TokenText.bodyS.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              expanded
-                                  ? l10n.trainCountsAs(
-                                      item.rule.title(l10n).toLowerCase(),
-                                    )
-                                  : _summary(l10n, item, rest),
-                              style: muted,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              _heading(l10n, rest, muted),
               if (expanded) ...[
                 const SizedBox(height: 8),
-                _Labelled(
-                  label: item.weightAndReps
-                      ? l10n.trainSetsRange
-                      : l10n.trainRoundsRange,
-                  child: StepperField(
-                    value: '${item.sets}',
-                    unit: l10n.trainSetsUnit,
-                    decimal: false,
-                    semanticsLabel: l10n.trainSets,
-                    decreaseLabel: l10n.trainFewerSets,
-                    increaseLabel: l10n.trainMoreSets,
-                    onStep: (d) {
-                      item.sets = (item.sets + d).clamp(1, item.maxSets);
-                      onChanged();
-                    },
-                    onTyped: (n) {
-                      item.sets = n.round().clamp(1, item.maxSets);
-                      onChanged();
-                    },
-                  ),
-                ),
+                _setsField(l10n),
                 const SizedBox(height: 8),
                 ..._targets(l10n, item, onChanged),
-                if (item.records.contains(SetQuantity.reps))
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _Labelled(
-                          label: l10n.trainRepsFrom,
-                          child: StepperField(
-                            value: '${item.repMin}',
-                            unit: l10n.trainReps,
-                            decimal: false,
-                            semanticsLabel: l10n.trainRepsFrom,
-                            decreaseLabel: l10n.trainFewerReps,
-                            increaseLabel: l10n.trainMoreReps,
-                            onStep: (d) {
-                              item.repMin = (item.repMin + d).clamp(
-                                1,
-                                item.repMax,
-                              );
-                              onChanged();
-                            },
-                            onTyped: (n) {
-                              item.repMin = n.round().clamp(1, item.repMax);
-                              onChanged();
-                            },
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _Labelled(
-                          label: l10n.trainRepsTo,
-                          child: StepperField(
-                            value: '${item.repMax}',
-                            unit: l10n.trainReps,
-                            decimal: false,
-                            semanticsLabel: l10n.trainRepsTo,
-                            decreaseLabel: l10n.trainFewerReps,
-                            increaseLabel: l10n.trainMoreReps,
-                            onStep: (d) {
-                              item.repMax = (item.repMax + d).clamp(
-                                item.repMin,
-                                100,
-                              );
-                              onChanged();
-                            },
-                            onTyped: (n) {
-                              item.repMax = n.round().clamp(item.repMin, 100);
-                              onChanged();
-                            },
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                if (item.records.contains(SetQuantity.reps)) _repRange(l10n),
                 if (item.records.contains(SetQuantity.reps))
                   const SizedBox(height: 8),
-                _Labelled(
-                  label: l10n.trainRest,
-                  child: StepperField(
-                    value: '${rest}s',
-                    unit: item.rest == null
-                        ? l10n.trainRestDefault
-                        : l10n.trainSeconds15,
-                    decimal: false,
-                    semanticsLabel: l10n.trainRest,
-                    decreaseLabel: l10n.trainLessRest,
-                    increaseLabel: l10n.trainMoreRest,
-                    onStep: (d) {
-                      item.rest = (rest + d * 15).clamp(0, 900);
-                      onChanged();
-                    },
-                    onTyped: (n) {
-                      item.rest = n.round().clamp(0, 900);
-                      onChanged();
-                    },
-                  ),
-                ),
-                SwitchListTile(
-                  contentPadding: const EdgeInsets.only(left: 8),
-                  dense: true,
-                  title: Text(l10n.trainRestAfterEachSet),
-                  subtitle: Text(
-                    item.superset
-                        ? l10n.trainRestAfterSuperset
-                        : l10n.trainRestAfterHint,
-                    style: muted,
-                  ),
-                  // In a superset only the group's last exercise rests.
-                  value: item.restAfter && !item.superset,
-                  onChanged: item.superset
-                      ? null
-                      : (on) {
-                          item.restAfter = on;
-                          onChanged();
-                        },
-                ),
-                Wrap(
-                  spacing: 4,
-                  children: [
-                    TextButton.icon(
-                      icon: const Icon(LucideIcons.pencil, size: 16),
-                      label: Text(l10n.trainEditExercise),
-                      onPressed: onEdit,
-                    ),
-                    TextButton.icon(
-                      icon: const Icon(LucideIcons.copy, size: 16),
-                      label: Text(l10n.trainCopyAsNew),
-                      onPressed: onCopy,
-                    ),
-                  ],
-                ),
+                _restField(l10n, rest),
+                _restAfter(l10n, muted),
+                _actions(l10n),
               ],
             ],
           ),
         ),
       ),
+    );
+  }
+
+  /// The drag handle, the name, and a summary or what its weight counts as.
+  Widget _heading(AppLocalizations l10n, int rest, TextStyle muted) {
+    return Row(
+      children: [
+        ReorderableDragStartListener(
+          index: index,
+          child: SizedBox.square(
+            dimension: TokenLayout.minTouchTarget,
+            child: Icon(
+              LucideIcons.gripVertical,
+              size: 18,
+              semanticLabel: l10n.trainDragToReorder,
+            ),
+          ),
+        ),
+        Expanded(
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    style: TokenText.bodyS.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    expanded
+                        ? l10n.trainCountsAs(
+                            item.rule.title(l10n).toLowerCase(),
+                          )
+                        : _summary(l10n, item, rest),
+                    style: muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// How many sets, or rounds.
+  Widget _setsField(AppLocalizations l10n) {
+    return _Labelled(
+      label: item.weightAndReps ? l10n.trainSetsRange : l10n.trainRoundsRange,
+      child: StepperField(
+        value: '${item.sets}',
+        unit: l10n.trainSetsUnit,
+        decimal: false,
+        semanticsLabel: l10n.trainSets,
+        decreaseLabel: l10n.trainFewerSets,
+        increaseLabel: l10n.trainMoreSets,
+        onStep: (d) {
+          item.sets = (item.sets + d).clamp(1, item.maxSets);
+          onChanged();
+        },
+        onTyped: (n) {
+          item.sets = n.round().clamp(1, item.maxSets);
+          onChanged();
+        },
+      ),
+    );
+  }
+
+  /// The rep range, for exercises that record reps.
+  Widget _repRange(AppLocalizations l10n) {
+    return Row(
+      children: [
+        Expanded(
+          child: _Labelled(
+            label: l10n.trainRepsFrom,
+            child: StepperField(
+              value: '${item.repMin}',
+              unit: l10n.trainReps,
+              decimal: false,
+              semanticsLabel: l10n.trainRepsFrom,
+              decreaseLabel: l10n.trainFewerReps,
+              increaseLabel: l10n.trainMoreReps,
+              onStep: (d) {
+                item.repMin = (item.repMin + d).clamp(1, item.repMax);
+                onChanged();
+              },
+              onTyped: (n) {
+                item.repMin = n.round().clamp(1, item.repMax);
+                onChanged();
+              },
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _Labelled(
+            label: l10n.trainRepsTo,
+            child: StepperField(
+              value: '${item.repMax}',
+              unit: l10n.trainReps,
+              decimal: false,
+              semanticsLabel: l10n.trainRepsTo,
+              decreaseLabel: l10n.trainFewerReps,
+              increaseLabel: l10n.trainMoreReps,
+              onStep: (d) {
+                item.repMax = (item.repMax + d).clamp(item.repMin, 100);
+                onChanged();
+              },
+              onTyped: (n) {
+                item.repMax = n.round().clamp(item.repMin, 100);
+                onChanged();
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The rest after each set, or the exercise's default.
+  Widget _restField(AppLocalizations l10n, int rest) {
+    return _Labelled(
+      label: l10n.trainRest,
+      child: StepperField(
+        value: '${rest}s',
+        unit: item.rest == null ? l10n.trainRestDefault : l10n.trainSeconds15,
+        decimal: false,
+        semanticsLabel: l10n.trainRest,
+        decreaseLabel: l10n.trainLessRest,
+        increaseLabel: l10n.trainMoreRest,
+        onStep: (d) {
+          item.rest = (rest + d * 15).clamp(0, 900);
+          onChanged();
+        },
+        onTyped: (n) {
+          item.rest = n.round().clamp(0, 900);
+          onChanged();
+        },
+      ),
+    );
+  }
+
+  /// Whether to rest after each set; in a superset only the last one rests.
+  Widget _restAfter(AppLocalizations l10n, TextStyle muted) {
+    return SwitchListTile(
+      contentPadding: const EdgeInsets.only(left: 8),
+      dense: true,
+      title: Text(l10n.trainRestAfterEachSet),
+      subtitle: Text(
+        item.superset ? l10n.trainRestAfterSuperset : l10n.trainRestAfterHint,
+        style: muted,
+      ),
+      // In a superset only the group's last exercise rests.
+      value: item.restAfter && !item.superset,
+      onChanged: item.superset
+          ? null
+          : (on) {
+              item.restAfter = on;
+              onChanged();
+            },
+    );
+  }
+
+  /// Change the exercise everywhere, or copy it as a new one.
+  Widget _actions(AppLocalizations l10n) {
+    return Wrap(
+      spacing: 4,
+      children: [
+        TextButton.icon(
+          icon: const Icon(LucideIcons.pencil, size: 16),
+          label: Text(l10n.trainEditExercise),
+          onPressed: onEdit,
+        ),
+        TextButton.icon(
+          icon: const Icon(LucideIcons.copy, size: 16),
+          label: Text(l10n.trainCopyAsNew),
+          onPressed: onCopy,
+        ),
+      ],
     );
   }
 }
