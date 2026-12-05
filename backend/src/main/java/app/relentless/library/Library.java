@@ -90,6 +90,22 @@ final class Library {
         return quantity.multiply(size);
     }
 
+    /** Whether a unit names a serving rather than a count of something or a measure. */
+    static boolean isServing(String unit) {
+        return unit != null && SERVINGS.contains(unit.strip().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * A food per 100 g or per 100 ml in grams or millilitres: the amount a quantity in a weight or
+     * volume unit comes to, for its standard serve (FR-FOOD-05, D76). Null for any other basis.
+     */
+    static BigDecimal measured(FoodBasis basis, BigDecimal quantity, String unit) {
+        if (quantity == null || (basis != FoodBasis.PER_100G && basis != FoodBasis.PER_100ML)) {
+            return null;
+        }
+        return factor(basis, quantity, unit).multiply(BigDecimal.valueOf(100)).setScale(1, RoundingMode.HALF_UP);
+    }
+
     /** Units that name a serving rather than a count of something. */
     private static final Set<String> SERVINGS = Set.of("serving", "servings", "serve", "serves", "portion", "portions");
 

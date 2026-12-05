@@ -8753,6 +8753,14 @@
               "null"
             ]
           },
+          "serveSize": {
+            "maximum": 10000,
+            "minimum": 0.1,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "servingNote": {
             "maxLength": 120,
             "minLength": 0,
@@ -8848,6 +8856,12 @@
               "RECONSTRUCTED"
             ],
             "type": "string"
+          },
+          "serveSize": {
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "servingNote": {
             "type": [

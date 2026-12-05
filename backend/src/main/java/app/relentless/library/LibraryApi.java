@@ -27,13 +27,20 @@ public final class LibraryApi {
     /**
      * A food, with nutrition per its basis: per 100 g, per 100 ml, per piece or per serving.
      *
-     * @param servingNote what one piece or serving is, such as "1 medium banana"
+     * @param servingNote what one piece or serving is, such as "1 medium banana"; for a food per 100 g
+     *     or per 100 ml, what its standard serve is called, such as "1 cup"
+     * @param serveSize for a food per 100 g or per 100 ml, its standard serve in grams or
+     *     millilitres (D76); ignored for any other basis, whose serve is one piece or serving
      */
     public record FoodItemInput(
             @NotBlank @Size(max = 120) String name,
             @Schema(nullable = true) @Size(max = 10) List<@NotBlank @Size(max = 60) String> aliases,
             @NotNull FoodBasis basis,
             @Schema(nullable = true) @Size(max = 120) String servingNote,
+
+            @Schema(nullable = true) @DecimalMin("0.1") @DecimalMax("10000")
+            BigDecimal serveSize,
+
             @NotNull @DecimalMin("0") @DecimalMax("20000") BigDecimal kcal,
 
             @Schema(nullable = true) @DecimalMin("0") @DecimalMax("2000")
@@ -62,6 +69,7 @@ public final class LibraryApi {
             List<String> aliases,
             FoodBasis basis,
             @Schema(nullable = true) String servingNote,
+            @Schema(nullable = true) BigDecimal serveSize,
             BigDecimal kcal,
             @Schema(nullable = true) BigDecimal proteinG,
             @Schema(nullable = true) BigDecimal carbsG,
@@ -161,7 +169,8 @@ public final class LibraryApi {
     /**
      * Logs a library food directly, with no AI call (FR-FOOD-09).
      *
-     * @param quantity in the food's basis: grams, millilitres or a count; one serving when left out
+     * @param quantity in the food's basis: grams, millilitres or a count; or, with a unit of "serve",
+     *     a number of its standard serves (D76); one serve or serving when left out
      */
     public record LogFoodRequest(
             @Schema(nullable = true) LocalDate occurredOn,

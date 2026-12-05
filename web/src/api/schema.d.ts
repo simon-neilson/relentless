@@ -8674,6 +8674,7 @@ export interface components {
             proteinG?: number | null;
             /** @enum {string|null} */
             provenance?: "PRECISE" | "ESTIMATED" | "RECONSTRUCTED" | null;
+            serveSize?: number | null;
             servingNote?: string | null;
             sugarG?: number | null;
         };
@@ -8694,6 +8695,7 @@ export interface components {
             proteinG?: number | null;
             /** @enum {string} */
             provenance?: "PRECISE" | "ESTIMATED" | "RECONSTRUCTED";
+            serveSize?: number | null;
             servingNote?: string | null;
             sugarG?: number | null;
             /** Format: int32 */

@@ -15,46 +15,47 @@ class FoodSuggestionFood {
     required this.name,
     this.proteinG,
     this.provenance,
+    this.serveSize,
     this.servingNote,
     this.sugarG,
     this.additionalProperties = const {},
   });
 
-  factory FoodSuggestionFood.fromJson(Map<String, Object?> json) =>
-      FoodSuggestionFood(
-        alcoholStd: json.containsKey("alcoholStd")
-            ? json["alcoholStd"] as num?
-            : null,
-        aliases: json.containsKey("aliases")
-            ? json["aliases"] == null
-                  ? null
-                  : (json["aliases"] as List<Object?>)
-                        .map((item) => item as String)
-                        .toList()
-            : null,
-        basis: FoodItemInputBasis.fromJson(json["basis"]),
-        carbsG: json.containsKey("carbsG") ? json["carbsG"] as num? : null,
-        fatG: json.containsKey("fatG") ? json["fatG"] as num? : null,
-        fibreG: json.containsKey("fibreG") ? json["fibreG"] as num? : null,
-        kcal: json["kcal"] as num,
-        name: json["name"] as String,
-        proteinG: json.containsKey("proteinG")
-            ? json["proteinG"] as num?
-            : null,
-        provenance: json.containsKey("provenance")
-            ? json["provenance"] == null
-                  ? null
-                  : FoodItemInputProvenance.fromJson(json["provenance"])
-            : null,
-        servingNote: json.containsKey("servingNote")
-            ? json["servingNote"] as String?
-            : null,
-        sugarG: json.containsKey("sugarG") ? json["sugarG"] as num? : null,
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory FoodSuggestionFood.fromJson(
+    Map<String, Object?> json,
+  ) => FoodSuggestionFood(
+    alcoholStd: json.containsKey("alcoholStd")
+        ? json["alcoholStd"] as num?
+        : null,
+    aliases: json.containsKey("aliases")
+        ? json["aliases"] == null
+              ? null
+              : (json["aliases"] as List<Object?>)
+                    .map((item) => item as String)
+                    .toList()
+        : null,
+    basis: FoodItemInputBasis.fromJson(json["basis"]),
+    carbsG: json.containsKey("carbsG") ? json["carbsG"] as num? : null,
+    fatG: json.containsKey("fatG") ? json["fatG"] as num? : null,
+    fibreG: json.containsKey("fibreG") ? json["fibreG"] as num? : null,
+    kcal: json["kcal"] as num,
+    name: json["name"] as String,
+    proteinG: json.containsKey("proteinG") ? json["proteinG"] as num? : null,
+    provenance: json.containsKey("provenance")
+        ? json["provenance"] == null
+              ? null
+              : FoodItemInputProvenance.fromJson(json["provenance"])
+        : null,
+    serveSize: json.containsKey("serveSize") ? json["serveSize"] as num? : null,
+    servingNote: json.containsKey("servingNote")
+        ? json["servingNote"] as String?
+        : null,
+    sugarG: json.containsKey("sugarG") ? json["sugarG"] as num? : null,
+    additionalProperties: {
+      for (final entry in json.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    },
+  );
 
   final num? alcoholStd;
 
@@ -76,6 +77,8 @@ class FoodSuggestionFood {
 
   final FoodItemInputProvenance? provenance;
 
+  final num? serveSize;
+
   final String? servingNote;
 
   final num? sugarG;
@@ -91,6 +94,7 @@ class FoodSuggestionFood {
     "name",
     "proteinG",
     "provenance",
+    "serveSize",
     "servingNote",
     "sugarG",
   };
@@ -111,6 +115,7 @@ class FoodSuggestionFood {
     "name": this.name,
     if (this.proteinG != null) "proteinG": this.proteinG,
     if (this.provenance != null) "provenance": this.provenance?.toJson(),
+    if (this.serveSize != null) "serveSize": this.serveSize,
     if (this.servingNote != null) "servingNote": this.servingNote,
     if (this.sugarG != null) "sugarG": this.sugarG,
   };

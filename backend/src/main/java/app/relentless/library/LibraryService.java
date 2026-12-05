@@ -195,6 +195,8 @@ public class LibraryService {
                 List.of(),
                 basis,
                 servingNote,
+                // The amount logged is its standard serve (D76).
+                Library.measured(basis, f.quantity(), f.unit()),
                 perUnit(f.kcal(), per, 1),
                 perUnit(f.proteinG(), per, 1),
                 perUnit(f.carbsG(), per, 1),
@@ -232,6 +234,15 @@ public class LibraryService {
         LocalDate day = request.occurredOn() == null ? entries.currentDay(userId) : request.occurredOn();
         EntryInput input =
                 foodEntry(userId, id, request.quantity(), request.unit(), day, request.time(), request.mealSlot());
+        // A food per 100 g or per 100 ml with no standard serve takes the first amount logged from
+        // its chip as one, so it asks how many next time (D76).
+        FoodItem item = food(userId, id);
+        if (item.getServeSize() == null && !Library.isServing(request.unit())) {
+            BigDecimal measured = Library.measured(item.getBasis(), request.quantity(), request.unit());
+            if (measured != null && measured.signum() > 0 && measured.compareTo(BigDecimal.valueOf(10_000)) <= 0) {
+                item.setServeSize(measured);
+            }
+        }
         return entries.logBound(userId, List.of(input), ChangeMeta.of(ChangeOrigin.FORM, idempotencyKey));
     }
 
@@ -246,9 +257,21 @@ public class LibraryService {
         if (item.getArchivedAt() != null) {
             throw Problems.badRequest("That library food is archived.");
         }
+        String description;
+        if (item.getServeSize() != null && (quantity == null || Library.isServing(unit))) {
+            // Standard serves are logged as their weight or volume, so the entry scales and edits
+            // like any other (D76).
+            BigDecimal serves = quantity == null ? BigDecimal.ONE : quantity;
+            description = serves.compareTo(BigDecimal.ONE) == 0
+                    ? item.getName()
+                    : Library.plain(serves) + " × " + item.getName();
+            quantity = serves.multiply(item.getServeSize()).setScale(1, RoundingMode.HALF_UP);
+            unit = servingUnit(item.getBasis());
+        } else {
+            description = describe(item, quantity, unit);
+        }
         BigDecimal factor = Library.factor(item.getBasis(), quantity, unit);
         item.used(clock.instant());
-        String description = describe(item, quantity, unit);
         return new EntryInput(
                 EntryKind.FOOD,
                 day,
@@ -731,6 +754,7 @@ public class LibraryService {
                 List.copyOf(f.getAliases()),
                 f.getBasis(),
                 f.getServingNote(),
+                Library.plain(f.getServeSize()),
                 Library.plain(f.getKcal()),
                 Library.plain(f.getProteinG()),
                 Library.plain(f.getCarbsG()),
