@@ -193,6 +193,7 @@ class _GoalProgressAnimationState extends State<GoalProgressAnimation>
                 target: 8000,
                 value: caughtUp ? 8310 : 5120,
                 progress: caughtUp ? 1 : 0.64,
+                showsCount: true,
                 status: caughtUp
                     ? GoalProgressStatus.onTrack
                     : GoalProgressStatus.behind,
@@ -213,6 +214,7 @@ class _GoalProgressAnimationState extends State<GoalProgressAnimation>
                 target: 7,
                 value: 5,
                 progress: 5 / 7,
+                showsCount: true,
                 status: GoalProgressStatus.onTrack,
               );
               return Opacity(

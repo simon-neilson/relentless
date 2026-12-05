@@ -47,6 +47,8 @@ GoalProgress _goal(
     'streak': streak,
     'history': <Object?>[],
     'summary': name,
+    // As the server sends it: whether the row shows "3 / 5".
+    'showsCount': true,
     ...more,
   }),
 );
@@ -78,7 +80,13 @@ final _goals = [
     target: 82,
     unit: 'kg',
     progress: 0.62,
-    more: {'start': 92.9, 'expected': 87, 'due': '2027-03-01'},
+    more: {
+      'start': 92.9,
+      'expected': 87,
+      'due': '2027-03-01',
+      // As the server works it out: (87 - 92.9) / (82 - 92.9).
+      'paceShare': 5.9 / 10.9,
+    },
   ),
   _goal(
     'g4',

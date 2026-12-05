@@ -22,7 +22,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.beans.factory.annotation.AnnotatedBeanDefinition;
@@ -149,17 +148,28 @@ class OpenApiConfig {
     }
 
     /**
-     * The one record among [candidates] whose components are exactly the schema's [properties], or
-     * null when none is, or more than one, so a record is never guessed at.
+     * The one record among [candidates] whose components are all among the schema's [properties] (a
+     * record can add properties of its own through accessors), or null when none is, or more than
+     * one covers the most of them, so a record is never guessed at.
      */
     private static Class<?> recordFor(List<Class<?>> candidates, Set<String> properties) {
         List<Class<?>> matching = candidates.stream()
                 .filter(type -> Arrays.stream(type.getRecordComponents())
                         .map(RecordComponent::getName)
-                        .collect(Collectors.toSet())
-                        .equals(properties))
+                        .allMatch(properties::contains))
                 .toList();
-        return matching.size() == 1 ? matching.getFirst() : null;
+        if (matching.size() <= 1) {
+            return matching.isEmpty() ? null : matching.getFirst();
+        }
+        // Several fit: the one that covers the most properties, if only one does.
+        int most = matching.stream()
+                .mapToInt(type -> type.getRecordComponents().length)
+                .max()
+                .orElse(0);
+        List<Class<?>> widest = matching.stream()
+                .filter(type -> type.getRecordComponents().length == most)
+                .toList();
+        return widest.size() == 1 ? widest.getFirst() : null;
     }
 
     /** The schemas of every request body and parameter. */

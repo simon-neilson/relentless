@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart' show Scrollable, Switch, ValueKey;
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/today/edit_today_screen.dart';
-import 'package:relentless/features/today/goals_card.dart';
 import 'package:relentless/features/today/goals_data.dart';
 import 'package:relentless/features/today/metric_tiles.dart';
 import 'package:relentless/features/trends/goals_section.dart';
@@ -57,6 +56,8 @@ void main() {
     'streak': ticked == true ? 3 : 0,
     'history': ['DONE', 'OFF_TRACK', 'DONE'],
     'summary': name,
+    // As the server sends it: whether the row shows "3 / 5".
+    'showsCount': true,
     ...more,
   };
 
@@ -91,6 +92,8 @@ void main() {
         'startedOn': '2026-05-01',
         'due': '2026-09-01',
         'neededPerWeek': -0.6,
+        // As the server works it out: (96 - 100) / (90 - 100).
+        'paceShare': 0.4,
       },
     ),
     goal(
@@ -201,7 +204,10 @@ void main() {
           cadence: 'DAILY',
           status: 'PAUSED',
           unit: 'bpm',
-          more: {'source': source('PAUSED', 'NO_SOURCE', 'GONE')},
+          more: {
+            'source': source('PAUSED', 'NO_SOURCE', 'GONE'),
+            'showsCount': false,
+          },
         ),
         goal(
           'l1',
@@ -445,25 +451,5 @@ void main() {
       }),
     );
     expect(goalHits(habit), (hits: 2, total: 3));
-  });
-
-  test('the pace tick sits where the line is today', () {
-    final waist = GoalProgress.fromJson(
-      apiJson('GoalProgress', {
-        'cadence': 'BY_DATE',
-        'start': 100,
-        'target': 90,
-        'expected': 96,
-      }),
-    );
-    expect(paceShare(waist), closeTo(0.4, 1e-9));
-    expect(
-      paceShare(
-        GoalProgress.fromJson(
-          apiJson('GoalProgress', {'cadence': 'DAILY', 'target': 1}),
-        ),
-      ),
-      isNull,
-    );
   });
 }

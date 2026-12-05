@@ -10371,6 +10371,13 @@
           "onDeficit": {
             "type": "boolean"
           },
+          "paceShare": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "parts": {
             "items": {
               "$ref": "#/components/schemas/GoalPart"
@@ -10412,6 +10419,9 @@
             "type": "number"
           },
           "showOnToday": {
+            "type": "boolean"
+          },
+          "showsCount": {
             "type": "boolean"
           },
           "source": {

@@ -6,7 +6,7 @@ import app.relentless.sync.seams.DeviceExercise;
 import app.relentless.sync.seams.DeviceProvenance;
 import app.relentless.sync.seams.EntryKind;
 import app.relentless.sync.seams.LoggedWorkout;
-import app.relentless.sync.seams.WorkoutSessions;
+import app.relentless.training.TrainingWorkouts;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -29,14 +29,14 @@ import tools.jackson.databind.json.JsonMapper;
 class ExerciseIngest {
 
     private final ExternalRefRepository refs;
-    private final WorkoutSessions workouts;
+    private final TrainingWorkouts workouts;
     private final LibraryService library;
     private final BmrInForce bmr;
     private final JsonMapper json;
 
     ExerciseIngest(
             ExternalRefRepository refs,
-            WorkoutSessions workouts,
+            TrainingWorkouts workouts,
             LibraryService library,
             BmrInForce bmr,
             JsonMapper json) {

@@ -34,6 +34,8 @@ void main() {
     'startedOn': '2026-01-01',
     'due': '2026-09-30',
     'neededPerWeek': -0.27,
+    // As the server works it out: (84.5 - 87) / (80 - 87).
+    'paceShare': 2.5 / 7,
     'streak': 0,
     'history': ['DONE', 'OFF_TRACK', 'DONE'],
     'summary': 'Lighter by spring: weight at most 80 kg',

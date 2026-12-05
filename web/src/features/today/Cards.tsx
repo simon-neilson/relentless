@@ -17,7 +17,7 @@ import { api } from '../../api/client';
 import type { DayResponse, DayTile, GoalProgress, TodayBriefing, TodayLine } from '../../api/types';
 import { addDays, formatClock, isoDate } from '../../lib/dates';
 import { figureOf } from '../../lib/figures';
-import { MISSING, oneDp, whole } from '../../lib/format';
+import { inUnit, isCount, MISSING, oneDp, whole } from '../../lib/format';
 import { firstTime, useAnimatedFigure } from '../../lib/motion';
 import { Bar } from '../../ui/Bar';
 import { GlassCard } from '../../ui/GlassCard';
@@ -64,9 +64,6 @@ export function goalStatusWord(goal: GoalProgress): string {
   return goal.onDeficit ? `${word} on today’s deficit` : word;
 }
 
-/** Counts said without their unit in "1 to go"; any other measure keeps it: "41 g to go". */
-const COUNTS = new Set(['sessions', 'times', 'days', 'workouts']);
-
 /**
  * How much a goal still needs while its day, week or month is open ("1", "41 g"), or null when it
  * isn't To go or nothing is left. As the phone's goalToGo.
@@ -77,7 +74,7 @@ export function goalToGo(goal: Pick<GoalProgress, 'status' | 'target' | 'value' 
   const unit = goal.unit ?? '';
   const amount = goalAmount(left, unit);
   if (left <= 0 || amount === '0') return null;
-  return !unit || COUNTS.has(unit) ? amount : `${amount} ${unit}`;
+  return !unit || isCount(unit) ? amount : `${amount} ${unit}`;
 }
 
 /** Why a goal is held by its metric's source, in a line: waiting for data or paused by itself. */
@@ -107,19 +104,8 @@ function goalColour(status: string | undefined, severity: number | undefined): s
   return 'var(--color-text-muted)';
 }
 
-/** Where a by-date goal's pace line is today, as a share of the way; null for any other goal. */
-function paceShare(goal: GoalProgress): number | null {
-  const { start, expected, target } = goal;
-  if (goal.cadence !== 'BY_DATE' || start == null || expected == null || target == null || target === start) {
-    return null;
-  }
-  return Math.min(1, Math.max(0, (expected - start) / (target - start)));
-}
-
-const WHOLE_UNITS = new Set(['sessions', 'times', 'days', 'g', 'kcal', 'steps', 'workouts', 'min']);
-
 function goalAmount(value: number | null | undefined, unit: string): string {
-  return WHOLE_UNITS.has(unit) ? whole(value) : oneDp(value);
+  return inUnit(value, unit);
 }
 
 /**
@@ -249,12 +235,8 @@ function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
   const hold = goalHoldLine(goal);
   const habit = goal.kind === 'HABIT';
   const unit = goal.unit ?? '';
-  const counted =
-    !habit &&
-    goal.value != null &&
-    goal.target != null &&
-    goal.status !== 'PAUSED' &&
-    (goal.cadence === 'DAILY' || goal.cadence === 'WEEKLY' || goal.cadence === 'MONTHLY');
+  // The server decides which goals show "3 / 5" (showsCount).
+  const counted = goal.showsCount === true;
   const streak = goal.streak ?? 0;
   const streakUnit = goal.cadence === 'WEEKLY' ? 'week' : 'day';
   const milestone = milestoneText(goal);
@@ -304,7 +286,7 @@ function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
           value={goal.progress ?? 0}
           tone={tone === 'good' ? 'good' : tone === 'warn' ? 'warn' : 'muted'}
           severity={goal.severity ?? 0}
-          pace={paceShare(goal)}
+          pace={goal.paceShare ?? null}
           label={`${goal.name}: ${Math.round(Math.min(1, Math.max(0, goal.progress ?? 0)) * 100)}%`}
         />
       )}

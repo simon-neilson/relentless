@@ -28,6 +28,7 @@ class TodayCheckGoal {
     this.name,
     this.neededPerWeek,
     required this.onDeficit,
+    this.paceShare,
     required this.parts,
     this.pausedOn,
     this.periodFrom,
@@ -37,6 +38,7 @@ class TodayCheckGoal {
     this.sectionId,
     required this.severity,
     required this.showOnToday,
+    this.showsCount,
     this.source,
     this.start,
     this.startedOn,
@@ -88,6 +90,7 @@ class TodayCheckGoal {
         ? json["neededPerWeek"] as num?
         : null,
     onDeficit: json["onDeficit"] as bool,
+    paceShare: json.containsKey("paceShare") ? json["paceShare"] as num? : null,
     parts: (json["parts"] as List<Object?>)
         .map((item) => GoalPart.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -105,6 +108,9 @@ class TodayCheckGoal {
         : null,
     severity: json["severity"] as num,
     showOnToday: json["showOnToday"] as bool,
+    showsCount: json.containsKey("showsCount")
+        ? json["showsCount"] as bool
+        : null,
     source: json.containsKey("source")
         ? json["source"] == null
               ? null
@@ -166,6 +172,8 @@ class TodayCheckGoal {
 
   final bool onDeficit;
 
+  final num? paceShare;
+
   final List<GoalPart> parts;
 
   final String? pausedOn;
@@ -183,6 +191,8 @@ class TodayCheckGoal {
   final num severity;
 
   final bool showOnToday;
+
+  final bool? showsCount;
 
   final GoalProgressSource? source;
 
@@ -223,6 +233,7 @@ class TodayCheckGoal {
     "name",
     "neededPerWeek",
     "onDeficit",
+    "paceShare",
     "parts",
     "pausedOn",
     "periodFrom",
@@ -232,6 +243,7 @@ class TodayCheckGoal {
     "sectionId",
     "severity",
     "showOnToday",
+    "showsCount",
     "source",
     "start",
     "startedOn",
@@ -266,6 +278,7 @@ class TodayCheckGoal {
     if (this.name != null) "name": this.name,
     if (this.neededPerWeek != null) "neededPerWeek": this.neededPerWeek,
     "onDeficit": this.onDeficit,
+    if (this.paceShare != null) "paceShare": this.paceShare,
     "parts": this.parts.map((item) => item.toJson()).toList(),
     if (this.pausedOn != null) "pausedOn": this.pausedOn,
     if (this.periodFrom != null) "periodFrom": this.periodFrom,
@@ -275,6 +288,7 @@ class TodayCheckGoal {
     if (this.sectionId != null) "sectionId": this.sectionId,
     "severity": this.severity,
     "showOnToday": this.showOnToday,
+    if (this.showsCount != null) "showsCount": this.showsCount,
     if (this.source != null) "source": this.source?.toJson(),
     if (this.start != null) "start": this.start,
     if (this.startedOn != null) "startedOn": this.startedOn,
