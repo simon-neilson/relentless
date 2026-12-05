@@ -567,8 +567,10 @@ class HealthSync {
   ) async {
     final request = _Request();
 
-    // The same thing from more than one app: the larger wins (FR-DEV-06).
-    _replace(collected.readings, largerReadingsWin(collected.readings));
+    // Readings go as each app recorded them: the server settles which of
+    // several apps' readings counts, across syncs (FR-DEV-06, D74).
+    // Sessions from more than one app: the longer wins (FR-DEV-06).
+    // INTEGRATION(sync): sessions and daily totals move to the server too (D74).
     _replace(
       collected.exercises,
       longerSessionsWin(
@@ -791,44 +793,11 @@ class HealthSync {
     return result;
   }
 
-  /// How close two readings of one type from different apps must be to count
-  /// as the same reading (FR-DEV-06).
-  static const sameReadingWithin = Duration(minutes: 30);
-
   static void _replace<T>(List<T> list, List<T> kept) {
     if (kept.length == list.length) return;
     list
       ..clear()
       ..addAll(kept);
-  }
-
-  /// Readings of one type from different apps within [sameReadingWithin] of
-  /// each other are the same reading, and the larger value wins, whatever the
-  /// app (FR-DEV-06). Readings from the same app are all kept.
-  static List<HcReading> largerReadingsWin(List<HcReading> readings) {
-    final byType = <String, List<HcReading>>{};
-    for (final reading in readings) {
-      byType.putIfAbsent(reading.type, () => []).add(reading);
-    }
-    final kept = <HcReading>[];
-    for (final list in byType.values) {
-      list.sort((a, b) => a.at.compareTo(b.at));
-      final out = <HcReading>[];
-      for (final reading in list) {
-        final rival = out.lastIndexWhere(
-          (k) =>
-              k.origin != reading.origin &&
-              reading.at.difference(k.at).abs() <= sameReadingWithin,
-        );
-        if (rival < 0) {
-          out.add(reading);
-        } else if (reading.value > out[rival].value) {
-          out[rival] = reading;
-        }
-      }
-      kept.addAll(out);
-    }
-    return kept;
   }
 
   /// Sessions (workouts, sleep) from different apps that overlap are the same

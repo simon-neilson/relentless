@@ -2,6 +2,12 @@ package app.relentless.sync;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -15,7 +21,60 @@ public final class OverlapRules {
     /** A watch session and a logged workout are the same session when they share this much of the shorter. */
     static final double SESSION_OVERLAP_SHARE = 0.5;
 
+    /** Readings of one type from different apps this close are the same reading (FR-DEV-06). */
+    public static final Duration SAME_READING = Duration.ofMinutes(30);
+
     private OverlapRules() {}
+
+    /**
+     * One reading of a type, from one app, for {@link #latestReadingsWin}.
+     *
+     * @param key what the caller knows the reading by
+     * @param origin the app that recorded it; readings with the same origin (or both none) never
+     *     outrank each other
+     */
+    public record Reading<K>(
+            K key, Instant at, double value, @Nullable String origin) {}
+
+    /**
+     * Which reading counts in each reading's place, when several apps record the same thing (SPEC
+     * FR-DEV-06, D74). A reading is outranked by any reading from another app taken in the {@link
+     * #SAME_READING} after it, or at the same moment with a larger value: the latest wins, and the
+     * larger only breaks a tie. An outranked reading's place goes to whichever reading outranks the
+     * one that beat it, and so on, so every reading maps to one that counts. Readings from the same
+     * app are all kept. The answer doesn't depend on the order of the list.
+     *
+     * @return for each reading's key, the key of the reading that counts in its place: its own when
+     *     it counts
+     */
+    public static <K extends Comparable<K>> Map<K, K> latestReadingsWin(Collection<Reading<K>> readings) {
+        Comparator<Reading<K>> order = Comparator.<Reading<K>, Instant>comparing(Reading::at)
+                .thenComparingDouble(Reading::value)
+                .thenComparing(Reading::key);
+        List<Reading<K>> sorted = readings.stream().sorted(order).toList();
+        Map<K, K> beatenBy = new HashMap<>();
+        for (int i = 0; i < sorted.size(); i++) {
+            Reading<K> reading = sorted.get(i);
+            // Later in the order is later in time, or as late and larger: the last that qualifies wins.
+            for (int j = sorted.size() - 1; j > i; j--) {
+                Reading<K> other = sorted.get(j);
+                if (!Objects.equals(other.origin(), reading.origin())
+                        && Duration.between(reading.at(), other.at()).compareTo(SAME_READING) <= 0) {
+                    beatenBy.put(reading.key(), other.key());
+                    break;
+                }
+            }
+        }
+        Map<K, K> counts = new HashMap<>();
+        for (Reading<K> reading : sorted) {
+            K winner = reading.key();
+            while (beatenBy.containsKey(winner)) {
+                winner = beatenBy.get(winner);
+            }
+            counts.put(reading.key(), winner);
+        }
+        return counts;
+    }
 
     /**
      * Whether a watch session and a logged workout are the same session: they overlap for at least

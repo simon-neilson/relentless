@@ -18,7 +18,6 @@ import app.relentless.sync.seams.DeviceEntryWriter;
 import app.relentless.sync.seams.DeviceExercise;
 import app.relentless.sync.seams.DeviceMeasurement;
 import app.relentless.sync.seams.DeviceProvenance;
-import app.relentless.sync.seams.EntryChanges;
 import app.relentless.sync.seams.EntryKind;
 import app.relentless.sync.seams.EntryReader;
 import app.relentless.sync.seams.EstimatedBmr;
@@ -36,7 +35,6 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -72,7 +70,8 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li><b>Exercise</b> that overlaps a workout logged in the app attaches to it ({@link
  *       OverlapRules#sameSession}).
  *   <li><b>Measurements</b> that match one logged by hand merge with it ({@link
- *       OverlapRules#sameReading}).
+ *       OverlapRules#sameReading}). Of other apps' readings of a type within half an hour, the
+ *       latest counts, across syncs and hubs ({@link ReadingContest}, D74).
  * </ul>
  *
  * <p>A batch is one transaction. Its entry changes go to the logging feature together at the end, as
@@ -98,6 +97,7 @@ public class SyncIngestService {
     private final HealthSyncStateRepository states;
     private final DeviceEntryWriter entries;
     private final EntryReader entryReader;
+    private final ReadingContest readingContest;
     private final ChangesetService changesets;
     private final WorkoutSessions workouts;
     private final EstimatedBmr estimatedBmr;
@@ -121,6 +121,7 @@ public class SyncIngestService {
             HealthSyncStateRepository states,
             DeviceEntryWriter entries,
             EntryReader entryReader,
+            ReadingContest readingContest,
             ChangesetService changesets,
             WorkoutSessions workouts,
             EstimatedBmr estimatedBmr,
@@ -142,6 +143,7 @@ public class SyncIngestService {
         this.states = states;
         this.entries = entries;
         this.entryReader = entryReader;
+        this.readingContest = readingContest;
         this.changesets = changesets;
         this.workouts = workouts;
         this.estimatedBmr = estimatedBmr;
@@ -175,6 +177,7 @@ public class SyncIngestService {
         request.heartRateDaysOrEmpty().forEach(day -> heartRateDay(batch, day));
         heartRateSamples(batch, request.heartRateSamplesOrEmpty());
         request.deletionsOrEmpty().forEach(deletion -> delete(batch, deletion.externalId()));
+        settleReadings(batch);
         batch.flush();
         report(batch, request.typesOrEmpty());
 
@@ -223,43 +226,49 @@ public class SyncIngestService {
                 new DeviceProvenance(record.dataOrigin(), record.device()));
         ExternalRef ref = existing.orElseGet(
                 () -> new ExternalRef(batch.userId, batch.hub.id(), type.key(), record.externalId()));
-        Consumer<UUID> point = id -> {
+        @Nullable RefLink before = existing.map(ExternalRef::getLink).orElse(null);
+        if (before == RefLink.OWN) {
+            // It counted: weighed again against the other apps' readings around it.
+            batch.readings.enter(ref, before, reading, record.version());
+            return;
+        }
+        // New, merged before or outranked: merge (again) if a reading logged by hand matches.
+        UUID mergedBefore = before == RefLink.MERGED ? ref.getEntityId() : null;
+        Optional<LoggedMeasurement> match = mergeCandidate(batch, type, reading, mergedBefore);
+        if (match.isPresent()) {
+            batch.mergedInto.add(match.get().id());
             ref.point(
                     MEASUREMENT,
-                    id,
-                    batch.links.get(ref),
+                    match.get().id(),
+                    RefLink.MERGED,
                     record.version(),
                     record.at(),
                     record.at(),
                     record.dataOrigin(),
                     record.device());
             refs.save(ref);
-        };
-
-        if (existing.isPresent() && ref.getLink() == RefLink.OWN) {
-            batch.update(ref.getEntityId(), reading);
-            batch.links.put(ref, RefLink.OWN);
-            point.accept(ref.getEntityId());
-            batch.updated++;
-            return;
-        }
-        // New, or merged before: merge (again) if a reading logged by hand matches.
-        UUID mergedBefore = existing.map(ExternalRef::getEntityId).orElse(null);
-        Optional<LoggedMeasurement> match = mergeCandidate(batch, type, reading, mergedBefore);
-        if (match.isPresent()) {
-            batch.mergedInto.add(match.get().id());
-            batch.links.put(ref, RefLink.MERGED);
-            point.accept(match.get().id());
+            if (before == RefLink.OUTRANKED) {
+                // Where it was weighed against other apps' readings, it's gone.
+                batch.readings.vacate(ref.getRecordType(), record.at());
+            }
             batch.merged++;
             return;
         }
-        batch.links.put(ref, RefLink.OWN);
-        batch.create(reading, point);
-        if (existing.isPresent()) {
-            batch.updated++;
-        } else {
-            batch.created++;
+        batch.readings.enter(ref, before, reading, record.version());
+    }
+
+    /**
+     * Settles which of several apps' readings count (FR-DEV-06, D74), across this sync and the ones
+     * before: what the readings that came in, changed or went did to those around them.
+     */
+    private void settleReadings(Batch batch) {
+        if (batch.readings.isEmpty()) {
+            return;
         }
+        ReadingContest.Outcome outcome = readingContest.settle(batch.userId, batch.readings, batch.pending);
+        batch.created += outcome.created;
+        batch.updated += outcome.updated;
+        batch.merged += outcome.outranked;
     }
 
     /**
@@ -722,11 +731,17 @@ public class SyncIngestService {
         switch (ref.getLink()) {
             // A measurement logged by hand that the reading merged with stays: it was the user's own.
             case MERGED -> {}
+            // It counted nowhere, but a reading it beat may count now.
+            case OUTRANKED -> batch.readings.vacate(ref.getRecordType(), ref.getRecordStartAt());
             case ATTACHED -> workouts.detach(batch.userId, ref.getEntityId(), ref.getExternalId());
             case OWN -> {
                 switch (ref.getEntityType()) {
                     case ACTIVITY_ENTRY -> batch.delete(EntryKind.ACTIVITY, ref.getEntityId());
-                    case MEASUREMENT -> batch.delete(EntryKind.MEASUREMENT, ref.getEntityId());
+                    case MEASUREMENT -> {
+                        batch.delete(EntryKind.MEASUREMENT, ref.getEntityId());
+                        // A reading it beat counts again.
+                        batch.readings.vacate(ref.getRecordType(), ref.getRecordStartAt());
+                    }
                     case SleepRevisionStore.ENTITY_TYPE ->
                         sleeps.findByIdAndUserId(ref.getEntityId(), batch.userId)
                                 .ifPresent(session -> {
@@ -793,11 +808,8 @@ public class SyncIngestService {
         final Instant now;
         final List<BmrReading> bmrReadings = new ArrayList<>();
         final Set<UUID> mergedInto = new HashSet<>();
-        final Map<ExternalRef, RefLink> links = new IdentityHashMap<>();
-        private final List<EntryChanges.Create> creates = new ArrayList<>();
-        private final Map<String, Consumer<UUID>> afterCreate = new LinkedHashMap<>();
-        private final List<EntryChanges.Update> updates = new ArrayList<>();
-        private final List<EntryChanges.Delete> deletes = new ArrayList<>();
+        final ReadingContest.Round readings = new ReadingContest.Round();
+        final PendingEntries pending = new PendingEntries();
         private @Nullable Changeset sleepChangeset;
         private @Nullable Duration mergeWindow;
         int created;
@@ -835,26 +847,19 @@ public class SyncIngestService {
 
         /** Creates an entry when the batch is written, then hands its id on. */
         void create(DeviceEntry entry, Consumer<UUID> then) {
-            String key = Integer.toString(creates.size());
-            creates.add(new EntryChanges.Create(key, entry));
-            afterCreate.put(key, then);
+            pending.create(hub, entry, then);
         }
 
         void update(UUID entryId, DeviceEntry entry) {
-            updates.add(new EntryChanges.Update(entryId, entry));
+            pending.update(entryId, entry);
         }
 
         void delete(EntryKind kind, UUID entryId) {
-            deletes.add(new EntryChanges.Delete(kind, entryId));
+            pending.delete(kind, entryId);
         }
 
         void flush() {
-            EntryChanges changes = new EntryChanges(creates, updates, deletes);
-            if (changes.isEmpty()) {
-                return;
-            }
-            Map<String, UUID> ids = entries.apply(userId, changes, hub);
-            afterCreate.forEach((key, then) -> then.accept(Objects.requireNonNull(ids.get(key))));
+            pending.apply(entries, userId, hub);
         }
 
         Changeset sleepChangeset() {

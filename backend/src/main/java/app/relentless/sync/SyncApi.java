@@ -190,7 +190,8 @@ public final class SyncApi {
     /**
      * What a batch did.
      *
-     * @param merged device readings merged with a measurement logged by hand
+     * @param merged device readings merged with a measurement logged by hand, or that lost to
+     *     another app's reading taken soon after (FR-DEV-06)
      * @param attached watch sessions attached to a workout logged in the app
      * @param skipped records of types that are off or not imported
      */
