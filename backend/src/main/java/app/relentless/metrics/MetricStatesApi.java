@@ -92,8 +92,10 @@ public final class MetricStatesApi {
      * @param inputs for a figure worked out from others, those that aren't coming in
      * @param from for a figure worked out from others, all of them, so a screen can say where it comes
      *     from
-     * @param lastDevice the device its newest data came from, as Health Connect names it
-     * @param lastApp the app its newest data came from, as Health Connect names it
+     * @param lastDevice the device its newest data came from, by its friendly name from {@code
+     *     sync/source-names.yml}, else as the hub names it
+     * @param lastApp the app its newest data came from, by its friendly name from {@code
+     *     sync/source-names.yml}, else its package
      * @param key its place among the key metrics, if it's one (FR-MET-05)
      * @param notTracked the person marked it I don't track this
      * @param plausibleMin the lowest figure it can be (FR-MET-06)

@@ -24,8 +24,8 @@ describe('metric states', () => {
   });
 
   it('says where a figure comes from: a device, your logging, or a calculation', () => {
-    const watch: MetricStateView = { types: [{ key: 'sleep' }], lastDevice: 'SM-R960', logged: false };
-    expect(sourceLine(watch, hub)).toBe('From Galaxy Watch through Health Connect');
+    const watch: MetricStateView = { types: [{ key: 'sleep' }], lastDevice: 'Example Watch', logged: false };
+    expect(sourceLine(watch, hub)).toBe('From Example Watch through Health Connect');
     expect(sourceLine({ types: [], logged: true }, hub)).toBe('Logged by you');
     expect(sourceLine({ from: ['intake.kcal', 'energy.out'] }, hub, { 'intake.kcal': 'Intake' })).toBe(
       'Worked out from Intake, energy.out',
@@ -37,9 +37,9 @@ describe('metric states', () => {
       label: 'Sleep',
       cause: 'STOPPED',
       lastOn: '2026-12-01',
-      lastDevice: 'SM-R960',
+      lastDevice: 'Example Watch',
     };
-    expect(lateLine(late, hub)).toBe('Nothing new for Sleep since 1 Dec. It last came from Galaxy Watch.');
+    expect(lateLine(late, hub)).toBe('Nothing new for Sleep since 1 Dec. It last came from Example Watch.');
     expect(noSourceLine({ cause: 'NOT_ALLOWED', types: [{ key: 'restingHeartRate' }] }, hub)).toBe(
       'Allow Resting heart rate in Health Connect on your phone to bring it in.',
     );

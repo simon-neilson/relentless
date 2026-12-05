@@ -61,6 +61,7 @@ public class SyncStatusService {
     private final ProfileService profiles;
     private final RowLevelSecurity rowLevelSecurity;
     private final Clock clock;
+    private final SourceNames names;
 
     SyncStatusService(
             HealthConnectTypes types,
@@ -70,7 +71,8 @@ public class SyncStatusService {
             SettingsService settings,
             ProfileService profiles,
             RowLevelSecurity rowLevelSecurity,
-            Clock clock) {
+            Clock clock,
+            SourceNames names) {
         this.types = types;
         this.states = states;
         this.refs = refs;
@@ -79,6 +81,7 @@ public class SyncStatusService {
         this.profiles = profiles;
         this.rowLevelSecurity = rowLevelSecurity;
         this.clock = clock;
+        this.names = names;
     }
 
     /** The status of the hub the user syncs from most recently: Health Connect if neither yet. */
@@ -206,7 +209,8 @@ public class SyncStatusService {
         int rawRetention = settings.value(userId, "sync.hrRawRetentionDays").asInt();
         Map<String, ExternalRefRepository.TypeRhythm> rhythms = refs.rhythmByType(userId, RHYTHM_WINDOW_DAYS).stream()
                 .collect(Collectors.toMap(ExternalRefRepository.TypeRhythm::getRecordType, Function.identity()));
-        Map<String, List<SyncApi.TypeSource>> sources = sources(refs.sourcesByType(userId, now.minus(SOURCES_SINCE)));
+        Map<String, List<SyncApi.TypeSource>> sources =
+                sources(refs.sourcesByType(userId, now.minus(SOURCES_SINCE)), names);
 
         List<SyncApi.TypeStatus> result = new ArrayList<>();
         List<String> syncedMeasurementTypes = new ArrayList<>();
@@ -341,7 +345,8 @@ public class SyncStatusService {
     }
 
     /** Each type's devices and apps, newest first. */
-    static Map<String, List<SyncApi.TypeSource>> sources(List<ExternalRefRepository.TypeSourceRow> rows) {
+    static Map<String, List<SyncApi.TypeSource>> sources(
+            List<ExternalRefRepository.TypeSourceRow> rows, SourceNames names) {
         Map<String, List<SyncApi.TypeSource>> byType = new java.util.HashMap<>();
         for (ExternalRefRepository.TypeSourceRow row : rows) {
             byType.computeIfAbsent(row.getRecordType(), k -> new ArrayList<>())
@@ -349,7 +354,8 @@ public class SyncStatusService {
                             row.getDevice(),
                             row.getApp(),
                             Instant.ofEpochSecond(row.getFirstEpochSeconds().longValue()),
-                            Instant.ofEpochSecond(row.getLastEpochSeconds().longValue())));
+                            Instant.ofEpochSecond(row.getLastEpochSeconds().longValue()),
+                            names.of(row.getDevice(), row.getApp())));
         }
         byType.values()
                 .forEach(list -> list.sort(

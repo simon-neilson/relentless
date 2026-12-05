@@ -13,7 +13,6 @@ import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../health_connect/sync/device_data_changed.dart';
 import '../health_connect/sync/health_sync_controller.dart';
-import '../health_connect/sync/quiet_types.dart';
 import '../health_connect/sync/sync_types.dart';
 import '../log/day_data.dart';
 
@@ -124,15 +123,9 @@ String metricSourceLine(
       [for (final m in from) labels[m] ?? m].join(', '),
     );
   }
-  final device = view.lastDevice == null || view.lastDevice!.trim().isEmpty
-      ? null
-      : deviceName(view.lastDevice!);
-  final app = view.lastApp == null || view.lastApp!.trim().isEmpty
-      ? null
-      : appName(view.lastApp!);
   final logged = view.logged ?? false;
   final fromDevices = (view.types ?? const []).isNotEmpty;
-  final who = device ?? app;
+  final who = _who(view);
   if (fromDevices && who != null) {
     return logged
         ? l10n.metricSourceDeviceOrLogged(who, hub)
@@ -194,14 +187,7 @@ String metricLateLine(
 }) {
   final name = view.label ?? view.metric ?? '';
   final last = _day(view.lastOn);
-  final device = view.lastDevice == null || view.lastDevice!.trim().isEmpty
-      ? null
-      : deviceName(view.lastDevice!);
-  final who =
-      device ??
-      (view.lastApp == null || view.lastApp!.trim().isEmpty
-          ? null
-          : appName(view.lastApp!));
+  final who = _who(view);
   return switch (view.cause) {
     MetricStateViewCause.phoneNotSynced => l10n.metricLatePhone(name),
     MetricStateViewCause.readFailed => l10n.metricLateReadFailed(name, hub),
@@ -443,4 +429,11 @@ class _MetricStateSheetState extends ConsumerState<_MetricStateSheet> {
       ),
     );
   }
+}
+
+/// Who sent a metric's newest data: the device where the hub names one, else
+/// the app. The server gives both by their friendly names (FR-MET-01).
+String? _who(MetricStateView view) {
+  String? blank(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
+  return blank(view.lastDevice) ?? blank(view.lastApp);
 }

@@ -21237,6 +21237,12 @@
           "lastArrivedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"

@@ -268,12 +268,15 @@ public final class SyncApi {
      * @param firstArrivedAt when its first record of the type in the last 90 days started, so a device
      *     that took over from another can be told from one that sent it all along
      * @param lastArrivedAt when its newest record of the type ended
+     * @param name what to call it: the device's friendly name where Health Connect names a device, else
+     *     the app's, from {@code sync/source-names.yml}; the model or package when none is known
      */
     public record TypeSource(
             @Schema(nullable = true) String device,
             @Schema(nullable = true) String app,
             Instant firstArrivedAt,
-            Instant lastArrivedAt) {}
+            Instant lastArrivedAt,
+            @Schema(nullable = true) String name) {}
 
     /** @param types the keys of quiet types to ignore until newer data arrives */
     public record IgnoreQuietTypesRequest(
