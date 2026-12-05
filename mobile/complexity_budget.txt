@@ -18,9 +18,6 @@ lib/features/money/money_budget_sheet.dart _MoneyBudgetSheetState::build 20 98
 lib/features/money/money_check_in.dart MoneyCheckIn::build 24 150
 lib/features/money/money_check_in.dart _ReviewRowState::build 18 82
 lib/features/money/money_screen.dart _Month::build 21 78
-lib/features/privacy/backfill_history.dart _BackfillHistoryReviewState::build 8 111
-lib/features/privacy/data_privacy_screen.dart _DataPrivacyScreenState::_loadTrainingHistory 26 164
-lib/features/privacy/data_privacy_screen.dart _DataPrivacyScreenState::build 19 165
 lib/features/profile/profile_details_screen.dart _ProfileFormState::build 12 170
 lib/features/profile/profile_screen.dart ProfileScreen::_summary 28 67
 lib/features/recap/recap_cards.dart RecapCardView::_goalCard 27 118
