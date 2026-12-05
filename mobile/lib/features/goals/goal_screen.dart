@@ -161,11 +161,11 @@ class _Headline extends StatelessWidget {
             label: [
               '$figure $shownUnit'.trim(),
               goalStatusLabel(
-      l10n,
-      goal.status,
-      source: goal.source,
-      onDeficit: goal.onDeficit ?? false,
-    ),
+                l10n,
+                goal.status,
+                source: goal.source,
+                onDeficit: goal.onDeficit ?? false,
+              ),
             ].join(', '),
             excludeSemantics: true,
             child: Row(
@@ -196,11 +196,11 @@ class _Headline extends StatelessWidget {
             children: [
               _Chip(
                 label: goalStatusLabel(
-      l10n,
-      goal.status,
-      source: goal.source,
-      onDeficit: goal.onDeficit ?? false,
-    ),
+                  l10n,
+                  goal.status,
+                  source: goal.source,
+                  onDeficit: goal.onDeficit ?? false,
+                ),
                 colour: colour,
               ),
               if (goal.target != null && !habit)

@@ -497,11 +497,11 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                 label: [
                   name,
                   goalStatusLabel(
-                  l10n,
-                  goal.status,
-                  source: goal.source,
-                  onDeficit: goal.onDeficit ?? false,
-                ),
+                    l10n,
+                    goal.status,
+                    source: goal.source,
+                    onDeficit: goal.onDeficit ?? false,
+                  ),
                   ?milestoneLead(l10n, goal),
                   figure,
                 ].join(', '),

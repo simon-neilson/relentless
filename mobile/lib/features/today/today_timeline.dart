@@ -57,14 +57,20 @@ class TodayTimeline extends StatelessWidget {
             // All-day entries (a day's steps, a weigh-in with no time) in
             // their own group above the timed ones (FR-TRD-18).
             for (final (title, group) in [
-              (l10n.timelineAllDay, [
-                for (final e in list)
-                  if (e.time == null) e,
-              ]),
-              (l10n.timelineByTime, [
-                for (final e in list)
-                  if (e.time != null) e,
-              ]),
+              (
+                l10n.timelineAllDay,
+                [
+                  for (final e in list)
+                    if (e.time == null) e,
+                ],
+              ),
+              (
+                l10n.timelineByTime,
+                [
+                  for (final e in list)
+                    if (e.time != null) e,
+                ],
+              ),
             ])
               if (group.isNotEmpty) ...[
                 Padding(
