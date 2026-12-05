@@ -100,6 +100,13 @@ class TrainingOp {
   /// Whether this starts a session.
   bool get starts => method == 'POST' && path == '/api/v1/workouts';
 
+  /// Whether this belongs to session [workoutId]: starts it, or changes it
+  /// by its path.
+  bool isFor(String workoutId) =>
+      body?['id'] == workoutId ||
+      path == '/api/v1/workouts/$workoutId' ||
+      path.startsWith('/api/v1/workouts/$workoutId/');
+
   /// Whether this changes the same thing as [other], the same way, so a
   /// change still waiting can be replaced rather than added to.
   bool sameChangeAs(TrainingOp other) =>
