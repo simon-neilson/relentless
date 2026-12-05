@@ -375,6 +375,43 @@ void main() {
     expect(posts.single.data, contains('"externalId":"w-1"'));
   });
 
+  testWidgets(
+    'a phone that lost its note of the connection connects again when Health '
+    'Connect still lets it read',
+    (tester) async {
+      final backend = withSync([
+        type('weight'),
+      ], synced: '2026-11-28T21:00:00Z');
+      await tester.pumpApp(
+        backend: backend,
+        overrides: [
+          healthSyncSourceProvider.overrideWithValue(health),
+          backgroundSyncSchedulerProvider.overrideWithValue(scheduler),
+        ],
+      );
+      await tester.skipSplash();
+
+      expect(sent(backend, 'POST /api/v1/sync/health-connect'), hasLength(1));
+      expect(scheduler.scheduled, isNotNull);
+    },
+  );
+
+  testWidgets('a phone never connected, or whose permissions were taken '
+      'back, stays off', (tester) async {
+    final backend = withSync([type('weight')], synced: '2026-11-28T21:00:00Z');
+    health.readable.clear();
+    await tester.pumpApp(
+      backend: backend,
+      overrides: [
+        healthSyncSourceProvider.overrideWithValue(health),
+        backgroundSyncSchedulerProvider.overrideWithValue(scheduler),
+      ],
+    );
+    await tester.skipSplash();
+
+    expect(sent(backend, 'POST /api/v1/sync/health-connect'), isEmpty);
+  });
+
   Map<String, Object?> value(
     num? value, {
     num? device,

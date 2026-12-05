@@ -38,6 +38,8 @@ public final class MetricStatesApi {
         PHONE_NOT_SYNCED,
         /** The phone's last read of its device type failed. */
         READ_FAILED,
+        /** Health Connect doesn't let Relentless read its device type (on Android, where it can tell). */
+        NOT_ALLOWED,
         /** The person usually logs it, and hasn't lately. */
         NOT_LOGGED,
         /** It was Late for too long, so it's treated as having no source. */
@@ -56,8 +58,22 @@ public final class MetricStatesApi {
      * @param key the device type's registry key
      * @param health its sync health on the person's current hub
      * @param ignored the person is ignoring it until newer data arrives
+     * @param error the phone's code for its last read's failure, such as {@code not_permitted}
      */
-    public record FeedingType(String key, TypeHealth health, boolean ignored) {}
+    public record FeedingType(
+            String key,
+            TypeHealth health,
+            boolean ignored,
+            @Schema(nullable = true) String error) {
+
+        /** The phone reported that Health Connect doesn't let it read this type. */
+        public boolean notAllowed() {
+            return health == TypeHealth.ERROR && NOT_PERMITTED.equals(error);
+        }
+    }
+
+    /** The phone's code for a type Health Connect doesn't let it read. */
+    static final String NOT_PERMITTED = "not_permitted";
 
     /**
      * A metric's state.

@@ -8362,6 +8362,12 @@
       },
       "FeedingType": {
         "properties": {
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "health": {
             "enum": [
               "OFF",
@@ -12196,6 +12202,7 @@
               "STOPPED",
               "PHONE_NOT_SYNCED",
               "READ_FAILED",
+              "NOT_ALLOWED",
               "NOT_LOGGED",
               "GONE",
               "NOT_IN_USE",

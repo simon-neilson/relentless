@@ -4,6 +4,7 @@ import 'feeding_type_health.dart';
 
 class FeedingType {
   const FeedingType({
+    this.error,
     this.health,
     this.ignored,
     this.key,
@@ -11,6 +12,7 @@ class FeedingType {
   });
 
   factory FeedingType.fromJson(Map<String, Object?> json) => FeedingType(
+    error: json.containsKey("error") ? json["error"] as String? : null,
     health: json.containsKey("health")
         ? FeedingTypeHealth.fromJson(json["health"])
         : null,
@@ -22,19 +24,22 @@ class FeedingType {
     },
   );
 
+  final String? error;
+
   final FeedingTypeHealth? health;
 
   final bool? ignored;
 
   final String? key;
 
-  static const _knownKeys = <String>{"health", "ignored", "key"};
+  static const _knownKeys = <String>{"error", "health", "ignored", "key"};
 
   final Map<String, Object?> additionalProperties;
 
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.error != null) "error": this.error,
     if (this.health != null) "health": this.health?.toJson(),
     if (this.ignored != null) "ignored": this.ignored,
     if (this.key != null) "key": this.key,

@@ -6,6 +6,7 @@ enum MetricStateViewCause {
   stopped("STOPPED"),
   phoneNotSynced("PHONE_NOT_SYNCED"),
   readFailed("READ_FAILED"),
+  notAllowed("NOT_ALLOWED"),
   notLogged("NOT_LOGGED"),
   gone("GONE"),
   notInUse("NOT_IN_USE"),

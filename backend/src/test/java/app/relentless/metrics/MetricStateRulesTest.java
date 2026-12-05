@@ -27,7 +27,7 @@ class MetricStateRulesTest {
     }
 
     private static List<FeedingType> device(TypeHealth health) {
-        return List.of(new FeedingType("sleep", health, false));
+        return List.of(new FeedingType("sleep", health, false, null));
     }
 
     @Test
@@ -133,7 +133,7 @@ class MetricStateRulesTest {
         Decision d = MetricStateRules.fed(
                 TODAY,
                 daily(TODAY.minusDays(6), 30),
-                List.of(new FeedingType("sleep", TypeHealth.STALE, true)),
+                List.of(new FeedingType("sleep", TypeHealth.STALE, true, null)),
                 null,
                 false,
                 TODAY,
@@ -150,6 +150,20 @@ class MetricStateRulesTest {
 
         assertThat(d.state()).isEqualTo(MetricAvailability.LATE);
         assertThat(d.cause()).isEqualTo(MetricCause.READ_FAILED);
+    }
+
+    @Test
+    void aTypeHealthConnectWontLetUsReadIsNotAllowed() {
+        List<FeedingType> refused = List.of(new FeedingType("sleep", TypeHealth.ERROR, false, "not_permitted"));
+
+        Decision never = MetricStateRules.fed(TODAY, List.of(), refused, null, false, TODAY, null, GONE);
+        Decision stopped =
+                MetricStateRules.fed(TODAY, daily(TODAY.minusDays(5), 30), refused, null, false, TODAY, null, GONE);
+
+        assertThat(never.state()).isEqualTo(MetricAvailability.NO_SOURCE);
+        assertThat(never.cause()).isEqualTo(MetricCause.NOT_ALLOWED);
+        assertThat(stopped.state()).isEqualTo(MetricAvailability.LATE);
+        assertThat(stopped.cause()).isEqualTo(MetricCause.NOT_ALLOWED);
     }
 
     @Test

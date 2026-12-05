@@ -7,6 +7,7 @@ import '../../../api/generated/relentless_api.dart';
 import '../../../core/clock.dart';
 import '../../../core/device_store.dart';
 import '../../auth/demo_account.dart';
+import '../health_connect_gateway.dart';
 import 'background_sync.dart';
 import 'device_data_changed.dart';
 import 'device_days.dart';
@@ -101,6 +102,46 @@ class HealthSyncController extends Notifier<HealthSyncState> {
     state = state.copyWith(connected: true);
     await _schedule();
     await syncNow();
+    return true;
+  }
+
+  /// Puts the connection back when this phone has lost its note of it
+  /// (5 Dec 2026): the note lives in the app's own storage, which can be
+  /// cleared while Health Connect keeps its permissions, and then nothing
+  /// synced while Settings said Health Connect was off. Health Connect's
+  /// permissions are the truth: when this account has synced before and
+  /// Health Connect still lets the app read a type, it's connected again.
+  /// Disconnecting takes the permissions back, so it never comes back after
+  /// that. True if it reconnected.
+  Future<bool> reconcile() async {
+    if (state.connected || ref.read(demoAccountProvider)) return false;
+    try {
+      if (await _source.availability() != HealthConnectAvailability.available) {
+        return false;
+      }
+      final status = await ref.read(syncStatusProvider.future);
+      if (status.lastSyncedAt == null) return false;
+      var readable = false;
+      for (final type in SyncType.values) {
+        if (await _source.canRead(type)) {
+          readable = true;
+          break;
+        }
+      }
+      if (!readable) return false;
+    } catch (_) {
+      // Offline, or Health Connect didn't answer: try again next time.
+      return false;
+    }
+    await ref
+        .read(deviceStoreProvider)
+        .setBool(DeviceKeys.healthConnectConnected, true);
+    state = state.copyWith(connected: true);
+    try {
+      await _schedule();
+    } catch (_) {
+      // The background sync is set up again the next time this runs.
+    }
     return true;
   }
 

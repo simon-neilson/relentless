@@ -381,8 +381,13 @@ public class MetricStateService {
             return source.devices().stream()
                     .map(byType::get)
                     .filter(Objects::nonNull)
-                    .map(t -> new FeedingType(t.key(), t.health(), t.ignored()))
+                    .map(t -> new FeedingType(t.key(), t.health(), t.ignored(), errorCode(t.lastError())))
                     .toList();
+        }
+
+        /** The phone's short code for a failed read, never free text: codes are letters and underscores. */
+        private static @Nullable String errorCode(@Nullable String error) {
+            return error != null && error.matches("[a-z_]{1,40}") ? error : null;
         }
 
         private @Nullable Integer fixedHours(Source source) {

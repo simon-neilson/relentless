@@ -8561,6 +8561,7 @@ export interface components {
             logged: string;
         };
         FeedingType: {
+            error?: string | null;
             /** @enum {string} */
             health?: "OFF" | "OK" | "WAITING" | "NO_DATA" | "STALE" | "ERROR";
             ignored?: boolean;
@@ -9566,7 +9567,7 @@ export interface components {
         MetricStateView: {
             about?: string | null;
             /** @enum {string|null} */
-            cause?: "NEVER" | "SWITCHED_OFF" | "STOPPED" | "PHONE_NOT_SYNCED" | "READ_FAILED" | "NOT_LOGGED" | "GONE" | "NOT_IN_USE" | "INPUTS" | "IGNORED" | null;
+            cause?: "NEVER" | "SWITCHED_OFF" | "STOPPED" | "PHONE_NOT_SYNCED" | "READ_FAILED" | "NOT_ALLOWED" | "NOT_LOGGED" | "GONE" | "NOT_IN_USE" | "INPUTS" | "IGNORED" | null;
             /** Format: date */
             hiddenOn?: string | null;
             inputs?: string[];

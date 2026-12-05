@@ -71,8 +71,11 @@ final class MetricStateRules {
         if (allOff && !logged) {
             return Decision.of(MetricAvailability.NO_SOURCE, MetricCause.SWITCHED_OFF);
         }
+        boolean notAllowed = types.stream().anyMatch(FeedingType::notAllowed);
         if (days.isEmpty()) {
-            return Decision.of(MetricAvailability.NO_SOURCE, allOff ? MetricCause.SWITCHED_OFF : MetricCause.NEVER);
+            MetricCause cause =
+                    allOff ? MetricCause.SWITCHED_OFF : notAllowed ? MetricCause.NOT_ALLOWED : MetricCause.NEVER;
+            return Decision.of(MetricAvailability.NO_SOURCE, cause);
         }
         LocalDate last = days.getLast();
         int quiet = quietDays(days, fixedHours, goneAfterDays);
@@ -92,7 +95,8 @@ final class MetricStateRules {
         }
         boolean failed = types.stream().anyMatch(t -> t.health() == TypeHealth.ERROR);
         if (failed) {
-            return new Decision(MetricAvailability.LATE, MetricCause.READ_FAILED, last, lateOn, hiddenOn);
+            MetricCause cause = notAllowed ? MetricCause.NOT_ALLOWED : MetricCause.READ_FAILED;
+            return new Decision(MetricAvailability.LATE, cause, last, lateOn, hiddenOn);
         }
         if (!late) {
             return new Decision(MetricAvailability.COMING_IN, null, last, lateOn, hiddenOn);
