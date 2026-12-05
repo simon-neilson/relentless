@@ -7,7 +7,6 @@ lib/features/body_photos/body_photo_analysis.dart 144
 lib/features/body_photos/body_photo_result_screen.dart 179
 lib/features/log/processed_card.dart 234
 lib/features/money/money_check_in.dart 150
-lib/features/privacy/data_privacy_screen.dart 171
 lib/features/profile/profile_details_screen.dart 173
 lib/features/recap/recap_story_screen.dart 150
 lib/features/setup/setup_kinds_screen.dart 169
