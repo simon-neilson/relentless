@@ -2,55 +2,23 @@ package app.relentless.ai;
 
 import app.relentless.ai.ConversationStore.Pending;
 import app.relentless.ai.ConversationStore.Snapshot;
-import app.relentless.ai.usage.UsageLedger;
-import app.relentless.ai.usage.UsageRecord;
-import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
-import app.relentless.consent.ConsentKind;
-import app.relentless.consent.ConsentService;
-import app.relentless.logging.DayService;
-import app.relentless.logging.EntryKind;
-import app.relentless.logging.EntryService;
-import app.relentless.problems.ProblemReports;
-import app.relentless.user.AppUserRepository;
-import com.anthropic.core.JsonValue;
-import com.anthropic.errors.AnthropicException;
-import com.anthropic.errors.AnthropicIoException;
-import com.anthropic.errors.AnthropicRetryableException;
-import com.anthropic.errors.AnthropicServiceException;
-import com.anthropic.errors.SseException;
 import com.anthropic.models.messages.ContentBlockParam;
-import com.anthropic.models.messages.Message;
-import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.MessageParam;
-import com.anthropic.models.messages.OutputConfig;
-import com.anthropic.models.messages.StopReason;
 import com.anthropic.models.messages.TextBlockParam;
-import com.anthropic.models.messages.ToolUseBlock;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The agent loop (SPEC §6.1, D4): the Messages API with tool use, run in the app so every tool and
@@ -71,11 +39,14 @@ import tools.jackson.databind.json.JsonMapper;
  * </ul>
  *
  * Logs carry ids and counts only, never prompt or health content (NFR-OBS-01).
+ *
+ * <p>This class takes the person's messages, photos and answers in. {@link TurnSetup} and {@link
+ * TurnNotes} prepare a turn, {@link AgentRun} runs the loop with {@link ClaudeRequests} and {@link
+ * ToolExecutor}, and {@link AnswerTurns} continues a paused one.
  */
 @Service
 public class AgentLoop {
 
-    static final int MAX_STEPS = 12;
     private static final Logger log = LoggerFactory.getLogger(AgentLoop.class);
 
     static final String FAILED =
@@ -92,96 +63,39 @@ public class AgentLoop {
             + " dealt with, and every \"Saved:\" line is already in their log. Don't log, change or redo"
             + " anything from it: act only on the message after this.";
 
-    /** Lets a request drop thinking blocks written under an earlier system prompt instead of failing. */
-    static final String THINKING_BINDING_BETA = "thinking-binding-controls-2026-08-01";
-
-    static final String TOO_LONG = "That took too long, so I stopped. Anything already saved is in your history.";
-
-    /**
-     * Tells Claude that the app is showing a prompt to seek care for what the person wrote, so its
-     * reply fits it (FR-COACH-09). {@code %s} is the signs.
-     */
-    static final String WARNING_SIGNS = " What they wrote mentions a possible warning sign (%s), and the app is"
-            + " showing them a prompt to seek medical care with your reply. Still do what they asked. Then say"
-            + " plainly, in a sentence, that this needs checking. Don't tell them it's probably nothing, and"
-            + " don't diagnose.";
-
-    static final String DECLINED = "I can't help with that one.";
-
-    private final AiGateway claude;
     private final ConversationStore store;
-    private final PromptAssembler prompts;
-    private final ToolRegistry tools;
-    private final AiSettingsService settings;
-    private final ModelCatalogue models;
-    private final UsageLedger ledger;
-    private final ObjectProvider<BudgetGuard> budget;
+    private final TurnSetup setup;
+    private final TurnNotes notes;
     private final List<InputShortcut> shortcuts;
-    private final PhotoStore photos;
-    private final RedFlags redFlags;
-    private final ConsentService consents;
-    private final EntryService entries;
-    private final DayService days;
-    private final AppUserRepository users;
-    private final RowLevelSecurity rowLevelSecurity;
-    private final TransactionTemplate transactions;
-    private final JsonMapper json;
+    private final AgentRun runner;
+    private final AnswerTurns answers;
+    private final ObjectProvider<BudgetGuard> budget;
     private final Clock clock;
-    private final ObjectProvider<ProblemReports> problems;
-    private final ToolExecutor executor;
-
-    /** How long a turn waits before asking Claude again after a call that failed for a passing reason. */
-    static final Duration RETRY_PAUSE = Duration.ofSeconds(1);
 
     AgentLoop(
-            AiGateway claude,
             ConversationStore store,
-            PromptAssembler prompts,
-            ToolRegistry tools,
-            AiSettingsService settings,
-            ModelCatalogue models,
-            UsageLedger ledger,
-            ObjectProvider<BudgetGuard> budget,
+            TurnSetup setup,
+            TurnNotes notes,
             List<InputShortcut> shortcuts,
-            PhotoStore photos,
-            RedFlags redFlags,
-            ConsentService consents,
-            EntryService entries,
-            DayService days,
-            AppUserRepository users,
-            RowLevelSecurity rowLevelSecurity,
-            TransactionTemplate transactions,
-            JsonMapper json,
-            Clock clock,
-            ObjectProvider<ProblemReports> problems) {
-        this.claude = claude;
+            AgentRun runner,
+            AnswerTurns answers,
+            ObjectProvider<BudgetGuard> budget,
+            Clock clock) {
         this.store = store;
-        this.prompts = prompts;
-        this.tools = tools;
-        this.settings = settings;
-        this.models = models;
-        this.ledger = ledger;
-        this.budget = budget;
+        this.setup = setup;
+        this.notes = notes;
         this.shortcuts = List.copyOf(shortcuts);
-        this.photos = photos;
-        this.redFlags = redFlags;
-        this.consents = consents;
-        this.entries = entries;
-        this.days = days;
-        this.users = users;
-        this.rowLevelSecurity = rowLevelSecurity;
-        this.transactions = transactions;
-        this.json = json;
+        this.runner = runner;
+        this.answers = answers;
+        this.budget = budget;
         this.clock = clock;
-        this.problems = problems;
-        this.executor = new ToolExecutor(tools, rowLevelSecurity, transactions, json);
     }
 
     // --- Starting ---
 
     /** The conversation for a task: today's open one, or a new one (§6.5). */
     public UUID start(UUID userId, String task, boolean fresh) {
-        Turn turn = context(userId, task);
+        TurnSetup.Turn turn = setup.of(userId, task);
         Snapshot conversation = fresh || !"assistant".equals(task)
                 ? store.create(userId, task, turn.day())
                 : store.forDay(userId, task, turn.day());
@@ -194,7 +108,7 @@ public class AgentLoop {
      */
     public void checkCanRun(UUID userId, UUID conversationId) {
         Snapshot conversation = store.load(userId, conversationId);
-        context(userId, conversation.task());
+        setup.of(userId, conversation.task());
         budget.ifAvailable(guard -> guard.check(userId));
     }
 
@@ -227,9 +141,6 @@ public class AgentLoop {
         }
     }
 
-    /** How long after it was written a message counts as sent late, from a queue. */
-    static final Duration LATE = Duration.ofMinutes(2);
-
     /** Whether a message with this client id has already been received. */
     public boolean received(UUID userId, Sent sent) {
         return sent.clientId() != null && store.hasMessage(userId, sent.clientId());
@@ -256,8 +167,8 @@ public class AgentLoop {
     private void messageTurn(
             UUID userId, Snapshot conversation, String text, JsonNode screen, Sent sent, Consumer<AgentEvent> sink) {
         UUID conversationId = conversation.id();
-        Turn turn = context(userId, conversation.task());
-        Optional<Warning> warning = warning(conversation.task(), text);
+        TurnSetup.Turn turn = setup.of(userId, conversation.task());
+        Optional<TurnNotes.Warning> warning = notes.warning(conversation.task(), text);
         List<ContentBlockParam> content = new ArrayList<>();
         List<AgentEvent> pendingEvents = List.of();
         Pending pending = conversation.pending();
@@ -272,7 +183,7 @@ public class AgentLoop {
         // The prompt to seek care shows before anything else, and stays on the chat record.
         warning.ifPresent(w -> sink.accept(w.event()));
         if (pending == null) {
-            Optional<InputShortcut.Handled> handled = bound(
+            Optional<InputShortcut.Handled> handled = setup.bound(
                     userId,
                     () -> shortcuts.stream()
                             .map(s -> s.handle(userId, conversationId, conversation.task(), text, turn.day()))
@@ -287,7 +198,7 @@ public class AgentLoop {
                         ConversationMessage.Role.USER,
                         MessageParam.ofUser("(Logged again from a confirmed estimate, without you: " + text + ")"),
                         text,
-                        withWarning(warning, handled.get().events()),
+                        TurnNotes.withWarning(warning, handled.get().events()),
                         null);
                 handled.get().events().forEach(sink);
                 sink.accept(AgentEvent.done("ACTIVE"));
@@ -312,10 +223,10 @@ public class AgentLoop {
                 ConversationMessage.Role.USER,
                 MessageParam.ofUserOfContentBlockParams(content),
                 text,
-                withWarning(warning, pendingEvents),
+                TurnNotes.withWarning(warning, pendingEvents),
                 null);
-        appendNow(userId, conversationId, turn, screen, sent, DAY_LOG_TASKS.contains(conversation.task()), warning);
-        run(userId, conversation, turn, turn.settings().model(), false, screen, sink);
+        notes.append(userId, conversationId, turn, screen, sent, DAY_LOG_TASKS.contains(conversation.task()), warning);
+        runner.run(userId, conversation, turn, turn.settings().model(), false, screen, sink);
     }
 
     /**
@@ -355,14 +266,14 @@ public class AgentLoop {
             Sent sent,
             Consumer<AgentEvent> sink) {
         UUID conversationId = conversation.id();
-        Turn turn = context(userId, conversation.task());
-        if (!models.get(turn.settings().model()).images()) {
+        TurnSetup.Turn turn = setup.of(userId, conversation.task());
+        if (!runner.readsPhotos(turn.settings().model())) {
             throw Problems.conflict("This task's model doesn't read photos. Choose another in AI settings.");
         }
         if (conversation.pending() != null) {
             throw Problems.conflict("Answer the question first.");
         }
-        Optional<Warning> warning = warning(conversation.task(), text);
+        Optional<TurnNotes.Warning> warning = notes.warning(conversation.task(), text);
         warning.ifPresent(w -> sink.accept(w.event()));
         List<ContentBlockParam> content = new ArrayList<>();
         for (UUID id : photoIds) {
@@ -382,81 +293,16 @@ public class AgentLoop {
                 photoIds.size()
                         + (photoIds.size() == 1 ? " photo" : " photos")
                         + (text == null || text.isBlank() ? "" : ": " + text),
-                withWarning(warning, List.of()),
+                TurnNotes.withWarning(warning, List.of()),
                 null);
-        appendNow(userId, conversationId, turn, screen, sent, false, warning);
-        run(userId, conversation, turn, turn.settings().model(), false, screen, sink);
+        notes.append(userId, conversationId, turn, screen, sent, false, warning);
+        runner.run(userId, conversation, turn, turn.settings().model(), false, screen, sink);
     }
 
     /** Continues a paused turn with the person's answer, or their confirmation. */
     public void answer(
             UUID userId, UUID conversationId, ConversationsApi.AnswerRequest answer, Consumer<AgentEvent> sink) {
-        exclusive(conversationId, () -> answerTurn(userId, conversationId, answer, sink));
-    }
-
-    private void answerTurn(
-            UUID userId, UUID conversationId, ConversationsApi.AnswerRequest answer, Consumer<AgentEvent> sink) {
-        Snapshot conversation = store.load(userId, conversationId);
-        Pending pending = conversation.pending();
-        if (conversation.status() != Conversation.Status.WAITING || pending == null) {
-            throw Problems.conflict("Nothing is waiting for an answer.");
-        }
-        if (!pending.toolUseId().equals(answer.toolUseId())) {
-            throw Problems.conflict("That question has already been answered.");
-        }
-        Turn turn = context(userId, conversation.task());
-        List<ContentBlockParam> content = new ArrayList<>(ToolExecutor.pendingResults(pending));
-        List<AgentEvent> events = new ArrayList<>(pending.events());
-        Optional<Warning> warning = Optional.empty();
-        String display;
-        if ("confirm".equals(pending.question().type())) {
-            if (Boolean.TRUE.equals(answer.confirmed())) {
-                ToolResult result = executor.runOne(
-                        userId,
-                        conversation,
-                        turn.tools(pending.screen()),
-                        pending.toolUseId(),
-                        pending.toolName(),
-                        pending.input(),
-                        true);
-                events.addAll(result.events());
-                events.forEach(sink);
-                content.add(ToolExecutor.toolResult(
-                        pending.toolUseId(), json.writeValueAsString(result.content()), result.error()));
-                display = "Confirmed";
-            } else {
-                content.add(ToolExecutor.toolResult(
-                        pending.toolUseId(), "The person cancelled. Nothing was changed.", false));
-                display = "Cancelled";
-            }
-        } else if (Boolean.TRUE.equals(answer.skipped())) {
-            content.add(ToolExecutor.toolResult(pending.toolUseId(), "The person skipped this question.", false));
-            display = "Skipped";
-        } else {
-            JsonNode value = answer.value() == null ? json.nullNode() : answer.value();
-            content.add(ToolExecutor.toolResult(
-                    pending.toolUseId(), json.writeValueAsString(java.util.Map.of("answer", value)), false));
-            display = value.isString() ? value.asString() : value.toString();
-            if (value.isString()) {
-                // An answer in the person's own words is typed in Log too.
-                warning = warning(conversation.task(), display);
-                warning.ifPresent(w -> {
-                    sink.accept(w.event());
-                    events.add(w.event());
-                });
-            }
-        }
-        store.setState(userId, conversationId, Conversation.Status.ACTIVE, null);
-        store.append(
-                userId,
-                conversationId,
-                ConversationMessage.Role.USER,
-                MessageParam.ofUserOfContentBlockParams(content),
-                display,
-                events,
-                null);
-        appendNow(userId, conversationId, turn, pending.screen(), Sent.NOW, false, warning);
-        run(userId, conversation, turn, pending.model(), pending.escalated(), pending.screen(), sink);
+        exclusive(conversationId, () -> answers.run(userId, conversationId, answer, sink));
     }
 
     /**
@@ -504,463 +350,5 @@ public class AgentLoop {
             return next;
         }
         return conversation;
-    }
-
-    // --- The loop ---
-
-    private void run(
-            UUID userId,
-            Snapshot conversation,
-            Turn turn,
-            String startModel,
-            boolean startEscalated,
-            JsonNode screen,
-            Consumer<AgentEvent> sink) {
-        TaskSettings s = turn.settings();
-        Instant deadline = clock.instant().plusSeconds(s.timeoutSeconds());
-        TurnPolicy policy = new TurnPolicy(startModel, startEscalated, s.escalation());
-        List<com.anthropic.models.messages.TextBlockParam> system =
-                bound(userId, () -> prompts.system(userId, s, turn.day()));
-
-        for (int step = 0; step < MAX_STEPS; step++) {
-            Duration left = Duration.between(clock.instant(), deadline);
-            if (left.isNegative() || left.isZero()) {
-                finish(userId, conversation.id(), TOO_LONG, sink);
-                return;
-            }
-            budget.ifAvailable(guard -> guard.check(userId));
-            String model = policy.model();
-            Message response;
-            long started = System.nanoTime();
-            boolean[] streamedAny = {false};
-            try {
-                MessageCreateParams request =
-                        params(s, model, system, withPhotos(userId, store.history(userId, conversation.id())));
-                // Text streams as it's written (NFR-UX-02), except on models with Anthropic's server-side
-                // fallback: a stream refused part-way carries the partial and a fallback block that the
-                // history would have to echo specially, while a plain call leaves the partial out.
-                if (models.get(model).serverFallback()) {
-                    response = claude.create(new AiCall(userId, s.task()), request, left);
-                } else {
-                    response = claude.stream(new AiCall(userId, s.task()), request, left, text -> {
-                        streamedAny[0] = true;
-                        sink.accept(AgentEvent.delta(text));
-                    });
-                }
-            } catch (PersonalAiException e) {
-                log.warn("Claude call failed for conversation {} on {}: {}", conversation.id(), model, describe(e));
-                // The person's own AI says what failed and what to do, naming their provider (FR-OWN-05).
-                finish(userId, conversation.id(), e.getMessage(), sink);
-                return;
-            } catch (RuntimeException e) {
-                // A failed call wrote nothing, so asking again can't log anything twice (§6.6). The
-                // SDK retries a failed request before any of the answer arrives; a stream cut off or
-                // overloaded part-way isn't, and is asked once more here. After that, the task's
-                // escalation model gets a go before the turn gives up (FR-AI-03).
-                String cause = describe(e);
-                log.warn("Claude call failed for conversation {} on {}: {}", conversation.id(), model, cause);
-                if (streamedAny[0]) {
-                    // What streamed came from a call that failed: it isn't the reply.
-                    sink.accept(AgentEvent.reset());
-                }
-                switch (policy.afterFailedCall(passing(e))) {
-                    case RETRY -> pause();
-                    case ESCALATE -> {
-                        log.info("Escalating conversation {} from {} after a failed call", conversation.id(), model);
-                        sink.accept(AgentEvent.status("escalated"));
-                    }
-                    default -> {
-                        failed(userId, s.task(), cause(e));
-                        finish(userId, conversation.id(), FAILED, sink);
-                        return;
-                    }
-                }
-                continue;
-            }
-            boolean streamed = streamedAny[0];
-            long latencyMs = (System.nanoTime() - started) / 1_000_000;
-            StopReason stop = response.stopReason().orElse(StopReason.END_TURN);
-            int reused = 0;
-
-            // A refusal or a cut-off answer isn't kept: the request is retried once on the escalation model.
-            if (TurnPolicy.unkept(stop)) {
-                record(userId, conversation, s, model, response, latencyMs, policy.escalated(), 0);
-                TurnPolicy.Next next = policy.afterUnkeptAnswer(stop);
-                if (next == TurnPolicy.Next.ESCALATE) {
-                    log.info("Escalating conversation {} from {} after {}", conversation.id(), model, stop);
-                    // "escalated" also tells the app to drop the text streamed so far.
-                    sink.accept(AgentEvent.status("escalated"));
-                    continue;
-                }
-                if (next == TurnPolicy.Next.FAIL) {
-                    failed(userId, s.task(), "answer cut off · " + stop);
-                }
-                finish(userId, conversation.id(), next == TurnPolicy.Next.DECLINE ? DECLINED : FAILED, sink);
-                return;
-            }
-
-            List<ToolUseBlock> calls = response.content().stream()
-                    .flatMap(b -> b.toolUse().stream())
-                    .toList();
-            String reply = response.content().stream()
-                    .flatMap(b -> b.text().stream())
-                    .map(t -> t.text())
-                    .collect(Collectors.joining("\n"))
-                    .strip();
-            boolean ends = calls.isEmpty() || !stop.equals(StopReason.TOOL_USE);
-            store.append(
-                    userId,
-                    conversation.id(),
-                    ConversationMessage.Role.ASSISTANT,
-                    response.toParam(),
-                    ends && !reply.isEmpty() ? reply : null,
-                    null,
-                    model);
-
-            if (ends) {
-                record(userId, conversation, s, model, response, latencyMs, policy.escalated(), 0);
-                if (stop.equals(StopReason.PAUSE_TURN)) {
-                    continue;
-                }
-                if (!reply.isEmpty()) {
-                    sink.accept(AgentEvent.text(reply));
-                }
-                sink.accept(AgentEvent.done("ACTIVE"));
-                return;
-            }
-
-            if (streamed) {
-                // What streamed before the tool calls wasn't the reply.
-                sink.accept(AgentEvent.reset());
-            }
-
-            // Run the tools: questions and confirmations last, and one at a time.
-            ToolExecutor.Round round =
-                    executor.run(userId, conversation, turn.tools(screen), calls, model, policy.escalated(), sink);
-            record(userId, conversation, s, model, response, latencyMs, policy.escalated(), round.reused());
-
-            Pending pause = round.pause();
-            if (pause != null) {
-                store.setState(userId, conversation.id(), Conversation.Status.WAITING, pause);
-                sink.accept(AgentEvent.question(pause.question()));
-                sink.accept(AgentEvent.done("WAITING"));
-                return;
-            }
-
-            store.append(
-                    userId,
-                    conversation.id(),
-                    ConversationMessage.Role.USER,
-                    MessageParam.ofUserOfContentBlockParams(round.results()),
-                    null,
-                    round.applied(),
-                    null);
-            if (policy.afterTools(round.escalate(), round.invalid())) {
-                log.info("Escalating conversation {} from {}", conversation.id(), model);
-                sink.accept(AgentEvent.status("escalated"));
-            }
-        }
-        finish(userId, conversation.id(), TOO_LONG, sink);
-    }
-
-    /**
-     * Puts each photo back in place of its placeholder. A photo no longer held (after {@link
-     * PhotoStore#KEEP}) is sent as a note saying so.
-     */
-    private List<MessageParam> withPhotos(UUID userId, List<MessageParam> history) {
-        List<MessageParam> out = new ArrayList<>(history.size());
-        for (MessageParam message : history) {
-            Optional<List<ContentBlockParam>> blocks =
-                    message.user().flatMap(u -> u.content().contentBlockParams());
-            if (blocks.isEmpty() || blocks.get().stream().noneMatch(AgentLoop::isPlaceholder)) {
-                out.add(message);
-                continue;
-            }
-            List<ContentBlockParam> expanded = new ArrayList<>();
-            for (ContentBlockParam block : blocks.get()) {
-                Optional<UUID> id = block.text().flatMap(t -> PhotoStore.fromPlaceholder(t.text()));
-                if (id.isEmpty()) {
-                    expanded.add(block);
-                    continue;
-                }
-                expanded.add(photos.get(userId, id.get())
-                        .map(p -> ContentBlockParam.ofImage(com.anthropic.models.messages.ImageBlockParam.builder()
-                                .source(com.anthropic.models.messages.Base64ImageSource.builder()
-                                        .data(p.base64Jpeg())
-                                        .mediaType(com.anthropic.models.messages.Base64ImageSource.MediaType.IMAGE_JPEG)
-                                        .build())
-                                .build()))
-                        .orElseGet(() -> ContentBlockParam.ofText(TextBlockParam.builder()
-                                .text("(A photo was here; it's no longer kept.)")
-                                .build())));
-            }
-            out.add(MessageParam.ofUserOfContentBlockParams(expanded));
-        }
-        return out;
-    }
-
-    private static boolean isPlaceholder(ContentBlockParam block) {
-        return block.text().flatMap(t -> PhotoStore.fromPlaceholder(t.text())).isPresent();
-    }
-
-    private MessageCreateParams params(
-            TaskSettings s, String model, List<TextBlockParam> system, List<MessageParam> history) {
-        ModelCatalogue.Model info = models.get(model);
-        MessageCreateParams.Builder params = MessageCreateParams.builder()
-                .model(model)
-                .maxTokens(s.maxOutputTokens())
-                .systemOfTextBlockParams(system)
-                .tools(tools.sdkTools(s.task()))
-                .messages(history);
-        String effort = info.efforts().contains(s.effort()) ? s.effort() : null;
-        if (effort != null) {
-            params.outputConfig(OutputConfig.builder()
-                    .effort(OutputConfig.Effort.of(effort))
-                    .build());
-        }
-        // The system prompt carries the person's context sections and the day, so it changes between
-        // turns of one conversation. Earlier thinking blocks are bound to the prompt they were written
-        // under, and the API refuses the whole request when that prompt has changed. Dropping just
-        // those blocks keeps the conversation going without the old reasoning (§6.5).
-        params.putAdditionalBodyProperty(
-                "thinking",
-                JsonValue.from(
-                        Map.of("type", "adaptive", "block_binding", Map.of("prefix_mismatch_behavior", "drop_block"))));
-        List<String> betas = new ArrayList<>(List.of(THINKING_BINDING_BETA));
-        if (info.serverFallback()) {
-            betas.add("server-side-fallback-2026-07-01");
-            params.putAdditionalBodyProperty("fallbacks", JsonValue.from("default"));
-        }
-        params.putAdditionalHeader("anthropic-beta", String.join(",", betas));
-        return params.build();
-    }
-
-    private void record(
-            UUID userId,
-            Snapshot conversation,
-            TaskSettings s,
-            String model,
-            Message response,
-            long latencyMs,
-            boolean escalated,
-            int reused) {
-        var usage = response.usage();
-        ledger.record(new UsageRecord(
-                userId,
-                s.task(),
-                PersonalAi.recordedModel(model, response),
-                conversation.id(),
-                usage.inputTokens(),
-                usage.outputTokens(),
-                usage.cacheReadInputTokens().orElse(0L),
-                usage.cacheCreationInputTokens().orElse(0L),
-                latencyMs,
-                escalated,
-                reused,
-                response.stopReason().map(Object::toString).orElse(null)));
-    }
-
-    /**
-     * What went wrong with a Claude call, for the logs: the exception, and for an API error its
-     * status, error type and request id, so a failure can be traced in the Claude Console. The API's
-     * message is left out, because it can quote the request (NFR-OBS-01).
-     */
-    static String describe(RuntimeException e) {
-        if (e instanceof AnthropicServiceException api) {
-            return e.getClass().getSimpleName()
-                    + " status=" + api.statusCode()
-                    + " type=" + api.errorType().map(Object::toString).orElse("none")
-                    + " request=" + api.requestId().orElse("none");
-        }
-        return e.getClass().getSimpleName();
-    }
-
-    /**
-     * Whether a failed Claude call is worth asking once more: the connection dropped, the stream was
-     * cut off, or Claude was overloaded, rate limited or had a server error. A request Claude
-     * refused as it was (a 4xx) would fail the same way again.
-     */
-    static boolean passing(RuntimeException e) {
-        if (e instanceof SseException) {
-            return true;
-        }
-        if (e instanceof AnthropicServiceException api) {
-            int status = api.statusCode();
-            return status == 408 || status == 429 || status >= 500;
-        }
-        // The connection, or a stream that ended before its last event.
-        return e instanceof AnthropicIoException
-                || e instanceof AnthropicRetryableException
-                || !(e instanceof AnthropicException);
-    }
-
-    /**
-     * What went wrong, for the owner's Problems list (FR-ADM-15): the kind of failure, the API's
-     * error type and, for a request the API refused, which of the known refusals it was. Never
-     * anything from the request or the answer: the API's message is only matched, never copied.
-     */
-    static String cause(RuntimeException e) {
-        if (e instanceof AnthropicServiceException api) {
-            return e.getClass().getSimpleName()
-                    + api.errorType().map(t -> " · " + t).orElse("")
-                    + refusal(api).map(r -> " · " + r).orElse("");
-        }
-        return e.getClass().getSimpleName();
-    }
-
-    /**
-     * The API's messages for a refused request, as fixed labels. A 400 alone can't tell a broken
-     * history from a usage limit, and the API's message, which can quote the request, mustn't be
-     * kept, so it's matched against the refusals that are known and only the label is kept.
-     */
-    private static final List<Map.Entry<Pattern, String>> REFUSALS = List.of(
-            Map.entry(Pattern.compile("tool_use.{0,40}without.{0,10}tool_result"), "tool call without its result"),
-            Map.entry(Pattern.compile("tool_result.{0,80}tool_use"), "tool result without its call"),
-            Map.entry(Pattern.compile("prompt is too long|too many tokens|context window"), "conversation too long"),
-            Map.entry(Pattern.compile("must be non-empty|non-whitespace"), "empty message"),
-            Map.entry(Pattern.compile("signature"), "thinking block not accepted"),
-            Map.entry(Pattern.compile("roles must alternate|must use the .user. role"), "messages out of order"),
-            Map.entry(Pattern.compile("credit balance|usage limit|spend limit"), "account limit"),
-            Map.entry(Pattern.compile("image"), "image not accepted"),
-            Map.entry(Pattern.compile("model"), "model not accepted"));
-
-    static Optional<String> refusal(AnthropicServiceException api) {
-        if (api.statusCode() != 400 && api.statusCode() != 413) {
-            return Optional.empty();
-        }
-        String message = String.valueOf(api.getMessage()).toLowerCase(Locale.ROOT);
-        return REFUSALS.stream()
-                .filter(r -> r.getKey().matcher(message).find())
-                .map(Map.Entry::getValue)
-                .findFirst()
-                .or(() -> Optional.of("other refusal"));
-    }
-
-    private void pause() {
-        try {
-            Thread.sleep(RETRY_PAUSE);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
-    /** A turn that ended without a reply, recorded as a problem; recording it never fails the turn. */
-    private void failed(UUID userId, String task, String cause) {
-        ProblemReports reports = problems.getIfAvailable();
-        if (reports == null) {
-            return;
-        }
-        try {
-            reports.recordTurnFailure(userId, task, cause);
-        } catch (RuntimeException e) {
-            log.warn("Couldn't record a failed turn: {}", e.getClass().getSimpleName());
-        }
-    }
-
-    private void finish(UUID userId, UUID conversationId, String message, Consumer<AgentEvent> sink) {
-        sink.accept(AgentEvent.error(message));
-        sink.accept(AgentEvent.done("ACTIVE"));
-    }
-
-    /**
-     * Appends the mid-conversation note. With {@code withLog}, it also lists the log day's entries
-     * as they stand, and those removed, so the assistant can tell a new entry from more of one
-     * already there (FR-FOOD-10) without a call to read the day first, and doesn't go by what the
-     * conversation says about entries since changed or removed in the app. With a {@code warning}, it says a prompt to seek care
-     * is showing (FR-COACH-09).
-     */
-    private void appendNow(
-            UUID userId,
-            UUID conversationId,
-            Turn turn,
-            JsonNode screen,
-            Sent sent,
-            boolean withLog,
-            Optional<Warning> warning) {
-        Instant at = clock.instant();
-        String now = prompts.now(at, turn.zone(), turn.day(), turn.dayStatus(), screen);
-        if (sent.saidAt() != null && sent.saidAt().isBefore(at.minus(LATE))) {
-            now += " " + prompts.queued(sent.saidAt(), turn.zone());
-        }
-        if (warning.isPresent()) {
-            now += warning.get().note();
-        }
-        if (withLog) {
-            now += prompts.dayLog(
-                    turn.day(),
-                    bound(
-                            userId,
-                            () -> entries.entriesBound(
-                                    userId,
-                                    turn.day(),
-                                    turn.day(),
-                                    EnumSet.of(EntryKind.FOOD, EntryKind.ACTIVITY),
-                                    true)));
-        }
-        store.append(
-                userId, conversationId, ConversationMessage.Role.SYSTEM, MessageParam.ofSystem(now), null, null, null);
-    }
-
-    /**
-     * A warning sign in what the person wrote in the Log chat (FR-COACH-09): the prompt to seek
-     * care that the app shows, and the note that tells Claude it's showing.
-     */
-    private record Warning(AgentEvent event, String note) {}
-
-    private Optional<Warning> warning(String task, String text) {
-        if (!ConversationStore.IN_THE_LOG_CHAT.contains(task)) {
-            return Optional.empty();
-        }
-        List<RedFlags.Sign> signs = redFlags.scan(text);
-        return redFlags.alert(signs)
-                .map(alert -> new Warning(AgentEvent.alert(alert), WARNING_SIGNS.formatted(RedFlags.names(signs))));
-    }
-
-    /** The events kept with what the person said: the prompt to seek care first, if there is one. */
-    private static List<AgentEvent> withWarning(Optional<Warning> warning, List<AgentEvent> events) {
-        if (warning.isEmpty()) {
-            return events;
-        }
-        List<AgentEvent> all = new ArrayList<>();
-        all.add(warning.get().event());
-        all.addAll(events);
-        return all;
-    }
-
-    /** What a turn needs to know: the task's settings, the person's timezone and current day. */
-    private record Turn(TaskSettings settings, ZoneId zone, LocalDate day, String dayStatus) {
-
-        /** Where the turn's tool calls run, from the screen the person is on. */
-        ToolExecutor.ToolCallContext tools(JsonNode screen) {
-            return new ToolExecutor.ToolCallContext(day, zone, screen);
-        }
-    }
-
-    private Turn context(UUID userId, String task) {
-        return bound(userId, () -> {
-            if (!consents.isCurrent(userId, ConsentKind.AI_PROCESSING)) {
-                throw Problems.of(HttpStatus.FORBIDDEN, "AI features are off because AI processing isn't agreed to.");
-            }
-            TaskSettings s;
-            try {
-                s = settings.settings(userId, task);
-            } catch (IllegalArgumentException e) {
-                throw Problems.notFound("No such task");
-            }
-            if (!s.enabled()) {
-                throw Problems.conflict("That AI task is turned off in your settings.");
-            }
-            ZoneId zone = ZoneId.of(users.findById(userId).orElseThrow().getTimezone());
-            LocalDate day = entries.currentDay(userId);
-            String status = days.statuses(userId, day, day).get(day).name();
-            return new Turn(s, zone, day, status);
-        });
-    }
-
-    private <T> T bound(UUID userId, java.util.function.Supplier<T> work) {
-        return transactions.execute(status -> {
-            rowLevelSecurity.bindUser(userId);
-            return work.get();
-        });
     }
 }
