@@ -46,6 +46,9 @@ class TargetsIntegrationTest extends IntegrationTest {
     @Autowired
     private TargetSource promptTargets;
 
+    @Autowired
+    private TargetService targetService;
+
     @Test
     void theCoachProposesTargetsFromASectionAndTheUserDecidesOnEach() {
         TestUser user = consentedUser(api);
@@ -127,6 +130,69 @@ class TargetsIntegrationTest extends IntegrationTest {
         JsonNode reconfirmed = update(
                 user, own.get("id").stringValue(), Map.of("expectedVersion", 1, "value", 35, "status", "CONFIRMED"));
         assertThat(reconfirmed.get("sourceChanged").booleanValue()).isFalse();
+    }
+
+    @Test
+    void savingASectionSuggestsItsGoalsAndAChangeIsConfirmedInPlace() {
+        TestUser user = consentedUser(api);
+        write(api, user, "goals_phases", "Weight at most 95 kg.");
+        UUID goals = sectionId(api, user, "goals_phases");
+        JsonNode weight = create(
+                user,
+                goals,
+                Map.of(
+                        "name",
+                        "Target weight",
+                        "metric",
+                        "weight_kg",
+                        "comparator",
+                        "AT_MOST",
+                        "value",
+                        95,
+                        "unit",
+                        "kg",
+                        "cadence",
+                        "ONGOING"));
+        String weightId = weight.get("id").stringValue();
+
+        write(api, user, "goals_phases", "Weight at most 95 kg by 2027-02-28.");
+        claude.answer(user.id(), """
+                {"targets": [
+                  {"name": "Target weight", "metric": "weight_kg", "comparator": "at_most", "value": 95,
+                   "unit": "kg", "cadence": "by_date", "validTo": "2027-02-28", "replaces": "T1",
+                   "rationale": "Weight at most 95 kg by 2027-02-28."}
+                ]}""");
+        targetService.proposeAfterSave(user.id(), goals);
+
+        // The confirmed goal went to Claude with its tag.
+        assertThat(claude.lastRequest(user.id()).input()).contains("[T1] Target weight");
+        // The change waits on To check, beside the goal it changes.
+        JsonNode items = api.body(api.get("/api/v1/today/checks?date=" + LocalDate.now(), user.accessToken()))
+                .get("items");
+        assertThat(items).hasSize(1);
+        JsonNode item = items.get(0);
+        assertThat(item.get("kind").stringValue()).isEqualTo("GOAL_TO_CONFIRM");
+        assertThat(item.get("replaces").get("id").stringValue()).isEqualTo(weightId);
+        String proposal = item.get("target").get("id").stringValue();
+
+        // Confirming it changes the goal itself, and the proposal goes.
+        JsonNode changed = update(user, proposal, Map.of("expectedVersion", 1, "status", "CONFIRMED"));
+        assertThat(changed.get("id").stringValue()).isEqualTo(weightId);
+        assertThat(changed.get("cadence").stringValue()).isEqualTo("BY_DATE");
+        assertThat(changed.get("validTo").stringValue()).isEqualTo("2027-02-28");
+        assertThat(changed.get("version").intValue()).isEqualTo(2);
+        assertThat(targets(user, "").findValuesAsString("id")).containsExactly(weightId);
+    }
+
+    @Test
+    void savingASectionWithNoTargetsAsksNothing() {
+        TestUser user = consentedUser(api);
+        write(api, user, "nutrition", NUTRITION);
+        UUID nutrition = sectionId(api, user, "nutrition");
+
+        targetService.proposeAfterSave(user.id(), nutrition);
+
+        assertThat(claude.requests(user.id())).isEmpty();
     }
 
     @Test

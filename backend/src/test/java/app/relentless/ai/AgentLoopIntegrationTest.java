@@ -197,6 +197,15 @@ class AgentLoopIntegrationTest extends IntegrationTest {
         // Sonnet uses Anthropic's server-side fallback on a refusal; Haiku has none.
         assertThat(retry._additionalBodyProperties()).containsKey("fallbacks");
         assertThat(claude.requests().get(0)._additionalBodyProperties()).doesNotContainKey("fallbacks");
+        // Thinking written under an earlier system prompt is dropped rather than refused, on every model.
+        for (MessageCreateParams request : claude.requests()) {
+            assertThat(request._additionalBodyProperties().get("thinking").toString())
+                    .contains("drop_block");
+            assertThat(String.join(",", request._additionalHeaders().values("anthropic-beta")))
+                    .contains(AgentLoop.THINKING_BINDING_BETA);
+        }
+        assertThat(String.join(",", retry._additionalHeaders().values("anthropic-beta")))
+                .contains("server-side-fallback-2026-07-01");
         // The refused turn isn't kept: the retry sends the same history.
         assertThat(retry.messages()).hasSameSizeAs(claude.requests().get(0).messages());
         assertThat(ownerJdbc()

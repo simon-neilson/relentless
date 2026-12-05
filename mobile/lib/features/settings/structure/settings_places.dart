@@ -215,7 +215,15 @@ bool _noAppleHealth(SettingsReach r) => r.demo || !r.appleHealth;
 
 /// The phone's places, by category.
 final settingPlaces = <SettingPlace>[
-  // Your details.
+  // Your details. Daily macro targets are server settings, found by their
+  // `home`.
+  SettingPlace(
+    'defaultMacros',
+    _details,
+    LucideIcons.chartPie,
+    (l) => l.defaultMacrosTitle,
+    (l) => l.settingsAlsoDefaultMacros,
+  ),
   SettingPlace(
     'details.name',
     _details,

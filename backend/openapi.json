@@ -21051,13 +21051,22 @@
               "GOAL_DATE_PASSED",
               "MILESTONE_PASSED",
               "DRAFT",
-              "COACH_QUESTION"
+              "COACH_QUESTION",
+              "GOAL_TO_CONFIRM"
             ],
             "type": "string"
+          },
+          "replaces": {
+            "$ref": "#/components/schemas/Target",
+            "type": "null"
           },
           "since": {
             "format": "date",
             "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Target",
+            "type": "null"
           },
           "title": {
             "type": [

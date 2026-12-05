@@ -12,6 +12,7 @@ import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
+import '../today/goals_data.dart';
 
 /// One section's derived targets (FR-CTX-06), in every status.
 final sectionTargetsProvider = FutureProvider.autoDispose
@@ -68,6 +69,8 @@ class _TargetsPanelState extends ConsumerState<TargetsPanel> {
     try {
       await change();
       ref.invalidate(sectionTargetsProvider(widget.sectionId));
+      // A confirmed target is a goal, so Today and the goal pages reload.
+      ref.read(goalsChangedProvider.notifier).changed();
     } on Object catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
