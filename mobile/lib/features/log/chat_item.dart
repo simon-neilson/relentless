@@ -19,6 +19,7 @@ import 'processed_card.dart';
 import 'question_card.dart';
 import 'undo.dart';
 import '../stats/body_units.dart';
+import '../train/weight_units.dart';
 
 /// One item of the chat, wired up: retry, Undo, editing an entry and
 /// answering a question all work from here. Used by the Log tab and by the
@@ -44,46 +45,35 @@ class ChatItemTile extends ConsumerWidget {
     ], undoSeconds: edit.result.undoSeconds);
   }
 
+  /// Where something waiting on the phone stands, or null when [id] is
+  /// null: it isn't waiting.
+  static QueuedState? _queued(WidgetRef ref, String? id) {
+    if (id == null) return null;
+    final queue = ref.watch(logQueueProvider);
+    if (queue.sendingId == id) return QueuedState.sending;
+    if (ref.watch(logChatProvider.select((c) => c.openQuestion != null))) {
+      return QueuedState.behindQuestion;
+    }
+    // Online, behind the one the coach is working on now.
+    final working =
+        queue.sendingId != null ||
+        ref.watch(logChatProvider.select((c) => c.sending));
+    return ref.watch(onlineProvider) && working
+        ? QueuedState.next
+        : QueuedState.waiting;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
     final chat = ref.read(logChatProvider.notifier);
     final item = this.item;
-    QueuedState? queued(String? id) {
-      if (id == null) return null;
-      final queue = ref.watch(logQueueProvider);
-      if (queue.sendingId == id) return QueuedState.sending;
-      if (ref.watch(logChatProvider.select((c) => c.openQuestion != null))) {
-        return QueuedState.behindQuestion;
-      }
-      // Online, behind the one the coach is working on now.
-      final working =
-          queue.sendingId != null ||
-          ref.watch(logChatProvider.select((c) => c.sending));
-      return ref.watch(onlineProvider) && working
-          ? QueuedState.next
-          : QueuedState.waiting;
-    }
-
     return switch (item) {
-      PersonSaid(:final text, :final queuedId?) => PersonBubble(
-        text: text,
-        queued: queued(queuedId),
-        onRemove: () => chat.removeQueued(item),
-      ),
-      PersonSaid(:final text, :final failed, :final canRetry) => PersonBubble(
-        text: text,
-        failed: failed,
-        failedMessage: switch (failed) {
-          NoReply(:final text) => text ?? l10n.logNoReply,
-          _ => null,
-        },
-        onRetry: canRetry ? () => chat.retry(item) : null,
-        onRemove: () => chat.removeFailed(item),
-      ),
+      PersonSaid() => _person(context, ref, chat, item),
+      PhotosSent() => _photos(ref, chat, item),
+      Notice() => _notice(context, item),
       FavouriteQueued(:final summary, :final queuedId) => QueuedFavouriteLine(
         summary: summary,
-        state: queued(queuedId)!,
+        state: _queued(ref, queuedId)!,
         onRemove: () => chat.removeQueued(item),
       ),
       CoachSaid(:final text) => CoachBubble(text: text),
@@ -109,19 +99,6 @@ class ChatItemTile extends ConsumerWidget {
           confirmed: answer.confirmed,
         ),
       ),
-      PhotosSent(:final photos, :final text, :final queuedId?) => PhotoBubble(
-        photos: photos,
-        text: text,
-        queued: queued(queuedId),
-        onRemove: () => chat.removeQueued(item),
-      ),
-      PhotosSent(:final photos, :final text, :final failed) => PhotoBubble(
-        photos: photos,
-        text: text,
-        failed: failed,
-        onRetry: () => chat.retryPhotos(item),
-        onRemove: () => chat.removeFailed(item),
-      ),
       DraftProposed(:final draftId, :final summary) => Consumer(
         builder: (context, ref, _) {
           final draft = ref.watch(draftProvider(draftId)).value;
@@ -133,21 +110,72 @@ class ChatItemTile extends ConsumerWidget {
           );
         },
       ),
-      Notice(kind: NoticeKind.backfill) => NoticeLine(
+    };
+  }
+
+  /// What the person said: waiting on the phone, failed, or sent.
+  Widget _person(
+    BuildContext context,
+    WidgetRef ref,
+    LogChatController chat,
+    PersonSaid item,
+  ) {
+    if (item.queuedId case final queuedId?) {
+      return PersonBubble(
+        text: item.text,
+        queued: _queued(ref, queuedId),
+        onRemove: () => chat.removeQueued(item),
+      );
+    }
+    final failed = item.failed;
+    return PersonBubble(
+      text: item.text,
+      failed: failed,
+      failedMessage: switch (failed) {
+        NoReply(:final text) => text ?? AppLocalizations.of(context).logNoReply,
+        _ => null,
+      },
+      onRetry: item.canRetry ? () => chat.retry(item) : null,
+      onRemove: () => chat.removeFailed(item),
+    );
+  }
+
+  /// Photos sent: waiting on the phone, failed, or sent.
+  Widget _photos(WidgetRef ref, LogChatController chat, PhotosSent item) {
+    if (item.queuedId case final queuedId?) {
+      return PhotoBubble(
+        photos: item.photos,
+        text: item.text,
+        queued: _queued(ref, queuedId),
+        onRemove: () => chat.removeQueued(item),
+      );
+    }
+    return PhotoBubble(
+      photos: item.photos,
+      text: item.text,
+      failed: item.failed,
+      onRetry: () => chat.retryPhotos(item),
+      onRemove: () => chat.removeFailed(item),
+    );
+  }
+
+  /// A line from the app in the chat.
+  Widget _notice(BuildContext context, Notice item) {
+    final l10n = AppLocalizations.of(context);
+    return switch (item.kind) {
+      NoticeKind.backfill => NoticeLine(
         icon: LucideIcons.history,
         text: l10n.logBackfilling,
         color: TokenColors.accentLight,
       ),
-      Notice(kind: NoticeKind.askCoach, :final text) => AskCoachLine(
-        question: text ?? '',
-      ),
-      Notice(kind: NoticeKind.handoff) => NoticeLine(
+      NoticeKind.askCoach => AskCoachLine(question: item.text ?? ''),
+      NoticeKind.handoff => NoticeLine(
         icon: LucideIcons.sparkles,
         text: l10n.logHandoff,
       ),
-      Notice(kind: NoticeKind.error, :final text) => NoticeLine(
+      NoticeKind.error => NoticeLine(
         icon: LucideIcons.circleAlert,
-        text: text ?? l10n.logCoachError,
+        text: item.text ?? l10n.logCoachError,
         color: TokenColors.statusError,
       ),
     };
@@ -229,79 +257,36 @@ class _ProcessedTile extends ConsumerWidget {
       for (final outcome in item.outcomes)
         if (outcome is DraftProposed) outcome,
     ];
-    final draftViews = {
-      for (final draft in drafts)
-        draft.draftId: ref.watch(draftProvider(draft.draftId)).value,
-    };
-    final entries = [
-      ...item.entries,
-      for (final draft in drafts)
-        ...?ref.watch(draftEntriesProvider(draft.draftId)).value,
-    ];
-    final live = [
-      for (final entry in entries)
-        if (entry.deleted != true) entry,
-    ];
-    final openDrafts = [
-      for (final draft in drafts)
-        if (draftViews[draft.draftId]?.status case null || DraftViewStatus.open)
-          draft,
-    ];
-    final discarded =
-        drafts.isNotEmpty &&
-        drafts.every(
-          (draft) =>
-              draftViews[draft.draftId]?.status == DraftViewStatus.discarded,
-        );
+    final view = _ProcessedView(
+      item,
+      drafts: drafts,
+      draftViews: {
+        for (final draft in drafts)
+          draft.draftId: ref.watch(draftProvider(draft.draftId)).value,
+      },
+      entries: [
+        ...item.entries,
+        for (final draft in drafts)
+          ...?ref.watch(draftEntriesProvider(draft.draftId)).value,
+      ],
+    );
+    final live = view.live;
     final changesets = item.changesets;
-    final status = item.undone && drafts.isEmpty
-        ? ProcessedStatus.undone
-        : discarded && live.isEmpty
-        ? ProcessedStatus.discarded
-        : live.isEmpty && entries.isNotEmpty
-        ? ProcessedStatus.deleted
-        : live.isEmpty && openDrafts.isNotEmpty
-        ? ProcessedStatus.draft
-        : ProcessedStatus.saved;
-    String draftName(DraftProposed draft) =>
-        draftViews[draft.draftId]?.title ?? draft.summary;
-    final updated = updateSummaries(item.outcomes);
-    final body = ref.watch(bodyWeightUnitProvider);
-    final summary = switch (status) {
-      ProcessedStatus.draft =>
-        openDrafts.map((draft) => draft.summary).join(' · '),
-      ProcessedStatus.discarded => l10n.logDraftDiscarded(
-        draftName(drafts.first),
-      ),
-      _ when updated.lines.isNotEmpty => [
-        ...updated.lines,
-        macroSummary(l10n, [
-          for (final entry in live)
-            if (!updated.ids.contains(entry.id)) entry,
-        ], body: body),
-      ].where((part) => part.isNotEmpty).join(' · '),
-      _ => macroSummary(l10n, live, body: body),
-    };
+    final summary = view.summary(l10n, ref.watch(bodyWeightUnitProvider));
     final said = item.said;
     return ProcessedCard(
       text: item.text,
       photos: said is PhotosSent ? said.photos : const [],
-      status: status,
+      status: view.status,
       summary: summary.isEmpty ? l10n.logEntrySaved : summary,
-      entries: entries,
+      entries: view.entries,
       notes: item.notes,
       answered: item.answered,
       drafts: [
         for (final draft in drafts)
           (
-            label: switch (draftViews[draft.draftId]?.status) {
-              DraftViewStatus.committed => l10n.logDraftSaved(draftName(draft)),
-              DraftViewStatus.discarded => l10n.logDraftDiscarded(
-                draftName(draft),
-              ),
-              _ => l10n.logDraftToReview(draftName(draft)),
-            },
-            action: openDrafts.contains(draft)
+            label: view.draftLabel(l10n, draft),
+            action: view.openDrafts.contains(draft)
                 ? l10n.logReviewDraft
                 : l10n.logViewDraft,
             onTap: () => showDraftReview(context, draft.draftId),
@@ -314,4 +299,78 @@ class _ProcessedTile extends ConsumerWidget {
           : () => undoChanges(context, ref, changesets),
     );
   }
+}
+
+/// A processed message as its card shows it: where it stands, and its one
+/// line, from what it saved and the drafts it proposed.
+class _ProcessedView {
+  _ProcessedView(
+    this.item, {
+    required this.drafts,
+    required this.draftViews,
+    required this.entries,
+  });
+
+  final ProcessedEntry item;
+  final List<DraftProposed> drafts;
+  final Map<String, DraftView?> draftViews;
+
+  /// Everything it saved, its drafts' entries too, deleted ones included.
+  final List<Entry> entries;
+
+  /// What it saved that's still there.
+  late final List<Entry> live = [
+    for (final entry in entries)
+      if (entry.deleted != true) entry,
+  ];
+
+  /// Drafts still to review.
+  late final List<DraftProposed> openDrafts = [
+    for (final draft in drafts)
+      if (_statusOf(draft) case null || DraftViewStatus.open) draft,
+  ];
+
+  DraftViewStatus? _statusOf(DraftProposed draft) =>
+      draftViews[draft.draftId]?.status;
+
+  bool get _discarded =>
+      drafts.isNotEmpty &&
+      drafts.every((draft) => _statusOf(draft) == DraftViewStatus.discarded);
+
+  late final ProcessedStatus status = switch (live.isEmpty) {
+    _ when item.undone && drafts.isEmpty => ProcessedStatus.undone,
+    true when _discarded => ProcessedStatus.discarded,
+    true when entries.isNotEmpty => ProcessedStatus.deleted,
+    true when openDrafts.isNotEmpty => ProcessedStatus.draft,
+    _ => ProcessedStatus.saved,
+  };
+
+  String _name(DraftProposed draft) =>
+      draftViews[draft.draftId]?.title ?? draft.summary;
+
+  /// The line under the person's words: the drafts, or what was saved.
+  String summary(AppLocalizations l10n, WeightUnit body) {
+    final updated = updateSummaries(item.outcomes);
+    return switch (status) {
+      ProcessedStatus.draft =>
+        openDrafts.map((draft) => draft.summary).join(' · '),
+      ProcessedStatus.discarded => l10n.logDraftDiscarded(_name(drafts.first)),
+      _ when updated.lines.isNotEmpty => [
+        ...updated.lines,
+        macroSummary(l10n, [
+          for (final entry in live)
+            if (!updated.ids.contains(entry.id)) entry,
+        ], body: body),
+      ].where((part) => part.isNotEmpty).join(' · '),
+      _ => macroSummary(l10n, live, body: body),
+    };
+  }
+
+  /// A draft's line: saved, discarded, or to review.
+  String draftLabel(AppLocalizations l10n, DraftProposed draft) =>
+      switch (_statusOf(draft)) {
+        DraftViewStatus.committed => l10n.logDraftSaved(_name(draft)),
+        DraftViewStatus.discarded => l10n.logDraftDiscarded(_name(draft)),
+        _ => l10n.logDraftToReview(_name(draft)),
+      };
 }
