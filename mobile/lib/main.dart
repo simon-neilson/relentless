@@ -18,14 +18,10 @@ Future<void> main() async {
   final presentError = FlutterError.onError;
   FlutterError.onError = (details) {
     presentError?.call(details);
-    ProblemReporter.report(
-      ProblemKind.crash,
-      error: details.exception,
-      stack: details.stack,
-    );
+    ProblemReporter.reportUncaught(details.exception, details.stack);
   };
   PlatformDispatcher.instance.onError = (error, stack) {
-    ProblemReporter.report(ProblemKind.crash, error: error, stack: stack);
+    ProblemReporter.reportUncaught(error, stack);
     return false;
   };
 
