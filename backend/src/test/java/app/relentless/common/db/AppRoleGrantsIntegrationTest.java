@@ -170,6 +170,10 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             // move ran are only added.
             entry("cold_pack", FULL),
             entry("cold_sweep_day", READ_APPEND),
+            // What changed since (FR-SYNC-03): written only by the database's own triggers, so the
+            // app reads the notes and the counter and never writes them.
+            entry("sync_change", Set.of("SELECT")),
+            entry("sync_counter", Set.of("SELECT")),
             // Flyway's own history: the app has no business with it.
             entry("flyway_schema_history", Set.of()));
 
