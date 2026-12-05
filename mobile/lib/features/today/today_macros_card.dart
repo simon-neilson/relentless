@@ -47,52 +47,6 @@ class _MacrosCardState extends State<MacrosCard> {
     final protein = intake?.proteinG;
     final proteinTarget = _target('intake.protein');
     final amount = StatsFormat.whole(protein ?? 0);
-    final summary = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(l10n.protein, style: TokenText.bodyS),
-            const SizedBox(width: TokenSpace.s4),
-            AnimatedRotation(
-              turns: _open ? 0.5 : 0,
-              duration: MediaQuery.of(context).disableAnimations
-                  ? Duration.zero
-                  : TokenMotion.fast,
-              child: const Icon(
-                LucideIcons.chevronDown,
-                size: 16,
-                color: TokenColors.textMuted,
-              ),
-            ),
-            const Spacer(),
-            Text.rich(
-              TextSpan(
-                text: '${StatsFormat.whole(protein)} g',
-                style: TokenText.displayM.copyWith(fontSize: 18),
-                children: [
-                  if (proteinTarget != null)
-                    TextSpan(
-                      text:
-                          ' ${_byDefault('intake.protein') ? l10n.ofDefaultTarget(StatsFormat.whole(proteinTarget)) : l10n.ofTarget(StatsFormat.whole(proteinTarget))}',
-                      style: TokenText.bodyS.copyWith(
-                        color: TokenColors.textMuted,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: TokenSpace.s10),
-        MacroBar(
-          value: (protein ?? 0).toDouble(),
-          target: proteinTarget?.toDouble(),
-        ),
-      ],
-    );
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,7 +72,9 @@ class _MacrosCardState extends State<MacrosCard> {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: TokenSpace.s4),
-                  child: ExcludeSemantics(child: summary),
+                  child: ExcludeSemantics(
+                    child: _summary(l10n, protein, proteinTarget),
+                  ),
                 ),
               ),
             ),
@@ -140,30 +96,83 @@ class _MacrosCardState extends State<MacrosCard> {
                 : const SizedBox(width: double.infinity),
           ),
           const SizedBox(height: TokenSpace.s12),
-          Row(
-            children: [
-              for (final (label, value, metric) in [
-                (l10n.carbs, intake?.carbsG, 'intake.carbs'),
-                (l10n.fat, intake?.fatG, 'intake.fat'),
-                (l10n.fibre, intake?.fibreG, 'intake.fibre'),
-              ]) ...[
-                Expanded(
-                  child: _MacroChip(
-                    label: label,
-                    value: value,
-                    target: _target(metric),
-                    byDefault: _byDefault(metric),
-                  ),
-                ),
-                if (metric != 'intake.fibre')
-                  const SizedBox(width: TokenSpace.s8),
-              ],
-            ],
-          ),
+          _chips(l10n, intake),
         ],
       ),
     );
   }
+
+  Widget _summary(AppLocalizations l10n, num? protein, num? proteinTarget) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(l10n.protein, style: TokenText.bodyS),
+              const SizedBox(width: TokenSpace.s4),
+              AnimatedRotation(
+                turns: _open ? 0.5 : 0,
+                duration: MediaQuery.of(context).disableAnimations
+                    ? Duration.zero
+                    : TokenMotion.fast,
+                child: const Icon(
+                  LucideIcons.chevronDown,
+                  size: 16,
+                  color: TokenColors.textMuted,
+                ),
+              ),
+              const Spacer(),
+              Text.rich(
+                TextSpan(
+                  text: '${StatsFormat.whole(protein)} g',
+                  style: TokenText.displayM.copyWith(fontSize: 18),
+                  children: [
+                    if (proteinTarget != null)
+                      TextSpan(
+                        text: ' ${_ofTarget(l10n, proteinTarget)}',
+                        style: TokenText.bodyS.copyWith(
+                          color: TokenColors.textMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: TokenSpace.s10),
+          MacroBar(
+            value: (protein ?? 0).toDouble(),
+            target: proteinTarget?.toDouble(),
+          ),
+        ],
+      );
+
+  Widget _chips(AppLocalizations l10n, DayResponseIntake? intake) => Row(
+    children: [
+      for (final (label, value, metric) in [
+        (l10n.carbs, intake?.carbsG, 'intake.carbs'),
+        (l10n.fat, intake?.fatG, 'intake.fat'),
+        (l10n.fibre, intake?.fibreG, 'intake.fibre'),
+      ]) ...[
+        Expanded(
+          child: _MacroChip(
+            label: label,
+            value: value,
+            target: _target(metric),
+            byDefault: _byDefault(metric),
+          ),
+        ),
+        if (metric != 'intake.fibre') const SizedBox(width: TokenSpace.s8),
+      ],
+    ],
+  );
+
+  String _ofTarget(AppLocalizations l10n, num target) =>
+      _byDefault('intake.protein')
+      ? l10n.ofDefaultTarget(StatsFormat.whole(target))
+      : l10n.ofTarget(StatsFormat.whole(target));
 }
 
 /// A macro's figures in words, opened by tapping its bar: so far, the day's
