@@ -173,106 +173,113 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
           semanticLabel: l10n.trainPeriod,
         ),
         const SizedBox(height: TokenSpace.s12),
-        _async(context, muscles, () => ref.invalidate(_muscleReportProvider), (
-          m,
-        ) {
-          final shades = {
-            for (final s in m.bodyMap ?? const <BodyMapShade>[])
-              s.muscleKey ?? '': (s.intensity ?? 0).toDouble(),
-          };
-          final busiest = (m.rows ?? const <MuscleRow>[])
-              .where((r) => (r.averageWeeklyVolume ?? 0) > 0)
-              .map((r) => r.name)
-              .take(3)
-              .join(', ');
-          return ReportCard(
-            label: l10n.trainBodyMap,
-            hero: true,
-            children: [
-              BodyMap(
-                intensity: shades,
-                semanticsLabel: busiest.isEmpty
-                    ? l10n.trainBodyMapEmpty
-                    : l10n.trainBodyMapSemantics(busiest),
-              ),
-            ],
-          );
-        }),
+        _async(
+          context,
+          muscles,
+          () => ref.invalidate(_muscleReportProvider),
+          (m) => _bodyMap(l10n, m),
+        ),
         _gap,
-        _async(context, shown, () => ref.invalidate(_muscleReportProvider), (
-          m,
-        ) {
-          // Only muscles worked in the period.
-          final rows =
-              (m.rows ?? const <MuscleRow>[])
-                  .where(
-                    (r) =>
-                        (r.averageWeeklySets ?? 0) > 0 ||
-                        (r.averageWeeklyVolume ?? 0) > 0,
-                  )
-                  .toList()
-                ..sort(
-                  (a, b) => (b.averageWeeklyVolume ?? 0).compareTo(
-                    a.averageWeeklyVolume ?? 0,
-                  ),
-                );
-          final top = rows.isEmpty
-              ? 0.0
-              : (rows.first.averageWeeklyVolume ?? 0).toDouble();
-          return ReportCard(
-            label: l10n.trainWeeklyAverage,
-            note: l10n.trainWeeklyAverageNote(
-              ref.watch(gymWeightUnitProvider).symbol(l10n),
+        _async(
+          context,
+          shown,
+          () => ref.invalidate(_muscleReportProvider),
+          (m) => _weeklyAverage(l10n, m),
+        ),
+      ],
+    );
+  }
+
+  /// The body map, shaded by how much each muscle was worked.
+  Widget _bodyMap(AppLocalizations l10n, MuscleReport m) {
+    final shades = {
+      for (final s in m.bodyMap ?? const <BodyMapShade>[])
+        s.muscleKey ?? '': (s.intensity ?? 0).toDouble(),
+    };
+    final busiest = (m.rows ?? const <MuscleRow>[])
+        .where((r) => (r.averageWeeklyVolume ?? 0) > 0)
+        .map((r) => r.name)
+        .take(3)
+        .join(', ');
+    return ReportCard(
+      label: l10n.trainBodyMap,
+      hero: true,
+      children: [
+        BodyMap(
+          intensity: shades,
+          semanticsLabel: busiest.isEmpty
+              ? l10n.trainBodyMapEmpty
+              : l10n.trainBodyMapSemantics(busiest),
+        ),
+      ],
+    );
+  }
+
+  /// Sets and volume a week for each muscle worked in the period, busiest
+  /// first.
+  Widget _weeklyAverage(AppLocalizations l10n, MuscleReport m) {
+    final unit = ref.watch(gymWeightUnitProvider);
+    // Only muscles worked in the period.
+    final rows =
+        (m.rows ?? const <MuscleRow>[])
+            .where(
+              (r) =>
+                  (r.averageWeeklySets ?? 0) > 0 ||
+                  (r.averageWeeklyVolume ?? 0) > 0,
+            )
+            .toList()
+          ..sort(
+            (a, b) => (b.averageWeeklyVolume ?? 0).compareTo(
+              a.averageWeeklyVolume ?? 0,
             ),
-            children: [
-              if (rows.isEmpty) Text(l10n.trainNoHistory, style: reportMuted),
-              for (final r in rows)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              r.name ?? '',
-                              style: TokenText.bodyS.copyWith(fontSize: 13),
-                            ),
-                          ),
-                          Text(
-                            l10n.trainSetsAndVolume(
-                              TrainFormat.load(r.averageWeeklySets),
-                              WeightFormat.volume(
-                                r.averageWeeklyVolume,
-                                ref.watch(gymWeightUnitProvider),
-                              ),
-                              ref.watch(gymWeightUnitProvider).symbol(l10n),
-                            ),
-                            style: reportFigure,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      ShareBar(
-                        top == 0
-                            ? 0
-                            : (r.averageWeeklyVolume ?? 0).toDouble() / top,
-                        height: 6,
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: TokenSpace.s8),
-              Text(
-                l10n.trainSecondaryNote(
-                  TrainFormat.load((m.secondaryWeight ?? 0.5) * 100),
-                ),
-                style: reportMuted,
-              ),
-            ],
           );
-        }),
+    final top = rows.isEmpty
+        ? 0.0
+        : (rows.first.averageWeeklyVolume ?? 0).toDouble();
+    return ReportCard(
+      label: l10n.trainWeeklyAverage,
+      note: l10n.trainWeeklyAverageNote(unit.symbol(l10n)),
+      children: [
+        if (rows.isEmpty) Text(l10n.trainNoHistory, style: reportMuted),
+        for (final r in rows)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        r.name ?? '',
+                        style: TokenText.bodyS.copyWith(fontSize: 13),
+                      ),
+                    ),
+                    Text(
+                      l10n.trainSetsAndVolume(
+                        TrainFormat.load(r.averageWeeklySets),
+                        WeightFormat.volume(r.averageWeeklyVolume, unit),
+                        unit.symbol(l10n),
+                      ),
+                      style: reportFigure,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ShareBar(
+                  top == 0 ? 0 : (r.averageWeeklyVolume ?? 0).toDouble() / top,
+                  height: 6,
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: TokenSpace.s8),
+        Text(
+          l10n.trainSecondaryNote(
+            TrainFormat.load((m.secondaryWeight ?? 0.5) * 100),
+          ),
+          style: reportMuted,
+        ),
       ],
     );
   }
@@ -335,16 +342,6 @@ class _BlockCard extends ConsumerWidget {
     final r = report;
     final done = r.sessionsDone ?? 0;
     final planned = r.sessionsPlanned ?? 0;
-    final sessions = r.sessions ?? const <SessionSeries>[];
-    final perWeek = weeks == 0 ? 0 : (planned / weeks).round();
-    int doneIn(int week) => sessions
-        .where(
-          (s) => (s.weeks ?? const <SeriesWeek>[]).any(
-            (w) => w.week == week && w.volume != null,
-          ),
-        )
-        .length;
-    final finished = planned > 0 && done >= planned;
     final previous = r.previousBlockVolume;
     return GlassCard(
       hero: true,
@@ -381,51 +378,7 @@ class _BlockCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: TokenSpace.s10),
-          if (weeks > 0)
-            Semantics(
-              label: l10n.trainBlockProgressSemantics(
-                done,
-                planned,
-                current,
-                weeks,
-              ),
-              excludeSemantics: true,
-              child: Row(
-                children: [
-                  for (var w = 1; w <= weeks; w++) ...[
-                    if (w > 1) const SizedBox(width: 6),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          ShareBar(
-                            perWeek == 0 ? 0 : doneIn(w) / perWeek,
-                            height: 10,
-                          ),
-                          const SizedBox(height: 6),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              l10n.trainWeekSessions(w, doneIn(w), perWeek),
-                              style: reportMuted.copyWith(
-                                fontSize: 11,
-                                color: w == current
-                                    ? TokenColors.textPrimary
-                                    : TokenColors.textMuted,
-                                fontWeight: w == current
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+          if (weeks > 0) _weekBars(l10n, done, planned),
           const SizedBox(height: TokenSpace.s16),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -450,26 +403,91 @@ class _BlockCard extends ConsumerWidget {
           ),
           if (previous != null && previous > 0) ...[
             const SizedBox(height: TokenSpace.s10),
-            // A block under way is short of the whole last block, so it shows
-            // how far along it is rather than a fall.
-            if (finished && r.blockPercentChange != null)
-              DeltaChip(
-                r.blockPercentChange!,
-                suffix: l10n.trainAgainstBlockShort(r.previousBlockName ?? ''),
-              )
-            else
-              Text(
-                l10n.trainBlockSoFar(
-                  ((r.blockVolume ?? 0) * 100 / previous).round(),
-                  r.previousBlockName ?? '',
-                  WeightFormat.volume(previous, unit),
-                  unit.symbol(l10n),
-                ),
-                style: reportMuted,
-              ),
+            _againstLast(
+              l10n,
+              unit,
+              previous,
+              finished: planned > 0 && done >= planned,
+            ),
           ],
         ],
       ),
+    );
+  }
+
+  /// Sessions done against the plan, week by week.
+  Widget _weekBars(AppLocalizations l10n, int done, int planned) {
+    final sessions = report.sessions ?? const <SessionSeries>[];
+    final perWeek = weeks == 0 ? 0 : (planned / weeks).round();
+    int doneIn(int week) => sessions
+        .where(
+          (s) => (s.weeks ?? const <SeriesWeek>[]).any(
+            (w) => w.week == week && w.volume != null,
+          ),
+        )
+        .length;
+    return Semantics(
+      label: l10n.trainBlockProgressSemantics(done, planned, current, weeks),
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          for (var w = 1; w <= weeks; w++) ...[
+            if (w > 1) const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ShareBar(perWeek == 0 ? 0 : doneIn(w) / perWeek, height: 10),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      l10n.trainWeekSessions(w, doneIn(w), perWeek),
+                      style: reportMuted.copyWith(
+                        fontSize: 11,
+                        color: w == current
+                            ? TokenColors.textPrimary
+                            : TokenColors.textMuted,
+                        fontWeight: w == current
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The block's volume against the last block. A block under way is short
+  /// of the whole last block, so it shows how far along it is rather than a
+  /// fall.
+  Widget _againstLast(
+    AppLocalizations l10n,
+    WeightUnit unit,
+    num previous, {
+    required bool finished,
+  }) {
+    final r = report;
+    if (finished && r.blockPercentChange != null) {
+      return DeltaChip(
+        r.blockPercentChange!,
+        suffix: l10n.trainAgainstBlockShort(r.previousBlockName ?? ''),
+      );
+    }
+    return Text(
+      l10n.trainBlockSoFar(
+        ((r.blockVolume ?? 0) * 100 / previous).round(),
+        r.previousBlockName ?? '',
+        WeightFormat.volume(previous, unit),
+        unit.symbol(l10n),
+      ),
+      style: reportMuted,
     );
   }
 }
@@ -488,9 +506,6 @@ class _SessionWeeksCard extends ConsumerWidget {
   final int weeks;
   final int current;
 
-  static const _nameWidth = 68.0;
-  static const _minColumn = 60.0;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -504,13 +519,6 @@ class _SessionWeeksCard extends ConsumerWidget {
               (s.weeks ?? const <SeriesWeek>[]).any((w) => (w.volume ?? 0) > 0),
         )
         .toList();
-    SeriesWeek? at(SessionSeries s, int week) {
-      for (final w in s.weeks ?? const <SeriesWeek>[]) {
-        if (w.week == week) return w;
-      }
-      return null;
-    }
-
     return ReportCard(
       label: l10n.trainSessionsByWeek,
       note: l10n.trainSessionsByWeekNote(unit.symbol(l10n)),
@@ -518,127 +526,13 @@ class _SessionWeeksCard extends ConsumerWidget {
         if (shown.isEmpty) Text(l10n.trainNoHistory, style: reportMuted),
         if (shown.isNotEmpty)
           LayoutBuilder(
-            builder: (context, box) {
-              final column = math.max(
-                _minColumn,
-                (box.maxWidth - _nameWidth) / math.max(1, weeks),
-              );
-              Widget weekCells(Widget Function(int week) cell) => Row(
-                children: [
-                  for (var w = 1; w <= weeks; w++)
-                    SizedBox(width: column, child: cell(w)),
-                ],
-              );
-              final header = weekCells(
-                (w) => Text(
-                  l10n.trainWeekShort(w),
-                  textAlign: TextAlign.center,
-                  style: reportMuted.copyWith(
-                    fontSize: 11,
-                    color: w == current
-                        ? TokenColors.accentLight
-                        : TokenColors.textMuted,
-                    fontWeight: w == current
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                  ),
-                ),
-              );
-              final rows = [
-                for (final s in shown)
-                  () {
-                    final top = (s.weeks ?? const <SeriesWeek>[]).fold<num>(
-                      0,
-                      (m, w) => math.max(m, w.volume ?? 0),
-                    );
-                    final latestDone = (s.weeks ?? const <SeriesWeek>[])
-                        .where((w) => w.volume != null)
-                        .fold<int>(0, (m, w) => math.max(m, w.week ?? 0));
-                    return weekCells(
-                      (w) => _WeekCell(
-                        week: at(s, w),
-                        top: top,
-                        latest: w == latestDone,
-                        state: w < current
-                            ? _Pending.missed
-                            : w == current
-                            ? _Pending.toDo
-                            : _Pending.later,
-                      ),
-                    );
-                  }(),
-              ];
-              final totals = weekCells((w) {
-                final sum = shown.fold<num>(
-                  0,
-                  (t, s) => t + (at(s, w)?.volume ?? 0),
-                );
-                return Text(
-                  w > current || sum == 0 ? '' : WeightFormat.volume(sum, unit),
-                  textAlign: TextAlign.center,
-                  style: reportFigure.copyWith(fontSize: 12),
-                );
-              });
-              final weeksPart = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  header,
-                  for (final row in rows) ...[
-                    const SizedBox(height: TokenSpace.s10),
-                    row,
-                  ],
-                  const SizedBox(height: TokenSpace.s10),
-                  totals,
-                ],
-              );
-              final names = Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('', style: reportMuted.copyWith(fontSize: 11)),
-                  for (final s in shown) ...[
-                    const SizedBox(height: TokenSpace.s10),
-                    SizedBox(
-                      height: _WeekCell.height,
-                      child: Align(
-                        alignment: Alignment.bottomLeft,
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: Text(
-                            s.name ?? '',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: reportFigure,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: TokenSpace.s10),
-                  Text(
-                    l10n.trainWeekTotal,
-                    style: reportMuted.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ],
-              );
-              final fits = _nameWidth + column * weeks <= box.maxWidth + 0.5;
-              return Semantics(
-                container: true,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(width: _nameWidth, child: names),
-                    Expanded(
-                      child: fits
-                          ? weeksPart
-                          : SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: weeksPart,
-                            ),
-                    ),
-                  ],
-                ),
-              );
-            },
+            builder: (context, box) => _WeeksTable(
+              shown: shown,
+              weeks: weeks,
+              current: current,
+              unit: unit,
+              width: box.maxWidth,
+            ),
           ),
         if (router != null) ...[
           const SizedBox(height: TokenSpace.s8),
@@ -654,6 +548,153 @@ class _SessionWeeksCard extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// The sessions by week as a table: names down the side, then a column a
+/// week, scrolling sideways when the weeks don't fit.
+class _WeeksTable extends StatelessWidget {
+  const _WeeksTable({
+    required this.shown,
+    required this.weeks,
+    required this.current,
+    required this.unit,
+    required this.width,
+  });
+
+  final List<SessionSeries> shown;
+  final int weeks;
+  final int current;
+  final WeightUnit unit;
+  final double width;
+
+  static const _nameWidth = 68.0;
+  static const _minColumn = 60.0;
+
+  double get _column =>
+      math.max(_minColumn, (width - _nameWidth) / math.max(1, weeks));
+
+  static SeriesWeek? _at(SessionSeries s, int week) {
+    for (final w in s.weeks ?? const <SeriesWeek>[]) {
+      if (w.week == week) return w;
+    }
+    return null;
+  }
+
+  Widget _weekCells(Widget Function(int week) cell) => Row(
+    children: [
+      for (var w = 1; w <= weeks; w++) SizedBox(width: _column, child: cell(w)),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final weeksPart = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _header(l10n),
+        for (final s in shown) ...[
+          const SizedBox(height: TokenSpace.s10),
+          _sessionRow(s),
+        ],
+        const SizedBox(height: TokenSpace.s10),
+        _totals(),
+      ],
+    );
+    final fits = _nameWidth + _column * weeks <= width + 0.5;
+    return Semantics(
+      container: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: _nameWidth, child: _names(l10n)),
+          Expanded(
+            child: fits
+                ? weeksPart
+                : SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: weeksPart,
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _header(AppLocalizations l10n) => _weekCells(
+    (w) => Text(
+      l10n.trainWeekShort(w),
+      textAlign: TextAlign.center,
+      style: reportMuted.copyWith(
+        fontSize: 11,
+        color: w == current ? TokenColors.accentLight : TokenColors.textMuted,
+        fontWeight: w == current ? FontWeight.w600 : FontWeight.w400,
+      ),
+    ),
+  );
+
+  /// A session's weeks, each against its best week.
+  Widget _sessionRow(SessionSeries s) {
+    final top = (s.weeks ?? const <SeriesWeek>[]).fold<num>(
+      0,
+      (m, w) => math.max(m, w.volume ?? 0),
+    );
+    final latestDone = (s.weeks ?? const <SeriesWeek>[])
+        .where((w) => w.volume != null)
+        .fold<int>(0, (m, w) => math.max(m, w.week ?? 0));
+    return _weekCells(
+      (w) => _WeekCell(
+        week: _at(s, w),
+        top: top,
+        latest: w == latestDone,
+        state: w < current
+            ? _Pending.missed
+            : w == current
+            ? _Pending.toDo
+            : _Pending.later,
+      ),
+    );
+  }
+
+  /// Each week's volume over every session, up to this week.
+  Widget _totals() => _weekCells((w) {
+    final sum = shown.fold<num>(0, (t, s) => t + (_at(s, w)?.volume ?? 0));
+    return Text(
+      w > current || sum == 0 ? '' : WeightFormat.volume(sum, unit),
+      textAlign: TextAlign.center,
+      style: reportFigure.copyWith(fontSize: 12),
+    );
+  });
+
+  Widget _names(AppLocalizations l10n) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('', style: reportMuted.copyWith(fontSize: 11)),
+      for (final s in shown) ...[
+        const SizedBox(height: TokenSpace.s10),
+        SizedBox(
+          height: _WeekCell.height,
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Text(
+                s.name ?? '',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: reportFigure,
+              ),
+            ),
+          ),
+        ),
+      ],
+      const SizedBox(height: TokenSpace.s10),
+      Text(
+        l10n.trainWeekTotal,
+        style: reportMuted.copyWith(fontWeight: FontWeight.w600),
+      ),
+    ],
+  );
 }
 
 /// What an empty week means: missed, still to do this week, or yet to come.
@@ -823,60 +864,6 @@ class _StallTile extends ConsumerWidget {
     final best = s.best;
     final latest = s.latest;
     final target = s.target;
-    final router = GoRouter.maybeOf(context);
-    // A set shows as typed, in its own unit (FR-TRN-49).
-    String typedSet(Map<String, Object?> set, int? reps) {
-      final typed = typedOf(set);
-      return l10n.trainStallTargetSet(
-        TrainFormat.load(typed.amount),
-        reps ?? 0,
-        typed.unit.symbol(l10n),
-      );
-    }
-
-    Widget fact(
-      String label,
-      Map<String, Object?> set,
-      int? reps,
-      num? e1rm,
-      String? on,
-      String? setId,
-      String? workoutId,
-    ) => Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(TokenRadius.chip),
-        // Every set shown opens its editor (FR-TRN-48).
-        onTap: setId == null || workoutId == null
-            ? null
-            : () async {
-                final changed = await openSetEditor(
-                  context,
-                  ref,
-                  workoutId: workoutId,
-                  setId: setId,
-                  onOpenSession: () =>
-                      context.push(AppRoutes.trainSessionView(workoutId)),
-                );
-                if (changed) ref.invalidate(_sessionReportProvider);
-              },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: reportMuted.copyWith(fontSize: 11)),
-            const SizedBox(height: 2),
-            Text(typedSet(set, reps), style: reportFigure),
-            Text(
-              l10n.trainStallSetDetail(
-                WeightFormat.volume(e1rm, typedOf(set).unit),
-                _date(on),
-                typedOf(set).unit.symbol(l10n),
-              ),
-              style: reportMuted.copyWith(fontSize: 11),
-            ),
-          ],
-        ),
-      ),
-    );
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
       decoration: BoxDecoration(
@@ -910,87 +897,168 @@ class _StallTile extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (best != null)
-                  fact(
-                    l10n.trainStallBest,
-                    best.toJson(),
-                    best.reps,
-                    best.e1rm,
-                    best.occurredOn,
-                    best.setId,
-                    best.workoutId,
+                  _StallFact(
+                    label: l10n.trainStallBest,
+                    set: best.toJson(),
+                    reps: best.reps,
+                    e1rm: best.e1rm,
+                    on: best.occurredOn,
+                    setId: best.setId,
+                    workoutId: best.workoutId,
                   ),
                 if (latest != null)
-                  fact(
-                    l10n.trainStallLatest,
-                    latest.toJson(),
-                    latest.reps,
-                    latest.e1rm,
-                    latest.occurredOn,
-                    latest.setId,
-                    latest.workoutId,
+                  _StallFact(
+                    label: l10n.trainStallLatest,
+                    set: latest.toJson(),
+                    reps: latest.reps,
+                    e1rm: latest.e1rm,
+                    on: latest.occurredOn,
+                    setId: latest.setId,
+                    workoutId: latest.workoutId,
                   ),
               ],
             ),
           ],
           if (target != null) ...[
             const SizedBox(height: TokenSpace.s10),
-            Row(
-              children: [
-                const Icon(
-                  LucideIcons.target,
-                  size: 14,
-                  color: TokenColors.textTarget,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      text: l10n.trainStallTarget,
-                      style: reportMuted,
-                      children: [
-                        TextSpan(
-                          text: typedSet(target.toJson(), target.reps),
-                          style: reportFigure.copyWith(
-                            color: TokenColors.textTarget,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            _target(l10n, target),
           ],
           const SizedBox(height: TokenSpace.s4),
-          Wrap(
-            spacing: TokenSpace.s4,
+          _actions(context, l10n),
+        ],
+      ),
+    );
+  }
+
+  /// A set to aim for.
+  Widget _target(AppLocalizations l10n, StallTarget2 target) => Row(
+    children: [
+      const Icon(LucideIcons.target, size: 14, color: TokenColors.textTarget),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text.rich(
+          TextSpan(
+            text: l10n.trainStallTarget,
+            style: reportMuted,
             children: [
-              if (s.exerciseId != null)
-                TextButton.icon(
-                  onPressed: () => onShowExercise(s.exerciseId!),
-                  icon: const Icon(LucideIcons.history, size: 16),
-                  label: Text(l10n.trainSeeHistory),
-                ),
-              if (router != null)
-                TextButton.icon(
-                  onPressed: () => router.push(
-                    AppRoutes.coachAsk(
-                      l10n.trainStallQuestion(
-                        s.name ?? '',
-                        s.weeks ?? 0,
-                        best == null ? '–' : typedSet(best.toJson(), best.reps),
-                        latest == null
-                            ? '–'
-                            : typedSet(latest.toJson(), latest.reps),
-                      ),
-                    ),
-                  ),
-                  icon: const Icon(LucideIcons.sparkles, size: 16),
-                  label: Text(l10n.trainAskCoach),
-                ),
+              TextSpan(
+                text: _typedSet(l10n, target.toJson(), target.reps),
+                style: reportFigure.copyWith(color: TokenColors.textTarget),
+              ),
             ],
           ),
-        ],
+        ),
+      ),
+    ],
+  );
+
+  /// See the exercise's history, and ask the coach what to try.
+  Widget _actions(BuildContext context, AppLocalizations l10n) {
+    final s = stall;
+    final best = s.best;
+    final latest = s.latest;
+    final router = GoRouter.maybeOf(context);
+    return Wrap(
+      spacing: TokenSpace.s4,
+      children: [
+        if (s.exerciseId != null)
+          TextButton.icon(
+            onPressed: () => onShowExercise(s.exerciseId!),
+            icon: const Icon(LucideIcons.history, size: 16),
+            label: Text(l10n.trainSeeHistory),
+          ),
+        if (router != null)
+          TextButton.icon(
+            onPressed: () => router.push(
+              AppRoutes.coachAsk(
+                l10n.trainStallQuestion(
+                  s.name ?? '',
+                  s.weeks ?? 0,
+                  best == null
+                      ? '–'
+                      : _typedSet(l10n, best.toJson(), best.reps),
+                  latest == null
+                      ? '–'
+                      : _typedSet(l10n, latest.toJson(), latest.reps),
+                ),
+              ),
+            ),
+            icon: const Icon(LucideIcons.sparkles, size: 16),
+            label: Text(l10n.trainAskCoach),
+          ),
+      ],
+    );
+  }
+}
+
+/// A set shows as typed, in its own unit (FR-TRN-49).
+String _typedSet(AppLocalizations l10n, Map<String, Object?> set, int? reps) {
+  final typed = typedOf(set);
+  return l10n.trainStallTargetSet(
+    TrainFormat.load(typed.amount),
+    reps ?? 0,
+    typed.unit.symbol(l10n),
+  );
+}
+
+/// A stall's best or latest set, which opens its editor (FR-TRN-48).
+class _StallFact extends ConsumerWidget {
+  const _StallFact({
+    required this.label,
+    required this.set,
+    required this.reps,
+    required this.e1rm,
+    required this.on,
+    required this.setId,
+    required this.workoutId,
+  });
+
+  final String label;
+  final Map<String, Object?> set;
+  final int? reps;
+  final num? e1rm;
+  final String? on;
+  final String? setId;
+  final String? workoutId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final setId = this.setId;
+    final workoutId = this.workoutId;
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(TokenRadius.chip),
+        // Every set shown opens its editor (FR-TRN-48).
+        onTap: setId == null || workoutId == null
+            ? null
+            : () async {
+                final changed = await openSetEditor(
+                  context,
+                  ref,
+                  workoutId: workoutId,
+                  setId: setId,
+                  onOpenSession: () =>
+                      context.push(AppRoutes.trainSessionView(workoutId)),
+                );
+                if (changed) ref.invalidate(_sessionReportProvider);
+              },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: reportMuted.copyWith(fontSize: 11)),
+            const SizedBox(height: 2),
+            Text(_typedSet(l10n, set, reps), style: reportFigure),
+            Text(
+              l10n.trainStallSetDetail(
+                WeightFormat.volume(e1rm, typedOf(set).unit),
+                _date(on),
+                typedOf(set).unit.symbol(l10n),
+              ),
+              style: reportMuted.copyWith(fontSize: 11),
+            ),
+          ],
+        ),
       ),
     );
   }
