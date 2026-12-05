@@ -31,6 +31,9 @@ public class RowLevelSecurity {
      */
     public static final String BOUND_USER = "app.relentless.boundUser";
 
+    /** The persistence context property that says a manager's read is bound to a share. */
+    private static final String BOUND_TO_SHARE = "app.relentless.boundToShare";
+
     public void bindUser(UUID userId) {
         bind(userId, null);
     }
@@ -43,6 +46,14 @@ public class RowLevelSecurity {
      */
     public void bindShare(UUID personId, UUID shareId) {
         bind(personId, shareId);
+    }
+
+    /**
+     * Whether the transaction is bound to a share ({@link #bindShare}): a manager's read, which sees
+     * only what's shared and may write nothing of the person's, not even a cache of what it read.
+     */
+    public boolean boundToShare() {
+        return Boolean.TRUE.equals(entityManager.getProperties().get(BOUND_TO_SHARE));
     }
 
     /**
@@ -61,6 +72,7 @@ public class RowLevelSecurity {
             throw new IllegalStateException("Row-level security can only be bound inside a transaction");
         }
         entityManager.setProperty(BOUND_USER, userId);
+        entityManager.setProperty(BOUND_TO_SHARE, shareId != null);
         entityManager
                 .createNativeQuery("select set_config('app.user_id', :userId, true),"
                         + " set_config('app.share_id', :shareId, true),"

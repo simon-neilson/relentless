@@ -97,7 +97,14 @@ Workouts and Estimated BMR are reached through the small interfaces in `sync/sea
 
 ### How the engine gets its data
 
-The engine never reads the database itself. `stats.SnapshotLoader` reads one user's data through interfaces in `stats.source`, works out each day's status (`engine.DayRules`), and runs `engine.EnergyModel` over the whole history. Nothing derived is stored, so a change to a setting, an entry or an override shows up everywhere straight away (FR-ENG-03).
+The engine never reads the database itself. `stats.SnapshotLoader` reads one user's data through interfaces in `stats.source`, works out each day's status (`engine.DayRules`), and runs `engine.EnergyModel` over the whole history. Only each day's sums from its entries are kept (below); everything else is worked out on every read, so a change to a setting, an entry or an override shows up everywhere straight away (FR-ENG-03).
+
+**Day summaries.** Summing a day means reading every food and activity entry on it and decrypting each value, because values are sealed with the person's key and the database can't add them up (FR-KEY-01). So `stats.source.DaySummaries` keeps each day's sums in `day_summary`, one row per person per day, sealed like the entries, and the engine reads those: one small row per day rather than every entry since the account began.
+
+- **Kept current by the database.** Triggers on `food_entry`, `activity_entry`, `workout_session`, `external_ref` and `override` mark a day whenever a row on it changes, whatever wrote it ([`V202612052330__day_summary.sql`](src/main/resources/db/migration/V202612052330__day_summary.sql), functions in [`R__day_summary_functions.sql`](src/main/resources/db/migration/R__day_summary_functions.sql)). A marked day, or one with no row yet, is summed from its entries on the next read and written back after that read commits, unless its stamp moved meanwhile.
+- **Also stale:** rows of another `DaySummaries.VERSION`, and rows summed under other session types or another `activity.activeKcalSource` (a hash of both is sealed in each row). [`DaySummariesVersionTest`](src/test/java/app/relentless/stats/source/DaySummariesVersionTest.java) fails when a file that decides a day's sums changes, until you say whether `VERSION` goes up.
+- **First read is the backfill.** An account's first read after this shipped sums its whole history once and keeps it, as every read did before; dormant accounts cost nothing.
+- A manager's read (bound to a share) neither reads nor writes them. `relentless.stats.day-summaries=false` turns them off.
 
 | Interface | Owner | Status |
 |---|---|---|

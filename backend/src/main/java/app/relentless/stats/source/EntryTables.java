@@ -1,6 +1,7 @@
 package app.relentless.stats.source;
 
 import app.relentless.common.crypto.SealedValues;
+import app.relentless.common.db.TransactionMemo;
 import app.relentless.engine.DayStatus;
 import app.relentless.engine.Provenance;
 import app.relentless.engine.ProvenanceMix;
@@ -65,14 +66,17 @@ public class EntryTables implements DailyEntries {
     private final DayService days;
     private final OverrideService overrides;
     private final SessionRegistryService registries;
+    private final DaySummaries summaries;
 
     EntryTables(
             EntityManager entityManager,
             DayService days,
             OverrideService overrides,
             SessionRegistryService registries,
-            SealedValues sealed) {
+            SealedValues sealed,
+            DaySummaries summaries) {
         this.entityManager = entityManager;
+        this.summaries = summaries;
         this.sealed = sealed;
         this.days = days;
         this.overrides = overrides;
@@ -88,6 +92,33 @@ public class EntryTables implements DailyEntries {
     @Override
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public List<DayRecord> days(UUID userId, LocalDate from, LocalDate to) {
+        // A preview loads the snapshot again with other parameters, but the days don't depend on them.
+        return TransactionMemo.get(List.of("days", userId, from, to), () -> {
+            Map<LocalDate, DayContent> contents = summaries.contents(userId, from, to, this::contents);
+            List<DayRecord> records = new ArrayList<>();
+            Map<LocalDate, app.relentless.logging.DayStatus> statuses = days.statuses(userId, from, to);
+            Set<LocalDate> closedByHand = days.closedByHand(userId, from, to);
+            for (Map.Entry<LocalDate, app.relentless.logging.DayStatus> entry : statuses.entrySet()) {
+                DayContent content = contents.get(entry.getKey());
+                if (content == null && entry.getValue() == app.relentless.logging.DayStatus.UNLOGGED) {
+                    continue;
+                }
+                records.add((content == null ? DayContent.EMPTY : content)
+                        .record(
+                                entry.getKey(),
+                                DayStatus.valueOf(entry.getValue().name()),
+                                closedByHand.contains(entry.getKey())));
+            }
+            return List.copyOf(records);
+        });
+    }
+
+    /**
+     * Each day's figures from its entries, for the days in a range that have any food, activity or
+     * override; a day with none is left out. Reads every entry in the range: {@link DaySummaries}
+     * asks only for the days it has no figures for.
+     */
+    Map<LocalDate, DayContent> contents(UUID userId, LocalDate from, LocalDate to) {
         // Values are read row by row and added up here rather than in SQL, because they are to be
         // stored encrypted with the person's own key, which the database can't add up (FR-KEY-01).
         Map<LocalDate, FoodDay> foodDays = new TreeMap<>();
@@ -146,20 +177,15 @@ public class EntryTables implements DailyEntries {
             effective.put(day.date(), day);
         }
 
-        List<DayRecord> records = new ArrayList<>();
-        Map<LocalDate, app.relentless.logging.DayStatus> statuses = days.statuses(userId, from, to);
-        Set<LocalDate> closedByHand = days.closedByHand(userId, from, to);
-        for (Map.Entry<LocalDate, app.relentless.logging.DayStatus> entry : statuses.entrySet()) {
-            LocalDate date = entry.getKey();
+        Map<LocalDate, DayContent> contents = new TreeMap<>();
+        for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
             Food f = food.get(date);
             Activity a = activity.get(date);
             OverridesApi.EffectiveDay e = effective.get(date);
             boolean overridden =
                     e != null && (e.activeKcal().overridden() || e.steps().overridden());
-            if (f == null
-                    && a == null
-                    && !overridden
-                    && entry.getValue() == app.relentless.logging.DayStatus.UNLOGGED) {
+            if (f == null && a == null && !overridden) {
+                // Nothing on the day: a day the person opened or closed reads as DayContent.EMPTY.
                 continue;
             }
             Double deviceKcal = a == null ? null : a.deviceKcal();
@@ -183,28 +209,27 @@ public class EntryTables implements DailyEntries {
                 steps = number(e.steps().value());
                 burnSteps = e.steps().overridden() ? steps : number(e.steps().device());
             }
-            records.add(new DayRecord(
+            contents.put(
                     date,
-                    DayStatus.valueOf(entry.getValue().name()),
-                    (f == null ? 0 : f.count()) + (a == null ? 0 : a.count()),
-                    f == null ? null : f.totals(),
-                    f == null ? ProvenanceMix.NONE : f.mix(),
-                    loggedKcal,
-                    deviceKcal,
-                    a == null ? ProvenanceMix.NONE : counted(a.mix(), sessions.get(date)),
-                    steps,
-                    watchInLogged.getOrDefault(date, 0.0),
-                    kcalOverridden,
-                    burnSteps,
-                    movement.getOrDefault(date, new MovementParts())
-                            .build(
-                                    a == null
-                                            ? null
-                                            : sessions.getOrDefault(date, new SessionParts())
-                                                    .build()),
-                    closedByHand.contains(date)));
+                    new DayContent(
+                            (f == null ? 0 : f.count()) + (a == null ? 0 : a.count()),
+                            f == null ? null : f.totals(),
+                            f == null ? ProvenanceMix.NONE : f.mix(),
+                            loggedKcal,
+                            deviceKcal,
+                            a == null ? ProvenanceMix.NONE : counted(a.mix(), sessions.get(date)),
+                            steps,
+                            watchInLogged.getOrDefault(date, 0.0),
+                            kcalOverridden,
+                            burnSteps,
+                            movement.getOrDefault(date, new MovementParts())
+                                    .build(
+                                            a == null
+                                                    ? null
+                                                    : sessions.getOrDefault(date, new SessionParts())
+                                                            .build())));
         }
-        return records;
+        return contents;
     }
 
     /**
