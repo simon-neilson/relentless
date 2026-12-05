@@ -11,7 +11,6 @@ auth.GoogleSignInService 10
 auth.MicrosoftSignInService 9
 auth.SessionService 11
 bodyphoto.BodyPhotoAnalysisService 10
-bodyphoto.BodyPhotoService 17
 calendar.CalendarFeedService 10
 coach.CoachService 12
 coach.usage.BudgetService 9
