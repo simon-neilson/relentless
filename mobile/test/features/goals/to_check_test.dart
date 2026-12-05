@@ -160,4 +160,72 @@ void main() {
     expect(find.text('Older import: ready to review'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
   });
+
+  testWidgets('a goal suggested from Your coach waits on Today in the standard '
+      'layout, and Confirm sends it (D78)', (tester) async {
+    Map<String, Object?> target(String id, String summary, int version) => {
+      'id': id,
+      'sectionId': 'sec-goals',
+      'sectionTitle': 'Goals & phases',
+      'name': 'Target weight',
+      'summary': summary,
+      'status': id == 't-new' ? 'PROPOSED' : 'CONFIRMED',
+      'version': version,
+    };
+    final backend = FakeBackend();
+    backend.handlers['GET /api/v1/today/checks'] = (request) =>
+        FakeBackend.json(200, {
+          'date': request.options.queryParameters['date'],
+          'items': [
+            {
+              ...check('target:t-new', 'GOAL_TO_CONFIRM', '2026-06-15'),
+              'target': target(
+                't-new',
+                'Target weight: at most 80 kg by 1 Mar',
+                1,
+              ),
+              'replaces': target('t-old', 'Target weight: at most 80 kg', 3),
+            },
+            {
+              ...check('target:t-steps', 'GOAL_TO_CONFIRM', '2026-06-14'),
+              'target': target('t-steps', 'Daily steps: at least 8,000', 1),
+              'replaces': null,
+            },
+          ],
+        });
+    backend.handlers['PATCH /api/v1/context/targets/t-new'] = (_) =>
+        FakeBackend.json(200, target('t-old', 'changed', 4));
+    tester.usePhoneScreen();
+    await tester.pumpApp(backend: backend);
+    await tester.skipSplash();
+    await tester.settle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('toCheck-target:t-new-CONFIRMED')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(
+      find.text(
+        'Change a goal to Target weight: at most 80 kg by 1 Mar. It was '
+        'Target weight: at most 80 kg.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('New goal from Goals & phases: Daily steps: at least 8,000'),
+      findsOneWidget,
+    );
+
+    tester
+        .widget<TextButton>(
+          find.byKey(const ValueKey('toCheck-target:t-new-CONFIRMED')),
+        )
+        .onPressed!();
+    await tester.settle();
+    final sent = backend.sentTo('PATCH /api/v1/context/targets/t-new');
+    expect(sent, hasLength(1));
+    expect(sent.single.body, {'expectedVersion': 1, 'status': 'CONFIRMED'});
+    await tester.pump(const Duration(seconds: 2));
+  });
 }

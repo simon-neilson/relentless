@@ -420,6 +420,7 @@ derived_target.created_at READABLE
 derived_target.updated_at READABLE
 derived_target.priority READABLE
 derived_target.show_on_today READABLE
+derived_target.replaces_id READABLE
 
 # derived_target_version
 derived_target_version.id READABLE

@@ -32,6 +32,7 @@ import {
 } from './data';
 import { useIsDemo } from '../../auth/demo';
 import { CalendarFeedsCard } from './CalendarFeedsCard';
+import { DefaultMacrosCard } from './DefaultMacrosCard';
 import { WhatsComingInCard } from '../metrics/WhatsComingInCard';
 import { OwnAiCard } from './OwnAiCard';
 import { YourKeyCard } from './YourKeyCard';
@@ -135,6 +136,9 @@ function CategoryCards({ category }: { category: CategoryId }) {
       return (
         <>
           <AboutYou />
+          <Anchor id="defaultMacros">
+            <DefaultMacrosCard />
+          </Anchor>
           <More category="details" />
         </>
       );

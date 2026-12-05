@@ -67,9 +67,9 @@ export function goalsLineItemText(item: TodayLineItem): string {
     case 'BELOW_LINE':
       return `${name}: ${amount} below the line to ${dueOf(item)}.`;
     case 'ABOVE_TARGET':
-      return `${name}: ${amount} above your target.`;
+      return `${name}: ${amount} above your target now.`;
     case 'BELOW_TARGET':
-      return `${name}: ${amount} below your target.`;
+      return `${name}: ${amount} below your target now.`;
     case 'TICK_TODAY':
       return `${name}: not ticked yet today.`;
     case 'NO_DATA':

@@ -26,9 +26,10 @@ class TargetProposer {
      * Call it outside any transaction.
      *
      * @param existing the targets the section already has, in words with their status, so they
-     *     aren't proposed again
+     *     aren't proposed again; a confirmed one starts with its tag, such as "[T1] ", so a change to
+     *     it can say which it changes (D78)
      */
-    List<TargetProposal> propose(UUID userId, SectionText section, List<String> existing, LocalDate today) {
+    List<TargetProposal.Tagged> propose(UUID userId, SectionText section, List<String> existing, LocalDate today) {
         StringBuilder input = new StringBuilder("Today is ").append(today).append(".\n\n");
         input.append("The section, of type ")
                 .append(section.type())
@@ -51,7 +52,7 @@ class TargetProposer {
                 Prompts.instructions("targets"),
                 "",
                 input.toString(),
-                TargetProposal.LIST_SCHEMA));
-        return TargetProposal.listFrom(answer.get("targets"));
+                TargetProposal.CHANGES_SCHEMA));
+        return TargetProposal.taggedFrom(answer.get("targets"));
     }
 }

@@ -7,7 +7,6 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../api/api_problem.dart';
-import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
@@ -20,6 +19,7 @@ import '../../ui/segmented.dart';
 import '../../ui/bottom_insets.dart';
 import '../shell/tab_page.dart';
 import 'people_data.dart';
+import 'sharing_repository.dart';
 
 /// People, the manager's section (FR-SHR-06): everyone sharing with them,
 /// with the last session in kind words, and the code to give people
@@ -190,10 +190,7 @@ class _PersonTile extends ConsumerWidget {
     );
     if (confirmed != true) return;
     try {
-      await ref
-          .read(apiProvider)
-          .people
-          .deletePeopleByShareId(shareId: person.shareId!);
+      await ref.read(sharingRepositoryProvider).remove(person.shareId!);
       ref.invalidate(peopleProvider);
     } on Object catch (error) {
       messenger.showSnackBar(
@@ -225,12 +222,8 @@ Future<void> editPersonLabel(
   if (label == null) return;
   try {
     await ref
-        .read(apiProvider)
-        .people
-        .patchPeopleByShareId(
-          shareId: person.shareId!,
-          body: PersonLabelRequest(label: label.trim()),
-        );
+        .read(sharingRepositoryProvider)
+        .label(person.shareId!, label.trim());
     ref.invalidate(peopleProvider);
     messenger.showSnackBar(SnackBar(content: Text(l10n.peopleLabelSaved)));
   } on Object catch (error) {
@@ -422,11 +415,8 @@ class _NewCodeSheetState extends ConsumerState<_NewCodeSheet> {
     });
     try {
       await ref
-          .read(apiProvider)
-          .people
-          .postPeopleCode(
-            body: PeopleCodeRequest(categoryKeys: [..._keys], body: _body),
-          );
+          .read(sharingRepositoryProvider)
+          .newCode(categoryKeys: [..._keys], body: _body);
       ref.invalidate(peopleProvider);
       if (mounted) Navigator.pop(context);
     } on Object catch (error) {
@@ -520,11 +510,8 @@ class _TermsCardState extends ConsumerState<_TermsCard> {
     setState(() => _saving = true);
     try {
       await ref
-          .read(apiProvider)
-          .people
-          .postMeManagerTerms(
-            body: ManagerTermsRequest(version: widget.profile.termsVersion),
-          );
+          .read(sharingRepositoryProvider)
+          .agreeTerms(widget.profile.termsVersion);
       ref.invalidate(managerProvider);
     } on Object catch (error) {
       messenger.showSnackBar(
@@ -584,13 +571,10 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
     setState(() => _saving = true);
     try {
       await ref
-          .read(apiProvider)
-          .people
-          .patchMeManager(
-            body: ManagerProfileUpdate(
-              displayName: _name.text.trim(),
-              title: _title.text.trim(),
-            ),
+          .read(sharingRepositoryProvider)
+          .updateManager(
+            displayName: _name.text.trim(),
+            title: _title.text.trim(),
           );
       ref.invalidate(managerProvider);
       messenger.showSnackBar(SnackBar(content: Text(l10n.peopleSaved)));

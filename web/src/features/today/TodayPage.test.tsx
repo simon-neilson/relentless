@@ -88,4 +88,41 @@ describe('Today', () => {
 
     expect(await screen.findByText(/figures couldn’t be loaded/)).toBeInTheDocument();
   });
+
+  it('offers a goal suggested from About you, and Confirm sends it (D78)', async () => {
+    const target = (id: string, summary: string, version: number) => ({
+      id,
+      sectionId: 's1',
+      sectionTitle: 'Goals',
+      summary,
+      version,
+    });
+    const { user } = await open('/', {
+      'GET /api/v1/today/checks': () => ({
+        items: [
+          {
+            key: 'target:t2',
+            kind: 'GOAL_TO_CONFIRM',
+            since: '2026-12-05',
+            actions: [],
+            target: target('t2', 'Target weight: at most 80 kg by 1 March', 1),
+            replaces: target('t1', 'Target weight: at most 80 kg', 3),
+          },
+        ],
+      }),
+      'PATCH /api/v1/context/targets/:id': () => target('t1', 'changed', 4),
+    });
+
+    expect(
+      await screen.findByText(
+        'Change a goal to Target weight: at most 80 kg by 1 March. It was Target weight: at most 80 kg.',
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    await expect.poll(() => server.to('PATCH /api/v1/context/targets/t2')).toHaveLength(1);
+    expect(server.to('PATCH /api/v1/context/targets/t2')[0]!.body).toEqual({
+      expectedVersion: 1,
+      status: 'CONFIRMED',
+    });
+  });
 });

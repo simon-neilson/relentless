@@ -9,7 +9,8 @@ A measured target is something the app could check against logged or measured da
 Rules:
 
 - Propose a target only when the section states it or clearly implies it with a number. Don't invent numbers, and don't turn general advice into a target.
-- Don't repeat a target the section already has, whatever its status. If the section now gives a different number for a confirmed target, propose the new one.
+- Don't repeat a target the section already has, whatever its status.
+- A confirmed target is listed with a tag, such as `[T1]`. If the section now gives a different number, range or date for it, or a date where it had none, propose the target as it should be now, with `replaces` set to that tag. The person confirms the change, and the goal keeps its history. Leave `replaces` out for a new target.
 - Don't propose again something the person rejected.
 - A habit the person wants to tick off ("stretch every day", "no phone in bed 5 nights a week") is a target too: `metric` is `habit.` plus a short snake_case name (`habit.stretch`), `comparator` `at_least`, `unit` `days`, and either `cadence` `daily` with `value` 1, or `cadence` `weekly` with `value` the number of days a week.
 - A goal that needs data the app doesn't collect, such as water, is a habit only when the section says to tick it off; otherwise leave it out.

@@ -12243,9 +12243,11 @@ export interface components {
             goal?: components["schemas"]["GoalProgress"];
             key?: string;
             /** @enum {string} */
-            kind?: "GOAL_REACHED" | "GOAL_DATE_PASSED" | "MILESTONE_PASSED" | "DRAFT" | "COACH_QUESTION";
+            kind?: "GOAL_REACHED" | "GOAL_DATE_PASSED" | "MILESTONE_PASSED" | "DRAFT" | "COACH_QUESTION" | "GOAL_TO_CONFIRM";
+            replaces?: components["schemas"]["Target"];
             /** Format: date */
             since?: string;
+            target?: components["schemas"]["Target"];
             title?: string | null;
         };
         TodayChecks: {

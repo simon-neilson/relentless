@@ -17,11 +17,11 @@ import org.springframework.stereotype.Component;
 class TrainingWorkouts implements WorkoutSessions {
 
     private final WorkoutSessionRepository sessions;
-    private final WorkoutService workouts;
+    private final WorkoutCalories calories;
 
-    TrainingWorkouts(WorkoutSessionRepository sessions, WorkoutService workouts) {
+    TrainingWorkouts(WorkoutSessionRepository sessions, WorkoutCalories calories) {
         this.sessions = sessions;
-        this.workouts = workouts;
+        this.calories = calories;
     }
 
     @Override
@@ -35,11 +35,11 @@ class TrainingWorkouts implements WorkoutSessions {
 
     @Override
     public void attach(UUID userId, UUID workoutId, DeviceExercise exercise) {
-        workouts.attachWatch(userId, workoutId, exercise.fullKcal());
+        calories.attachWatch(userId, workoutId, exercise.fullKcal());
     }
 
     @Override
     public void detach(UUID userId, UUID workoutId, String externalId) {
-        workouts.detachWatch(userId, workoutId);
+        calories.detachWatch(userId, workoutId);
     }
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type CSSProperties } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ArrowRight, Check, CircleAlert, CircleCheck, Flame, Sparkles, TriangleAlert } from 'lucide-react';
 import { api } from '../../api/client';
 import type { DayResponse, DayTile, GoalProgress, TodayBriefing, TodayLine } from '../../api/types';
@@ -23,6 +23,7 @@ import { goalsLineParts } from './goalsLine';
 import { milestoneReachedText, milestoneText } from './milestones';
 import { MilestoneTrack } from './MilestoneTrack';
 import { Ring } from './Ring';
+import { settingsPath } from '../settings/settingsIndex';
 import styles from './Today.module.css';
 
 // ---- Goals ---------------------------------------------------------------------------------
@@ -590,6 +591,11 @@ export function MacrosCard({ day }: { day: DayResponse }) {
           );
         })}
       </ul>
+      {day.targets?.some((t) => t.byDefault) && (
+        <Link className={styles.cardFootLink} to={settingsPath('details', 'defaultMacros')}>
+          Change defaults
+        </Link>
+      )}
     </GlassCard>
   );
 }

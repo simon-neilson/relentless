@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DayResponse, DayTile, Entry, GoalProgress } from '../../api/types';
 import { PanelProvider, usePanel } from '../../shell/panel';
@@ -329,8 +330,19 @@ describe('Macros', () => {
         },
       ],
     } as DayResponse;
-    render(wrap(<MacrosCard day={withMacros} />));
+    render(
+      wrap(
+        <MemoryRouter>
+          <MacrosCard day={withMacros} />
+        </MemoryRouter>,
+      ),
+    );
     expect(screen.getByText(/of 180 g$/)).toBeInTheDocument();
+    // A default can be changed in Settings (D78).
+    expect(screen.getByRole('link', { name: 'Change defaults' })).toHaveAttribute(
+      'href',
+      '/you/settings?c=details&at=defaultMacros',
+    );
     expect(screen.getByText(/of 220 g, default/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Carbs: 50 g of 220 g default target' })).toBeInTheDocument();
   });

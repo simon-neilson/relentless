@@ -1,4 +1,8 @@
 relentless:
+  context:
+    # Suggesting targets after a save runs in the background, where it would race a test's own
+    # scripted answers; tests call TargetService.proposeAfterSave themselves (D78).
+    suggest-targets-on-save: false
   sharing:
     enabled: true
   money:

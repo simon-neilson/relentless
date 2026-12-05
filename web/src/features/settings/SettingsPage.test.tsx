@@ -392,3 +392,42 @@ describe('Categories and Search settings (FR-SET-08, FR-SET-10)', () => {
     expect(await screen.findByDisplayValue('Looked for in settings: zqxv')).toBeInTheDocument();
   });
 });
+
+describe('Daily macro targets (FR-TRD-17, D78)', () => {
+  const macros = [
+    {
+      key: 'macros.defaultProteinShare',
+      type: 'DECIMAL',
+      value: 0.25,
+      defaultValue: 0.25,
+      min: 0.05,
+      max: 0.6,
+    },
+    { key: 'macros.defaultFatShare', type: 'DECIMAL', value: 0.3, defaultValue: 0.3, min: 0.05, max: 0.7 },
+    { key: 'macros.fibrePerThousandKcal', type: 'DECIMAL', value: 14, defaultValue: 14, min: 0, max: 40 },
+  ].map((s) => ({ ...s, category: 'DETAILS', level: 'EVERYDAY', home: 'defaultMacros', overridden: false }));
+
+  it('saves a share typed as a percentage, and carbs take the rest', async () => {
+    const user = await open({ 'GET /api/v1/settings': () => ({ settings: [...settings, ...macros] }) });
+    const card = (await screen.findByRole('heading', { name: 'Daily macro targets' })).closest('section')!;
+    expect(within(card).getByTestId('carbs-share')).toHaveTextContent('45%');
+
+    const protein = within(card).getByRole('textbox', { name: 'Protein' });
+    await user.clear(protein);
+    await user.type(protein, '30{Enter}');
+    await expect.poll(() => server.to('PATCH /api/v1/settings')).toHaveLength(1);
+    expect(server.to('PATCH /api/v1/settings')[0]!.body).toEqual({ 'macros.defaultProteinShare': 0.3 });
+  });
+
+  it('won’t save protein and fat over the whole budget', async () => {
+    const high = macros.map((s) => (s.key === 'macros.defaultProteinShare' ? { ...s, value: 0.5 } : s));
+    const user = await open({ 'GET /api/v1/settings': () => ({ settings: [...settings, ...high] }) });
+    const card = (await screen.findByRole('heading', { name: 'Daily macro targets' })).closest('section')!;
+
+    const fat = within(card).getByRole('textbox', { name: 'Fat' });
+    await user.clear(fat);
+    await user.type(fat, '70{Enter}');
+    expect(within(card).getByText('Protein and fat come to more than the whole budget')).toBeInTheDocument();
+    expect(server.to('PATCH /api/v1/settings')).toHaveLength(0);
+  });
+});
