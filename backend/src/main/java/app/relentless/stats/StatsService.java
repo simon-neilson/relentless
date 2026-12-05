@@ -9,7 +9,9 @@ import app.relentless.engine.EnergyModel;
 import app.relentless.engine.Provenance;
 import app.relentless.engine.ProvenanceMix;
 import app.relentless.engine.Reading;
+import app.relentless.settings.SettingsService;
 import app.relentless.stats.StatsApi.BmrView;
+import app.relentless.stats.StatsApi.CalorieBudget;
 import app.relentless.stats.StatsApi.ChartCoverage;
 import app.relentless.stats.StatsApi.ChartDay;
 import app.relentless.stats.StatsApi.ChartResponse;
@@ -32,12 +34,14 @@ import app.relentless.stats.source.DailyValue;
 import app.relentless.stats.source.DayRecord;
 import app.relentless.stats.source.DerivedTargets;
 import app.relentless.stats.source.NutritionTotals;
+import app.relentless.stats.source.Target;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NavigableMap;
 import java.util.TreeMap;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,18 +68,21 @@ public class StatsService {
     private final Metrics metrics;
     private final EnergyModel model;
     private final ObjectProvider<DerivedTargets> targets;
+    private final SettingsService settings;
 
     StatsService(
             RowLevelSecurity rowLevelSecurity,
             SnapshotLoader loader,
             Metrics metrics,
             EnergyModel model,
-            ObjectProvider<DerivedTargets> targets) {
+            ObjectProvider<DerivedTargets> targets,
+            SettingsService settings) {
         this.rowLevelSecurity = rowLevelSecurity;
         this.loader = loader;
         this.metrics = metrics;
         this.model = model;
         this.targets = targets;
+        this.settings = settings;
     }
 
     @Transactional(readOnly = true)
@@ -410,7 +417,9 @@ public class StatsService {
         BmrPoint bmr = result == null ? null : result.bmr();
         NutritionTotals totals = record == null ? null : record.nutrition();
         Double out = result == null ? null : round(result.out());
-        List<TargetView> dayTargets = targets(snapshot, date);
+        // One sum for the budget, its default macros and every screen (D74).
+        CalorieBudget budget =
+                CalorieBudgets.of(out, totals == null ? null : round(totals.kcal()), ownTargets(snapshot, date));
         return new DayResponse(
                 date,
                 status,
@@ -434,10 +443,10 @@ public class StatsService {
                 measure(snapshot, SnapshotLoader.WEIGHT, date),
                 measure(snapshot, WAIST, date),
                 record == null ? null : record.steps(),
-                dayTargets,
+                dayTargets(snapshot, date, budget),
                 EngineSettings.hash(snapshot.params()),
                 activeParts(snapshot.categories(date)),
-                CalorieBudgets.of(out, totals == null ? null : round(totals.kcal()), dayTargets));
+                budget);
     }
 
     private static StatsApi.ActiveParts activeParts(EnergyParts.Categories c) {
@@ -596,6 +605,32 @@ public class StatsService {
                 latest == null ? null : latest.date(),
                 round(trend),
                 snapshot.entries().measurementUnit(snapshot.userId(), key).orElse(null));
+    }
+
+    /** The day's targets, with defaults from its budget for macros without one (FR-TRD-17). */
+    private List<TargetView> dayTargets(Snapshot snapshot, LocalDate date, @Nullable CalorieBudget budget) {
+        List<Target> own = ownTargets(snapshot, date);
+        List<TargetView> views = new ArrayList<>();
+        for (Target t : own) {
+            views.add(new TargetView(t.name(), t.metric(), t.comparator(), t.value(), t.unit()));
+        }
+        if (budget != null) {
+            UUID userId = snapshot.userId();
+            for (Target t : CalorieBudgets.defaultMacros(
+                    budget,
+                    own,
+                    settings.value(userId, "macros.defaultProteinShare").asDouble(),
+                    settings.value(userId, "macros.defaultFatShare").asDouble(),
+                    settings.value(userId, "macros.fibrePerThousandKcal").asDouble())) {
+                views.add(new TargetView(t.name(), t.metric(), t.comparator(), round(t.value()), t.unit(), true));
+            }
+        }
+        return views;
+    }
+
+    private List<Target> ownTargets(Snapshot snapshot, LocalDate date) {
+        DerivedTargets source = targets.getIfAvailable();
+        return source == null ? List.of() : source.activeOn(snapshot.userId(), date);
     }
 
     private List<TargetView> targets(Snapshot snapshot, LocalDate date) {

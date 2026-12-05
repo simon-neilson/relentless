@@ -2,6 +2,7 @@
 
 class TargetView {
   const TargetView({
+    this.byDefault,
     this.comparator,
     this.metric,
     this.name,
@@ -11,6 +12,7 @@ class TargetView {
   });
 
   factory TargetView.fromJson(Map<String, Object?> json) => TargetView(
+    byDefault: json.containsKey("byDefault") ? json["byDefault"] as bool : null,
     comparator: json.containsKey("comparator")
         ? json["comparator"] as String
         : null,
@@ -24,6 +26,8 @@ class TargetView {
     },
   );
 
+  final bool? byDefault;
+
   final String? comparator;
 
   final String? metric;
@@ -35,6 +39,7 @@ class TargetView {
   final num? value;
 
   static const _knownKeys = <String>{
+    "byDefault",
     "comparator",
     "metric",
     "name",
@@ -47,6 +52,7 @@ class TargetView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.byDefault != null) "byDefault": this.byDefault,
     if (this.comparator != null) "comparator": this.comparator,
     if (this.metric != null) "metric": this.metric,
     if (this.name != null) "name": this.name,

@@ -16,11 +16,16 @@ import app.relentless.metrics.MetricStatesApi.MetricAvailability;
 import app.relentless.metrics.MetricStatesApi.MetricStateView;
 import app.relentless.money.MoneyService;
 import app.relentless.settings.SettingsService;
+import app.relentless.stats.CalorieBudgets;
 import app.relentless.stats.MetricSeries;
 import app.relentless.stats.Metrics;
 import app.relentless.stats.Snapshot;
 import app.relentless.stats.SnapshotLoader;
+import app.relentless.stats.StatsApi.CalorieBudget;
 import app.relentless.stats.source.DailyValue;
+import app.relentless.stats.source.DayRecord;
+import app.relentless.stats.source.DerivedTargets;
+import app.relentless.stats.source.Target;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,6 +67,7 @@ public class GoalsService {
     private final MoneyService money;
     private final List<GoalParts> partSources;
     private final ObjectProvider<MetricStateService> metricStates;
+    private final ObjectProvider<DerivedTargets> derivedTargets;
 
     GoalsService(
             TargetService targets,
@@ -76,7 +82,8 @@ public class GoalsService {
             GoalPauses pauses,
             MoneyService money,
             List<GoalParts> partSources,
-            ObjectProvider<MetricStateService> metricStates) {
+            ObjectProvider<MetricStateService> metricStates,
+            ObjectProvider<DerivedTargets> derivedTargets) {
         this.targets = targets;
         this.loader = loader;
         this.metrics = metrics;
@@ -90,6 +97,7 @@ public class GoalsService {
         this.money = money;
         this.partSources = List.copyOf(partSources);
         this.metricStates = metricStates;
+        this.derivedTargets = derivedTargets;
     }
 
     /** Every goal that applies on the date, in the user's order, with how it's going that day. */
@@ -334,6 +342,8 @@ public class GoalsService {
      * @param metric the stats metric it reads; null for a habit or a goal the app can't measure
      * @param measurable false when there's nothing to judge it on, or it's paused
      * @param pausedOn the day the person paused it, while it's paused (FR-GOAL-22); null otherwise
+     * @param onDeficit for a weight goal, the days' deficits that judge it while weigh-ins are few
+     *     (FR-GOAL-04, D75); null otherwise
      */
     record Prepared(
             Goal goal,
@@ -346,7 +356,8 @@ public class GoalsService {
             GoalMaths.Spec spec,
             GoalMaths.Days days,
             List<PreparedPart> parts,
-            LocalDate pausedOn) {
+            LocalDate pausedOn,
+            GoalMaths.@Nullable OnDeficit onDeficit) {
 
         Prepared(
                 Goal goal,
@@ -358,7 +369,7 @@ public class GoalsService {
                 LocalDate startedOn,
                 GoalMaths.Spec spec,
                 GoalMaths.Days days) {
-            this(goal, target, habit, metric, measurable, paused, startedOn, spec, days, List.of(), null);
+            this(goal, target, habit, metric, measurable, paused, startedOn, spec, days, List.of(), null, null);
         }
     }
 
@@ -437,7 +448,42 @@ public class GoalsService {
                 spec,
                 days,
                 List.copyOf(parts),
-                null);
+                null,
+                "weight.trend".equals(figures.metric()) && GoalMaths.level(spec)
+                        ? onDeficit(userId, snapshot, from, date)
+                        : null);
+    }
+
+    /**
+     * Each day's deficit on course, from {@code from} to {@code date}, for judging a weight goal
+     * while weigh-ins are few (FR-GOAL-04, D75). A day with no food logged, or no budget, has none:
+     * nothing is assumed for it. The targets in effect on {@code date} set every day's budget.
+     */
+    private GoalMaths.OnDeficit onDeficit(UUID userId, Snapshot snapshot, LocalDate from, LocalDate date) {
+        DerivedTargets source = derivedTargets.getIfAvailable();
+        List<Target> own = source == null ? List.of() : source.activeOn(userId, date);
+        TreeMap<LocalDate, Double> deficits = new TreeMap<>();
+        LocalDate first = from.isBefore(date.minusDays(LOOKBACK_DAYS)) ? date.minusDays(LOOKBACK_DAYS) : from;
+        for (LocalDate d = first; !d.isAfter(date); d = d.plusDays(1)) {
+            DayRecord record = snapshot.records().get(d);
+            Double eaten = record == null || record.nutrition() == null
+                    ? null
+                    : record.nutrition().kcal();
+            if (eaten == null || eaten <= 0) {
+                continue;
+            }
+            var result = snapshot.timeline().on(d);
+            Double burn = result == null ? null : result.out();
+            boolean open = !d.isBefore(snapshot.today());
+            CalorieBudget budget = CalorieBudgets.of(burn, eaten, own);
+            if (budget != null) {
+                deficits.put(d, CalorieBudgets.deficitOnCourse(budget, open));
+            }
+        }
+        return new GoalMaths.OnDeficit(
+                deficits,
+                snapshot.params().bmrKcalPerKg(),
+                settings.value(userId, "goals.steadyKcal").asDouble());
     }
 
     private GoalProgress judge(
@@ -462,7 +508,8 @@ public class GoalsService {
                     p.spec(),
                     p.days(),
                     p.parts(),
-                    pausedOn);
+                    pausedOn,
+                    p.onDeficit());
         }
         return judge(p, date, plan, minWeeks);
     }
@@ -477,7 +524,7 @@ public class GoalsService {
         double target = spec.target();
         boolean measurable = p.measurable();
         GoalMaths.Judgement j = measurable
-                ? GoalMaths.judge(spec, days, date)
+                ? GoalMaths.onDeficit(spec, GoalMaths.judge(spec, days, date), date, p.onDeficit())
                 : new GoalMaths.Judgement(
                         null,
                         p.paused() ? GoalsApi.GoalStatus.PAUSED : GoalsApi.GoalStatus.NO_DATA,
@@ -551,7 +598,8 @@ public class GoalsService {
                                     round(pj.expected()));
                         })
                         .toList(),
-                p.pausedOn());
+                p.pausedOn(),
+                j.onDeficit() && status == j.status());
     }
 
     /**
