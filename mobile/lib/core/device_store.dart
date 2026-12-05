@@ -168,9 +168,14 @@ abstract final class DeviceKeys {
   /// parts (DESIGN IPHONE.md §1), so it's right before the server answers.
   static const iosPreview = 'ios.preview';
 
+  /// The ids and times of the sleep sessions sent from Apple Health in the
+  /// last month, so a regrouped night can delete what's gone (IPHONE.md §3).
+  static const healthKitSleep = 'healthKit.sleep';
+
   static const all = {
     installStarted,
     iosPreview,
+    healthKitSleep,
     settingsSearchRecent,
     somethingOffTab,
     somethingOffTabAt,

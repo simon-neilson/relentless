@@ -7,6 +7,7 @@ import '../../../api/generated/relentless_api.dart';
 import '../../../core/clock.dart';
 import '../../../core/device_store.dart';
 import '../../auth/demo_account.dart';
+import '../device_hub.dart';
 import '../health_connect_gateway.dart';
 import 'background_sync.dart';
 import 'device_data_changed.dart';
@@ -18,7 +19,12 @@ import 'sync_backend.dart';
 import 'sync_types.dart';
 
 final syncBackendProvider = Provider<ApiSyncBackend>(
-  (ref) => ApiSyncBackend(ref.watch(apiProvider)),
+  (ref) => ApiSyncBackend(
+    ref.watch(apiProvider),
+    ref.watch(deviceHubProvider) == DeviceHub.appleHealth
+        ? SyncHub.appleHealth
+        : SyncHub.healthConnect,
+  ),
 );
 
 /// Where syncing stands, from the server (FR-DEV-07).

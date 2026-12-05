@@ -397,12 +397,23 @@ class _DevicesSection extends ConsumerWidget {
     // A demo account can't connect anything real (FR-ACC-12).
     final rows = [
       if (!reach.demo) ...[
-        // Only on a phone with a health hub: an iPhone has none yet.
+        // Only on a phone with a health hub: an iPhone has one only with
+        // `ios.preview` on.
         if (ref.watch(deviceHubProvider) == DeviceHub.healthConnect)
           _LinkRow(
             anchor: 'healthConnect',
             icon: LucideIcons.heartPulse,
             title: l10n.settingsHealthConnect,
+            subtitle: ref.watch(healthSyncProvider).connected
+                ? l10n.settingsHealthConnectOn
+                : l10n.settingsHealthConnectOff,
+            route: AppRoutes.healthConnect,
+          ),
+        if (ref.watch(deviceHubProvider) == DeviceHub.appleHealth)
+          _LinkRow(
+            anchor: 'appleHealth',
+            icon: LucideIcons.heartPulse,
+            title: l10n.syncTitleApple,
             subtitle: ref.watch(healthSyncProvider).connected
                 ? l10n.settingsHealthConnectOn
                 : l10n.settingsHealthConnectOff,
