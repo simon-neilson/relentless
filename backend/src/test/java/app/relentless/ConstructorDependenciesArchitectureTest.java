@@ -6,7 +6,9 @@ import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
@@ -39,18 +41,25 @@ class ConstructorDependenciesArchitectureTest {
         });
         Map<String, Integer> budget = budget();
 
-        found.forEach((name, count) -> assertThat(count)
-                .as(
-                        "%s takes %d constructor dependencies, over the cap of %d. Split it by the question each part"
-                                + " answers, each with a few dependencies",
-                        name, count, CAP)
-                .isLessThanOrEqualTo(budget.getOrDefault(name, CAP)));
-        budget.forEach((name, count) -> assertThat(found.getOrDefault(name, 0))
-                .as(
-                        "%s now takes fewer than %d constructor dependencies: lower its line in %s, or take it out"
-                                + " if it's at or under %d",
-                        name, count, BUDGET, CAP)
-                .isEqualTo(count));
+        List<String> problems = new ArrayList<>();
+        found.forEach((name, count) -> {
+            if (count > budget.getOrDefault(name, CAP)) {
+                problems.add(String.format(
+                        "%s takes %d constructor dependencies, over the cap of %d (budget %d). Split it by the"
+                                + " question each part answers, each with a few dependencies",
+                        name, count, CAP, budget.getOrDefault(name, CAP)));
+            }
+        });
+        budget.forEach((name, count) -> {
+            int now = found.getOrDefault(name, 0);
+            if (now < count) {
+                problems.add(String.format(
+                        "%s now takes %s constructor dependencies, under its budget of %d: lower its line in %s,"
+                                + " or take it out if it's at or under %d",
+                        name, now == 0 ? "at most " + CAP : String.valueOf(now), count, BUDGET, CAP));
+            }
+        });
+        assertThat(problems).as("Constructor dependency budget").isEmpty();
     }
 
     /** Every bean's simple-ish name (package below app.relentless and class) and its constructor's parameter count. */

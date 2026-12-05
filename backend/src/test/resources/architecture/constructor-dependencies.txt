@@ -11,8 +11,8 @@ auth.GoogleSignInService 10
 auth.MicrosoftSignInService 9
 auth.SessionService 11
 bodyphoto.BodyPhotoAnalysisService 10
-calendar.CalendarFeedService 10
-coach.CoachService 12
+calendar.CalendarFeedService 11
+coach.CoachService 13
 coach.usage.BudgetService 9
 context.ContextService 9
 context.interview.InterviewService 11
@@ -23,7 +23,7 @@ demo.DemoService 11
 drafts.DraftService 9
 goals.GoalsService 14
 health.ConnectionHealthService 11
-history.ChangesetService 10
+history.ChangesetService 11
 imports.ImportService 12
 metrics.MetricStateService 11
 money.BankFeedService 11
