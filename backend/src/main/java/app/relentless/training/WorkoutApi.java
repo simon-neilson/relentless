@@ -102,6 +102,8 @@ public final class WorkoutApi {
      *     (FR-TRN-20); null until set
      * @param warmupSets how many of its first sets are warm-ups planned before the working sets
      *     (FR-TRN-20); those still to do have the kind {@code WARMUP}
+     * @param restAfter the default for its sets' Rest tick (FR-TRN-10): the block's "Rest after each
+     *     set", and off for an exercise in a superset that isn't the group's last
      */
     public record ExerciseView(
             UUID id,
@@ -135,7 +137,8 @@ public final class WorkoutApi {
             WeightUnit weightUnit,
             String notes,
             @Schema(nullable = true) BigDecimal barLoad,
-            int warmupSets) {}
+            int warmupSets,
+            boolean restAfter) {}
 
     /**
      * A set from last time; each quantity null when its exercise doesn't record it (FR-TRN-40).
@@ -175,6 +178,9 @@ public final class WorkoutApi {
      *     (FR-TRN-49). Null until done, or when the set records no weight
      * @param heartRateAvg the average heart rate over the set, measured by the watch app
      *     (FR-WATCH-08); null without. The same for heartRateMax, the highest
+     * @param restOff its Rest tick is off (FR-TRN-10): as logged once done, otherwise as the set before
+     *     it in the exercise, else the exercise's default. restSeconds is then the length kept for
+     *     when it's back on
      */
     public record SetView(
             int setNo,
@@ -199,7 +205,8 @@ public final class WorkoutApi {
             @Schema(nullable = true) BigDecimal enteredAmount,
             @Schema(nullable = true) WeightUnit enteredUnit,
             @Schema(nullable = true) Integer heartRateAvg,
-            @Schema(nullable = true) Integer heartRateMax) {}
+            @Schema(nullable = true) Integer heartRateMax,
+            boolean restOff) {}
 
     /**
      * @param load in kg
@@ -420,6 +427,8 @@ public final class WorkoutApi {
      * @param unit the unit loadEntered is typed in, kept with the set (FR-TRN-49); kg when absent
      * @param heartRateAvg the average heart rate over the set, from the watch app (FR-WATCH-08);
      *     heartRateMax its highest
+     * @param restOff its Rest tick was off (FR-TRN-10): no rest is recorded, whatever
+     *     restSecondsActual says
      */
     public record LogSetRequest(
             UUID id,
@@ -443,7 +452,50 @@ public final class WorkoutApi {
             Integer heartRateAvg,
 
             @Schema(nullable = true) @Nullable @Min(20) @Max(250)
-            Integer heartRateMax) {
+            Integer heartRateMax,
+
+            @Schema(nullable = true) @Nullable Boolean restOff) {
+
+        public LogSetRequest(
+                UUID id,
+                UUID workoutExerciseId,
+                Integer setNo,
+                SetKind kind,
+                BigDecimal loadEntered,
+                Integer reps,
+                BigDecimal rpe,
+                String notes,
+                Instant completedAt,
+                Integer restSecondsActual,
+                BigDecimal bodyweightKg,
+                Integer durationSeconds,
+                BigDecimal distanceMeters,
+                Integer count,
+                BigDecimal value,
+                WeightUnit unit,
+                Integer heartRateAvg,
+                Integer heartRateMax) {
+            this(
+                    id,
+                    workoutExerciseId,
+                    setNo,
+                    kind,
+                    loadEntered,
+                    reps,
+                    rpe,
+                    notes,
+                    completedAt,
+                    restSecondsActual,
+                    bodyweightKg,
+                    durationSeconds,
+                    distanceMeters,
+                    count,
+                    value,
+                    unit,
+                    heartRateAvg,
+                    heartRateMax,
+                    null);
+        }
 
         public LogSetRequest(
                 UUID id,
@@ -477,6 +529,7 @@ public final class WorkoutApi {
                     distanceMeters,
                     count,
                     value,
+                    null,
                     null,
                     null,
                     null);

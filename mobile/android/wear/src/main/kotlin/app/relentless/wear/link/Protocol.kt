@@ -110,6 +110,8 @@ data class Exercise(
     val records: List<String> = emptyList(),
     val supersetWithNext: Boolean = false,
     val restSeconds: Int? = null,
+    /** The default for its sets' Rest tick (FR-TRN-10), the superset rule included: worked out on the phone. */
+    val restAfter: Boolean = true,
     /** How long a timed set aims for (FR-TRN-40): its timer counts down to it, then buzzes. */
     val targetSeconds: Int? = null,
     val previousVolume: Double? = null,
@@ -126,6 +128,8 @@ data class SetRow(
     /** WARMUP, WORKING or DROP; null is a working set. */
     val kind: String? = null,
     val restSeconds: Int? = null,
+    /** Its Rest tick is off (FR-TRN-10): as logged once done, else as the set before it. */
+    val restOff: Boolean = false,
     val enteredAmount: Double? = null,
     val loadCounted: Double? = null,
     val reps: Int? = null,
@@ -216,6 +220,8 @@ sealed interface Op {
         val value: Double? = null,
         val rpe: Double? = null,
         val restSeconds: Int? = null,
+        /** Its Rest tick was off (FR-TRN-10): no rest after it, and none recorded. */
+        val restOff: Boolean = false,
         val at: String,
         /** The heart rate over the set, from the end of the rest before it to Done (FR-WATCH-08). */
         val heartRateAvg: Int? = null,

@@ -116,6 +116,10 @@ public class SetEntry extends AbstractEntity {
     @Sealed("set_entry.notes")
     private String notes = "";
 
+    /** Its Rest tick was off: no rest after it, and none recorded (FR-TRN-10). */
+    @Column(nullable = false)
+    private boolean restOff;
+
     protected SetEntry() {}
 
     /** What the database checked before these values were encrypted (FR-KEY-01). */
@@ -277,6 +281,18 @@ public class SetEntry extends AbstractEntity {
 
     public Integer getRestSecondsActual() {
         return restSecondsActual;
+    }
+
+    public boolean isRestOff() {
+        return restOff;
+    }
+
+    /** The Rest tick off records no rest, not a rest of 0 s (FR-TRN-10). */
+    void restOff(boolean off) {
+        this.restOff = off;
+        if (off) {
+            this.restSecondsActual = null;
+        }
     }
 
     public String getNotes() {

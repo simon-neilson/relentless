@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:clock/clock.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -208,6 +209,53 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       // Set 4, open now, follows set 3's new rest.
       expect(find.text('2:45'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'with its Rest tick off, a set goes straight on and records no rest (FR-TRN-10)',
+    (tester) async {
+      final (backend, alerts) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      await tester.tap(find.byKey(const ValueKey('trainRestTick')));
+      await tester.pump();
+      // Off, the length stays but can't be changed.
+      expect(find.text('2:00'), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, LucideIcons.plus).last,
+            )
+            .onPressed,
+        isNull,
+      );
+
+      await tester.tap(find.text('Complete set 3'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final sent =
+          backend.sentTo('POST /api/v1/workouts/$workoutId/sets').single.body!
+              as Map;
+      expect(sent['restOff'], isTrue);
+      expect(sent.containsKey('restSecondsActual'), isFalse);
+      // No timer: set 4 is open straight away, its tick off too.
+      expect(alerts.scheduled, isEmpty);
+      // Only set 4's own rest shows, no countdown.
+      expect(find.text('2:00'), findsOneWidget);
+      expect(find.text('Complete set 4'), findsOneWidget);
+      expect(
+        tester
+            .widget<Checkbox>(
+              find.descendant(
+                of: find.byKey(const ValueKey('trainRestTick')),
+                matching: find.byType(Checkbox),
+              ),
+            )
+            .value,
+        isFalse,
+      );
     },
   );
 

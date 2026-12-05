@@ -173,6 +173,7 @@ Map<String, Object?> _exercise(ExerciseView e) => {
   'records': [for (final r in e.records ?? const []) r.value],
   'supersetWithNext': e.supersetWithNext ?? false,
   'restSeconds': e.restSeconds,
+  'restAfter': e.restAfter ?? true,
   'targetSeconds': e.targetSeconds,
   'previousVolume': e.previousVolume,
   'volume': e.volume,
@@ -184,6 +185,7 @@ Map<String, Object?> _exercise(ExerciseView e) => {
         'done': s.done ?? false,
         'kind': s.kind?.value,
         'restSeconds': s.restSeconds,
+        'restOff': s.restOff ?? false,
         'enteredAmount': s.enteredAmount,
         'loadCounted': s.loadCounted,
         'reps': s.reps,
@@ -324,6 +326,8 @@ class WatchOps {
         _figures(op);
         _session.setKind(op['kind'] as String? ?? 'WORKING');
         _session.setRpe(op['rpe'] as num?);
+        // The set's Rest tick, as the watch left it (FR-TRN-10).
+        if (op['restOff'] case final bool off) _session.setRestOff(off);
         final logged = _session.completeSet(
           setId: op['setId'] as String?,
           at: DateTime.tryParse(op['at'] as String? ?? ''),

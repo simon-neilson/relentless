@@ -8402,6 +8402,7 @@ export interface components {
             repMax?: number;
             /** Format: int32 */
             repMin?: number;
+            restAfter?: boolean;
             /** Format: int32 */
             restSeconds?: number;
             sets?: components["schemas"]["SetView"][];
@@ -9252,6 +9253,7 @@ export interface components {
             notes?: string;
             /** Format: int32 */
             reps?: number;
+            restOff?: boolean | null;
             /** Format: int32 */
             restSecondsActual?: number;
             rpe?: number;
@@ -11282,6 +11284,7 @@ export interface components {
             notes?: string;
             /** Format: int32 */
             reps?: number | null;
+            restOff?: boolean;
             /** Format: int32 */
             restSeconds?: number;
             rpe?: number | null;
@@ -11852,6 +11855,7 @@ export interface components {
             repMax: number;
             /** Format: int32 */
             repMin: number;
+            restAfter?: boolean;
             /** Format: int32 */
             restSeconds?: number;
             /** Format: int32 */
@@ -11878,6 +11882,7 @@ export interface components {
             repMax?: number;
             /** Format: int32 */
             repMin?: number;
+            restAfter?: boolean;
             restIsDefault?: boolean;
             /** Format: int32 */
             restSeconds?: number;

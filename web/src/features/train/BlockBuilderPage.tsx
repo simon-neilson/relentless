@@ -638,6 +638,12 @@ function SessionCard({
               <th scope="col">Sets</th>
               <th scope="col">Reps</th>
               <th scope="col">Rest (s)</th>
+              <th
+                scope="col"
+                title="Rest after each set: the timer runs after each set unless its Rest tick is turned off"
+              >
+                Rest after
+              </th>
               <th scope="col">Start (kg)</th>
               <th scope="col" title="Superset with the next exercise">
                 Superset
@@ -802,6 +808,17 @@ function Row({
           placeholder={String(item.defaultRest)}
           step={15}
           onCommit={(rest) => update({ rest })}
+        />
+      </td>
+      <td>
+        {/* In a superset only the group's last exercise rests (FR-TRN-05). */}
+        <input
+          type="checkbox"
+          className={styles.check}
+          checked={item.restAfter && !item.superset}
+          disabled={item.superset}
+          aria-label={`Rest after each set of ${item.name}`}
+          onChange={(event) => update({ restAfter: event.target.checked })}
         />
       </td>
       <td>

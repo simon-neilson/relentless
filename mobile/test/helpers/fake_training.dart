@@ -195,6 +195,7 @@ extension FakeTraining on FakeBackend {
         kind: body['kind'] as String,
         rpe: body['rpe'] as num?,
         rest: body['restSecondsActual'] as int?,
+        restOff: body['restOff'] == true,
         at: DateTime.parse(body['completedAt'] as String),
       );
       return FakeBackend.json(200, view);

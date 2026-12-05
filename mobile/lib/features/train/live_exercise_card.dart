@@ -579,7 +579,10 @@ class _CurrentSet extends ConsumerWidget {
                   )
                 : null,
           ),
-          _RestAfter(seconds: state.draftRest ?? exercise.restSeconds ?? 90),
+          _RestAfter(
+            seconds: state.draftRest ?? exercise.restSeconds ?? 90,
+            off: state.draftRestOff,
+          ),
           // A set already logged: Save set in the dock puts changes right,
           // and Do again adds another like it (FR-TRN-12).
           if (set.done == true)
@@ -847,12 +850,14 @@ class _BeatLastTimeHint extends StatelessWidget {
   }
 }
 
-/// The rest after the current set, ±15 s (FR-TRN-27). It starts at the rest
-/// used after this set last time, and the timer starts from it.
+/// The rest after the current set, ±15 s (FR-TRN-27), with its Rest tick
+/// (FR-TRN-10): off, no timer runs after the set, and the length is kept
+/// for when it's back on.
 class _RestAfter extends ConsumerWidget {
-  const _RestAfter({required this.seconds});
+  const _RestAfter({required this.seconds, required this.off});
 
   final int seconds;
+  final bool off;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -861,21 +866,37 @@ class _RestAfter extends ConsumerWidget {
     final time = TrainFormat.clock(Duration(seconds: seconds));
     return Row(
       children: [
-        const Icon(LucideIcons.timer, size: 14, color: TokenColors.textMuted),
-        const SizedBox(width: 6),
         Expanded(
-          child: Text(
-            l10n.trainRestAfterSet,
-            style: TokenText.caption.copyWith(
-              fontSize: 12,
-              color: TokenColors.textMuted,
+          child: MergeSemantics(
+            child: InkWell(
+              key: const ValueKey('trainRestTick'),
+              borderRadius: BorderRadius.circular(TokenRadius.chip),
+              onTap: () => controller.setRestOff(!off),
+              child: Row(
+                children: [
+                  Checkbox(
+                    value: !off,
+                    visualDensity: VisualDensity.compact,
+                    onChanged: (on) => controller.setRestOff(on != true),
+                  ),
+                  Flexible(
+                    child: Text(
+                      l10n.trainRestAfterSet,
+                      style: TokenText.caption.copyWith(
+                        fontSize: 12,
+                        color: TokenColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
         IconButton(
           tooltip: l10n.trainLessRest,
           icon: const Icon(LucideIcons.minus, size: 16),
-          onPressed: seconds <= 0 ? null : () => controller.stepRest(-1),
+          onPressed: off || seconds <= 0 ? null : () => controller.stepRest(-1),
         ),
         Semantics(
           label: '${l10n.trainRestAfterSet} $time',
@@ -885,13 +906,14 @@ class _RestAfter extends ConsumerWidget {
             style: TokenText.bodyS.copyWith(
               fontSize: 14,
               fontWeight: FontWeight.w600,
+              color: off ? TokenColors.textMuted : null,
             ),
           ),
         ),
         IconButton(
           tooltip: l10n.trainMoreRest,
           icon: const Icon(LucideIcons.plus, size: 16),
-          onPressed: seconds >= LiveSessionController.maxRest
+          onPressed: off || seconds >= LiveSessionController.maxRest
               ? null
               : () => controller.stepRest(1),
         ),
