@@ -754,11 +754,21 @@ class FakeBackend implements HttpClientAdapter {
   @override
   void close({bool force = false}) {}
 
+  /// The account the next sign-in opens, by id, when a test is about whose
+  /// account it is. Without one, access tokens are plain `access-N`, which
+  /// name no account.
+  String? account;
+
   /// A fresh pair of tokens, different every time.
   Map<String, Object?> tokens({int expiresIn = 900}) {
     _issued++;
+    String part(Map<String, Object?> json) =>
+        base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+    final account = this.account;
     return {
-      'accessToken': 'access-$_issued',
+      'accessToken': account == null
+          ? 'access-$_issued'
+          : '${part({'alg': 'none'})}.${part({'sub': account, 'n': _issued})}.sig',
       'tokenType': 'Bearer',
       'expiresIn': expiresIn,
       'refreshToken': 'refresh-$_issued',

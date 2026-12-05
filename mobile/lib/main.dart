@@ -1,13 +1,13 @@
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'core/device_store.dart';
 import 'core/secure_storage.dart';
 import 'core/problems/problem_reporter.dart';
+import 'features/auth/account_scope.dart';
 import 'features/reminders/reminders_background.dart';
 import 'features/train/session_notice.dart';
 
@@ -47,7 +47,9 @@ Future<void> main() async {
   listenForNotificationActions();
 
   runApp(
-    ProviderScope(
+    // Built again from nothing whenever a session ends, so nothing of one
+    // account's outlives it (FR-ACC-02).
+    AccountScope(
       overrides: [deviceStoreProvider.overrideWithValue(deviceStore)],
       child: const RelentlessApp(),
     ),
