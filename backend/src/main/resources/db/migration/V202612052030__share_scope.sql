@@ -23,20 +23,24 @@ $$;
 
 -- The bound share's categories, if it is live; null with no share bound.
 create function share_categories() returns uuid[]
-    language sql
+    language plpgsql
     stable
 as
 $$
-select s.categories from share s where s.id = current_share_id() and s.ended_at is null
+begin
+    return (select s.categories from share s where s.id = current_share_id() and s.ended_at is null);
+end
 $$;
 
 -- Whether the bound share is live and shares body measurements.
 create function share_body() returns boolean
-    language sql
+    language plpgsql
     stable
 as
 $$
-select coalesce((select s.body from share s where s.id = current_share_id() and s.ended_at is null), false)
+begin
+    return coalesce((select s.body from share s where s.id = current_share_id() and s.ended_at is null), false);
+end
 $$;
 
 -- Whether sessions with no type are shared: they are of the type sessions start as (FR-TRN-39),
@@ -47,6 +51,103 @@ create function share_untyped() returns boolean
 as
 $$
 select coalesce(nullif(current_setting('app.share_untyped', true), '')::boolean, false)
+$$;
+
+-- What a bound share sees, one function per kind of row. Each is plpgsql, so the planner never
+-- inlines its subqueries into the policy: inlined, every query on a table planned the subqueries of
+-- every table behind it, policies and all, and queries ran many times slower with no share bound.
+-- They run only while a share is bound, and their own reads go through the tables' policies.
+
+-- A category the share covers.
+create function share_sees_category(category uuid) returns boolean
+    language plpgsql
+    stable
+as
+$$
+begin
+    return category = any (share_categories());
+end
+$$;
+
+-- A session type of a covered category; no type, when sessions with no type are shared.
+create function share_sees_type(type_id uuid) returns boolean
+    language plpgsql
+    stable
+as
+$$
+begin
+    if type_id is null then
+        return share_untyped();
+    end if;
+    return exists (select 1 from session_type st where st.id = type_id);
+end
+$$;
+
+-- A session the share shows.
+create function share_sees_session(session uuid) returns boolean
+    language plpgsql
+    stable
+as
+$$
+begin
+    return exists (select 1 from workout_session w where w.id = session);
+end
+$$;
+
+-- A planned session the share shows.
+create function share_sees_template(template uuid) returns boolean
+    language plpgsql
+    stable
+as
+$$
+begin
+    return exists (select 1 from session_template t where t.id = template);
+end
+$$;
+
+-- A block with a planned session the share shows.
+create function share_sees_block(block_id uuid) returns boolean
+    language plpgsql
+    stable
+as
+$$
+begin
+    return exists (select 1 from session_template t where t.block_id = share_sees_block.block_id);
+end
+$$;
+
+-- An exercise done or planned in sessions the share shows.
+create function share_sees_exercise(exercise_id uuid) returns boolean
+    language plpgsql
+    stable
+as
+$$
+begin
+    return exists (select 1 from workout_exercise we where we.exercise_id = share_sees_exercise.exercise_id)
+        or exists (select 1 from template_exercise te where te.exercise_id = share_sees_exercise.exercise_id);
+end
+$$;
+
+-- A section a goal was set in.
+create function share_sees_section(section uuid) returns boolean
+    language plpgsql
+    stable
+as
+$$
+begin
+    return exists (select 1 from derived_target dt where dt.section_id = section);
+end
+$$;
+
+-- A measurement type the share shows: body measurements are shared, and it isn't sensitive.
+create function share_sees_measurement_type(type_id uuid) returns boolean
+    language plpgsql
+    stable
+as
+$$
+begin
+    return share_body() and exists (select 1 from measurement_type mt where mt.id = type_id);
+end
 $$;
 
 -- Gives every table with row-level security its share_scope, if it has none yet. Run here and
@@ -75,26 +176,26 @@ $$
             'goal_milestone', 'true',
             'goal_pause', 'true',
             -- The sections goals were set in, which a goal names; never another section.
-            'context_section', 'exists (select 1 from derived_target dt where dt.section_id = context_section.id)',
+            'context_section', 'share_sees_section(id)',
             -- Shared categories and their types.
-            'session_category', 'id = any (share_categories())',
-            'session_type', 'category_id = any (share_categories())',
+            'session_category', 'share_sees_category(id)',
+            'session_type', 'share_sees_category(category_id)',
             -- Sessions of those types, and what hangs off them.
-            'workout_session', '(session_type_id is null and share_untyped()) or exists (select 1 from session_type st where st.id = workout_session.session_type_id)',
-            'workout_exercise', 'exists (select 1 from workout_session w where w.id = workout_exercise.session_id)',
-            'set_entry', 'exists (select 1 from workout_session w where w.id = set_entry.session_id)',
-            'personal_record', 'exists (select 1 from workout_session w where w.id = personal_record.session_id)',
-            'session_total', 'exists (select 1 from session_type st where st.id = session_total.session_type_id)',
+            'workout_session', 'share_sees_type(session_type_id)',
+            'workout_exercise', 'share_sees_session(session_id)',
+            'set_entry', 'share_sees_session(session_id)',
+            'personal_record', 'share_sees_session(session_id)',
+            'session_total', 'share_sees_type(session_type_id)',
             -- The plan's sessions of those types, and the blocks they're in.
-            'session_template', '(session_type_id is null and share_untyped()) or exists (select 1 from session_type st where st.id = session_template.session_type_id)',
-            'template_exercise', 'exists (select 1 from session_template t where t.id = template_exercise.session_template_id)',
-            'block', 'exists (select 1 from session_template t where t.block_id = block.id)',
+            'session_template', 'share_sees_type(session_type_id)',
+            'template_exercise', 'share_sees_template(session_template_id)',
+            'block', 'share_sees_block(id)',
             -- Exercises done or planned in those sessions.
-            'exercise', 'exists (select 1 from workout_exercise we where we.exercise_id = exercise.id) or exists (select 1 from template_exercise te where te.exercise_id = exercise.id)',
+            'exercise', 'share_sees_exercise(id)',
             -- Body measurements, when they're shared, and never of a sensitive type (FR-SHR-05).
             -- Units are sealed, so the sharing code narrows these to weight and tape measurements.
             'measurement_type', 'share_body() and not sensitive',
-            'measurement', 'share_body() and exists (select 1 from measurement_type mt where mt.id = measurement.type_id)'
+            'measurement', 'share_sees_measurement_type(type_id)'
         );
     begin
         for t in select c.relname
@@ -112,8 +213,8 @@ $$
                 else
                     execute format(
                             'create policy share_scope on %I as restrictive for all '
-                                || 'using (current_share_id() is null or (%s)) '
-                                || 'with check (current_share_id() is null)',
+                                || 'using ((select current_share_id()) is null or (%s)) '
+                                || 'with check ((select current_share_id()) is null)',
                             t, rule);
                 end if;
             end loop;
