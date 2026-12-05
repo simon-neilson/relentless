@@ -395,6 +395,66 @@ describe('the Libraries screen', () => {
     await waitFor(() => expect(server.to('POST /api/v1/exercises/e2/merge')).toHaveLength(1));
     expect(server.to('POST /api/v1/exercises/e2/merge')[0]!.body).toEqual({ intoId: 'e1' });
   });
+  it('a set changed on another device first: the change is refused, said once, and what’s saved shows (FR-SYNC-05)', async () => {
+    let reads = 0;
+    await open('/you/libraries/exercises/e1', {
+      'GET /api/v1/exercises': () => ({
+        exercises: [{ id: 'e1', name: 'Test row', equipment: 'CABLE', records: ['WEIGHT', 'REPS'] }],
+      }),
+      'GET /api/v1/exercises/duplicates': () => ({ groups: [] }),
+      'GET /api/v1/training/reports/exercises': () => ({ exercises: [] }),
+      'GET /api/v1/training/reports/exercises/:id': () => {
+        reads += 1;
+        return {
+          exerciseId: 'e1',
+          name: 'Test row',
+          quantities: ['WEIGHT', 'REPS'],
+          history: [
+            {
+              workoutId: 'w1',
+              occurredOn: '2026-11-20',
+              sessionName: 'Pull',
+              volume: 400,
+              topLoad: 50,
+              sets: [
+                {
+                  id: 's1',
+                  workoutExerciseId: 'we1',
+                  setNo: 1,
+                  kind: 'WORKING',
+                  loadEntered: 50,
+                  reps: 8,
+                  version: 3,
+                },
+              ],
+            },
+          ],
+          records: { heaviestLoad: 50, bestVolume: 400, mostRepsAtLoad: [] },
+        };
+      },
+      'PATCH /api/v1/sets/:id': () =>
+        json(409, { status: 409, detail: 'Changed on another device.', reason: 'CHANGED_ELSEWHERE' }),
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Set 1 of Test row, 50 × 8. Edit' }));
+    const reps = within(screen.getByRole('dialog', { hidden: true })).getByLabelText('Reps');
+    await user.clear(reps);
+    await user.type(reps, '9{Enter}');
+
+    await waitFor(() => expect(server.to('PATCH /api/v1/sets/s1')).toHaveLength(1));
+    expect(server.to('PATCH /api/v1/sets/s1')[0]!.body).toEqual({
+      loadEntered: 50,
+      reps: 9,
+      expectedVersion: 3,
+    });
+    expect(
+      await screen.findByText(/Changed on another device, so that change wasn’t saved/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(reads).toBeGreaterThan(1));
+  });
   it('switching an exercise to lb asks about its earlier sets, relabels them, and undoes it (FR-TRN-49)', async () => {
     const exercises = [
       { id: 'e1', name: 'Test press', equipment: 'MACHINE', records: ['WEIGHT', 'REPS'], weightUnit: 'KG' },
