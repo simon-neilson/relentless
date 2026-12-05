@@ -26,6 +26,17 @@ class MoneyGoalsIntegrationTest extends IntegrationTest {
 
     @Test
     void aMonthlySpendingLimitIsJudgedOnTheMonthsPace() {
+        judgedOnTheMonthsPace();
+    }
+
+    @Test
+    void aMonthlySpendingLimitIsJudgedTheSameWhileTheDayIsAheadOfUtc() {
+        // 4 AM where the person is: their day has begun, but UTC's date is still the day before.
+        clock.pin(nextLocalTime(4, 0));
+        judgedOnTheMonthsPace();
+    }
+
+    private void judgedOnTheMonthsPace() {
         TestUser user = Consents.consentedUser(api);
         assertThat(api.put(MONEY + "/settings", user.accessToken(), Map.of("enabled", true)))
                 .hasStatusOk();

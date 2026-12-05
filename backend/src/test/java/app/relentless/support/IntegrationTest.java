@@ -106,8 +106,13 @@ public abstract class IntegrationTest {
      * before making the test's user, so their sign-in runs on the same clock.
      */
     protected static Instant nextSmallHours() {
+        return nextLocalTime(1, 30);
+    }
+
+    /** The next time the test user's clock shows this hour and minute, at most a day away. */
+    protected static Instant nextLocalTime(int hour, int minute) {
         ZonedDateTime now = ZonedDateTime.now(ZoneId.of(TestApi.TIMEZONE));
-        ZonedDateTime at = now.toLocalDate().atTime(1, 30).atZone(now.getZone());
+        ZonedDateTime at = now.toLocalDate().atTime(hour, minute).atZone(now.getZone());
         return (at.isAfter(now) ? at : at.plusDays(1)).toInstant();
     }
 
