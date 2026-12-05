@@ -10,7 +10,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
@@ -18,12 +17,14 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.EdgeButton
@@ -49,24 +50,27 @@ fun RestScreen(
 ) {
     val haptics = LocalHapticFeedback.current
     val focus = remember { FocusRequester() }
-    var turned by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    val bezel = rememberBezelClicks()
+    // The bezel turns what has focus: take it on showing, and again whenever the watch's window
+    // gets focus back, say after a permission prompt.
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(windowFocused) { runCatching { focus.requestFocus() } }
     ScreenScaffold { padding ->
         Box(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .onRotaryScrollEvent { event ->
-                    turned += event.verticalScrollPixels
-                    val clicks = (turned / 30f).toInt()
+                    val clicks = bezel.of(event.verticalScrollPixels)
                     if (clicks != 0) {
-                        turned -= clicks * 30f
                         onChange(clicks * 15)
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     }
                     true
                 }
                 .focusRequester(focus)
+                // Only the page in view takes the bezel (see WatchApp).
+                .requestFocusOnHierarchyActive()
                 .focusable(),
             contentAlignment = Alignment.Center,
         ) {

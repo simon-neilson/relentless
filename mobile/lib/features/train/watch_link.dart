@@ -208,16 +208,27 @@ class WatchOps {
     return ids.length > 50 ? ids.sublist(ids.length - 50) : ids;
   }
 
+  /// Operations being applied now, so one the watch sends again while the
+  /// first is still in hand (a start waiting on the server) is done once.
+  final Map<String, Future<Map<String, Object?>>> _inHand = {};
+
   /// The answer to operation [op]: `{id, ok, problem?}`.
   Future<Map<String, Object?>> apply(Map<String, Object?> op) async {
     final id = op['id'];
     if (id is! String || id.isEmpty) return _ack('', problem: 'bad-op');
     final done = _answered();
     if (done[id] case final Map<String, Object?> before) return before;
-    final ack = await _apply(id, op);
-    // A version this phone doesn't speak is asked again, once it updates.
-    if (ack['problem'] != 'unsupported') _keep(id, ack);
-    return ack;
+    if (_inHand[id] case final running?) return running;
+    final applying = _apply(id, op);
+    _inHand[id] = applying;
+    try {
+      final ack = await applying;
+      // A version this phone doesn't speak is asked again, once it updates.
+      if (ack['problem'] != 'unsupported') _keep(id, ack);
+      return ack;
+    } finally {
+      _inHand.removeWhere((key, _) => key == id);
+    }
   }
 
   Future<Map<String, Object?>> _apply(

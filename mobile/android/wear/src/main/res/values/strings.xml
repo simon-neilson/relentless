@@ -45,6 +45,12 @@
     <string name="choose_another">Choose another</string>
     <string name="quick_workout">Quick workout</string>
     <string name="starting">Starting…</string>
+    <string name="starting_slow_title">Waiting for your phone</string>
+    <string name="starting_slow_body">Open Relentless on your phone, and the session starts here.</string>
+    <string name="cancel">Cancel</string>
+    <string name="before_start_title">Before you start</string>
+    <string name="before_start_body">Your watch asks next to read heart rate and activity, for each set\'s heart rate and burn, and to show the session on your watch face.</string>
+    <string name="continue_label">Continue</string>
     <string name="tile_label">Workout</string>
     <string name="tile_next">Next</string>
     <string name="tile_rest">Rest</string>

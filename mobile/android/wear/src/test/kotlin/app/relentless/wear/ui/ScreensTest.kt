@@ -183,8 +183,24 @@ class ScreensTest {
     }
 
     @Test
-    fun aWatchWithNoBezelGetsMinusAndPlus() = shot("12_step_buttons") {
-        WatchApp(WatchState(WatchView(session, Place(0, 3))), phoneNear = true, actions = actions, clock = { t0 }, stepButtons = true)
+    fun everyWatchGetsMinusAndPlus() = shot("12_step_buttons") {
+        WatchApp(WatchState(WatchView(session, Place(0, 3))), phoneNear = true, actions = actions, clock = { t0 })
+    }
+
+    @Test
+    fun startingSaysWhatItWaitsFor() = shot("16_starting_slow") {
+        RelentlessTheme { AppScaffold { StartingScreen(slow = true, onCancel = {}) } }
+    }
+
+    @Test
+    fun thePermissionsAreExplainedBeforeTheFirstStart() = shot("17_before_start") {
+        WatchApp(
+            WatchState(WatchView(null, null), start = startList),
+            phoneNear = true,
+            actions = actions,
+            clock = { t0 },
+            explainPermissions = true,
+        )
     }
 
     @Test

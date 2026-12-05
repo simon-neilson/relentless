@@ -89,6 +89,15 @@ class WatchController(
         sender.send(op)
     }
 
+    /**
+     * The person gave up waiting for the phone to start a session (FR-WATCH-02): it isn't asked
+     * for again. Should the phone have started it already, its session still arrives and shows.
+     */
+    fun cancelStart() {
+        if (pending.none { it is Op.Start }) return
+        drop(pending.filter { it is Op.Start }.map { it.id }.toSet())
+    }
+
     /** Sends everything still waiting, in order: when the phone comes back, and now and then. */
     fun resend() = pending.forEach(sender::send)
 

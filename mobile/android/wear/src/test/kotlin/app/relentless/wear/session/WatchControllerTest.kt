@@ -190,6 +190,22 @@ class WatchControllerTest {
     }
 
     @Test
+    fun aStartTheWatchGaveUpOnIsNotAskedForAgain() {
+        val c = WatchController(MemoryStore(), { sent += it }, now = { t0 }).also { it.onSession(SessionItem(start = startList)) }
+        c.act(Op.Start(id = "op-1", workoutId = "w-1", from = "quick"))
+        assertTrue(c.state.value.view.starting)
+        c.cancelStart()
+        assertFalse(c.state.value.view.starting)
+        assertEquals(0, c.state.value.waiting)
+        sent.clear()
+        c.resend()
+        assertTrue(sent.isEmpty())
+        // The phone had started it already: its session still shows.
+        c.onSession(SessionItem(session = session, applied = listOf("op-1")))
+        assertEquals("w-1", c.state.value.view.session!!.id)
+    }
+
+    @Test
     fun aStartThePhoneTurnsDownSaysSo() {
         val c = WatchController(MemoryStore(), { sent += it }, now = { t0 }).also { it.onSession(SessionItem(start = startList)) }
         c.act(Op.Start(id = "op-1", workoutId = "w-1", from = "quick"))

@@ -7,7 +7,6 @@ import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import android.view.InputDevice
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -52,13 +51,14 @@ class MainActivity : ComponentActivity(), WatchActions {
     /** The session heart-rate permission was asked for, so it's asked once. */
     private var askedPermission: String? = null
 
+    /** A start waiting on the permissions asked before it, if any. */
+    private var startAfterAsking: StartChoice? = null
+
+    /** Why the watch asks for permissions, shown once before the first start from the watch. */
+    private val explainPermissions = mutableStateOf(false)
+
     /** The set to ask "How hard was it?" about (FR-WATCH-06), if any. */
     private val effortAsk = mutableStateOf<EffortAsk?>(null)
-
-    /** A watch with no bezel or crown that turns gets − and + (FR-WATCH-04). */
-    private val stepButtons by lazy {
-        InputDevice.getDeviceIds().none { InputDevice.getDevice(it)?.supportsSource(InputDevice.SOURCE_ROTARY_ENCODER) == true }
-    }
 
     /** The tile's Choose another opened the app: show the block's sessions. */
     private val chooseOpen = mutableStateOf(false)
@@ -70,6 +70,16 @@ class MainActivity : ComponentActivity(), WatchActions {
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         OngoingSession.refresh(applicationContext)
         record(controller.state.value)
+    }
+
+    /** The permissions a session uses, asked together before the first start from the watch. */
+    private val beforeStart = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        prefs().edit().putBoolean(ASKED_NOTIFICATIONS, true).putBoolean(ASKED_HEART, true).apply()
+        OngoingSession.refresh(applicationContext)
+        startAfterAsking?.let {
+            startAfterAsking = null
+            send(it)
+        }
     }
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -91,6 +101,7 @@ class MainActivity : ComponentActivity(), WatchActions {
             val average by sessionHeart
             val effort by effortAsk
             val choose by chooseOpen
+            val explain by explainPermissions
             // The screen stays on between sets only when asked to (FR-WATCH-10).
             if (state.settings.keepScreenOn && state.view.session != null) {
                 window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -103,8 +114,8 @@ class MainActivity : ComponentActivity(), WatchActions {
                 this,
                 heart = HeartShown(live, average, asking != null),
                 effort = effort,
-                stepButtons = stepButtons,
                 chooseOpen = choose,
+                explainPermissions = explain,
             )
         }
         // A session that burns energy is recorded as a workout while it runs (FR-WATCH-08).
@@ -117,10 +128,11 @@ class MainActivity : ComponentActivity(), WatchActions {
             }
         }
         fromTile(intent)
-        // While anything waits for the phone, look for it now and then and send it again.
+        // While anything waits for the phone, look for it now and then and send it again: more
+        // often while a start waits, so it starts soon after Relentless opens on the phone.
         lifecycleScope.launch {
             while (true) {
-                delay(RESEND_MILLIS)
+                delay(if (controller.state.value.view.starting) STARTING_RESEND_MILLIS else RESEND_MILLIS)
                 if (controller.state.value.waiting > 0) phone.checkReach()
             }
         }
@@ -142,8 +154,50 @@ class MainActivity : ComponentActivity(), WatchActions {
         intent?.removeExtra(SessionTile.EXTRA_ACTION)
     }
 
+    /**
+     * Starts a session (FR-WATCH-02). The first time, the permissions a session uses are asked
+     * first, after a line on why, so they don't pop up over the session as it starts.
+     */
     override fun start(choice: StartChoice) {
         chooseOpen.value = false
+        if (toAsk().isNotEmpty()) {
+            startAfterAsking = choice
+            explainPermissions.value = true
+            return
+        }
+        send(choice)
+    }
+
+    override fun permissionsExplained() {
+        explainPermissions.value = false
+        val ask = toAsk()
+        if (ask.isNotEmpty()) {
+            beforeStart.launch(ask.toTypedArray())
+            return
+        }
+        startAfterAsking?.let {
+            startAfterAsking = null
+            send(it)
+        }
+    }
+
+    override fun cancelStart() = controller.cancelStart()
+
+    /** The permissions still to ask before a session: each is asked once, ever. */
+    private fun toAsk(): List<String> {
+        val prefs = prefs()
+        val wanted = buildList {
+            if (controller.state.value.settings.heartRate && !prefs.getBoolean(ASKED_HEART, false)) addAll(heartPermissions())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !prefs.getBoolean(ASKED_NOTIFICATIONS, false)) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        return wanted.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+    }
+
+    private fun prefs() = getSharedPreferences("app", MODE_PRIVATE)
+
+    private fun send(choice: StartChoice) {
         val op = when (choice) {
             is StartChoice.Session -> Op.Start(
                 id = id(),
@@ -185,7 +239,7 @@ class MainActivity : ComponentActivity(), WatchActions {
     private fun askNotifications(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return false
-        val prefs = getSharedPreferences("app", MODE_PRIVATE)
+        val prefs = prefs()
         if (prefs.getBoolean(ASKED_NOTIFICATIONS, false)) return false
         prefs.edit().putBoolean(ASKED_NOTIFICATIONS, true).apply()
         notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -213,9 +267,13 @@ class MainActivity : ComponentActivity(), WatchActions {
             return
         }
         if (!granted()) {
-            if (askedPermission != session.id) {
+            // Asked once, ever: turned down, the session goes on without heart rate.
+            if (askedPermission != session.id && !prefs().getBoolean(ASKED_HEART, false)) {
                 askedPermission = session.id
+                prefs().edit().putBoolean(ASKED_HEART, true).apply()
                 permissions.launch(heartPermissions())
+            } else if (askedPermission != session.id) {
+                Recorder.skip(session.id)
             }
             return
         }
@@ -358,7 +416,9 @@ class MainActivity : ComponentActivity(), WatchActions {
 
     private companion object {
         const val RESEND_MILLIS = 15_000L
+        const val STARTING_RESEND_MILLIS = 4_000L
         const val ASKED_NOTIFICATIONS = "asked.notifications"
+        const val ASKED_HEART = "asked.heart"
         const val MAX_REST = 900
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.hierarchicalFocusGroup
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.AppScaffold
@@ -61,6 +63,12 @@ interface WatchActions {
 
     /** The finished session's summary was closed. */
     fun closeFinished() {}
+
+    /** The person stopped waiting for the phone to start a session. */
+    fun cancelStart() {}
+
+    /** The person read why the watch asks for its permissions, before a session starts. */
+    fun permissionsExplained() {}
 }
 
 /** The set to ask "How hard was it?" about, over the rest after it (FR-WATCH-06). */
@@ -84,8 +92,8 @@ fun WatchApp(
     clock: () -> Long = System::currentTimeMillis,
     heart: HeartShown = HeartShown(),
     effort: EffortAsk? = null,
-    stepButtons: Boolean = false,
     chooseOpen: Boolean = false,
+    explainPermissions: Boolean = false,
 ) {
     RelentlessTheme {
         AppScaffold {
@@ -102,7 +110,13 @@ fun WatchApp(
                     button = stringResource(R.string.close),
                     onButton = actions::closeFinished,
                 )
-                view.starting -> Message(stringResource(R.string.starting), "")
+                explainPermissions -> Message(
+                    stringResource(R.string.before_start_title),
+                    stringResource(R.string.before_start_body),
+                    button = stringResource(R.string.continue_label),
+                    onButton = actions::permissionsExplained,
+                )
+                view.starting -> Starting(actions::cancelStart)
                 session == null && state.start != null -> StartScreen(
                     start = state.start,
                     phoneNear = phoneNear,
@@ -117,73 +131,76 @@ fun WatchApp(
                     val pager = rememberPagerState { 2 }
                     val scope = rememberCoroutineScope()
                     HorizontalPager(state = pager) { page ->
-                        if (page == 1) {
-                            ExercisesScreen(
-                                session = session,
-                                current = view.at?.exercise ?: 0,
-                                onOpen = { actions.open(it); scope.launch { pager.animateScrollToPage(0) } },
-                                onAddSet = { again ->
-                                    actions.addSet(view.at?.exercise ?: 0, again)
-                                    scope.launch { pager.animateScrollToPage(0) }
-                                },
-                                onFinish = actions::finish,
-                            )
-                            return@HorizontalPager
-                        }
-                        val rest = view.rest
-                        if (rest != null) {
-                            var now by remember { mutableLongStateOf(clock()) }
-                            LaunchedEffect(rest) {
-                                while (true) {
-                                    now = clock()
-                                    if (now >= rest.endsAt) {
-                                        actions.restEnded()
-                                        break
-                                    }
-                                    delay(250)
-                                }
-                            }
-                            val next = view.at?.let { at ->
-                                session.exercises.getOrNull(at.exercise)?.let { e ->
-                                    stringResource(R.string.up_next_set, e.name, at.setNo)
-                                }
-                            }
-                            Box(Modifier.fillMaxSize()) {
-                            RestScreen(
-                                secondsLeft = ((rest.endsAt - now + 999) / 1000).toInt(),
-                                total = rest.seconds,
-                                upNext = next,
-                                chip = chip,
-                                onChange = actions::changeRest,
-                                onSkip = actions::skipRest,
-                                heartRate = heart.live,
-                            )
-                            effort?.let { ask ->
-                                EffortPicker(
-                                    scale = ask.scale,
-                                    onPick = { actions.effort(ask.entryId, ask.setNo, it) },
-                                    onClose = actions::closeEffort,
+                        // Only the page in view takes the bezel or crown: the other page's list would
+                        // otherwise scroll unseen, ticking, while the set's figures stay put.
+                        Box(Modifier.fillMaxSize().hierarchicalFocusGroup(active = page == pager.currentPage)) {
+                            if (page == 1) {
+                                ExercisesScreen(
+                                    session = session,
+                                    current = view.at?.exercise ?: 0,
+                                    onOpen = { actions.open(it); scope.launch { pager.animateScrollToPage(0) } },
+                                    onAddSet = { again ->
+                                        actions.addSet(view.at?.exercise ?: 0, again)
+                                        scope.launch { pager.animateScrollToPage(0) }
+                                    },
+                                    onFinish = actions::finish,
                                 )
-                            }
-                            }
-                        } else {
-                            val at = view.at
-                            val exercise = at?.let { session.exercises.getOrNull(it.exercise) }
-                            val set = exercise?.sets?.firstOrNull { it.setNo == at.setNo }
-                            if (exercise == null || set == null) {
-                                Message(stringResource(R.string.all_done), "")
                             } else {
-                                SetScreen(
-                                    exercise = exercise,
-                                    set = set,
-                                    target = Targets.of(exercise, set, view.plans),
-                                    chip = chip,
-                                    onDone = { figures -> actions.done(at.exercise, set.setNo, figures) },
-                                    heartRate = heart.live,
-                                    stepButtons = stepButtons,
-                                    onTimerEnd = actions::timerEnded,
-                                    clock = clock,
-                                )
+                                val rest = view.rest
+                                if (rest != null) {
+                                    var now by remember { mutableLongStateOf(clock()) }
+                                    LaunchedEffect(rest) {
+                                        while (true) {
+                                            now = clock()
+                                            if (now >= rest.endsAt) {
+                                                actions.restEnded()
+                                                break
+                                            }
+                                            delay(250)
+                                        }
+                                    }
+                                    val next = view.at?.let { at ->
+                                        session.exercises.getOrNull(at.exercise)?.let { e ->
+                                            stringResource(R.string.up_next_set, e.name, at.setNo)
+                                        }
+                                    }
+                                    Box(Modifier.fillMaxSize()) {
+                                    RestScreen(
+                                        secondsLeft = ((rest.endsAt - now + 999) / 1000).toInt(),
+                                        total = rest.seconds,
+                                        upNext = next,
+                                        chip = chip,
+                                        onChange = actions::changeRest,
+                                        onSkip = actions::skipRest,
+                                        heartRate = heart.live,
+                                    )
+                                    effort?.let { ask ->
+                                        EffortPicker(
+                                            scale = ask.scale,
+                                            onPick = { actions.effort(ask.entryId, ask.setNo, it) },
+                                            onClose = actions::closeEffort,
+                                        )
+                                    }
+                                    }
+                                } else {
+                                    val at = view.at
+                                    val exercise = at?.let { session.exercises.getOrNull(it.exercise) }
+                                    val set = exercise?.sets?.firstOrNull { it.setNo == at.setNo }
+                                    if (exercise == null || set == null) {
+                                        Message(stringResource(R.string.all_done), "")
+                                    } else {
+                                        SetScreen(
+                                            exercise = exercise,
+                                            set = set,
+                                            target = Targets.of(exercise, set, view.plans),
+                                            chip = chip,
+                                            onDone = { figures -> actions.done(at.exercise, set.setNo, figures) },
+                                            heartRate = heart.live,
+                                            onTimerEnd = actions::timerEnded,
+                                            clock = clock,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -193,12 +210,44 @@ fun WatchApp(
     }
 }
 
+/** How long Starting… shows before the watch says what it waits for. */
+const val STARTING_SLOW_MILLIS = 10_000L
+
+/**
+ * Starting… while the phone starts the session (FR-WATCH-02). The phone only hears the watch while
+ * Relentless is open on it, so after a while it says so, with Cancel, rather than spin forever.
+ */
+@Composable
+private fun Starting(onCancel: () -> Unit) {
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(STARTING_SLOW_MILLIS)
+        slow = true
+    }
+    StartingScreen(slow, onCancel)
+}
+
+@Composable
+internal fun StartingScreen(slow: Boolean, onCancel: () -> Unit) {
+    if (slow) {
+        Message(
+            stringResource(R.string.starting_slow_title),
+            stringResource(R.string.starting_slow_body),
+            button = stringResource(R.string.cancel),
+            onButton = onCancel,
+        )
+    } else {
+        Message(stringResource(R.string.starting), "")
+    }
+}
+
 @Composable
 private fun Message(title: String, body: String, button: String? = null, onButton: () -> Unit = {}) {
     ScreenScaffold {
         Box(Modifier.fillMaxSize()) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                // Clear of the button at the bottom edge, when there is one.
+                modifier = Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, bottom = if (button != null) 40.dp else 0.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
