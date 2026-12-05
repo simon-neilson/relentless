@@ -56,42 +56,47 @@ class ChangeCheck extends Notifier<DateTime?> {
 
   Future<void> _check() async {
     final store = ref.read(deviceStoreProvider);
-    final changes = ref.read(apiProvider).changes;
     final from = store.getInt(DeviceKeys.syncCursor);
-    final touched = <RecordChange>[];
-    var cursor = from;
-    var reset = false;
+    final _Answer answer;
     try {
-      for (var page = 0; ; page++) {
-        final answer = await changes.getSyncChanges(since: cursor);
-        if (!ref.mounted) return;
-        // No cursor yet: the screens have just read what's there, so
-        // there's nothing to catch up on, only where to start from.
-        if (cursor == null) {
-          cursor = answer.cursor;
-          break;
-        }
-        if ((answer.reset ?? false) || page == maxPages) {
-          reset = true;
-          cursor = answer.cursor;
-          break;
-        }
-        touched.addAll(answer.changes ?? const []);
-        cursor = answer.cursor;
-        if (!(answer.more ?? false)) break;
-      }
+      answer = await _ask(from);
     } on Object {
       return;
     }
-    if (cursor == null) return;
+    final cursor = answer.cursor;
+    if (cursor == null || !ref.mounted) return;
     await store.setInt(DeviceKeys.syncCursor, cursor);
     if (!ref.mounted) return;
     state = ref.read(clockProvider)();
+    // No cursor before: the screens have just read what's there, so
+    // there's nothing to catch up on, only where to start from.
     if (from == null) return;
-    if (reset) {
+    if (answer.reset) {
       await _reloadEverything();
-    } else if (touched.isNotEmpty) {
-      await _reload(touched);
+    } else if (answer.touched.isNotEmpty) {
+      await _reload(answer.touched);
+    }
+  }
+
+  /// Reads the changes since [from], page by page. Without [from], only
+  /// where to start.
+  Future<_Answer> _ask(int? from) async {
+    final changes = ref.read(apiProvider).changes;
+    final touched = <RecordChange>[];
+    var cursor = from;
+    for (var page = 0; ; page++) {
+      final answer = await changes.getSyncChanges(since: cursor);
+      if (cursor == null) {
+        return (cursor: answer.cursor, reset: false, touched: touched);
+      }
+      if ((answer.reset ?? false) || page == maxPages) {
+        return (cursor: answer.cursor, reset: true, touched: touched);
+      }
+      touched.addAll(answer.changes ?? const []);
+      cursor = answer.cursor;
+      if (!(answer.more ?? false)) {
+        return (cursor: cursor, reset: false, touched: touched);
+      }
     }
   }
 
@@ -150,3 +155,5 @@ class ChangeCheck extends Notifier<DateTime?> {
   /// Kinds for goals and their parts.
   static const goalKinds = {'goal', 'milestone', 'goalPlan', 'goalPause'};
 }
+
+typedef _Answer = ({int? cursor, bool reset, List<RecordChange> touched});
