@@ -10,6 +10,7 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import 'recap_data.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Earlier weeks (FR-COACH-11): every week with a story, newest first.
 class RecapWeeksScreen extends ConsumerWidget {
@@ -93,7 +94,7 @@ class RecapWeeksScreen extends ConsumerWidget {
               ],
             ),
           ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const LoadingCentre(),
         },
       ),
     );

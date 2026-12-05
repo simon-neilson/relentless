@@ -25,6 +25,7 @@ import '../train/session_kinds_providers.dart';
 import 'readings_card.dart';
 import 'trends_data.dart';
 import 'trends_screen.dart';
+import '../../ui/slow_load_note.dart';
 
 /// One metric over the chosen period (FR-TRD-02): its daily values with the
 /// trend, how much of the period has data (FR-TRD-03), and its lows and highs
@@ -83,7 +84,7 @@ class MetricScreen extends ConsumerWidget {
                   child: Text(l10n.tryAgain),
                 ),
               ],
-              _ => [const Center(child: CircularProgressIndicator())],
+              _ => [const LoadingCentre()],
             },
           ],
         ),

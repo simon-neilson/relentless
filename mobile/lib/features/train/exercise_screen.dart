@@ -30,6 +30,7 @@ import 'train_format.dart';
 import 'unit_sheet.dart';
 import 'weight_rules.dart';
 import 'weight_units.dart';
+import '../../ui/slow_load_note.dart';
 
 part 'exercise_report.dart';
 
@@ -169,7 +170,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen> {
             error: error,
             retry: () => ref.invalidate(_exerciseProvider(widget.exercise)),
           ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const LoadingCentre(),
         },
       ),
     );

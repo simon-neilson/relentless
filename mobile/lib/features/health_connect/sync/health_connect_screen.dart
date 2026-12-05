@@ -29,6 +29,7 @@ import 'quiet_types.dart';
 import 'quiet_types_card.dart';
 import 'sync_types.dart';
 import '../../stats/whats_coming_in.dart';
+import '../../../ui/slow_load_note.dart';
 
 /// Whether this phone's hub is Apple Health: the same screen, in the iPhone's
 /// words (FR-IOS-03).
@@ -132,7 +133,7 @@ class HealthConnectScreen extends ConsumerWidget {
       AsyncError(:final error) => [
         ErrorMessage(ApiProblem.from(error).message(l10n)),
       ],
-      _ => [const Center(child: CircularProgressIndicator())],
+      _ => [const LoadingCentre()],
     },
     AsyncData() when apple => [
       GlassCard(child: Text(l10n.syncAppleUnavailable, style: TokenText.body)),
@@ -155,7 +156,7 @@ class HealthConnectScreen extends ConsumerWidget {
     AsyncError() => [
       ErrorMessage(apple ? l10n.syncAppleUnavailable : l10n.syncRunUnavailable),
     ],
-    _ => [const Center(child: CircularProgressIndicator())],
+    _ => [const LoadingCentre()],
   };
 
   /// Each type that's on, and why it's wanted, then Connect.
@@ -492,7 +493,7 @@ class _RecentDays extends ConsumerWidget {
           AsyncError(:final error) => ErrorMessage(
             ApiProblem.from(error).message(l10n),
           ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const LoadingCentre(),
         },
       ],
     );

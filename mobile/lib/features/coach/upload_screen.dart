@@ -23,6 +23,7 @@ import 'context_sections.dart';
 import 'coverage.dart';
 import 'interviews.dart';
 import 'upload_files.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Upload to your coach (FR-INT-07): paste notes, a plan or a letter, and the
 /// coach sorts it into your sections. Each proposal can be edited, added to
@@ -157,7 +158,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
             if (_error != null)
               ErrorMessage(ApiProblem.from(_error!).message(l10n))
             else if (upload == null && widget.uploadId != null)
-              const Center(child: CircularProgressIndicator())
+              const LoadingCentre()
             else if (upload == null)
               ..._paste(l10n)
             else

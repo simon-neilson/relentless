@@ -21,6 +21,7 @@ import 'set_feedback.dart';
 import 'set_quantities.dart';
 import 'train_format.dart';
 import 'weight_units.dart';
+import '../../ui/slow_load_note.dart';
 
 /// The live session under the header (FR-TRN-08, FR-TRN-11): the volume to
 /// beat and pace, the exercise chips, the current exercise with every set
@@ -59,7 +60,7 @@ class LiveOverview extends ConsumerWidget {
     final categories = ref.watch(sessionCategoriesProvider);
     final weights = showsWeights(workout, categories);
     if (weights == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingCentre();
     }
     if (!weights) {
       return _timed(context, ref, categories.value ?? const [], index);

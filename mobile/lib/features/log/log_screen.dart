@@ -42,6 +42,7 @@ import 'toast_area.dart';
 import 'undo.dart';
 import 'voice_session.dart';
 import 'voice_widgets.dart';
+import '../../ui/slow_load_note.dart';
 
 /// The Log tab: a chat with the coach (§7.4 Log, FR-NLI-01, FR-NLI-03,
 /// FR-NLI-06). Say what you had or did, for today or any day the date chip
@@ -485,7 +486,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
 
   Widget _body(AppLocalizations l10n, LogChatState chat) {
     if (chat.loading && chat.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingCentre();
     }
     if (chat.loadError case final error? when chat.conversationId == null) {
       return ListView(

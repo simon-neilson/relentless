@@ -14,6 +14,7 @@ import '../../ui/error_message.dart';
 import '../../ui/screen_background.dart';
 import 'train_format.dart';
 import 'weight_units.dart';
+import '../../ui/slow_load_note.dart';
 
 final blockGridProvider = FutureProvider.autoDispose<BlockGrid>(
   (ref) => ref.watch(apiProvider).training.getTrainingBlockGrid(),
@@ -64,7 +65,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
               ],
             ),
           ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const LoadingCentre(),
         },
       ),
     );

@@ -20,6 +20,7 @@ import '../train/weight_units.dart';
 import 'people_data.dart';
 import 'people_screen.dart' show editPersonLabel, personTitle;
 import 'sharing_repository.dart';
+import '../../ui/slow_load_note.dart';
 
 part 'person_pages.dart';
 
@@ -176,7 +177,7 @@ List<Widget> _loading<T>(
     ErrorMessage(ApiProblem.from(error).message(l10n)),
   ],
   AsyncValue(hasValue: true) => shown(null as T),
-  _ => [const Center(child: CircularProgressIndicator())],
+  _ => [const LoadingCentre()],
 };
 
 TextStyle get _muted => TokenText.bodyS.copyWith(color: TokenColors.textMuted);

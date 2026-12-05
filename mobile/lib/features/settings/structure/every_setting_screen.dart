@@ -14,6 +14,7 @@ import '../../../ui/section_label.dart';
 import 'catalog_settings.dart';
 import 'category_screen.dart';
 import 'settings_places.dart';
+import '../../../ui/slow_load_note.dart';
 
 /// Help & advanced → Every setting (FR-SET-09): the engine's own settings,
 /// by category, each opening the sheet built from its definition. Shown
@@ -77,7 +78,7 @@ class EverySettingScreen extends ConsumerWidget {
                 child: Text(l10n.tryAgain),
               ),
             ],
-            _ => [const Center(child: CircularProgressIndicator())],
+            _ => [const LoadingCentre()],
           },
         ),
       ),

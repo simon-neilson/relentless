@@ -19,6 +19,7 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import 'set_quantities.dart';
 import 'train_format.dart';
+import '../../ui/slow_load_note.dart';
 
 /// A day as yyyy-mm-dd, shown as "18 Dec 2026".
 String planDay(String? day) =>
@@ -325,7 +326,7 @@ class PlanRecordScreen extends ConsumerWidget {
           AsyncError(:final error) => Center(
             child: ErrorMessage(ApiProblem.from(error).message(l10n)),
           ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const LoadingCentre(),
         },
       ),
     );

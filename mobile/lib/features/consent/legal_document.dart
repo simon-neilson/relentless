@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/markdown_text.dart';
+import '../../ui/slow_load_note.dart';
 
 /// The full terms and privacy notice, bundled with the app so they can be
 /// read before agreeing, with no connection (FR-ACC-03; app review,
@@ -88,7 +89,7 @@ class _LegalSheet extends ConsumerWidget {
               fillLegalContact(value, contact, l10n),
             ),
             AsyncError() => Text(l10n.legalNotLoaded),
-            _ => const Center(child: CircularProgressIndicator()),
+            _ => const LoadingCentre(),
           },
           const SizedBox(height: TokenSpace.s16),
           TextButton(

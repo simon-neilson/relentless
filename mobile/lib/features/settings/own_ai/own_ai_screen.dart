@@ -16,6 +16,7 @@ import '../../../ui/screen_background.dart';
 import '../../../ui/section_label.dart';
 import 'own_ai.dart';
 import 'own_ai_form.dart';
+import '../../../ui/slow_load_note.dart';
 
 /// Settings → AI → Your own AI (FR-OWN-11): which AI runs the coach, and
 /// connecting, checking, changing or disconnecting the person's own.
@@ -80,7 +81,7 @@ class _OwnAiScreenState extends ConsumerState<OwnAiScreen> {
             ApiProblem.from(error).message(l10n),
             retry: () => ref.invalidate(ownAiStatusProvider),
           ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const LoadingCentre(),
         },
       ),
     );

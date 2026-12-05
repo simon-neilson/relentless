@@ -23,6 +23,7 @@ import 'train_format.dart';
 import 'unit_sheet.dart';
 import 'weight_rules.dart';
 import 'weight_units.dart';
+import '../../ui/slow_load_note.dart';
 
 final _exerciseProvider = FutureProvider.autoDispose
     .family<ExerciseItem, String>(
@@ -90,7 +91,7 @@ Widget _waiting(AppLocalizations l10n, List<AsyncValue<Object?>> loads) {
       return Center(child: Text(ApiProblem.from(load.error!).message(l10n)));
     }
   }
-  return const Center(child: CircularProgressIndicator());
+  return const LoadingCentre();
 }
 
 class _Form extends ConsumerStatefulWidget {

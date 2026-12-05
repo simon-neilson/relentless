@@ -20,6 +20,7 @@ import '../../ui/section_label.dart';
 import '../../ui/task_progress.dart';
 import 'import_file.dart';
 import 'request_progress.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Your imports, newest first (FR-BACK-06).
 final importsProvider = FutureProvider.autoDispose<List<ImportSummary>>(
@@ -240,7 +241,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
                   ),
                 ),
               ],
-              _ => [const Center(child: CircularProgressIndicator())],
+              _ => [const LoadingCentre()],
             },
           ],
         ),

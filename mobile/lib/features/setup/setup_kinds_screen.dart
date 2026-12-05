@@ -17,6 +17,7 @@ import '../money/money_data.dart';
 import '../shell/session_menu.dart';
 import '../train/session_kinds_providers.dart';
 import 'setup_step.dart';
+import '../../ui/slow_load_note.dart';
 
 /// The menu that [ticked] type ids, in the order they were ticked, make
 /// (FR-TRN-46): a category for each that has a ticked type, the main
@@ -183,7 +184,7 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
             child: Text(l10n.setupKindsNone),
           ),
         ],
-        _ => [const Center(child: CircularProgressIndicator())],
+        _ => [const LoadingCentre()],
       },
     );
   }

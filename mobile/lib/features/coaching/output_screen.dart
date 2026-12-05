@@ -10,6 +10,7 @@ import '../../ui/screen_background.dart';
 import 'coach_data.dart';
 import 'coach_output_view.dart';
 import 'live_run.dart';
+import '../../ui/slow_load_note.dart';
 
 /// One stored output: a review or an answer, read again.
 class OutputScreen extends ConsumerWidget {
@@ -49,7 +50,7 @@ class OutputScreen extends ConsumerWidget {
             ),
           ],
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const LoadingCentre(),
       },
     );
   }

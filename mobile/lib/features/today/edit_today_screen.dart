@@ -16,6 +16,7 @@ import 'add_metric_sheet.dart';
 import 'goals_data.dart';
 import 'metric_tiles.dart';
 import 'today_data.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Edit Today (FR-GOAL-06): your goals in priority order, each shown on Today
 /// or not, then Today's standard cards in order, each shown or hidden, then
@@ -166,7 +167,7 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
               const SizedBox(height: TokenLayout.cardGap),
             ],
             if (cards != null) _cardsCard(l10n, cards),
-            if (cards == null) const Center(child: CircularProgressIndicator()),
+            if (cards == null) const LoadingCentre(),
             if (metrics != null) ...[
               const SizedBox(height: TokenLayout.cardGap),
               _metricsCard(l10n, metrics, _metricNames(l10n)),

@@ -20,6 +20,7 @@ import '../../ui/bottom_insets.dart';
 import '../shell/tab_page.dart';
 import 'people_data.dart';
 import 'sharing_repository.dart';
+import '../../ui/slow_load_note.dart';
 
 /// People, the manager's section (FR-SHR-06): everyone sharing with them,
 /// with the last session in kind words, and the code to give people
@@ -93,7 +94,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   child: Text(l10n.tryAgain),
                 ),
               ],
-              _ => [const Center(child: CircularProgressIndicator())],
+              _ => [const LoadingCentre()],
             },
             SectionLabel(l10n.peopleHowTheySeeYou),
             _ProfileCard(profile: manager),

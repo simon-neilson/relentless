@@ -387,6 +387,15 @@ class _CoachSection extends ConsumerWidget {
           },
           route: AppRoutes.ownAi,
         ),
+      // What the coach's AI has cost against the monthly budget, beside the
+      // budget itself. Also under Advanced, for the owner's tools.
+      _LinkRow(
+        anchor: 'aiUsage',
+        icon: LucideIcons.chartColumn,
+        title: l10n.settingsAiUsage,
+        subtitle: l10n.settingsAiUsageBody,
+        route: AppRoutes.usage,
+      ),
     ]);
   }
 }

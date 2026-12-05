@@ -20,6 +20,7 @@ import '../../ui/section_label.dart';
 import '../stats/show_working.dart';
 import 'trends_data.dart';
 import 'trends_screen.dart';
+import '../../ui/slow_load_note.dart';
 
 part 'estimate_painters.dart';
 part 'estimate_parts.dart';
@@ -68,7 +69,7 @@ class EstimateScreen extends ConsumerWidget {
                 child: Text(l10n.tryAgain),
               ),
             ],
-            _ => [const Center(child: CircularProgressIndicator())],
+            _ => [const LoadingCentre()],
           },
         ),
       ),

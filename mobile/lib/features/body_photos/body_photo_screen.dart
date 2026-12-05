@@ -22,6 +22,7 @@ import 'body_photo_analysis.dart';
 import 'body_photo_widgets.dart';
 import 'body_photos_data.dart';
 import 'secure_window.dart';
+import '../../ui/slow_load_note.dart';
 
 /// One body photo (FR-PHOTO-07): its image, fat and muscle against the photo
 /// of the pose before it (FR-PHOTO-12), figures, the measured change since
@@ -225,7 +226,7 @@ class BodyPhotoScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(TokenLayout.screenPaddingX),
               child: ErrorMessage(ApiProblem.from(error).message(l10n)),
             ),
-            _ => const Center(child: CircularProgressIndicator()),
+            _ => const LoadingCentre(),
           },
         ),
       ),

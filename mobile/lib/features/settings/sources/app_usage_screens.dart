@@ -19,6 +19,7 @@ import '../../../ui/screen_background.dart';
 import '../../train/session_kinds_providers.dart';
 import 'app_usage.dart';
 import 'connected_sources.dart';
+import '../../../ui/slow_load_note.dart';
 
 /// Whether usage access is on. Checked again each time the app comes back
 /// from the phone's settings.
@@ -203,7 +204,7 @@ class _AppUsageAppsScreenState extends ConsumerState<AppUsageAppsScreen> {
           builder: (context, snapshot) {
             final apps = snapshot.data;
             if (apps == null || _chosen == null || !categories.hasValue) {
-              return const Center(child: CircularProgressIndicator());
+              return const LoadingCentre();
             }
             return ListView(
               padding: const EdgeInsets.fromLTRB(

@@ -15,6 +15,7 @@ import 'bmr_working.dart';
 import 'show_working.dart';
 import 'stats_format.dart' show StatsFormat;
 import 'working_preview.dart';
+import '../../ui/slow_load_note.dart';
 
 /// The bar pinned at the bottom of a Show the working sheet (FR-TRD-11).
 class AskAboutFigureBar extends StatelessWidget {
@@ -160,7 +161,7 @@ class _WorkingAskScreenState extends ConsumerState<WorkingAskScreen> {
         body: SafeArea(
           top: false,
           child: e == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const LoadingCentre()
               : Column(
                   children: [
                     Expanded(

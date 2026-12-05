@@ -17,6 +17,7 @@ import '../../../ui/gradient_button.dart';
 import '../../../ui/screen_background.dart';
 import '../../../ui/section_label.dart';
 import '../../train/session_kinds_providers.dart';
+import '../../../ui/slow_load_note.dart';
 
 /// Your calendar feeds (SPEC FR-SRC-08): calendars you subscribe to by their
 /// iCal link, whose dates show as Coming up.
@@ -136,7 +137,7 @@ class CalendarFeedsScreen extends ConsumerWidget {
       AsyncError(:final error) => Center(
         child: ErrorMessage(ApiProblem.from(error).message(l10n)),
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const LoadingCentre(),
     });
   }
 }

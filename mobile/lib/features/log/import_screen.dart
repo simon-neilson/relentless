@@ -24,6 +24,7 @@ import 'import_mapping_sheet.dart';
 import 'imports_screen.dart';
 import 'request_progress.dart';
 import 'revert.dart';
+import '../../ui/slow_load_note.dart';
 
 /// What the screen is waiting on, so only that button spins.
 enum _Busy { propose, mapping, mode, run }
@@ -252,7 +253,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                 child: TextButton(onPressed: _load, child: Text(l10n.tryAgain)),
               ),
             ] else
-              const Center(child: CircularProgressIndicator()),
+              const LoadingCentre(),
           ],
         ),
       ),

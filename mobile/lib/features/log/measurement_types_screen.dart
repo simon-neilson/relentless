@@ -15,6 +15,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Every measurement type, archived ones too.
 final allMeasurementTypesProvider =
@@ -194,7 +195,7 @@ class MeasurementTypesScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-              _ => [const Center(child: CircularProgressIndicator())],
+              _ => [const LoadingCentre()],
             },
           ],
         ),
@@ -546,7 +547,7 @@ class _VersionsSheet extends ConsumerWidget {
           AsyncError(:final error) => [
             ErrorMessage(ApiProblem.from(error).message(l10n)),
           ],
-          _ => [const Center(child: CircularProgressIndicator())],
+          _ => [const LoadingCentre()],
         },
       ],
     );

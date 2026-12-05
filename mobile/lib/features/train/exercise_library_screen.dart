@@ -18,6 +18,7 @@ import 'exercise_merge.dart';
 import 'library_providers.dart';
 import 'train_format.dart';
 import 'weight_rules.dart';
+import '../../ui/slow_load_note.dart';
 
 /// The exercise library (FR-TRN-01, FR-TRN-02, FR-TRN-47): every exercise
 /// with its history at a glance, most recent first (or by muscle, or A–Z).
@@ -83,7 +84,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
               ],
             ),
           ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const LoadingCentre(),
         },
       ),
     );

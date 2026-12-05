@@ -19,6 +19,7 @@ import '../../ui/session_icons.dart';
 import '../shell/session_menu.dart';
 import 'session_kinds_providers.dart';
 import 'set_quantities.dart';
+import '../../ui/slow_load_note.dart';
 
 part 'session_kinds_forms.dart';
 part 'session_kinds_inputs.dart';
@@ -348,7 +349,7 @@ class SessionKindsScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-              _ => [const Center(child: CircularProgressIndicator())],
+              _ => [const LoadingCentre()],
             },
           ],
         ),

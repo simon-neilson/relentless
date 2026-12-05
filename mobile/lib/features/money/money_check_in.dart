@@ -22,6 +22,7 @@ import '../train/live_session.dart';
 import '../train/session_kinds_providers.dart';
 import 'money_data.dart';
 import 'money_screen.dart';
+import '../../ui/slow_load_note.dart';
 
 /// The totals a money check-in records with its session (FR-MON-13), by the
 /// key the starter type gives them. A type without one simply doesn't get it.
@@ -274,7 +275,7 @@ class MoneyCheckIn extends ConsumerWidget {
     AsyncError(:final error) => GlassCard(
       child: Text(ApiProblem.from(error).message(l10n), style: _muted),
     ),
-    _ => const Center(child: CircularProgressIndicator()),
+    _ => const LoadingCentre(),
   };
 
   /// The budget's lines that are behind or off track, with what's spent of

@@ -10,6 +10,7 @@ import '../../ui/error_message.dart';
 import '../../ui/section_label.dart';
 import '../../ui/session_icons.dart';
 import 'session_kinds_providers.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Asks which of your session types something is (FR-TRN-39), with
 /// [selected] ticked. Gives the picked type's id, or null if dismissed.
@@ -68,7 +69,7 @@ class _SessionTypeSheet extends ConsumerWidget {
           AsyncError(:final error) => [
             ErrorMessage(ApiProblem.from(error).message(l10n)),
           ],
-          _ => [const Center(child: CircularProgressIndicator())],
+          _ => [const LoadingCentre()],
         },
       ],
     );

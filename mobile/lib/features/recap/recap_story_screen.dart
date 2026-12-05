@@ -14,6 +14,7 @@ import '../../ui/screen_background.dart';
 import 'recap_cards.dart';
 import 'recap_data.dart';
 import 'recap_share.dart';
+import '../../ui/slow_load_note.dart';
 
 /// Your week (FR-COACH-11): a week told as a few full-screen cards. Tap the
 /// right side for the next card and the left for the one before, hold to
@@ -43,7 +44,7 @@ class RecapStoryScreen extends ConsumerWidget {
               text: l10n.recapLoadError,
               onRetry: () => ref.invalidate(weekRecapProvider(start ?? '')),
             ),
-            _ => const Center(child: CircularProgressIndicator()),
+            _ => const LoadingCentre(),
           },
         ),
       ),

@@ -19,6 +19,7 @@ import 'height.dart';
 import '../settings/structure/setting_anchor.dart';
 import '../setup/setup_step.dart';
 import 'profile_setup.dart';
+import '../../ui/slow_load_note.dart';
 
 // The generated client has one enum per request and response; the form holds
 // the request's.
@@ -69,7 +70,7 @@ class ProfileDetailsScreen extends ConsumerWidget {
           ),
           if (onboarding) const _SkipButton(),
         ],
-        _ => [const Center(child: CircularProgressIndicator())],
+        _ => [const LoadingCentre()],
       },
     );
   }

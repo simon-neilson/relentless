@@ -14,6 +14,7 @@ import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
+import '../../ui/slow_load_note.dart';
 
 /// The open drafts: back-fills and imports waiting for review (§7.4 Log,
 /// FR-BACK-03, FR-BACK-06).
@@ -104,7 +105,7 @@ class DraftsScreen extends ConsumerWidget {
                 ),
               ),
             ],
-            _ => [const Center(child: CircularProgressIndicator())],
+            _ => [const LoadingCentre()],
           },
         ),
       ),
