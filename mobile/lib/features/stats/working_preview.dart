@@ -274,107 +274,124 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
         ? next.round() - now.round()
         : null;
     return [
-      GlassCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SectionLabel(l10n.workingPreviewToday),
-            const SizedBox(height: TokenSpace.s10),
-            Row(
-              children: [
-                Expanded(
-                  child: _FigureTile(
-                    label: l10n.workingPreviewNow,
-                    value: StatsFormat.whole(now),
-                    unit: unit,
-                  ),
-                ),
-                const SizedBox(width: TokenSpace.s10),
-                Expanded(
-                  child: _FigureTile(
-                    label: l10n.workingPreviewWith,
-                    value: StatsFormat.whole(next),
-                    unit: unit,
-                    highlight: true,
-                  ),
-                ),
-              ],
-            ),
-            if (f.workingProposed?.bmr?.equation case final equation?
-                when equation.resting != null) ...[
-              const SizedBox(height: TokenSpace.s10),
-              Text(
-                _equation(l10n, equation),
-                style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-              ),
-            ],
-            if (leftChange != null && leftChange.abs() >= 1) ...[
-              const SizedBox(height: TokenSpace.s8),
-              Text(
-                leftChange > 0
-                    ? l10n.workingPreviewLeftMore(StatsFormat.whole(leftChange))
-                    : l10n.workingPreviewLeftLess(
-                        StatsFormat.whole(-leftChange),
-                      ),
-                style: TokenText.bodyS,
-              ),
-            ],
-          ],
-        ),
-      ),
+      _todayCard(l10n, f, unit, leftChange),
       const SizedBox(height: TokenLayout.cardGap),
-      GlassCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SectionLabel(l10n.workingPreviewPastDays),
-            const SizedBox(height: TokenSpace.s4),
-            Text(
-              l10n.workingPreviewPastDaysCaption,
-              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-            ),
-            const SizedBox(height: TokenSpace.s10),
-            Segmented<PreviewRange>(
-              semanticLabel: l10n.workingPreviewPastDays,
-              segments: [
-                (PreviewRange.weeks4, l10n.workingRange4Weeks),
-                (PreviewRange.months3, l10n.workingRange3Months),
-                (PreviewRange.year1, l10n.workingRange1Year),
-                (PreviewRange.all, l10n.workingRangeAll),
-              ],
-              selected: _range,
-              onSelected: (r) => setState(() => _range = r),
-            ),
-            const SizedBox(height: TokenSpace.s12),
-            Semantics(
-              label: l10n.workingPreviewChartLabel,
-              child: SizedBox(
-                height: 170,
-                width: double.infinity,
-                child: CustomPaint(
-                  painter: _PastDaysPainter(f.days ?? const []),
-                ),
-              ),
-            ),
-            const SizedBox(height: TokenSpace.s8),
-            Wrap(
-              spacing: TokenSpace.s14,
-              children: [
-                _Key(
-                  colour: TokenColors.chartBmr,
+      _pastDaysCard(l10n, f),
+      const SizedBox(height: TokenLayout.cardGap),
+      _movesCard(l10n, f),
+    ];
+  }
+
+  /// Today's figure now and with the change, and what it does to what's left.
+  Widget _todayCard(
+    AppLocalizations l10n,
+    PreviewResponseFigure f,
+    String unit,
+    int? leftChange,
+  ) {
+    final now = f.now;
+    final next = f.proposed;
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionLabel(l10n.workingPreviewToday),
+          const SizedBox(height: TokenSpace.s10),
+          Row(
+            children: [
+              Expanded(
+                child: _FigureTile(
                   label: l10n.workingPreviewNow,
+                  value: StatsFormat.whole(now),
+                  unit: unit,
                 ),
-                _Key(
-                  colour: TokenColors.accentLight,
+              ),
+              const SizedBox(width: TokenSpace.s10),
+              Expanded(
+                child: _FigureTile(
                   label: l10n.workingPreviewWith,
-                  dashed: true,
+                  value: StatsFormat.whole(next),
+                  unit: unit,
+                  highlight: true,
                 ),
-              ],
+              ),
+            ],
+          ),
+          if (f.workingProposed?.bmr?.equation case final equation?
+              when equation.resting != null) ...[
+            const SizedBox(height: TokenSpace.s10),
+            Text(
+              _equation(l10n, equation),
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+          ],
+          if (leftChange != null && leftChange.abs() >= 1) ...[
+            const SizedBox(height: TokenSpace.s8),
+            Text(
+              leftChange > 0
+                  ? l10n.workingPreviewLeftMore(StatsFormat.whole(leftChange))
+                  : l10n.workingPreviewLeftLess(StatsFormat.whole(-leftChange)),
+              style: TokenText.bodyS,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The past days with the change and without.
+  Widget _pastDaysCard(
+    AppLocalizations l10n,
+    PreviewResponseFigure f,
+  ) => GlassCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionLabel(l10n.workingPreviewPastDays),
+        const SizedBox(height: TokenSpace.s4),
+        Text(
+          l10n.workingPreviewPastDaysCaption,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
+        const SizedBox(height: TokenSpace.s10),
+        Segmented<PreviewRange>(
+          semanticLabel: l10n.workingPreviewPastDays,
+          segments: [
+            (PreviewRange.weeks4, l10n.workingRange4Weeks),
+            (PreviewRange.months3, l10n.workingRange3Months),
+            (PreviewRange.year1, l10n.workingRange1Year),
+            (PreviewRange.all, l10n.workingRangeAll),
+          ],
+          selected: _range,
+          onSelected: (r) => setState(() => _range = r),
+        ),
+        const SizedBox(height: TokenSpace.s12),
+        Semantics(
+          label: l10n.workingPreviewChartLabel,
+          child: SizedBox(
+            height: 170,
+            width: double.infinity,
+            child: CustomPaint(painter: _PastDaysPainter(f.days ?? const [])),
+          ),
+        ),
+        const SizedBox(height: TokenSpace.s8),
+        Wrap(
+          spacing: TokenSpace.s14,
+          children: [
+            _Key(colour: TokenColors.chartBmr, label: l10n.workingPreviewNow),
+            _Key(
+              colour: TokenColors.accentLight,
+              label: l10n.workingPreviewWith,
+              dashed: true,
             ),
           ],
         ),
-      ),
-      const SizedBox(height: TokenLayout.cardGap),
+      ],
+    ),
+  );
+
+  /// The settings that move, from now to with the change.
+  Widget _movesCard(AppLocalizations l10n, PreviewResponseFigure f) =>
       GlassCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,9 +407,7 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
                 ),
           ],
         ),
-      ),
-    ];
-  }
+      );
 
   /// The equation redone with the change, as the sheet words it: the days it's
   /// an average of, and resting named for those days so it isn't taken for
@@ -579,6 +594,8 @@ class _PastDaysPainter extends CustomPainter {
 
   final List<FigurePreviewDay> days;
 
+  static const _left = 44.0;
+
   @override
   void paint(Canvas canvas, Size size) {
     final points = days.where((d) => d.date != null).toList();
@@ -599,7 +616,7 @@ class _PastDaysPainter extends CustomPainter {
     var hi = (rawHi / step).ceil() * step;
     if (hi == lo) hi = lo + step;
 
-    const left = 44.0;
+    const left = _left;
     const top = 6.0;
     const bottom = 20.0;
     final w = size.width - left - 4;
@@ -607,51 +624,10 @@ class _PastDaysPainter extends CustomPainter {
     double x(DateTime d) => left + w * d.difference(first).inDays / span;
     double y(double v) => top + h - (v - lo) / (hi - lo) * h;
 
-    final grid = Paint()..color = TokenColors.chartGrid;
-    for (var v = lo; v <= hi + 0.01; v += step) {
-      canvas.drawLine(Offset(left, y(v)), Offset(left + w, y(v)), grid);
-      paintWorkingText(
-        canvas,
-        StatsFormat.whole(v),
-        Offset(0, y(v) - 7),
-        TokenColors.textMuted,
-        small: true,
-        alignRight: true,
-        width: left - 6,
-      );
-    }
-    for (final d in points) {
-      if (d.flaggedProposed ?? false) {
-        final at = x(ApiDate.parse(d.date!));
-        canvas.drawCircle(
-          Offset(at, top + h - 2),
-          1.8,
-          Paint()..color = TokenColors.statusWarning,
-        );
-      }
-    }
-    Path line(num? Function(FigurePreviewDay) pick) {
-      final path = Path();
-      var started = false;
-      for (final d in points) {
-        final v = pick(d);
-        if (v == null) {
-          started = false;
-          continue;
-        }
-        final p = Offset(x(ApiDate.parse(d.date!)), y(v.toDouble()));
-        if (started) {
-          path.lineTo(p.dx, p.dy);
-        } else {
-          path.moveTo(p.dx, p.dy);
-          started = true;
-        }
-      }
-      return path;
-    }
-
+    _paintGrid(canvas, lo, hi, step, w, y);
+    _paintFlagged(canvas, points, top + h - 2, x);
     canvas.drawPath(
-      line((d) => d.now),
+      _line(points, (d) => d.now, x, y),
       Paint()
         ..color = TokenColors.chartBmr
         ..strokeWidth = 2
@@ -662,7 +638,8 @@ class _PastDaysPainter extends CustomPainter {
       ..color = TokenColors.accentLight
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke;
-    for (final metric in line((d) => d.proposed).computeMetrics()) {
+    final withChange = _line(points, (d) => d.proposed, x, y);
+    for (final metric in withChange.computeMetrics()) {
       for (var d = 0.0; d < metric.length; d += 10) {
         canvas.drawPath(
           metric.extractPath(d, math.min(metric.length, d + 6)),
@@ -687,6 +664,76 @@ class _PastDaysPainter extends CustomPainter {
       alignRight: true,
       width: w,
     );
+  }
+
+  /// The grid and its figures.
+  static void _paintGrid(
+    Canvas canvas,
+    double lo,
+    double hi,
+    double step,
+    double w,
+    double Function(double) y,
+  ) {
+    const left = _left;
+    final grid = Paint()..color = TokenColors.chartGrid;
+    for (var v = lo; v <= hi + 0.01; v += step) {
+      canvas.drawLine(Offset(left, y(v)), Offset(left + w, y(v)), grid);
+      paintWorkingText(
+        canvas,
+        StatsFormat.whole(v),
+        Offset(0, y(v) - 7),
+        TokenColors.textMuted,
+        small: true,
+        alignRight: true,
+        width: left - 6,
+      );
+    }
+  }
+
+  /// A warning dot under each day whose figure with the change is flagged.
+  static void _paintFlagged(
+    Canvas canvas,
+    List<FigurePreviewDay> points,
+    double dotY,
+    double Function(DateTime) x,
+  ) {
+    for (final d in points) {
+      if (d.flaggedProposed ?? false) {
+        final at = x(ApiDate.parse(d.date!));
+        canvas.drawCircle(
+          Offset(at, dotY),
+          1.8,
+          Paint()..color = TokenColors.statusWarning,
+        );
+      }
+    }
+  }
+
+  /// One of the figures day by day, broken where a day has none.
+  static Path _line(
+    List<FigurePreviewDay> points,
+    num? Function(FigurePreviewDay) pick,
+    double Function(DateTime) x,
+    double Function(double) y,
+  ) {
+    final path = Path();
+    var started = false;
+    for (final d in points) {
+      final v = pick(d);
+      if (v == null) {
+        started = false;
+        continue;
+      }
+      final p = Offset(x(ApiDate.parse(d.date!)), y(v.toDouble()));
+      if (started) {
+        path.lineTo(p.dx, p.dy);
+      } else {
+        path.moveTo(p.dx, p.dy);
+        started = true;
+      }
+    }
+    return path;
   }
 
   static double _step(double range) {

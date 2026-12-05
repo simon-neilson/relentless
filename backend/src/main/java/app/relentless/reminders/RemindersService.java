@@ -3,7 +3,6 @@ package app.relentless.reminders;
 import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.web.Problems;
-import app.relentless.context.UserToday;
 import app.relentless.context.targets.TargetService;
 import app.relentless.reminders.RemindersApi.CustomReminder;
 import app.relentless.reminders.RemindersApi.CustomReminderRequest;
@@ -13,6 +12,7 @@ import app.relentless.reminders.RemindersApi.QuietPeriodInput;
 import app.relentless.reminders.RemindersApi.ReminderTie;
 import app.relentless.reminders.RemindersApi.RemindersResponse;
 import app.relentless.settings.SettingsService;
+import app.relentless.settings.UserDay;
 import java.sql.Date;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -51,7 +51,7 @@ public class RemindersService {
     private final RowLevelSecurity rowLevelSecurity;
     private final TargetService targets;
     private final SettingsService settings;
-    private final UserToday userToday;
+    private final UserDay userToday;
 
     RemindersService(
             JdbcTemplate jdbc,
@@ -59,7 +59,7 @@ public class RemindersService {
             RowLevelSecurity rowLevelSecurity,
             TargetService targets,
             SettingsService settings,
-            UserToday userToday) {
+            UserDay userToday) {
         this.jdbc = jdbc;
         this.sealed = sealed;
         this.rowLevelSecurity = rowLevelSecurity;
@@ -249,7 +249,7 @@ public class RemindersService {
         Map<UUID, String> names = new HashMap<>();
         if (rows.stream().anyMatch(r -> r.tie() == ReminderTie.HABIT || r.tie() == ReminderTie.GOAL)) {
             for (TargetService.Goal goal :
-                    targets.goalsBound(userId, date == null ? userToday.dateBound(userId) : date)) {
+                    targets.goalsBound(userId, date == null ? userToday.todayBound(userId) : date)) {
                 names.put(goal.target().id(), goal.target().name());
             }
         }

@@ -235,6 +235,25 @@ class GymAttendanceCard extends ConsumerWidget {
     );
   }
 
+  /// What a screen reader says for the card.
+  static String _summary(
+    AppLocalizations l10n,
+    String name, {
+    required double? average,
+    required int? soFar,
+    required num? goal,
+    required ({int goal, int hits, int weeks})? record,
+  }) => [
+    l10n.attendanceTitle(name),
+    if (average != null) l10n.gymAverageA11y(StatsFormat.oneDp(average)),
+    if (soFar != null)
+      goal == null
+          ? l10n.gymThisWeekA11y(soFar)
+          : l10n.gymThisWeekGoalA11y(soFar, goal.round()),
+    if (record != null)
+      l10n.gymGoalHitA11y(record.goal, record.hits, record.weeks),
+  ].join('. ');
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -261,23 +280,23 @@ class GymAttendanceCard extends ConsumerWidget {
     ];
     final hits = goal == null ? 0 : full.where((w) => w.days >= goal).length;
     final strip = period == TrendPeriod.days7;
-
+    // The goal hit, counted over the weeks that are over.
+    final record = goal == null || strip || full.isEmpty
+        ? null
+        : (goal: goal.round(), hits: hits, weeks: full.length);
     final caption = [
-      if (goal != null && !strip && full.isNotEmpty)
-        l10n.gymGoalHit(goal.round(), hits, full.length),
+      if (record != null)
+        l10n.gymGoalHit(record.goal, record.hits, record.weeks),
       l10n.gymOneADay,
     ].join(' · ');
-    final summary = [
-      l10n.attendanceTitle(name),
-      if (!strip && average != null)
-        l10n.gymAverageA11y(StatsFormat.oneDp(average)),
-      if (soFar != null)
-        goal == null
-            ? l10n.gymThisWeekA11y(soFar)
-            : l10n.gymThisWeekGoalA11y(soFar, goal.round()),
-      if (goal != null && !strip && full.isNotEmpty)
-        l10n.gymGoalHitA11y(goal.round(), hits, full.length),
-    ].join('. ');
+    final summary = _summary(
+      l10n,
+      name,
+      average: strip ? null : average,
+      soFar: soFar,
+      goal: goal,
+      record: record,
+    );
 
     return GlassCard(
       child: Semantics(
@@ -502,69 +521,86 @@ class AttendancePainter extends CustomPainter {
 
     final n = weeks.length;
     final slot = plot.width / n;
-    final barWidth = math.max(1.5, math.min(22.0, slot * 0.62));
     final numbers = n <= 14;
-    final goal = this.goal;
     for (var i = 0; i < n; i++) {
-      final week = weeks[i];
-      final cx = plot.left + slot * (i + 0.5);
-      final reached = goal != null && week.days >= goal;
-      final colour = reached ? TokenColors.statusGood : TokenColors.accentLight;
-      if (week.days > 0) {
-        final rect = RRect.fromRectAndCorners(
-          Rect.fromLTRB(
-            cx - barWidth / 2,
-            y(week.days),
-            cx + barWidth / 2,
-            y(0),
-          ),
-          topLeft: Radius.circular(math.min(3, barWidth / 2)),
-          topRight: Radius.circular(math.min(3, barWidth / 2)),
-        );
-        if (week.full) {
-          canvas.drawRRect(rect, Paint()..color = colour);
-        } else {
-          canvas
-            ..drawRRect(rect, Paint()..color = colour.withValues(alpha: 0.16))
-            ..drawRRect(
-              rect.deflate(0.6),
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 1.2
-                ..color = colour,
-            );
-        }
-      }
-      if (numbers) {
-        _label(
-          canvas,
-          '${week.days}',
-          Offset(cx, y(week.days) - 7),
-          align: 0.5,
-          colour: week.days == 0 ? TokenColors.textMuted : colour,
-        );
+      _paintWeek(
+        canvas,
+        weeks[i],
+        plot.left + slot * (i + 0.5),
+        slot,
+        y,
+        numbers,
+      );
+    }
+    if (goal case final goal?) _paintGoal(canvas, plot, y(goal), numbers);
+    _paintDates(canvas, size, plot, slot);
+  }
+
+  /// A week's bar, solid when the week is over, and its count above it.
+  void _paintWeek(
+    Canvas canvas,
+    AttendanceWeek week,
+    double cx,
+    double slot,
+    double Function(num) y,
+    bool numbers,
+  ) {
+    final barWidth = math.max(1.5, math.min(22.0, slot * 0.62));
+    final goal = this.goal;
+    final reached = goal != null && week.days >= goal;
+    final colour = reached ? TokenColors.statusGood : TokenColors.accentLight;
+    if (week.days > 0) {
+      final rect = RRect.fromRectAndCorners(
+        Rect.fromLTRB(cx - barWidth / 2, y(week.days), cx + barWidth / 2, y(0)),
+        topLeft: Radius.circular(math.min(3, barWidth / 2)),
+        topRight: Radius.circular(math.min(3, barWidth / 2)),
+      );
+      if (week.full) {
+        canvas.drawRRect(rect, Paint()..color = colour);
+      } else {
+        canvas
+          ..drawRRect(rect, Paint()..color = colour.withValues(alpha: 0.16))
+          ..drawRRect(
+            rect.deflate(0.6),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.2
+              ..color = colour,
+          );
       }
     }
-
-    if (goal != null) {
-      final gy = y(goal);
-      final dash = Paint()
-        ..color = TokenColors.chartReference
-        ..strokeWidth = 1;
-      for (var x = plot.left; x < plot.right; x += 8) {
-        canvas.drawLine(
-          Offset(x, gy),
-          Offset(math.min(x + 3, plot.right), gy),
-          dash,
-        );
-      }
-      if (goalLabel != null && !numbers) {
-        _label(canvas, goalLabel!, Offset(plot.right, gy - 7), align: 1);
-      }
+    if (numbers) {
+      _label(
+        canvas,
+        '${week.days}',
+        Offset(cx, y(week.days) - 7),
+        align: 0.5,
+        colour: week.days == 0 ? TokenColors.textMuted : colour,
+      );
     }
+  }
 
-    // Each week's start under its bar when they fit; else the first, the
-    // middle and the last.
+  /// The goal, dashed across, named where the bars have no numbers.
+  void _paintGoal(Canvas canvas, Rect plot, double gy, bool numbers) {
+    final dash = Paint()
+      ..color = TokenColors.chartReference
+      ..strokeWidth = 1;
+    for (var x = plot.left; x < plot.right; x += 8) {
+      canvas.drawLine(
+        Offset(x, gy),
+        Offset(math.min(x + 3, plot.right), gy),
+        dash,
+      );
+    }
+    if (goalLabel != null && !numbers) {
+      _label(canvas, goalLabel!, Offset(plot.right, gy - 7), align: 1);
+    }
+  }
+
+  /// Each week's start under its bar when they fit; else the first, the
+  /// middle and the last.
+  void _paintDates(Canvas canvas, Size size, Rect plot, double slot) {
+    final n = weeks.length;
     final format = DateFormat('d MMM', 'en_AU');
     final labelled = n <= 6
         ? [for (var i = 0; i < n; i++) i]
