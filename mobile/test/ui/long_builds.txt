@@ -5,20 +5,11 @@
 #   file  lines   (a file with two long builds is listed twice)
 lib/features/body_photos/body_photo_analysis.dart 144
 lib/features/body_photos/body_photo_result_screen.dart 179
-lib/features/log/backfill.dart 132
-lib/features/log/entry_sheet.dart 148
-lib/features/log/import_mapping_sheet.dart 245
-lib/features/log/measurement_types_screen.dart 121
 lib/features/log/processed_card.dart 234
 lib/features/money/money_check_in.dart 150
 lib/features/privacy/data_privacy_screen.dart 171
 lib/features/profile/profile_details_screen.dart 173
 lib/features/recap/recap_story_screen.dart 150
-lib/features/reminders/reminders_section.dart 293
-lib/features/settings/calendar/calendar_feeds.dart 148
-lib/features/settings/menu_settings_screen.dart 149
-lib/features/settings/own_ai/own_ai_form.dart 215
-lib/features/settings/own_ai/own_ai_screen.dart 146
 lib/features/setup/setup_kinds_screen.dart 169
 lib/features/sharing/person_screen.dart 122
 lib/features/shell/app_shell.dart 127
