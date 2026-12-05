@@ -4,7 +4,13 @@ import app.relentless.auth.FakeAppleSignIn;
 import app.relentless.auth.FakeGoogleIdTokens;
 import app.relentless.auth.FakeMicrosoftIdTokens;
 import app.relentless.auth.InviteService;
+import app.relentless.engine.DayRules;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,7 +37,12 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({FakeGoogleIdTokens.Config.class, FakeAppleSignIn.Config.class, FakeMicrosoftIdTokens.Config.class})
+@Import({
+    FakeGoogleIdTokens.Config.class,
+    FakeAppleSignIn.Config.class,
+    FakeMicrosoftIdTokens.Config.class,
+    TestClock.Config.class
+})
 public abstract class IntegrationTest {
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18")
@@ -58,6 +69,10 @@ public abstract class IntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    /** The app's clock: real time unless a test pins it. */
+    @Autowired
+    protected TestClock clock;
+
     protected TestApi api;
 
     @DynamicPropertySource
@@ -73,6 +88,27 @@ public abstract class IntegrationTest {
     @BeforeEach
     void setUpApi() {
         api = new TestApi(mvc, json, () -> invites.mint(Duration.ofDays(1)).code(), this::makeLegacy);
+    }
+
+    @AfterEach
+    void releaseClock() {
+        clock.release();
+    }
+
+    /** Today in the test user's timezone, as the app counts it: until 3 AM, it's still yesterday. */
+    protected LocalDate today() {
+        return DayRules.today(clock.instant(), ZoneId.of(TestApi.TIMEZONE), 3);
+    }
+
+    /**
+     * The next 1:30 AM in the test user's timezone, at most a day away: after midnight but before
+     * their day ends at 3 AM, so it's still the day before (SPEC §5.1). Pin {@link #clock} here
+     * before making the test's user, so their sign-in runs on the same clock.
+     */
+    protected static Instant nextSmallHours() {
+        ZonedDateTime now = ZonedDateTime.now(ZoneId.of(TestApi.TIMEZONE));
+        ZonedDateTime at = now.toLocalDate().atTime(1, 30).atZone(now.getZone());
+        return (at.isAfter(now) ? at : at.plusDays(1)).toInstant();
     }
 
     /** Turns a Google account into one made before Google sign-in: a password and no Google link. */

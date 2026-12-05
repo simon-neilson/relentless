@@ -7,6 +7,7 @@ import app.relentless.support.Consents;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi;
 import app.relentless.support.TestApi.TestUser;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
@@ -28,7 +29,7 @@ class MoneyGoalsIntegrationTest extends IntegrationTest {
         TestUser user = Consents.consentedUser(api);
         assertThat(api.put(MONEY + "/settings", user.accessToken(), Map.of("enabled", true)))
                 .hasStatusOk();
-        LocalDate today = LocalDate.now(ZoneId.of(TestApi.TIMEZONE));
+        LocalDate today = today();
         UUID wallet = account(user, "Wallet", "cash");
         UUID eatingOut = category(user, "Eating out");
         record(user, wallet, today, -3_000, eatingOut);
@@ -48,6 +49,36 @@ class MoneyGoalsIntegrationTest extends IntegrationTest {
         // An account never loaded holds every day back: No data, never no spending.
         account(user, "Everyday", "everyday");
         assertThat(goal(user, id, today).get("status").stringValue()).isEqualTo("NO_DATA");
+    }
+
+    @Test
+    void aRecordDatedTheNewCalendarDayIsKeptAndCountsOnceThePersonsDayEnds() {
+        // 1:30 AM: a bank dates a purchase by the calendar, but the person's day hasn't ended.
+        Instant smallHours = nextSmallHours();
+        clock.pin(smallHours);
+        LocalDate calendarDate = smallHours.atZone(ZoneId.of(TestApi.TIMEZONE)).toLocalDate();
+        TestUser user = Consents.consentedUser(api);
+        assertThat(api.put(MONEY + "/settings", user.accessToken(), Map.of("enabled", true)))
+                .hasStatusOk();
+        LocalDate today = today();
+        assertThat(today).isEqualTo(calendarDate.minusDays(1));
+        UUID wallet = account(user, "Wallet", "cash");
+        UUID eatingOut = category(user, "Eating out");
+        record(user, wallet, today, -3_000, eatingOut);
+        record(user, wallet, calendarDate, -1_000, eatingOut);
+
+        String id = goal(user, "money.spent.eating_out", "MONTHLY");
+        assertThat(goal(user, id, today).get("value").doubleValue()).isEqualTo(30.0);
+        assertThat(api.post(
+                        MONEY + "/transactions",
+                        user.accessToken(),
+                        Map.of(
+                                "accountId", wallet.toString(),
+                                "occurredOn", calendarDate.plusDays(1).toString(),
+                                "amountCents", -500,
+                                "description", "made up",
+                                "categoryId", eatingOut.toString())))
+                .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -71,7 +102,7 @@ class MoneyGoalsIntegrationTest extends IntegrationTest {
         TestUser user = Consents.consentedUser(api);
         assertThat(api.put(MONEY + "/settings", user.accessToken(), Map.of("enabled", true)))
                 .hasStatusOk();
-        LocalDate today = LocalDate.now(ZoneId.of(TestApi.TIMEZONE));
+        LocalDate today = today();
         UUID wallet = account(user, "Wallet", "cash");
         UUID eatingOut = category(user, "Eating out");
         record(user, wallet, today, -3_000, eatingOut);

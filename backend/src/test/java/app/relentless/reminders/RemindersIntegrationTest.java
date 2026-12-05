@@ -132,7 +132,7 @@ class RemindersIntegrationTest extends IntegrationTest {
         UUID goals = sectionId(api, user, "goals_phases");
         String stretch = target(user, goals, "Stretch every day", "habit.stretch");
         String protein = target(user, goals, "Protein", "protein_g");
-        String today = today();
+        String today = todayText();
 
         // Only a habit can be a habit's reminder.
         assertThat(api.post(
@@ -240,7 +240,7 @@ class RemindersIntegrationTest extends IntegrationTest {
     }
 
     private JsonNode get(TestUser user) {
-        return get(user, today());
+        return get(user, todayText());
     }
 
     private JsonNode get(TestUser user, String date) {
@@ -292,9 +292,8 @@ class RemindersIntegrationTest extends IntegrationTest {
         return array.valueStream().map(JsonNode::stringValue).toList();
     }
 
-    private static String today() {
+    private String todayText() {
         // The log day, as the server works it out: before the day's cut-off hour it's still yesterday.
-        return app.relentless.engine.DayRules.today(java.time.Instant.now(), ZoneId.of(TestApi.TIMEZONE), 3)
-                .toString();
+        return today().toString();
     }
 }
