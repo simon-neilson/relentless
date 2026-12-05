@@ -1,0 +1,56 @@
+# Screens, sheets and cards that still call the server themselves (code review of 5 Dec 2026).
+# New ones go through their feature's repository or data providers instead (as sharing/ does),
+# so this list can only get shorter: take a file off once it no longer calls apiProvider or
+# dioProvider. layering_guard_test.dart checks it.
+lib/features/body_photos/body_camera_screen.dart
+lib/features/body_photos/body_photo_batch_screen.dart
+lib/features/body_photos/body_photo_compare_screen.dart
+lib/features/body_photos/body_photo_result_screen.dart
+lib/features/body_photos/body_photo_screen.dart
+lib/features/body_photos/body_photos_screen.dart
+lib/features/calculations/calculations_screen.dart
+lib/features/coach/interview_screen.dart
+lib/features/coach/section_editor_screen.dart
+lib/features/coach/section_history_screen.dart
+lib/features/coach/section_screen.dart
+lib/features/coach/upload_screen.dart
+lib/features/coach/your_coach_screen.dart
+lib/features/coaching/proposals_screen.dart
+lib/features/coaching/usage_screen.dart
+lib/features/consent/consent_screen.dart
+lib/features/health_connect/sync/device_override_sheet.dart
+lib/features/log/day_screen.dart
+lib/features/log/draft_review_sheet.dart
+lib/features/log/draft_screen.dart
+lib/features/log/drafts_screen.dart
+lib/features/log/entry_sheet.dart
+lib/features/log/import_screen.dart
+lib/features/log/imports_screen.dart
+lib/features/log/library_screen.dart
+lib/features/log/measurement_types_screen.dart
+lib/features/money/money_budget_sheet.dart
+lib/features/money/money_screen.dart
+lib/features/privacy/data_privacy_screen.dart
+lib/features/problems/something_off_sheet.dart
+lib/features/profile/profile_details_screen.dart
+lib/features/settings/money_settings_card.dart
+lib/features/settings/own_ai/own_ai_form.dart
+lib/features/settings/own_ai/own_ai_screen.dart
+lib/features/settings/sign_in_methods_screen.dart
+lib/features/settings/signed_in_devices_screen.dart
+lib/features/settings/structure/category_screen.dart
+lib/features/settings/structure/setting_sheet.dart
+lib/features/setup/setup_kinds_screen.dart
+lib/features/today/coming_up_card.dart
+lib/features/train/block_builder_screen.dart
+lib/features/train/block_coach_screen.dart
+lib/features/train/block_grid_screen.dart
+lib/features/train/exercise_edit_screen.dart
+lib/features/train/exercise_screen.dart
+lib/features/train/reports_screen.dart
+lib/features/train/session_edit_sheet.dart
+lib/features/train/session_kinds_screen.dart
+lib/features/train/sessions_screen.dart
+lib/features/train/set_edit_sheet.dart
+lib/features/train/train_screen.dart
+lib/features/train/unit_sheet.dart

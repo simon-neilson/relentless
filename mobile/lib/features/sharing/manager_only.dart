@@ -1,11 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../api/api_providers.dart';
-import '../../api/generated/relentless_api.dart';
 import '../../core/device_store.dart';
 import '../consent/consents_complete.dart';
 import 'people_data.dart';
+import 'sharing_repository.dart';
 
 /// Whether the signed-in account is a manager who uses Relentless only for
 /// the people they look after (SPEC FR-SHR-01): no health consents or setup
@@ -26,7 +25,7 @@ class ManagerOnly extends Notifier<bool> {
   /// sharing is off, isn't manager-only.
   Future<void> refresh() async {
     try {
-      final profile = await ref.read(apiProvider).people.getMeManager();
+      final profile = await ref.read(sharingRepositoryProvider).manager();
       await _keep(profile.managerOnly ?? false);
     } on DioException catch (error) {
       if (error.response?.statusCode != 404) rethrow;
@@ -39,9 +38,8 @@ class ManagerOnly extends Notifier<bool> {
   /// they're asked about again.
   Future<void> set(bool managerOnly) async {
     final profile = await ref
-        .read(apiProvider)
-        .people
-        .putMeManagerOnly(body: ManagerOnlyRequest(managerOnly: managerOnly));
+        .read(sharingRepositoryProvider)
+        .setManagerOnly(managerOnly);
     await _keep(profile.managerOnly ?? false);
     ref.invalidate(managerProvider);
     await ref.read(consentsCompleteProvider.notifier).refresh();

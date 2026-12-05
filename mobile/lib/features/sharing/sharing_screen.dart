@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
-import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
@@ -17,6 +16,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import 'sharing_choices.dart';
 import 'sharing_data.dart';
+import 'sharing_repository.dart';
 
 /// Sharing, under Data & privacy (FR-SHR-04): everyone who can see part of
 /// the person's record, what they see, since when and when they last looked;
@@ -235,7 +235,7 @@ class _ShareCard extends ConsumerWidget {
     );
     if (confirmed != true) return;
     try {
-      await ref.read(apiProvider).sharing.deleteMeSharesById(id: share.id!);
+      await ref.read(sharingRepositoryProvider).stop(share.id!);
       ref.invalidate(sharingProvider);
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.sharingStopped(name))),
@@ -275,12 +275,8 @@ class _ChangeSheetState extends ConsumerState<_ChangeSheet> {
     });
     try {
       await ref
-          .read(apiProvider)
-          .sharing
-          .patchMeSharesById(
-            id: widget.share.id!,
-            body: SharingUpdateRequest(categoryIds: [..._chosen], body: _body),
-          );
+          .read(sharingRepositoryProvider)
+          .change(widget.share.id!, categoryIds: [..._chosen], body: _body);
       if (mounted) Navigator.pop(context, true);
     } on Object catch (error) {
       setState(() {

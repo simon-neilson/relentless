@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
-import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
@@ -20,6 +19,7 @@ import '../train/train_format.dart';
 import '../train/weight_units.dart';
 import 'people_data.dart';
 import 'people_screen.dart' show editPersonLabel, personTitle;
+import 'sharing_repository.dart';
 
 // A person's page, for their manager (FR-SHR-06): Overview, Sessions,
 // Exercises, Plan and, when shared, Body. Read-only everywhere: sets aren't
@@ -27,59 +27,32 @@ import 'people_screen.dart' show editPersonLabel, personTitle;
 // when it opens, so each is a look the person sees (FR-SHR-07), and nothing
 // is kept once it's off screen.
 
+SharingRepository _people(Ref ref) => ref.watch(sharingRepositoryProvider);
+
 final _overview = FutureProvider.autoDispose.family<PersonOverview, String>(
-  (ref, id) =>
-      ref.watch(apiProvider).people.getPeopleByShareIdOverview(shareId: id),
+  (ref, id) => _people(ref).overview(id),
 );
 final _sessions = FutureProvider.autoDispose.family<PersonSessions, String>(
-  (ref, id) =>
-      ref.watch(apiProvider).people.getPeopleByShareIdSessions(shareId: id),
+  (ref, id) => _people(ref).sessions(id),
 );
 final _session = FutureProvider.autoDispose
     .family<PersonSession, (String, String)>(
-      (ref, ids) => ref
-          .watch(apiProvider)
-          .people
-          .getPeopleByShareIdSessionsBySessionId(
-            shareId: ids.$1,
-            sessionId: ids.$2,
-          ),
+      (ref, ids) => _people(ref).session(ids.$1, ids.$2),
     );
 final _exercises = FutureProvider.autoDispose.family<PersonExercises, String>(
-  (ref, id) =>
-      ref.watch(apiProvider).people.getPeopleByShareIdExercises(shareId: id),
+  (ref, id) => _people(ref).exercises(id),
 );
 final _exercise = FutureProvider.autoDispose
     .family<PersonExercise, (String, String)>(
-      (ref, ids) => ref
-          .watch(apiProvider)
-          .people
-          .getPeopleByShareIdExercisesByExerciseId(
-            shareId: ids.$1,
-            exerciseId: ids.$2,
-          ),
+      (ref, ids) => _people(ref).exercise(ids.$1, ids.$2),
     );
 
 /// The active block's grid; null when no block of shared sessions runs.
-final _plan = FutureProvider.autoDispose.family<PersonPlan?, String>((
-  ref,
-  id,
-) async {
-  try {
-    return await ref
-        .watch(apiProvider)
-        .people
-        .getPeopleByShareIdPlan(shareId: id);
-  } on Object catch (error) {
-    if (ApiProblem.from(error).status == 404) return null;
-    rethrow;
-  }
-});
+final _plan = FutureProvider.autoDispose.family<PersonPlan?, String>(
+  (ref, id) => _people(ref).plan(id),
+);
 final _body = FutureProvider.autoDispose.family<PersonBody, (String, int)>(
-  (ref, args) => ref
-      .watch(apiProvider)
-      .people
-      .getPeopleByShareIdBody(shareId: args.$1, days: args.$2),
+  (ref, args) => _people(ref).body(args.$1, args.$2),
 );
 
 final _day = DateFormat('EEE d MMM');

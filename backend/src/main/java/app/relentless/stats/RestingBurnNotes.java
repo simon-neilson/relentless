@@ -3,7 +3,6 @@ package app.relentless.stats;
 import app.relentless.engine.BmrPoint;
 import app.relentless.engine.BmrPoint.FastChange;
 import app.relentless.engine.BmrPoint.Segment;
-import app.relentless.engine.BmrPoint.TrendCheck;
 import app.relentless.engine.DayInput;
 import app.relentless.engine.EngineParams;
 import app.relentless.engine.EvidenceBmr;
@@ -20,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What else the resting burn sheet has to say (FR-TRD-06): weigh-ins the weight change isn't read
@@ -27,12 +27,6 @@ import java.util.TreeSet;
  * and what goes with the picture of the days.
  */
 final class RestingBurnNotes {
-
-    /**
-     * The weight trend is said to sit away from the weigh-ins when it's to one side of every one, by
-     * this many of a weigh-in's usual swings or more on average (about 1% of body weight).
-     */
-    private static final double TREND_OFF_SWINGS = 2;
 
     private RestingBurnNotes() {}
 
@@ -156,49 +150,6 @@ final class RestingBurnNotes {
     }
 
     /**
-     * A weight change faster than fat alone goes, as the sheet names it.
-     *
-     * @param change the change itself
-     * @param own whether it's these days' own, not one from just before them
-     */
-    record FastSaid(FastChange change, boolean own) {
-
-        boolean rising() {
-            return change.change() > 0;
-        }
-    }
-
-    /**
-     * The fast change to name, when weigh-ins moved faster than fat alone goes ({@code
-     * bmr.fastestChangePct} of body weight a week), by more than their own swing could show: over
-     * these days, or over a look-back just before them that the water is still settling from (§5.3).
-     * Only when it's what stands between the days and the figure: falling weight reads high.
-     */
-    static Optional<FastSaid> fastSaid(BmrPoint b) {
-        FastChange fast = b.fastChange();
-        if (b.observed() == null || fast == null || fast.beyond() <= 0 || b.weighInSwing() == null) {
-            return Optional.empty();
-        }
-        // These days' own change is the one to name when it's fast itself; otherwise the earlier one.
-        double clear = 2 * Math.sqrt(2) * b.weighInSwing();
-        FastChange own =
-                new FastChange(b.periodFrom(), b.periodTo(), b.periodDays(), b.weightChange(), b.fastestChange());
-        boolean ownIsFast = own.beyond() > 0 && Math.abs(own.change()) > clear;
-        FastChange said = ownIsFast ? own : fast;
-        double change = said.change();
-        if (Math.abs(change) <= clear || said.days() <= 0) {
-            return Optional.empty();
-        }
-        if (b.previous() != null) {
-            boolean waterSide = (change < 0) == (b.observed() > b.previous());
-            if (!waterSide || RestingBurnSum.inLine(b)) {
-                return Optional.empty();
-            }
-        }
-        return Optional.of(new FastSaid(said, ownIsFast));
-    }
-
-    /**
      * The note on a weight change faster than fat alone goes. The kilos beyond that rate are water,
      * which the sum can't tell from fat: it puts resting burn too high (weight falling) or too low
      * (rising), so the method counts these days for less. The note gives the cause and leaves what
@@ -208,7 +159,7 @@ final class RestingBurnNotes {
      * fat.
      */
     static Optional<String> fastChangeNote(BmrPoint b) {
-        return fastSaid(b).map(said -> {
+        return RestingBurnChecks.fastSaid(b).map(said -> {
             FastChange change = said.change();
             boolean fell = change.change() < 0;
             String moved = "Your weight " + (fell ? "fell " : "rose ")
@@ -226,7 +177,7 @@ final class RestingBurnNotes {
 
     /**
      * Said when the weight trend (§5.2) disagrees with the weigh-ins used. Either it sits to one side
-     * of every one of them, by {@link #TREND_OFF_SWINGS} swings or more on average; or, read from it,
+     * of every one of them, by {@link RestingBurnChecks#TREND_OFF_SWINGS} swings or more on average; or, read from it,
      * the weight change would put these days further off than both the figure's give or take and
      * their own. The weigh-ins are measurements and the trend is a slow average of them and older
      * ones, so it's the one that's behind, and the note says so. Not said of a sum far from the
@@ -234,37 +185,18 @@ final class RestingBurnNotes {
      * what's out.
      */
     private static Optional<String> trendNote(BmrPoint b, EngineParams p) {
-        TrendCheck trend = b.trend();
-        if (trend == null || b.observed() == null || b.held() || RestingBurnSum.far(b)) {
-            return Optional.empty();
-        }
         String behind = " It's the trend that's behind, not the weigh-ins: it's an average that still leans on older"
                 + " ones, so it isn't used here.";
-        if (trend.off()
-                && trend.gap() != null
-                && b.weighInSwing() != null
-                && Math.abs(trend.gap()) >= TREND_OFF_SWINGS * b.weighInSwing()) {
+        return RestingBurnChecks.trend(b, p).map(says -> switch (says) {
             // How far isn't said: the picture of the weigh-ins draws the trend beside them, and an
             // average gap over the days never matches the gap a reader sees today.
-            String now = trend.now() == null ? "" : ", now " + BodyUnit.weight(trend.now(), 1) + ",";
-            return Optional.of("Your weight trend" + now + " is " + (trend.gap() > 0 ? "below" : "above")
-                    + " every one of these weigh-ins." + behind);
-        }
-        // Across a step in the weigh-ins the trend's change takes the step in, which is no lag.
-        if (trend.change() == null
-                || b.weightChange() == null
-                || b.periodDays() == null
-                || b.segments().size() != 1) {
-            return Optional.empty();
-        }
-        // How far apart the two weight changes put these days, kcal a day.
-        double apart = p.bmrKcalPerKg() * Math.abs(trend.change() - b.weightChange()) / b.periodDays();
-        double either = Math.max(b.observedSd(), b.estimateSd() == null ? 0 : b.estimateSd());
-        if (apart <= either) {
-            return Optional.empty();
-        }
-        return Optional.of("Your weight trend " + moved(trend.change()) + " over these days, where your weigh-ins "
-                + moved(b.weightChange()) + "." + behind);
+            case RestingBurnChecks.TrendSays.Off off ->
+                "Your weight trend" + now(off.now()) + " is " + (off.below() ? "below" : "above")
+                        + " every one of these weigh-ins." + behind;
+            case RestingBurnChecks.TrendSays.Apart apart ->
+                "Your weight trend " + moved(apart.trendChange()) + " over these days, where your weigh-ins "
+                        + moved(apart.weighInChange()) + "." + behind;
+        });
     }
 
     /**
@@ -274,6 +206,11 @@ final class RestingBurnNotes {
      */
     static Optional<String> trendSaid(BmrPoint b, EngineParams p) {
         return fastChangeNote(b).isPresent() ? Optional.empty() : trendNote(b, p);
+    }
+
+    /** ", now 80.1 kg," or nothing. */
+    private static String now(@Nullable Double kg) {
+        return kg == null ? "" : ", now " + BodyUnit.weight(kg, 1) + ",";
     }
 
     private static String moved(double kg) {

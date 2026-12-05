@@ -15,23 +15,21 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.lifecycleScope
-import app.relentless.wear.health.Recorder
+import app.relentless.wear.health.HealthServicesRecorder
+import app.relentless.wear.health.WorkoutRecorder
 import app.relentless.wear.link.DataLayerPhone
 import app.relentless.wear.link.Op
 import app.relentless.wear.link.PrefsWatchStore
 import app.relentless.wear.session.Figures
-import app.relentless.wear.session.Targets
+import app.relentless.wear.session.SessionActions
 import app.relentless.wear.session.WatchController
 import app.relentless.wear.session.WatchState
-import app.relentless.wear.ui.EffortAsk
-import app.relentless.wear.ui.EffortScale
 import app.relentless.wear.ui.HeartShown
 import app.relentless.wear.ui.StartChoice
 import app.relentless.wear.ongoing.OngoingSession
 import app.relentless.wear.tile.SessionTile
 import app.relentless.wear.ui.WatchActions
 import app.relentless.wear.ui.WatchApp
-import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -43,6 +41,8 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity(), WatchActions {
     private lateinit var phone: DataLayerPhone
     private lateinit var controller: WatchController
+    private lateinit var recorder: WorkoutRecorder
+    private lateinit var actions: SessionActions
     private val phoneNear = mutableStateOf(true)
 
     /** The session to ask "Keep your other workout?" about (FR-WATCH-08), if any. */
@@ -57,14 +57,8 @@ class MainActivity : ComponentActivity(), WatchActions {
     /** Why the watch asks for permissions, shown once before the first start from the watch. */
     private val explainPermissions = mutableStateOf(false)
 
-    /** The set to ask "How hard was it?" about (FR-WATCH-06), if any. */
-    private val effortAsk = mutableStateOf<EffortAsk?>(null)
-
     /** The tile's Choose another opened the app: show the block's sessions. */
     private val chooseOpen = mutableStateOf(false)
-
-    /** The finished session's average heart rate, for its summary. */
-    private val sessionHeart = mutableStateOf<Int?>(null)
 
     /** Showing the session on the watch face needs leave to notify (FR-WATCH-10), asked once. */
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -84,7 +78,7 @@ class MainActivity : ComponentActivity(), WatchActions {
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         val session = askedPermission ?: return@registerForActivityResult
-        if (!granted()) Recorder.skip(session)
+        if (!granted()) recorder.skip(session)
         record(controller.state.value)
     }
 
@@ -93,13 +87,15 @@ class MainActivity : ComponentActivity(), WatchActions {
         phone = DataLayerPhone(applicationContext) { near -> phoneNear.value = near }
         controller = WatchController(PrefsWatchStore(applicationContext), phone)
         phone.controller = controller
+        recorder = HealthServicesRecorder(applicationContext)
+        actions = SessionActions(controller, recorder, lifecycleScope, buzz = ::buzz)
         setContent {
             val state by controller.state.collectAsState()
             val near by phoneNear
-            val live by Recorder.heartRate.collectAsState()
+            val live by recorder.heartRate.collectAsState()
             val asking by askKeepOther
-            val average by sessionHeart
-            val effort by effortAsk
+            val average by actions.sessionHeart
+            val effort by actions.effortAsk
             val choose by chooseOpen
             val explain by explainPermissions
             // The screen stays on between sets only when asked to (FR-WATCH-10).
@@ -213,7 +209,7 @@ class MainActivity : ComponentActivity(), WatchActions {
     }
 
     override fun closeFinished() {
-        sessionHeart.value = null
+        actions.sessionHeart.value = null
         controller.closeFinished()
     }
 
@@ -257,13 +253,13 @@ class MainActivity : ComponentActivity(), WatchActions {
         val session = state.view.session
         if (state.view.finished) return
         if (session == null) {
-            if (Recorder.active) lifecycleScope.launch { Recorder.stop(applicationContext) }
+            if (recorder.active) lifecycleScope.launch { recorder.stop() }
             return
         }
         if (askNotifications()) return
-        if (Recorder.handles(session.id) || askKeepOther.value == session.id) return
+        if (recorder.handles(session.id) || askKeepOther.value == session.id) return
         if (!session.burns || !state.settings.heartRate) {
-            Recorder.skip(session.id)
+            recorder.skip(session.id)
             return
         }
         if (!granted()) {
@@ -273,17 +269,17 @@ class MainActivity : ComponentActivity(), WatchActions {
                 prefs().edit().putBoolean(ASKED_HEART, true).apply()
                 permissions.launch(heartPermissions())
             } else if (askedPermission != session.id) {
-                Recorder.skip(session.id)
+                recorder.skip(session.id)
             }
             return
         }
-        sessionHeart.value = null
+        actions.sessionHeart.value = null
         val lifting = session.exercises.any { "WEIGHT" in it.records || it.records.isEmpty() }
         lifecycleScope.launch {
-            if (Recorder.otherWorkout(applicationContext)) {
+            if (recorder.otherWorkout()) {
                 askKeepOther.value = session.id
             } else {
-                Recorder.start(applicationContext, session.id, lifting)
+                recorder.start(session.id, lifting)
             }
         }
     }
@@ -293,145 +289,36 @@ class MainActivity : ComponentActivity(), WatchActions {
         askKeepOther.value = null
         if (keep) {
             // Its workout reaches the session through Health Connect, as any device's (FR-DEV-06).
-            Recorder.skip(session.id)
+            recorder.skip(session.id)
         } else {
             val lifting = session.exercises.any { "WEIGHT" in it.records || it.records.isEmpty() }
-            lifecycleScope.launch { Recorder.start(applicationContext, session.id, lifting) }
+            lifecycleScope.launch { recorder.start(session.id, lifting) }
         }
     }
 
-    override fun done(exercise: Int, setNo: Int, figures: Figures) {
-        val e = controller.session?.exercises?.getOrNull(exercise) ?: return
-        val set = e.sets.firstOrNull { it.setNo == setNo } ?: return
-        if (set.done) {
-            // A set already logged, changed: saved as it is now (FR-TRN-08), with no rest.
-            if (figures.copy(rest = null) == Targets.of(e, set, controller.state.value.view.plans).copy(rest = null)) return
-            controller.act(
-                Op.Fix(
-                    id = id(),
-                    entryId = e.id,
-                    setNo = setNo,
-                    enteredAmount = figures.load,
-                    reps = figures.reps,
-                    durationSeconds = figures.seconds,
-                    distanceMeters = figures.meters,
-                    count = figures.count,
-                    value = figures.value,
-                ),
-            )
-            return
-        }
-        val rest = figures.rest ?: Targets.of(e, set, controller.state.value.view.plans).rest
-        val now = System.currentTimeMillis()
-        val heart = Recorder.setDone(now)
-        controller.act(
-            Op.Log(
-                id = id(),
-                entryId = e.id,
-                setNo = setNo,
-                setId = set.id ?: id(),
-                kind = set.kind ?: "WORKING",
-                enteredAmount = figures.load,
-                reps = figures.reps,
-                durationSeconds = figures.seconds,
-                distanceMeters = figures.meters,
-                count = figures.count,
-                value = figures.value,
-                restSeconds = if (figures.restOff) null else rest,
-                restOff = figures.restOff,
-                at = Instant.ofEpochMilli(now).toString(),
-                heartRateAvg = heart?.avg,
-                heartRateMax = heart?.max,
-            ),
-        )
-        // How hard it was, over the rest after it, when asked for (FR-WATCH-06).
-        val session = controller.session
-        effortAsk.value = if (controller.state.value.settings.askEffort && controller.state.value.view.rest != null && session != null) {
-            EffortAsk(e.id, setNo, EffortScale.of(session.effortScale))
-        } else {
-            null
-        }
-    }
+    override fun done(exercise: Int, setNo: Int, figures: Figures) = actions.done(exercise, setNo, figures)
 
-    override fun changeRest(by: Int) {
-        val rest = controller.state.value.view.rest ?: return
-        val seconds = (rest.seconds + by).coerceIn(0, MAX_REST)
-        controller.act(Op.Rest(id = id(), entryId = rest.entryId, setNo = rest.setNo, restSeconds = seconds))
-    }
+    override fun changeRest(by: Int) = actions.changeRest(by)
 
-    override fun skipRest() {
-        val rest = controller.state.value.view.rest ?: return
-        val now = System.currentTimeMillis()
-        val taken = ((now - rest.startedAt) / 1000).toInt().coerceAtLeast(0)
-        Recorder.setBegins(now)
-        effortAsk.value = null
-        controller.act(Op.Skip(id = id(), entryId = rest.entryId, setNo = rest.setNo, takenSeconds = taken))
-    }
+    override fun skipRest() = actions.skipRest()
 
-    override fun restEnded() {
-        val settings = controller.state.value.settings
-        if (settings.buzzOnWatch) buzz(settings.restPattern.toLongArray())
-        controller.state.value.view.rest?.let { Recorder.setBegins(it.endsAt) }
-        effortAsk.value = null
-        controller.endRest()
-    }
+    override fun restEnded() = actions.restEnded()
 
-    override fun effort(entryId: String, setNo: Int, rpe: Double) {
-        effortAsk.value = null
-        controller.act(Op.Effort(id = id(), entryId = entryId, setNo = setNo, rpe = rpe))
-    }
+    override fun effort(entryId: String, setNo: Int, rpe: Double) = actions.effort(entryId, setNo, rpe)
 
-    override fun closeEffort() {
-        effortAsk.value = null
-    }
+    override fun closeEffort() = actions.closeEffort()
 
-    override fun timerEnded() {
-        buzz(controller.state.value.settings.restPattern.toLongArray())
-    }
+    override fun timerEnded() = actions.timerEnded()
 
-    override fun goTo(exercise: Int, setNo: Int) {
-        val e = controller.session?.exercises?.getOrNull(exercise) ?: return
-        controller.act(Op.GoTo(id = id(), entryId = e.id, setNo = setNo))
-    }
+    override fun goTo(exercise: Int, setNo: Int) = actions.goTo(exercise, setNo)
 
-    override fun open(exercise: Int) {
-        val e = controller.session?.exercises?.getOrNull(exercise) ?: return
-        val setNo = e.sets.firstOrNull { !it.done }?.setNo ?: e.sets.lastOrNull()?.setNo ?: return
-        controller.act(Op.GoTo(id = id(), entryId = e.id, setNo = setNo))
-    }
+    override fun open(exercise: Int) = actions.open(exercise)
 
-    override fun addSet(exercise: Int, again: Boolean) {
-        val e = controller.session?.exercises?.getOrNull(exercise) ?: return
-        controller.act(Op.AddSet(id = id(), entryId = e.id, again = again))
-    }
+    override fun addSet(exercise: Int, again: Boolean) = actions.addSet(exercise, again)
 
-    override fun discard() {
-        val session = controller.session ?: return
-        effortAsk.value = null
-        sessionHeart.value = null
-        controller.act(Op.Discard(id = id(), workoutId = session.id))
-    }
+    override fun discard() = actions.discard()
 
-    override fun finish() {
-        val session = controller.session ?: return
-        val at = Instant.now().toString()
-        lifecycleScope.launch {
-            // What the watch measured goes with the finish: the phone compares its burn with the
-            // other devices', never adding them (FR-WATCH-08).
-            val worn = Recorder.finish(applicationContext)
-            sessionHeart.value = worn?.heart?.avg
-            controller.act(
-                Op.Finish(
-                    id = id(),
-                    workoutId = session.id,
-                    at = at,
-                    kcal = worn?.kcal,
-                    heartRateAvg = worn?.heart?.avg,
-                    heartRateMax = worn?.heart?.max,
-                ),
-            )
-        }
-    }
+    override fun finish() = actions.finish()
 
     private fun buzz(timings: LongArray) {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -449,6 +336,5 @@ class MainActivity : ComponentActivity(), WatchActions {
         const val STARTING_RESEND_MILLIS = 4_000L
         const val ASKED_NOTIFICATIONS = "asked.notifications"
         const val ASKED_HEART = "asked.heart"
-        const val MAX_REST = 900
     }
 }
