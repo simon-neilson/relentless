@@ -35,6 +35,7 @@ class SettingsReach {
     this.appLockOn = false,
     this.sharingOffered = false,
     this.healthConnect = true,
+    this.appleHealth = false,
   });
 
   /// Reads them, watching each so the screen follows a change.
@@ -61,6 +62,7 @@ class SettingsReach {
       // account can't share (FR-SHR-12).
       sharingOffered: !demo && ref.watch(sharingProvider).value != null,
       healthConnect: ref.watch(deviceHubProvider) == DeviceHub.healthConnect,
+      appleHealth: ref.watch(deviceHubProvider) == DeviceHub.appleHealth,
     );
   }
 
@@ -75,6 +77,9 @@ class SettingsReach {
 
   /// The phone syncs with Health Connect: an Android phone, not an iPhone.
   final bool healthConnect;
+
+  /// The phone syncs with Apple Health: an iPhone with `ios.preview` on.
+  final bool appleHealth;
 }
 
 /// One category of settings at the top level (FR-SET-10). The list is data:
@@ -206,6 +211,7 @@ const _help = SettingValueCategory.help;
 
 bool _demo(SettingsReach r) => r.demo;
 bool _noHealthConnect(SettingsReach r) => r.demo || !r.healthConnect;
+bool _noAppleHealth(SettingsReach r) => r.demo || !r.appleHealth;
 
 /// The phone's places, by category.
 final settingPlaces = <SettingPlace>[
@@ -396,6 +402,14 @@ final settingPlaces = <SettingPlace>[
     (l) => l.settingsHealthConnect,
     (l) => l.settingsAlsoHealthConnect,
     hidden: _noHealthConnect,
+  ),
+  SettingPlace(
+    'appleHealth',
+    _devices,
+    LucideIcons.heartPulse,
+    (l) => l.syncTitleApple,
+    (l) => l.settingsAlsoAppleHealth,
+    hidden: _noAppleHealth,
   ),
   SettingPlace(
     'sources',
