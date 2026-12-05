@@ -43,6 +43,7 @@ import 'backfill_history.dart';
 import 'profile_data_set.dart';
 import 'share_file.dart';
 import 'training_history_import.dart';
+import '../auth/apple_sign_in.dart';
 
 /// Data & privacy, from Profile (SPEC §9.4, §9.6): the consents on record, with
 /// the two that can be withdrawn (FR-DATA-04); an export of everything
@@ -721,6 +722,14 @@ class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
       case _Confirm.google:
         return DeleteAccountRequest(
           googleIdToken: await ref.read(googleIdTokensProvider).idToken(),
+        );
+      case _Confirm.apple
+          when appleOnThisPhone(await ref.read(signInProvidersProvider.future)):
+        // On an iPhone, a fresh sign-in through Apple's own sheet (FR-IOS-02).
+        final apple = await ref.read(appleSignInProvider).credential();
+        return DeleteAccountRequest(
+          appleIdentityToken: apple.identityToken,
+          appleNonce: apple.nonce,
         );
       case _Confirm.microsoft || _Confirm.apple:
         final ticket = await ref

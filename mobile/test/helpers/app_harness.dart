@@ -15,6 +15,7 @@ import 'package:relentless/features/startup/splash_screen.dart';
 import 'package:relentless/features/log/universal_input.dart';
 import 'package:relentless/features/problems/something_off_tab.dart';
 import 'package:relentless/core/device_timezone.dart';
+import 'package:relentless/features/auth/apple_sign_in.dart';
 import 'package:relentless/features/auth/browser_sign_in.dart';
 import 'package:relentless/features/auth/google_id_tokens.dart';
 import 'package:relentless/features/auth/session.dart';
@@ -30,6 +31,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import 'fake_backend.dart';
+import 'fake_apple.dart';
 import 'fake_browser.dart';
 import 'fake_device_auth.dart';
 import 'fake_google.dart';
@@ -83,12 +85,14 @@ List<Override> fakeOverrides({
   FakeNotificationGateway? notifications,
   FakeGoogleIdTokens? google,
   FakeBrowserSignIn? browser,
+  FakeAppleSignIn? apple,
   FakeSessionPrompts? sessionPrompts,
   FakeSetTimerNotice? setTimer,
   Future<String>? startup,
 }) => [
   googleIdTokensProvider.overrideWithValue(google ?? FakeGoogleIdTokens()),
   browserSignInProvider.overrideWithValue(browser ?? FakeBrowserSignIn()),
+  appleSignInProvider.overrideWithValue(apple ?? FakeAppleSignIn()),
   deviceStoreProvider.overrideWithValue(store),
   viewCacheProvider.overrideWithValue(MemoryViewCache()),
   queuedPhotoStoreProvider.overrideWithValue(MemoryQueuedPhotoStore()),
@@ -155,6 +159,7 @@ extension AppHarness on WidgetTester {
     FakeNotificationGateway? notifications,
     FakeGoogleIdTokens? google,
     FakeBrowserSignIn? browser,
+    FakeAppleSignIn? apple,
     FakeSessionPrompts? sessionPrompts,
     FakeSetTimerNotice? setTimer,
     SharedPreferencesWithCache? store,
@@ -191,6 +196,7 @@ extension AppHarness on WidgetTester {
               notifications: notifications,
               google: google,
               browser: browser,
+              apple: apple,
               sessionPrompts: sessionPrompts,
               setTimer: setTimer,
               startup: startup,

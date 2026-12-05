@@ -20,6 +20,8 @@ class FakeBackend implements HttpClientAdapter {
     this.microsoftAvailable = false,
     this.appleInBrowserAvailable = false,
     this.microsoftLinked = false,
+    this.appleAvailable = false,
+    this.appleLinked = false,
   }) {
     consents = [
       for (final kind in ['TERMS', 'PRIVACY', 'HEALTH_DATA', 'AI_PROCESSING'])
@@ -319,13 +321,13 @@ class FakeBackend implements HttpClientAdapter {
           json(200, {'linked': googleLinked}),
       'GET /api/v1/auth/methods': (_) => json(200, {
         'google': googleLinked,
-        'apple': false,
+        'apple': appleLinked,
         'microsoft': microsoftLinked,
-        'password': !googleLinked && !microsoftLinked,
+        'password': !googleLinked && !microsoftLinked && !appleLinked,
       }),
       'GET /api/v1/auth/providers': (_) => json(200, {
         'google': true,
-        'apple': false,
+        'apple': appleAvailable,
         'appleInBrowser': appleInBrowserAvailable,
         'microsoft': microsoftAvailable,
       }),
@@ -340,6 +342,33 @@ class FakeBackend implements HttpClientAdapter {
           goodInviteCode => json(200, tokens()),
           _ => problem(400, 'The invite code is invalid or has expired.'),
         };
+      },
+      'POST /api/v1/auth/apple': (request) {
+        final body = request.body! as Map;
+        if (body['identityToken'] != 'apple-identity-token' ||
+            body['nonce'] != 'raw-nonce') {
+          return problem(401, "That sign-in didn't work. Try again.");
+        }
+        if (googleAccountKnown) return json(200, tokens());
+        return switch (body['inviteCode']) {
+          null => problem(403, 'Creating an account needs an invite code.'),
+          goodInviteCode => json(200, tokens()),
+          _ => problem(400, 'The invite code is invalid or has expired.'),
+        };
+      },
+      'POST /api/v1/auth/apple/link': (request) {
+        if ((request.body! as Map)['identityToken'] != 'apple-identity-token') {
+          return problem(401, "That sign-in didn't work. Try again.");
+        }
+        appleLinked = true;
+        return ResponseBody.fromString('', 204);
+      },
+      'POST /api/v1/auth/browser/link': (request) {
+        if ((request.body! as Map)['ticket'] != goodBrowserTicket) {
+          return problem(401, "That sign-in didn't work. Try again.");
+        }
+        microsoftLinked = true;
+        return ResponseBody.fromString('', 204);
       },
       'POST /api/v1/auth/google/link': (request) {
         if ((request.body! as Map)['idToken'] != goodGoogleToken) {
@@ -432,6 +461,11 @@ class FakeBackend implements HttpClientAdapter {
 
   /// Whether the signed-in account signs in with Microsoft.
   bool microsoftLinked;
+
+  /// Whether the server has Sign in with Apple set up for the iPhone's own
+  /// sheet, and whether the account is linked to Apple (FR-IOS-02).
+  bool appleAvailable;
+  bool appleLinked;
 
   final handlers = <String, ResponseBody Function(FakeRequest request)>{};
 

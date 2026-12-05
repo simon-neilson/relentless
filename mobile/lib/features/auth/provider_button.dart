@@ -1,8 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import 'browser_sign_in.dart';
+
+/// Whether Apple goes above Google: on an iPhone, where Apple's guidelines
+/// want Sign in with Apple given at least equal standing (FR-IOS-02).
+bool appleFirst(List<BrowserProvider> offered, {TargetPlatform? platform}) =>
+    (platform ?? defaultTargetPlatform) == TargetPlatform.iOS &&
+    offered.contains(BrowserProvider.apple);
 
 /// "Continue with Microsoft" or "Continue with Apple", with the provider's own
 /// mark as its sign-in guidelines ask (D59). A quieter, outlined pill below
@@ -35,13 +42,7 @@ class ProviderButton extends StatelessWidget {
         side: const BorderSide(color: TokenColors.borderGlass),
         textStyle: TokenText.body.copyWith(fontWeight: FontWeight.w600),
       ),
-      icon: SizedBox.square(
-        dimension: 18,
-        child: switch (provider) {
-          BrowserProvider.microsoft => const _MicrosoftMark(),
-          BrowserProvider.apple => const _AppleMark(),
-        },
-      ),
+      icon: ProviderMark(provider),
       label: Text(
         label ??
             switch (provider) {
@@ -51,6 +52,23 @@ class ProviderButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The provider's own mark, at [size].
+class ProviderMark extends StatelessWidget {
+  const ProviderMark(this.provider, {super.key, this.size = 18});
+
+  final BrowserProvider provider;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: switch (provider) {
+      BrowserProvider.microsoft => const _MicrosoftMark(),
+      BrowserProvider.apple => const _AppleMark(),
+    },
+  );
 }
 
 /// Microsoft's four squares. Its colours are its logo, not the app's palette,

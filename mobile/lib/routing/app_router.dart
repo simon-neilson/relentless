@@ -45,6 +45,7 @@ import '../features/profile/profile_setup.dart';
 import '../features/settings/connection_health/connection_health_screen.dart';
 import '../features/money/money_screen.dart';
 import '../features/settings/own_ai/own_ai_screen.dart';
+import '../features/settings/sign_in_methods_screen.dart';
 import '../features/settings/signed_in_devices_screen.dart';
 import '../features/settings/calendar/calendar_feeds.dart';
 import '../features/settings/sources/app_usage_screens.dart';
@@ -520,6 +521,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.signedInDevices,
         builder: (_, _) => const SignedInDevicesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.signInMethods,
+        builder: (_, _) => const SignInMethodsScreen(),
       ),
       GoRoute(
         path: AppRoutes.calculations,

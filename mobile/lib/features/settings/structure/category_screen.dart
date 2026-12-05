@@ -521,6 +521,13 @@ class _PrivacySections extends ConsumerWidget {
           gap,
           _Section(l10n.settingsAccount, [
             _LinkRow(
+              anchor: 'signInMethods',
+              icon: LucideIcons.keyRound,
+              title: l10n.signInMethodsTitle,
+              subtitle: l10n.signInMethodsSubtitle,
+              route: AppRoutes.signInMethods,
+            ),
+            _LinkRow(
               anchor: 'signedInDevices',
               icon: LucideIcons.monitorSmartphone,
               title: l10n.devicesTitle,

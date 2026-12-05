@@ -132,18 +132,26 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         if (_withPassword)
           _passwordForm(l10n)
         else ...[
+          if (appleFirst(others)) ...[
+            ProviderButton(
+              provider: BrowserProvider.apple,
+              onPressed: _busy ? null : () => _browser(BrowserProvider.apple),
+            ),
+            const SizedBox(height: TokenSpace.s12),
+          ],
           GradientButton(
             label: l10n.signInGoogle,
             busy: _busy,
             onPressed: google.available ? _google : null,
           ),
-          for (final provider in others) ...[
-            const SizedBox(height: TokenSpace.s12),
-            ProviderButton(
-              provider: provider,
-              onPressed: _busy ? null : () => _browser(provider),
-            ),
-          ],
+          for (final provider in others)
+            if (!appleFirst(others) || provider != BrowserProvider.apple) ...[
+              const SizedBox(height: TokenSpace.s12),
+              ProviderButton(
+                provider: provider,
+                onPressed: _busy ? null : () => _browser(provider),
+              ),
+            ],
         ],
         if (!google.available && !_withPassword) ...[
           const SizedBox(height: TokenSpace.s16),
