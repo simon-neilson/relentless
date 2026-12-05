@@ -67,10 +67,6 @@ class GoalsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final section = goals
-        .map((g) => g.sectionId)
-        .whereType<String>()
-        .firstOrNull;
     final card = GlassCard(
       child: Column(
         key: const ValueKey('goalsCard'),
@@ -80,7 +76,7 @@ class GoalsCard extends StatelessWidget {
             children: [
               SectionLabel(l10n.goalsTitle),
               const Spacer(),
-              if (section != null)
+              if (goals.isNotEmpty)
                 IconButton(
                   key: const ValueKey('editGoals'),
                   tooltip: l10n.goalsEdit,
@@ -89,8 +85,9 @@ class GoalsCard extends StatelessWidget {
                     size: 16,
                     color: TokenColors.textMuted,
                   ),
-                  onPressed: () =>
-                      context.push(AppRoutes.coachSection(section)),
+                  // Goals can live in any of Your coach's sections, so the
+                  // pencil opens them all.
+                  onPressed: () => context.push(AppRoutes.yourCoach),
                 ),
             ],
           ),

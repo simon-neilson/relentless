@@ -5584,7 +5584,7 @@
       }
     }
   },
-  "todayLineAboveTarget": "{name}: {amount} {unit} above your target.",
+  "todayLineAboveTarget": "{name}: {amount} {unit} above your target now.",
   "@todayLineAboveTarget": {
     "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
     "placeholders": {
@@ -5599,7 +5599,7 @@
       }
     }
   },
-  "todayLineBelowTarget": "{name}: {amount} {unit} below your target.",
+  "todayLineBelowTarget": "{name}: {amount} {unit} below your target now.",
   "@todayLineBelowTarget": {
     "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
     "placeholders": {

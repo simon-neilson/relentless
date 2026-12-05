@@ -97,6 +97,9 @@ public class AgentLoop {
             + " dealt with, and every \"Saved:\" line is already in their log. Don't log, change or redo"
             + " anything from it: act only on the message after this.";
 
+    /** Lets a request drop thinking blocks written under an earlier system prompt instead of failing. */
+    static final String THINKING_BINDING_BETA = "thinking-binding-controls-2026-08-01";
+
     static final String TOO_LONG = "That took too long, so I stopped. Anything already saved is in your history.";
 
     /**
@@ -826,10 +829,20 @@ public class AgentLoop {
                     .effort(OutputConfig.Effort.of(effort))
                     .build());
         }
+        // The system prompt carries the person's context sections and the day, so it changes between
+        // turns of one conversation. Earlier thinking blocks are bound to the prompt they were written
+        // under, and the API refuses the whole request when that prompt has changed. Dropping just
+        // those blocks keeps the conversation going without the old reasoning (§6.5).
+        params.putAdditionalBodyProperty(
+                "thinking",
+                JsonValue.from(
+                        Map.of("type", "adaptive", "block_binding", Map.of("prefix_mismatch_behavior", "drop_block"))));
+        List<String> betas = new ArrayList<>(List.of(THINKING_BINDING_BETA));
         if (info.serverFallback()) {
-            params.putAdditionalHeader("anthropic-beta", "server-side-fallback-2026-07-01");
+            betas.add("server-side-fallback-2026-07-01");
             params.putAdditionalBodyProperty("fallbacks", JsonValue.from("default"));
         }
+        params.putAdditionalHeader("anthropic-beta", String.join(",", betas));
         return params.build();
     }
 

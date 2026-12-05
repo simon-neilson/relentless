@@ -188,22 +188,27 @@ function SectionView({
             </Button>
           )
         )}
-        <Segmented
-          label="View"
-          size="small"
-          segments={[
-            { value: 'read', label: 'Read' },
-            { value: 'edit', label: 'Edit' },
-            { value: 'history', label: 'History' },
-          ]}
-          value={view}
-          onChange={onView}
-        />
       </header>
       {setStatus.isError && <p className={styles.error}>{problemText(setStatus.error)}</p>}
-      {view === 'read' && <ReadView section={section} coverage={coverage} onEdit={() => onView('edit')} />}
-      {view === 'edit' && <EditView section={section} onDone={() => onView('read')} />}
-      {view === 'history' && <HistoryView section={section} />}
+      {/* Read, Edit and History sit just above the text they switch. */}
+      <div className={styles.viewBody}>
+        <div className={styles.viewBar}>
+          <Segmented
+            label="View"
+            size="small"
+            segments={[
+              { value: 'read', label: 'Read' },
+              { value: 'edit', label: 'Edit' },
+              { value: 'history', label: 'History' },
+            ]}
+            value={view}
+            onChange={onView}
+          />
+        </div>
+        {view === 'read' && <ReadView section={section} coverage={coverage} onEdit={() => onView('edit')} />}
+        {view === 'edit' && <EditView section={section} onDone={() => onView('read')} />}
+        {view === 'history' && <HistoryView section={section} />}
+      </div>
     </div>
   );
 }

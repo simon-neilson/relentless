@@ -254,6 +254,11 @@ class _SectionEditorScreenState extends ConsumerState<SectionEditorScreen> {
           ).clearSystemBar(context),
           children: switch (sections) {
             _ when section != null => _fields(l10n, section),
+            // The section is there, and its fields fill in once any saved
+            // draft has been read.
+            AsyncData(:final value)
+                when value.any((s) => s.id == widget.sectionId) =>
+              [const Center(child: CircularProgressIndicator())],
             AsyncData() => [ErrorMessage(l10n.coachSectionMissing)],
             AsyncError(:final error) => [
               ErrorMessage(ApiProblem.from(error).message(l10n)),
