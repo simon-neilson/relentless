@@ -36,11 +36,21 @@ class QueuedLog {
     photoCount: json['photoCount'] as int? ?? 0,
     favourite: switch (json['favourite']) {
       {
-        'kind': final String kind,
-        'id': final String id,
-        'name': final String name,
-      } =>
-        Favourite(FavouriteKind.values.byName(kind), id, name),
+            'kind': final String kind,
+            'id': final String id,
+            'name': final String name,
+          } &&
+          final Map<Object?, Object?> fav =>
+        Favourite(
+          FavouriteKind.values.byName(kind),
+          id,
+          name,
+          measure: switch (fav['measure']) {
+            final String measure => FoodMeasure.values.asNameMap()[measure],
+            _ => null,
+          },
+          amount: fav['amount'] as num?,
+        ),
       _ => null,
     },
     screen: (json['screen'] as Map?)?.cast<String, Object?>(),
@@ -77,6 +87,8 @@ class QueuedLog {
         'kind': favourite.kind.name,
         'id': favourite.id,
         'name': favourite.name,
+        'measure': ?favourite.measure?.name,
+        'amount': ?favourite.amount,
       },
     'screen': ?screen,
   };

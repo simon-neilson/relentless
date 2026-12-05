@@ -83,6 +83,18 @@ public class ProblemReports {
     }
 
     /**
+     * A coach or log turn that ended with no reply because its AI call failed, counted against
+     * the task. {@code cause} is the kind of failure and the API's error type, never request or
+     * answer text. Called from the turn, so it never throws.
+     */
+    @Transactional
+    public void recordTurnFailure(UUID userId, String task, String cause) {
+        rowLevelSecurity.bindUser(userId);
+        String detail = "AI turn failed · " + ProblemText.detail(cause);
+        upsert(userId, "server", "server", "", ProblemText.route("ai/" + task), detail, "", 1);
+    }
+
+    /**
      * A Something's off note. Words are optional; empty words are kept as none. A screenshot, when
      * the person kept it, is cleaned, sealed with the server's key and kept 30 days.
      */

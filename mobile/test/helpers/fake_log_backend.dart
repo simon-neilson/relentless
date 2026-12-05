@@ -585,13 +585,17 @@ class FakeLogBackend {
   // --- The library ---
 
   /// A food chip, which logs one entry when tapped.
-  void addFoodChip(String name, {num kcal = 100}) {
+  void addFoodChip(
+    String name, {
+    num kcal = 100,
+    String basis = 'PER_SERVING',
+  }) {
     final id = _id('f0000000');
     chipFoods.add({
       'id': id,
       'name': name,
       'aliases': <String>[],
-      'basis': 'PER_SERVING',
+      'basis': basis,
       'servingNote': null,
       'kcal': kcal,
       'proteinG': null,

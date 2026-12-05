@@ -5,6 +5,7 @@ import { CoachProblem } from '../coach/stream';
 import {
   dismissFailure,
   logFavourite,
+  described,
   preparePhoto,
   sendPhotos as postPhotos,
   startConversation,
@@ -420,16 +421,16 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
 
   /** Logs a favourite on the day being looked at, with no AI call (FR-FOOD-09). */
   const logOne = useCallback(
-    async (favourite: Favourite) => {
+    async (favourite: Favourite, amount?: number) => {
       try {
-        const result = await logFavourite(favourite, day().date);
+        const result = await logFavourite(favourite, day().date, amount);
         add([
           {
             kind: 'applied',
             key: keys.take(),
             applied: {
               kind: 'entries_logged',
-              summary: `Logged ${favourite.name}`,
+              summary: `Logged ${described(favourite, amount)}`,
               changesetId: result.changesetId,
             },
           },
