@@ -1576,6 +1576,57 @@
         ],
         "type": "object"
       },
+      "AppDayTotals": {
+        "properties": {
+          "activeKcal": {
+            "format": "double",
+            "maximum": 50000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "dataOrigin": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "distanceM": {
+            "format": "double",
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "floors": {
+            "format": "double",
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "steps": {
+            "format": "int32",
+            "maximum": 200000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "stepsByHour": {
+            "items": {
+              "format": "int32",
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 24,
+            "minItems": 24,
+            "type": "array"
+          },
+          "totalKcal": {
+            "format": "double",
+            "maximum": 50000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "AppleLinkRequest": {
         "properties": {
           "authorizationCode": {
@@ -6344,6 +6395,14 @@
             "maximum": 50000,
             "minimum": 0,
             "type": "number"
+          },
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/AppDayTotals"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
           },
           "asOf": {
             "format": "date-time",

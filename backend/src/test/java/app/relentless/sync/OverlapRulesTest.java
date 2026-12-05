@@ -141,4 +141,61 @@ class OverlapRulesTest {
                 .containsEntry("e", "f")
                 .containsEntry("f", "f");
     }
+
+    private static OverlapRules.Session<String> session(String key, int from, int to, String app) {
+        return new OverlapRules.Session<>(key, at(from), at(to), app, false);
+    }
+
+    @Test
+    void ofOverlappingSessionsFromDifferentAppsTheLongerWins() {
+        Map<String, String> counts = OverlapRules.longerSessionsWin(
+                List.of(session("phone", 0, 30, "phone.app"), session("watch", 5, 50, "watch.app")));
+
+        assertThat(counts).containsEntry("phone", "watch").containsEntry("watch", "watch");
+    }
+
+    @Test
+    void sessionsFromOneAppOrThatDoNotOverlapAllCount() {
+        Map<String, String> counts = OverlapRules.longerSessionsWin(List.of(
+                session("a", 0, 30, "watch.app"),
+                session("b", 20, 60, "watch.app"),
+                session("c", 60, 90, "phone.app")));
+
+        // c starts as b ends: touching isn't overlapping.
+        assertThat(counts).containsEntry("a", "a").containsEntry("b", "b").containsEntry("c", "c");
+    }
+
+    @Test
+    void aFixedSessionKeepsCountingAndBeatsALongerOne() {
+        Map<String, String> counts = OverlapRules.longerSessionsWin(List.of(
+                new OverlapRules.Session<>("old", at(0), at(20), "phone.app", true),
+                session("new", 0, 60, "watch.app")));
+
+        assertThat(counts).containsEntry("old", "old").containsEntry("new", "old");
+    }
+
+    @Test
+    void theAnswerDoesNotDependOnTheOrderSessionsArrive() {
+        List<OverlapRules.Session<String>> sessions = new ArrayList<>(List.of(
+                session("a", 0, 30, "one.app"),
+                session("b", 10, 70, "two.app"),
+                session("c", 60, 80, "one.app"),
+                session("d", 75, 85, "three.app"),
+                session("e", 200, 230, "one.app"),
+                session("f", 200, 230, "two.app")));
+        Map<String, String> first = OverlapRules.longerSessionsWin(sessions);
+        for (int i = 0; i < 20; i++) {
+            Collections.shuffle(sessions, new java.util.Random(i));
+            assertThat(OverlapRules.longerSessionsWin(sessions)).isEqualTo(first);
+        }
+        // b, the longest, beats a and c; d overlaps only c, which lost, and three.app's own: it
+        // counts. e and f are as long as each other: the first to start, then the first by key, wins.
+        assertThat(first)
+                .containsEntry("a", "b")
+                .containsEntry("b", "b")
+                .containsEntry("c", "b")
+                .containsEntry("d", "d")
+                .containsEntry("e", "e")
+                .containsEntry("f", "e");
+    }
 }

@@ -42,6 +42,7 @@ import java.util.OptionalDouble;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import org.springframework.web.ErrorResponseException;
 
 /**
  * Device data as entries, written through the logging feature's {@link EntryService}: entries get
@@ -329,6 +330,15 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
                 entry.measurement().value().doubleValue(),
                 value2 == null ? null : value2.doubleValue(),
                 entry.deleted()));
+    }
+
+    @Override
+    public boolean deviceEntryLive(UUID userId, UUID entryId) {
+        try {
+            return !entries.getBound(userId, entryId).deleted();
+        } catch (ErrorResponseException e) {
+            return false;
+        }
     }
 
     private List<Entry> measurements(UUID userId, LocalDate from, LocalDate to) {

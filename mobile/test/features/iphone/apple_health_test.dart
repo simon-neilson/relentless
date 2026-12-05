@@ -347,7 +347,8 @@ void main() {
       );
     });
 
-    test('the engine keeps the larger of the apps and Apple Health', () async {
+    test('the engine sends each app and Apple Health\'s own total, for the '
+        'server to choose (D74)', () async {
       final hour = DateTime(2026, 12, 4, 10);
       channel
         ..add(_sample(_steps, hour, value: 3000))
@@ -370,8 +371,10 @@ void main() {
       final day = backend
           .all((b) => b.days)
           .firstWhere((d) => d.date == '2026-12-04');
-      expect(day.steps, 3400);
-      expect(day.dataOrigins, [HealthKitSyncSource.combinedOrigin]);
+      expect(
+        {for (final app in day.apps!) app.dataOrigin: app.steps},
+        {_watch: 3000, _phone: 2000, HealthKitSyncSource.combinedOrigin: 3400},
+      );
     });
   });
 

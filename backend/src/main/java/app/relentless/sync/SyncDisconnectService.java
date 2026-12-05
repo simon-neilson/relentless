@@ -51,6 +51,7 @@ public class SyncDisconnectService {
     private final DeviceDayHubRepository hubDays;
     private final DeviceEntryWriter entries;
     private final ReadingContest readingContest;
+    private final SyncIngestService ingest;
     private final WorkoutSessions workouts;
     private final ChangesetService changesets;
     private final RowLevelSecurity rowLevelSecurity;
@@ -69,6 +70,7 @@ public class SyncDisconnectService {
             DeviceDayHubRepository hubDays,
             DeviceEntryWriter entries,
             ReadingContest readingContest,
+            SyncIngestService ingest,
             WorkoutSessions workouts,
             ChangesetService changesets,
             RowLevelSecurity rowLevelSecurity,
@@ -85,6 +87,7 @@ public class SyncDisconnectService {
         this.hubDays = hubDays;
         this.entries = entries;
         this.readingContest = readingContest;
+        this.ingest = ingest;
         this.workouts = workouts;
         this.changesets = changesets;
         this.rowLevelSecurity = rowLevelSecurity;
@@ -133,6 +136,7 @@ public class SyncDisconnectService {
         }
         refs.deleteAllInBatch(own);
         settleReadings(userId, hub, own);
+        ingest.settleSessionsAfterDisconnect(userId, hub, own);
         hubDays.deleteAllInBatch(hubDays.findByUserIdAndHub(userId, hub.id()));
         int days = 0;
         if (!otherHubInUse) {

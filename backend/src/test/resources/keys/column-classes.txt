@@ -593,6 +593,7 @@ external_ref.active_kcal SEALED
 external_ref.total_kcal SEALED
 external_ref.reading_value SEALED
 external_ref.reading_value2 SEALED
+external_ref.held_record SEALED
 
 # food_entry
 food_entry.id READABLE

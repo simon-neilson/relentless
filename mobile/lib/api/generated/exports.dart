@@ -232,6 +232,7 @@ export 'conversations/models/conversation_view_pending_question.dart';
 export 'conversations/models/post_api_v1_conversations_by_id_photos_request.dart';
 export 'conversations/models/sse_emitter.dart';
 export 'device_sync/device_sync_client.dart';
+export 'device_sync/models/app_day_totals.dart';
 export 'device_sync/models/deletion.dart';
 export 'device_sync/models/device_daily_summaries.dart';
 export 'device_sync/models/device_daily_summary.dart';
