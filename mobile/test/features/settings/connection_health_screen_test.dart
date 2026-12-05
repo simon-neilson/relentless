@@ -220,6 +220,7 @@ void main() {
       {
         'device': 'SM-R960',
         'app': 'com.sec.android.app.shealth',
+        'name': 'Galaxy Watch',
         'firstArrivedAt': '2026-09-01T00:00:00Z',
         'lastArrivedAt': '2026-11-28T08:00:00Z',
       },
