@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/coaching/ask_screen.dart';
 import 'package:relentless/features/log/log_screen.dart';
 import 'package:relentless/features/log/chat_widgets.dart';
+import 'package:relentless/features/log/favourites.dart';
 import 'package:relentless/features/profile/profile_screen.dart';
 
 import '../../helpers/app_harness.dart';
@@ -546,6 +547,12 @@ void main() {
         ),
         findsOneWidget,
       );
+
+      // The count shows for a few seconds after a tap, then the chip is just
+      // its name again.
+      await tester.pump(FavouritesRow.countShownFor);
+      await tester.settle();
+      expect(find.byKey(const ValueKey('favouriteCount')), findsNothing);
     });
 
     testWidgets('the date chip back-dates what you log', (tester) async {

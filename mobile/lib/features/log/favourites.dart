@@ -251,15 +251,44 @@ List<Favourite> _favourites(ChipsResponse chips) => [
 
 /// The favourites as a row of chips, scrolling sideways (D76). A tap on a
 /// food adds a serve to the day's entry of it, and the chip shows the day's
-/// count; a long press opens its amount for the day, to set or delete. A food
-/// measured by weight or volume with no serve yet asks how much first.
-class FavouritesRow extends ConsumerWidget {
+/// count ("2 today") for a few seconds, then goes back to its name (Simon,
+/// 5 Dec 2026); a long press opens its amount for the day, to set or delete.
+/// A food measured by weight or volume with no serve yet asks how much first.
+class FavouritesRow extends ConsumerStatefulWidget {
   const FavouritesRow({super.key, required this.onTap});
 
   final ValueChanged<Favourite> onTap;
 
+  /// How long a chip shows the day's count after a tap.
+  static const countShownFor = Duration(seconds: 4);
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FavouritesRow> createState() => _FavouritesRowState();
+}
+
+class _FavouritesRowState extends ConsumerState<FavouritesRow> {
+  /// The food whose count shows, for a few seconds after it was tapped.
+  String? _counting;
+  Timer? _hide;
+
+  ValueChanged<Favourite> get onTap => widget.onTap;
+
+  void _tapped(Favourite favourite) {
+    _hide?.cancel();
+    setState(() => _counting = favourite.id);
+    _hide = Timer(FavouritesRow.countShownFor, () {
+      if (mounted) setState(() => _counting = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _hide?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final favourites = ref.watch(favouritesProvider).value ?? const [];
     if (favourites.isEmpty) return const SizedBox.shrink();
     final day = ref.watch(logDateProvider);
@@ -278,7 +307,7 @@ class FavouritesRow extends ConsumerWidget {
           final entry = favourite.kind == FavouriteKind.food
               ? onDay[favourite.id]
               : null;
-          final count = entry?.serves;
+          final count = _counting == favourite.id ? entry?.serves : null;
           return GestureDetector(
             onLongPress: favourite.kind == FavouriteKind.food
                 ? () => _set(context, ref, favourite, entry)
@@ -296,9 +325,14 @@ class FavouritesRow extends ConsumerWidget {
                   ],
                 ],
               ),
-              onPressed: () => favourite.needsAmount && entry == null
-                  ? _set(context, ref, favourite, entry)
-                  : onTap(favourite),
+              onPressed: () {
+                if (favourite.needsAmount && entry == null) {
+                  _set(context, ref, favourite, entry);
+                  return;
+                }
+                if (favourite.kind == FavouriteKind.food) _tapped(favourite);
+                onTap(favourite);
+              },
               backgroundColor: TokenColors.surfacePill,
               side: BorderSide(
                 color: count != null && count > 0
@@ -329,6 +363,7 @@ class FavouritesRow extends ConsumerWidget {
           await ref.read(logChatProvider.notifier).deleteEntry(id, deleted);
         }
       case FoodAmountSet(:final value, :final inServes):
+        if (mounted) _tapped(favourite);
         onTap(favourite.withAmount(value, inServes: inServes));
     }
   }
