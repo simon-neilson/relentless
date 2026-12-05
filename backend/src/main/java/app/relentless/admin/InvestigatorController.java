@@ -4,7 +4,10 @@ import app.relentless.admin.AdminApi.AdminProblemsResponse;
 import app.relentless.common.web.Problems;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.persistence.EntityManager;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.CacheControl;
@@ -52,6 +55,48 @@ class InvestigatorController {
                         .cacheControl(CacheControl.noStore())
                         .body(jpeg))
                 .orElseThrow(() -> Problems.notFound("No screenshot by that ref, or it's been erased."));
+    }
+
+    /**
+     * Whether the server's pokes get through (FR-ADM-19): when it last tried, when one last got
+     * through, what the last one got back, and what's waiting. Times, a status and an error's kind
+     * only. Not audited: it holds nothing about anyone.
+     */
+    @GetMapping("/api/v1/investigator/poke")
+    InvestigatorPoke poke() {
+        Object[] r = (Object[]) entityManager
+                .createNativeQuery("select * from investigation_poke_state()")
+                .getSingleResult();
+        return new InvestigatorPoke(
+                instant(r[0]),
+                instant(r[1]),
+                (Integer) r[2],
+                (String) r[3],
+                instant(r[4]),
+                Boolean.TRUE.equals(r[5]),
+                Boolean.TRUE.equals(r[6]));
+    }
+
+    /** The poke's state: see {@link #poke()}. */
+    record InvestigatorPoke(
+            @Nullable Instant lastAt,
+            @Nullable Instant lastOkAt,
+            @Nullable Integer lastStatus,
+            @Nullable String lastError,
+            @Nullable Instant windowFrom,
+            boolean notePending,
+            boolean problemPending) {}
+
+    private static @Nullable Instant instant(@Nullable Object value) {
+        return switch (value) {
+            case null -> null;
+            case Instant i -> i;
+            case OffsetDateTime o -> o.toInstant();
+            case Timestamp t -> t.toInstant();
+            default ->
+                throw new IllegalStateException(
+                        "Not a time: " + value.getClass().getSimpleName());
+        };
     }
 
     private UUID admin() {

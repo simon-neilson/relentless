@@ -38,7 +38,8 @@ class InvestigatorIntegrationTest extends IntegrationTest {
         ownerJdbc().queryForObject("select app.grant_admin(?)", String.class, admin.email());
         ownerJdbc()
                 .update("update app.investigation_poke set last_at = null, window_from = null,"
-                        + " note_pending = false, problem_pending = false");
+                        + " note_pending = false, problem_pending = false, last_ok_at = null,"
+                        + " last_status = null, last_error = null");
     }
 
     @AfterEach
@@ -149,6 +150,28 @@ class InvestigatorIntegrationTest extends IntegrationTest {
         assertThat(again).hasSize(1);
         assertThat(again.getFirst().get("reason")).isEqualTo("note");
         assertThat(again.getFirst().get("since")).isEqualTo(since);
+    }
+
+    @Test
+    void theInvestigatorSeesWhetherPokesGetThrough() {
+        claim(true, false, "0 seconds", "0 seconds");
+        ownerJdbc()
+                .queryForObject("select app.investigation_poke_outcome(401, 'authentication_error: x')", Object.class);
+
+        MvcTestResult refused = investigator("/api/v1/investigator/poke", KEY);
+        assertThat(refused).hasStatusOk();
+        JsonNode state = api.body(refused);
+        assertThat(state.get("lastStatus").asInt()).isEqualTo(401);
+        assertThat(state.get("lastError").asString()).isEqualTo("authentication_error: x");
+        assertThat(state.get("lastAt").isNull()).isFalse();
+        assertThat(state.get("lastOkAt").isNull()).isTrue();
+
+        ownerJdbc().queryForObject("select app.investigation_poke_outcome(200, '')", Object.class);
+        JsonNode ok = api.body(investigator("/api/v1/investigator/poke", KEY));
+        assertThat(ok.get("lastOkAt").isNull()).isFalse();
+        assertThat(ok.get("lastError").isNull()).isTrue();
+
+        assertThat(investigator("/api/v1/investigator/poke", null)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
