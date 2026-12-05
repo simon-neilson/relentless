@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:relentless/features/trends/trends_screen.dart';
 import 'package:relentless/routing/app_routes.dart';
 import 'package:relentless/ui/goal_chart.dart';
+import 'package:relentless/ui/metric_tile.dart';
 import 'package:relentless/features/stats/show_working.dart';
 import 'package:relentless/features/trends/body_energy_chart.dart';
 import 'package:relentless/features/trends/metric_screen.dart';
@@ -117,7 +118,14 @@ void main() {
     );
     expect(tester.widget<GoalChart>(find.byType(GoalChart)).bars, isFalse);
 
-    await tester.tap(find.text('Latest, smoothed').last);
+    // The readings card sits between the chart and the tiles.
+    expect(find.byKey(const ValueKey('readingsCard')), findsOneWidget);
+    final tile = find.descendant(
+      of: find.byType(MetricTile),
+      matching: find.text('Latest, smoothed'),
+    );
+    await tester.scrollUntilVisible(tile, 200);
+    await tester.tap(tile);
     await tester.settle();
     expect(find.byType(WorkingPanel), findsOneWidget);
   });

@@ -34,6 +34,8 @@ import 'goals_section.dart';
 import 'gym_attendance.dart';
 import 'trends_data.dart';
 
+part 'trends_sections.dart';
+
 /// Trends (SPEC §7.4, FR-TRD-02 to FR-TRD-05): the body and energy chart first,
 /// with its headline figures, each showing its working, then the other charts.
 ///
@@ -68,14 +70,7 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
       child: TabPage(
         title: widget.asGoals ? l10n.tabGoals : l10n.tabTrends,
         children: [
-          if (widget.asGoals) ...[
-            if (GoalsSection.goalsOf(ref) case final goals?) ...[
-              const GoalWeekStrip(),
-              GoalCards(goals: goals),
-            ] else
-              const _NoGoals(),
-            SectionLabel(l10n.goalsEverythingElse),
-          ],
+          if (widget.asGoals) ..._goals(l10n),
           const PeriodPicker(),
           if (syncing)
             Padding(
@@ -86,38 +81,7 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
               ),
             ),
           // While a chart reloads, such as after a sync, the last one stays.
-          ...switch (chart) {
-            AsyncValue(:final value?) => [
-              if (!widget.asGoals && GoalsSection.goalsOf(ref) != null)
-                const GoalsSection(),
-              _ChartCard(
-                chart: value,
-                lines: _lines,
-                onToggle: (line, on) =>
-                    setState(() => on ? _lines.add(line) : _lines.remove(line)),
-              ),
-              _Headlines(chart: value),
-              if (GymAttendanceCard.of(ref) != null) const GymAttendanceCard(),
-              const _MoreCharts(),
-              const _Estimates(),
-            ],
-            AsyncError(:final error) => [
-              GlassCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ErrorMessage(ApiProblem.from(error).message(l10n)),
-                    TextButton(
-                      onPressed: () =>
-                          ref.invalidate(bodyEnergyProvider(range.window)),
-                      child: Text(l10n.tryAgain),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            _ => [_Loading(label: l10n.trendsLoading)],
-          },
+          ..._charts(l10n, chart, range.window),
           // A demo account takes in no photos (FR-ACC-12).
           if (LogFeatures.bodyPhotos && !ref.watch(demoAccountProvider))
             const _BodyPhotosCard(),
@@ -126,6 +90,53 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
       ),
     );
   }
+
+  /// The goal cards on the Goals tab, or a way to set some.
+  List<Widget> _goals(AppLocalizations l10n) => [
+    if (GoalsSection.goalsOf(ref) case final goals?) ...[
+      const GoalWeekStrip(),
+      GoalCards(goals: goals),
+    ] else
+      const _NoGoals(),
+    SectionLabel(l10n.goalsEverythingElse),
+  ];
+
+  /// The chart and everything under it, or why it couldn't load.
+  List<Widget> _charts(
+    AppLocalizations l10n,
+    AsyncValue<ChartResponse> chart,
+    String window,
+  ) => switch (chart) {
+    AsyncValue(:final value?) => [
+      if (!widget.asGoals && GoalsSection.goalsOf(ref) != null)
+        const GoalsSection(),
+      _ChartCard(
+        chart: value,
+        lines: _lines,
+        onToggle: (line, on) =>
+            setState(() => on ? _lines.add(line) : _lines.remove(line)),
+      ),
+      _Headlines(chart: value),
+      if (GymAttendanceCard.of(ref) != null) const GymAttendanceCard(),
+      const _MoreCharts(),
+      const _Estimates(),
+    ],
+    AsyncError(:final error) => [
+      GlassCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ErrorMessage(ApiProblem.from(error).message(l10n)),
+            TextButton(
+              onPressed: () => ref.invalidate(bodyEnergyProvider(window)),
+              child: Text(l10n.tryAgain),
+            ),
+          ],
+        ),
+      ),
+    ],
+    _ => [_Loading(label: l10n.trendsLoading)],
+  };
 }
 
 /// The Goals tab with no goals yet: a way to set them with the coach, as
@@ -393,436 +404,6 @@ class _ChartCard extends ConsumerWidget {
         ChartLine.deficit => l10n.chartBalance,
         ChartLine.bmr => l10n.estimatedBmrShort,
       };
-}
-
-class _Headlines extends ConsumerWidget {
-  const _Headlines({required this.chart});
-
-  final ChartResponse chart;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final weightUnit = ref.watch(bodyWeightUnitProvider).symbol(l10n);
-    final summary = chart.summary;
-    final days = chart.days ?? const <ChartDay>[];
-    final end = days.isEmpty ? null : DateTime.parse(days.last.date!);
-    final from = chart.window?.from == null
-        ? null
-        : DateFormat(
-            'd MMM',
-            'en_AU',
-          ).format(DateTime.parse(chart.window!.from!));
-    final last = days.isEmpty ? null : days.last;
-    final lowConfidence = last?.bmrLowConfidence ?? false;
-    return Column(
-      children: [
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _Headline(
-                  label: l10n.weightTrend,
-                  value: StatsFormat.oneDp(summary?.weightTrend),
-                  unit: weightUnit,
-                  change: summary?.weightChange == null
-                      ? null
-                      : l10n.changeSince(
-                          StatsFormat.change(summary!.weightChange),
-                          from ?? '',
-                        ),
-                  onTap: summary?.weightTrend == null
-                      ? null
-                      : () => showWorking(
-                          context,
-                          workingFor('weight.trend', on: end),
-                        ),
-                ),
-              ),
-              const SizedBox(width: TokenSpace.s10),
-              Expanded(
-                child: _Headline(
-                  label: l10n.waistTrend,
-                  value: StatsFormat.oneDp(summary?.waistTrend),
-                  unit: l10n.cm,
-                  change: summary?.waistChange == null
-                      ? null
-                      : l10n.changeSince(
-                          StatsFormat.change(summary!.waistChange),
-                          from ?? '',
-                        ),
-                  onTap: summary?.waistTrend == null
-                      ? null
-                      : () => showWorking(
-                          context,
-                          workingFor('measurement.waist.trend', on: end),
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: TokenSpace.s10),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _Headline(
-                  label: l10n.smoothedDeficit,
-                  value: StatsFormat.whole(summary?.balanceSmoothed?.abs()),
-                  unit: (summary?.balanceSmoothed ?? 0) > 0
-                      ? l10n.balanceSurplusCaption
-                      : l10n.balanceDeficitCaption,
-                  onTap: summary?.balanceSmoothed == null
-                      ? null
-                      : () => showWorking(
-                          context,
-                          workingFor('energy.balanceSmoothed', on: end),
-                        ),
-                ),
-              ),
-              const SizedBox(width: TokenSpace.s10),
-              Expanded(
-                child: _Headline(
-                  label: l10n.estimatedBmrShort,
-                  value: StatsFormat.whole(summary?.bmr),
-                  unit: l10n.kcal,
-                  // The words its Show the working sheet says beside the
-                  // figure, which the server writes (SPEC §5.3).
-                  note: summary?.bmrNote,
-                  warning: lowConfidence,
-                  onTap: summary?.bmr == null
-                      ? null
-                      : () => showWorking(
-                          context,
-                          workingFor('bmr.estimate', on: end),
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Headline extends StatelessWidget {
-  const _Headline({
-    required this.label,
-    required this.value,
-    required this.unit,
-    this.change,
-    this.note,
-    this.warning = false,
-    this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final String unit;
-  final String? change;
-  final String? note;
-  final bool warning;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    const radius = BorderRadius.all(Radius.circular(TokenRadius.tile));
-    return Semantics(
-      button: onTap != null,
-      child: Material(
-        color: TokenColors.surfaceGlass,
-        shape: const RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: TokenColors.borderGlass),
-        ),
-        child: InkWell(
-          borderRadius: radius,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(TokenSpace.s14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: TokenText.caption.copyWith(
-                          color: TokenColors.textMuted,
-                        ),
-                      ),
-                    ),
-                    if (onTap != null)
-                      const Icon(
-                        LucideIcons.info,
-                        size: 12,
-                        color: TokenColors.textMuted,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: TokenSpace.s4),
-                Text.rich(
-                  TextSpan(
-                    text: value,
-                    children: [
-                      TextSpan(
-                        text: ' $unit',
-                        style: TokenText.caption.copyWith(
-                          color: TokenColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                  style: TokenText.displayM.copyWith(fontSize: 22),
-                ),
-                if (change != null) ...[
-                  const SizedBox(height: TokenSpace.s4),
-                  GradientText(
-                    change!,
-                    style: TokenText.caption.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-                if (note != null) ...[
-                  const SizedBox(height: TokenSpace.s4),
-                  Row(
-                    children: [
-                      if (warning) ...[
-                        const Icon(
-                          LucideIcons.triangleAlert,
-                          size: 12,
-                          color: TokenColors.statusWarning,
-                        ),
-                        const SizedBox(width: TokenSpace.s4),
-                      ],
-                      Expanded(
-                        child: Text(
-                          note!,
-                          style: TokenText.caption.copyWith(
-                            color: warning
-                                ? TokenColors.statusWarning
-                                : TokenColors.textMuted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The other charts (FR-TRD-02): intake, balance and protein, any measurement,
-/// sleep and heart rate, how often you work out and drink, and training volume.
-class _MoreCharts extends ConsumerWidget {
-  const _MoreCharts();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final types = ref.watch(measurementTypesProvider).value ?? const [];
-    final window = ref.watch(trendRangeProvider).window;
-    final candidates = [
-      ...chartMetrics(l10n, sessions: ref.watch(sessionCatalogProvider).value),
-      for (final type in types)
-        if (type.key != 'weight' &&
-            type.key != 'waist' &&
-            type.archivedAt == null &&
-            type.valueKind != MeasurementTypeViewValueKind.text)
-          (
-            'measurement.${type.key}',
-            type.label ?? type.key!,
-            LucideIcons.ruler,
-          ),
-    ];
-    // Only the charts with data in the period; all of them if that can't be
-    // checked, so a failed check never hides one.
-    final withData = ref.watch(
-      metricsWithDataProvider((
-        metrics: [for (final (metric, _, _) in candidates) metric].join(','),
-        window: window,
-      )),
-    );
-    final inPeriod = switch (withData) {
-      AsyncValue(:final value?) => [
-        for (final c in candidates)
-          if (value.containsKey(c.$1)) c,
-      ],
-      AsyncError() => candidates,
-      _ => null,
-    };
-    // A chart whose metric has no source, or is ignored, keeps its history
-    // under Past data, collapsed (FR-MET-03). Unknown states show.
-    final states = statesOf(ref, [
-      for (final (metric, _, _) in candidates) metric,
-    ]);
-    final metrics = inPeriod == null
-        ? null
-        : [
-            for (final c in inPeriod)
-              if (showMetric(states, c.$1)) c,
-          ];
-    final past = inPeriod == null
-        ? const <(String, String, IconData)>[]
-        : [
-            for (final c in inPeriod)
-              if (!showMetric(states, c.$1)) c,
-          ];
-    final hub = ref.watch(metricHubProvider);
-
-    Widget chartRow((String, String, IconData) c, {bool quiet = false}) {
-      final (metric, label, icon) = c;
-      final state = states?[metric];
-      return ListTile(
-        key: ValueKey('chart-$metric'),
-        leading: Icon(icon, size: 20, color: TokenColors.textMuted),
-        title: Text(
-          label,
-          style: TokenText.bodyS.copyWith(
-            color: quiet ? TokenColors.textMuted : null,
-          ),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (state != null && state.isLate)
-              MetricLateBadge(
-                key: ValueKey('late-$metric'),
-                onTap: () => showMetricStateSheet(context, state, hub: hub),
-              ),
-            const SizedBox(width: TokenSpace.s8),
-            const Icon(
-              LucideIcons.chevronRight,
-              size: 18,
-              color: TokenColors.textMuted,
-            ),
-          ],
-        ),
-        onTap: () => context.push(AppRoutes.trendsMetric(metric)),
-      );
-    }
-
-    return GlassCard(
-      padding: const EdgeInsets.symmetric(vertical: TokenSpace.s10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 6, 18, 4),
-            child: SectionLabel(l10n.moreCharts),
-          ),
-          if (metrics == null)
-            const Padding(
-              padding: EdgeInsets.all(TokenSpace.s16),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (metrics.isEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
-              child: Text(
-                l10n.noOtherChartsWithData,
-                style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-              ),
-            ),
-          for (final c in metrics ?? const <(String, String, IconData)>[])
-            chartRow(c),
-          if (past.isNotEmpty)
-            Theme(
-              data: Theme.of(context)
-                  .copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                key: const ValueKey('pastData'),
-                tilePadding: const EdgeInsets.symmetric(horizontal: 18),
-                title: Text(
-                  l10n.trendsPastData(past.length),
-                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-                ),
-                subtitle: Text(
-                  l10n.trendsPastDataNote,
-                  style: TokenText.caption.copyWith(
-                    color: TokenColors.textMuted,
-                  ),
-                ),
-                children: [for (final c in past) chartRow(c, quiet: true)],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Estimates worked out from measurements, such as visceral fat (FR-MEAS-06).
-/// Listed whether or not there's data yet: with none, the screen says which
-/// measurements it needs. Hidden while it loads or if it can't be read.
-class _Estimates extends ConsumerWidget {
-  const _Estimates();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final estimates = ref.watch(estimatesProvider).value?.estimates;
-    if (estimates == null || estimates.isEmpty) return const SizedBox.shrink();
-    return GlassCard(
-      padding: const EdgeInsets.symmetric(vertical: TokenSpace.s10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 6, 18, 4),
-            child: SectionLabel(l10n.estimatesSection),
-          ),
-          for (final estimate in estimates)
-            if (estimate.equation case EstimateEquation(
-              :final key?,
-              :final label?,
-            ))
-              ListTile(
-                leading: const Icon(
-                  LucideIcons.gauge,
-                  size: 20,
-                  color: TokenColors.textMuted,
-                ),
-                title: Text(label, style: TokenText.bodyS),
-                subtitle: Text(
-                  switch (estimate.latest?.value) {
-                    final num value => [
-                      NumberFormat.decimalPatternDigits(
-                        decimalDigits: (estimate.equation!.decimals ?? 0)
-                            .toInt(),
-                      ).format(value),
-                      if (estimate.equation!.unit case final unit?
-                          when unit != 'ratio')
-                        unit,
-                    ].join(' '),
-                    _ => l10n.estimateNotYet,
-                  },
-                  style: TokenText.caption.copyWith(
-                    color: TokenColors.textMuted,
-                  ),
-                ),
-                trailing: const Icon(
-                  LucideIcons.chevronRight,
-                  size: 18,
-                  color: TokenColors.textMuted,
-                ),
-                onTap: () => context.push(AppRoutes.trendsEstimate(key)),
-              ),
-        ],
-      ),
-    );
-  }
 }
 
 /// The charts listed under the body and energy chart, other than measurement

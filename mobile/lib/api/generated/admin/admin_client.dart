@@ -9,6 +9,12 @@ import 'models/admin_access_response.dart' as models show AdminAccessResponse;
 import 'models/admin_ai_usage_response.dart'
     as models
     show AdminAiUsageResponse;
+import 'models/admin_app_minimum_request.dart'
+    as models
+    show AdminAppMinimumRequest;
+import 'models/admin_app_versions_response.dart'
+    as models
+    show AdminAppVersionsResponse;
 import 'models/admin_demo_profile.dart' as models show AdminDemoProfile;
 import 'models/admin_demo_profile_request.dart'
     as models
@@ -91,6 +97,88 @@ class AdminClient {
       cancelToken: cancelToken,
     );
     return models.AdminAiUsageResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// App versions
+  ///
+  /// For each app, the latest published build, the minimum in the server's configuration, the minimum set here and the one in force. Admins only (FR-ADM-20).
+  Future<models.AdminAppVersionsResponse> getAdminAppVersions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/app-versions",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.AdminAppVersionsResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Set an app's minimum build
+  ///
+  /// Builds older than it are stopped until they're updated; null clears it. One newer than the latest published build is refused. Audited. Admins only (FR-ADM-20).
+  Future<models.AdminAppVersionsResponse> putAdminAppVersionsByPlatform({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String platform,
+    required models.AdminAppMinimumRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(platform))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/admin/app-versions/" + Uri.encodeComponent(platform),
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.AdminAppVersionsResponse.fromJson(
       response.data as Map<String, Object?>,
     );
   }

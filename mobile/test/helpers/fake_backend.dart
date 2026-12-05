@@ -540,7 +540,24 @@ class FakeBackend implements HttpClientAdapter {
       ownReminders.removeWhere((r) => r['id'] == id);
       return ResponseBody.fromString('', 204);
     };
+    // After a section's text is saved (D78): a section with targets is looked
+    // at, and [goalChangesFound] of its suggestions wait.
+    prefixHandlers['POST /api/v1/context/sections/'] = (request) {
+      final parts = request.options.path.split('/');
+      if (!request.options.path.endsWith('/targets/after-save')) {
+        return problem(404, 'Not found.');
+      }
+      final sectionId = parts[parts.length - 3];
+      final holdsGoals = targets.any((t) => t['sectionId'] == sectionId);
+      return json(200, {
+        'checked': holdsGoals,
+        'waiting': holdsGoals ? goalChangesFound : 0,
+      });
+    };
   }
+
+  /// How many goal changes looking at a saved section finds (D78).
+  int goalChangesFound = 0;
 
   /// Handlers for paths with a part that varies, such as a date, keyed by
   /// method and the path up to it: `GET /api/v1/stats/days/`.

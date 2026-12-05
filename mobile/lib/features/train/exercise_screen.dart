@@ -31,6 +31,8 @@ import 'unit_sheet.dart';
 import 'weight_rules.dart';
 import 'weight_units.dart';
 
+part 'exercise_report.dart';
+
 /// How far back an exercise's page looks.
 enum ExercisePeriod { threeMonths, year, all }
 
@@ -334,347 +336,6 @@ final _day = DateFormat('d MMM');
 String _date(String? iso) =>
     iso == null ? '' : _day.format(DateTime.parse(iso));
 
-class _Report extends ConsumerWidget {
-  const _Report({
-    required this.report,
-    required this.item,
-    required this.quantities,
-    required this.period,
-    required this.onPeriod,
-    required this.onChanged,
-  });
-
-  final ExerciseReport report;
-  final ExerciseItem item;
-  final Set<SetQuantity> quantities;
-  final ExercisePeriod period;
-  final ValueChanged<ExercisePeriod> onPeriod;
-
-  /// A set was changed: the page loads again.
-  final VoidCallback onChanged;
-
-  Future<void> _openSet(
-    BuildContext context,
-    WidgetRef ref,
-    String? workoutId,
-    String? setId,
-  ) async {
-    if (workoutId == null || setId == null) return;
-    final changed = await openSetEditor(
-      context,
-      ref,
-      workoutId: workoutId,
-      setId: setId,
-      onOpenSession: () => context.push(AppRoutes.trainSessionView(workoutId)),
-      onUndone: onChanged,
-    );
-    if (changed) {
-      onChanged();
-      ref.invalidate(exerciseSummariesProvider);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final history = report.history ?? const <ExerciseSession>[];
-    final records = report.records;
-    final reps = records?.mostRepsAtLoad ?? const <RepsAtLoad>[];
-    final weights = isWeightAndReps(quantities);
-    // Records and volumes are worked out in kg and shown in the exercise's
-    // unit; a record set typed in it shows as typed (FR-TRN-49).
-    final unit =
-        WeightUnit.from(report.weightUnit) ??
-        WeightUnit.from(item.weightUnit) ??
-        WeightUnit.kg;
-    final symbol = unit.symbol(l10n);
-    final heaviest = records?.heaviestSet;
-    final counted = [
-      for (final h in history)
-        if ((h.volume ?? 0) > 0) h,
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (weights && records?.heaviestLoad != null) ...[
-          GlassCard(
-            hero: true,
-            padding: const EdgeInsets.all(TokenSpace.s16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _Record(
-                      label: l10n.trainHeaviest,
-                      value:
-                          WeightUnit.from(heaviest?.enteredUnit) == unit &&
-                              heaviest?.enteredAmount != null
-                          ? TrainFormat.load(heaviest?.enteredAmount)
-                          : WeightFormat.load(records?.heaviestLoad, unit),
-                      unit: symbol,
-                      on: records?.heaviestSet?.occurredOn,
-                      onTap: () => _openSet(
-                        context,
-                        ref,
-                        records?.heaviestSet?.workoutId,
-                        records?.heaviestSet?.setId,
-                      ),
-                    ),
-                    _Record(
-                      label: l10n.trainBestE1rm,
-                      value: WeightFormat.load(records?.bestE1rm, unit),
-                      unit: symbol,
-                      on: records?.bestE1rmSet?.occurredOn,
-                      onTap: () => _openSet(
-                        context,
-                        ref,
-                        records?.bestE1rmSet?.workoutId,
-                        records?.bestE1rmSet?.setId,
-                      ),
-                    ),
-                    _Record(
-                      label: l10n.trainBestSession,
-                      value: WeightFormat.volume(records?.bestVolume, unit),
-                      unit: symbol,
-                      on: records?.bestVolumeOn,
-                      onTap: records?.bestVolumeWorkoutId == null
-                          ? null
-                          : () => context.push(
-                              AppRoutes.trainSessionView(
-                                records!.bestVolumeWorkoutId!,
-                              ),
-                            ),
-                    ),
-                  ],
-                ),
-                if ((report.stallWeeks ?? 0) > 0) ...[
-                  const SizedBox(height: TokenSpace.s10),
-                  Text(
-                    l10n.trainStalledFor(report.stallWeeks!),
-                    style: reportMuted.copyWith(
-                      color: TokenColors.statusWarning,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: TokenLayout.cardGap),
-        ],
-        if (weights && reps.isNotEmpty) ...[
-          ReportCard(
-            label: l10n.trainMostRepsLabel,
-            children: [
-              Wrap(
-                spacing: TokenSpace.s8,
-                runSpacing: TokenSpace.s8,
-                children: [
-                  for (final m in reps.take(6))
-                    ActionChip(
-                      label: Text(
-                        '${TrainFormat.set(loadIn(m.load, unit), m.reps)} · '
-                        '${_date(m.occurredOn)}',
-                      ),
-                      onPressed: m.setId == null
-                          ? null
-                          : () => _openSet(context, ref, m.workoutId, m.setId),
-                    ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: TokenLayout.cardGap),
-        ],
-        if (weights)
-          ReportCard(
-            label: l10n.trainOverTime,
-            children: [
-              Segmented<ExercisePeriod>(
-                semanticLabel: l10n.trainPeriodLabel,
-                segments: [
-                  (ExercisePeriod.threeMonths, l10n.trainPeriod3m),
-                  (ExercisePeriod.year, l10n.trainPeriod1y),
-                  (ExercisePeriod.all, l10n.trainPeriodAll),
-                ],
-                selected: period,
-                onSelected: onPeriod,
-              ),
-              const SizedBox(height: TokenSpace.s12),
-              if (counted.length > 1) ...[
-                SizedBox(
-                  height: 130,
-                  child: Semantics(
-                    label: l10n.trainChartSemantics(counted.length),
-                    child: CustomPaint(
-                      painter: LinesPainter([
-                        [for (final h in counted) h.bestE1rm?.toDouble()],
-                        [for (final h in counted) h.volume?.toDouble()],
-                      ]),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: TokenSpace.s4),
-                Row(
-                  children: [
-                    Text(_date(counted.first.occurredOn), style: reportMuted),
-                    const Spacer(),
-                    Text(_date(counted.last.occurredOn), style: reportMuted),
-                  ],
-                ),
-                const SizedBox(height: TokenSpace.s8),
-                Wrap(
-                  spacing: TokenSpace.s16,
-                  runSpacing: TokenSpace.s4,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const ChartKey(color: TokenColors.textPrimary),
-                        const SizedBox(width: 6),
-                        TermHelp(
-                          term: l10n.trainE1rm,
-                          meaning: l10n.termE1rmMeaning,
-                          style: reportMuted,
-                        ),
-                      ],
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const ChartKey(
-                          color: TokenColors.accentLight,
-                          dashed: true,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(l10n.trainVolume, style: reportMuted),
-                      ],
-                    ),
-                  ],
-                ),
-              ] else
-                Text(l10n.trainNoHistory, style: reportMuted),
-            ],
-          ),
-        const SizedBox(height: TokenLayout.cardGap),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, TokenSpace.s8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: SectionLabel(l10n.trainSessionsHeading(history.length)),
-              ),
-              if (history.isNotEmpty)
-                Text(l10n.trainTapSetToChange, style: reportMuted),
-            ],
-          ),
-        ),
-        if (history.isEmpty)
-          Text(l10n.trainNoHistory, style: reportMuted)
-        else
-          GlassCard(
-            padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, h) in history.reversed.indexed) ...[
-                  if (i > 0) const ReportDivider(),
-                  _SessionBlock(
-                    session: h,
-                    exercise: item.name ?? '',
-                    previous: history.length - 2 - i >= 0
-                        ? history[history.length - 2 - i]
-                        : null,
-                    quantities: quantities,
-                    unit: item.unit,
-                    weightUnit: unit,
-                    records: records,
-                    onOpenSession: h.workoutId == null
-                        ? null
-                        : () => context.push(
-                            AppRoutes.trainSessionView(h.workoutId!),
-                          ),
-                    onSet: (set) => _openSet(context, ref, h.workoutId, set.id),
-                  ),
-                ],
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// A record: its label, figure and the date of the set that made it, which
-/// opens that set.
-class _Record extends StatelessWidget {
-  const _Record({
-    required this.label,
-    required this.value,
-    required this.unit,
-    required this.on,
-    required this.onTap,
-  });
-
-  final String label;
-  final String value;
-
-  /// "kg" or "lb".
-  final String unit;
-  final String? on;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Semantics(
-        button: onTap != null,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(TokenRadius.chip),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TokenText.label.copyWith(
-                    fontSize: 10,
-                    color: TokenColors.textMuted,
-                  ),
-                ),
-                const SizedBox(height: TokenSpace.s4),
-                Text.rich(
-                  TextSpan(
-                    text: value,
-                    style: TokenText.displayM,
-                    children: [TextSpan(text: ' $unit', style: reportMuted)],
-                  ),
-                ),
-                if (on != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    '${_date(on)} ›',
-                    style: reportMuted.copyWith(
-                      color: TokenColors.accentLight,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// One session's work on the exercise: the date, the session and its week
 /// (opening the session), the volume with its change, and every set as a
 /// button that opens the set sheet.
@@ -707,126 +368,136 @@ class _SessionBlock extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scale = ref.watch(effortScaleProvider);
     final l10n = AppLocalizations.of(context);
-    final h = session;
-    final on = h.occurredOn == null ? null : DateTime.parse(h.occurredOn!);
-    final before = previous?.volume;
-    final change = before == null || before == 0 || h.volume == null
-        ? null
-        : (h.volume! - before) / before * 100;
     final recordSets = {
       records?.heaviestSet?.setId,
       records?.bestE1rmSet?.setId,
     }..remove(null);
-    final weights = isWeightAndReps(quantities);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: TokenSpace.s10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InkWell(
-            onTap: onOpenSession,
-            borderRadius: BorderRadius.circular(TokenRadius.chip),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 40,
-                  child: Column(
-                    children: [
-                      Text(
-                        on == null ? '' : DateFormat('d').format(on),
-                        style: TokenText.title.copyWith(height: 1.1),
-                      ),
-                      Text(
-                        on == null
-                            ? ''
-                            : DateFormat('MMM').format(on).toUpperCase(),
-                        style: TokenText.label.copyWith(
-                          fontSize: 10,
-                          color: TokenColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: TokenSpace.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        [
-                          h.sessionName ?? '',
-                          if (h.weekNo != null) l10n.trainWeekShort(h.weekNo!),
-                        ].join(' · '),
-                        style: reportFigure,
-                      ),
-                      if (weights)
-                        Text.rich(
-                          TextSpan(
-                            text:
-                                '${WeightFormat.volume(h.volume, weightUnit)} '
-                                '${weightUnit.symbol(l10n)}',
-                            style: reportMuted,
-                            children: [
-                              if (change != null)
-                                TextSpan(
-                                  text: '  ${changeText(change)}',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: change >= 0
-                                        ? TokenColors.accentLight
-                                        : TokenColors.statusWarning,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (onOpenSession != null)
-                  const Icon(
-                    LucideIcons.chevronRight,
-                    size: 16,
-                    color: TokenColors.textMuted,
-                  ),
-              ],
-            ),
-          ),
+          _header(l10n),
           const SizedBox(height: TokenSpace.s10),
           Wrap(
             spacing: TokenSpace.s8,
             runSpacing: TokenSpace.s8,
             children: [
-              for (final set in h.sets ?? const <HistorySet>[])
+              for (final set in session.sets ?? const <HistorySet>[])
                 _SetButton(
                   set: set,
                   exercise: exercise,
-                  text: Effort.withFigures(
-                    l10n,
-                    scale,
-                    setSummary(
-                      l10n,
-                      quantities,
-                      load: typedOf(set.toJson()).amount,
-                      loadUnit: typedOf(set.toJson()).unit == weightUnit
-                          ? null
-                          : typedOf(set.toJson()).unit.symbol(l10n),
-                      reps: set.reps,
-                      seconds: set.durationSeconds,
-                      meters: set.distanceMeters,
-                      count: set.count,
-                      value: set.value,
-                      unit: unit,
-                    ),
-                    set.rpe,
-                  ),
+                  text: _setText(l10n, scale, set),
                   record: recordSets.contains(set.id),
                   onTap: set.id == null ? null : () => onSet(set),
                 ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+
+  String _setText(AppLocalizations l10n, EffortScale scale, HistorySet set) {
+    final typed = typedOf(set.toJson());
+    return Effort.withFigures(
+      l10n,
+      scale,
+      setSummary(
+        l10n,
+        quantities,
+        load: typed.amount,
+        loadUnit: typed.unit == weightUnit ? null : typed.unit.symbol(l10n),
+        reps: set.reps,
+        seconds: set.durationSeconds,
+        meters: set.distanceMeters,
+        count: set.count,
+        value: set.value,
+        unit: unit,
+      ),
+      set.rpe,
+    );
+  }
+
+  /// The date, the session and its week, and the volume with its change.
+  Widget _header(AppLocalizations l10n) {
+    final h = session;
+    final on = h.occurredOn == null ? null : DateTime.parse(h.occurredOn!);
+    return InkWell(
+      onTap: onOpenSession,
+      borderRadius: BorderRadius.circular(TokenRadius.chip),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 40,
+            child: Column(
+              children: [
+                Text(
+                  on == null ? '' : DateFormat('d').format(on),
+                  style: TokenText.title.copyWith(height: 1.1),
+                ),
+                Text(
+                  on == null ? '' : DateFormat('MMM').format(on).toUpperCase(),
+                  style: TokenText.label.copyWith(
+                    fontSize: 10,
+                    color: TokenColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: TokenSpace.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  [
+                    h.sessionName ?? '',
+                    if (h.weekNo != null) l10n.trainWeekShort(h.weekNo!),
+                  ].join(' · '),
+                  style: reportFigure,
+                ),
+                if (isWeightAndReps(quantities)) _volume(l10n),
+              ],
+            ),
+          ),
+          if (onOpenSession != null)
+            const Icon(
+              LucideIcons.chevronRight,
+              size: 16,
+              color: TokenColors.textMuted,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The session's volume, and its change from the session before.
+  Widget _volume(AppLocalizations l10n) {
+    final volume = session.volume;
+    final before = previous?.volume;
+    final change = before == null || before == 0 || volume == null
+        ? null
+        : (volume - before) / before * 100;
+    return Text.rich(
+      TextSpan(
+        text:
+            '${WeightFormat.volume(volume, weightUnit)} '
+            '${weightUnit.symbol(l10n)}',
+        style: reportMuted,
+        children: [
+          if (change != null)
+            TextSpan(
+              text: '  ${changeText(change)}',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: change >= 0
+                    ? TokenColors.accentLight
+                    : TokenColors.statusWarning,
+              ),
+            ),
         ],
       ),
     );

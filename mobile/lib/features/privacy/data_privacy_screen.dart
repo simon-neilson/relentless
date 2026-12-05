@@ -45,6 +45,9 @@ import 'share_file.dart';
 import 'training_history_import.dart';
 import '../auth/apple_sign_in.dart';
 
+part 'data_privacy_delete.dart';
+part 'data_privacy_history.dart';
+
 /// Data & privacy, from Profile (SPEC §9.4, §9.6): the consents on record, with
 /// the two that can be withdrawn (FR-DATA-04); an export of everything
 /// (FR-DATA-01); and deleting the account (FR-DATA-03).
@@ -286,145 +289,9 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
         );
         return;
       }
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.trainingHistoryCheckTitle),
-          content: Text(
-            [
-              l10n.trainingHistoryCheckBody(
-                check.blocksAdded,
-                check.sessionsAdded,
-                check.setsAdded,
-                check.exercisesYouHave,
-                check.exercisesFromLibrary,
-                check.exercisesNew,
-              ),
-              if (check.blocksAlreadyThere > 0)
-                l10n.trainingHistoryAlreadyThere(check.blocksAlreadyThere),
-              if (check.lengthened > 0)
-                l10n.trainingHistoryLengthen(check.lengthened),
-            ].join('\n\n'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.privacyCancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.trainingHistoryConfirm),
-            ),
-          ],
-        ),
-      );
+      final confirmed = await _confirmTrainingHistory(l10n, check);
       if (confirmed != true || !mounted) return;
-      final load = ValueNotifier<_HistoryLoad>((
-        checked: l10n.trainingHistoryChecked(
-          check.blocksAdded,
-          check.sessionsAdded,
-          check.setsAdded,
-        ),
-        save: (state: _Stage.running, detail: '', value: null),
-        burns: (state: _Stage.waiting, detail: '', value: null),
-        saved: false,
-        finished: false,
-      ));
-      var closed = false;
-      unawaited(
-        showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => _HistoryProgressDialog(load: load),
-        ).whenComplete(() => closed = true),
-      );
-      void update({
-        _StageView? save,
-        _StageView? burns,
-        bool? saved,
-        bool? finished,
-      }) => load.value = (
-        checked: load.value.checked,
-        save: save ?? load.value.save,
-        burns: burns ?? load.value.burns,
-        saved: saved ?? load.value.saved,
-        finished: finished ?? load.value.finished,
-      );
-      final TrainingHistoryResult loaded;
-      try {
-        loaded = await imports.load(
-          file,
-          onBlock: (done, total, saving) => update(
-            save: (
-              state: _Stage.running,
-              detail: saving == null
-                  ? ''
-                  : l10n.trainingHistorySaving(done + 1, total, saving),
-              value: total == 0 ? null : done / total,
-            ),
-          ),
-        );
-      } on Object catch (error) {
-        update(
-          save: (
-            state: _Stage.failed,
-            detail: l10n.trainingHistorySaveFailed(
-              ApiProblem.from(error).message(l10n),
-            ),
-            value: null,
-          ),
-          finished: true,
-        );
-        return;
-      }
-      // The server works out the burns, so they finish even if this is
-      // closed; the panel follows along while it's open.
-      var burnsTotal = loaded.burnsPending;
-      update(
-        save: (
-          state: _Stage.done,
-          detail: l10n.trainingHistorySaved(
-            loaded.blocksAdded,
-            loaded.sessionsAdded,
-          ),
-          value: 1,
-        ),
-        burns: (
-          state: _Stage.running,
-          detail: l10n.trainingHistoryBurning(0, burnsTotal),
-          value: burnsTotal == 0 ? null : 0,
-        ),
-        saved: true,
-      );
-      // The tool is free again; the panel carries the burns.
-      if (mounted) setState(() => _loadingHistory = false);
-      var done = 0;
-      final left = await imports.estimateBurns(
-        stop: () => closed,
-        onProgress: (remaining) {
-          burnsTotal = math.max(burnsTotal, remaining);
-          done = burnsTotal - remaining;
-          update(
-            burns: (
-              state: _Stage.running,
-              detail: l10n.trainingHistoryBurning(done, burnsTotal),
-              value: burnsTotal == 0 ? null : done / burnsTotal,
-            ),
-          );
-        },
-      );
-      if (closed) return;
-      update(
-        burns: (
-          state: _Stage.done,
-          detail: left == 0
-              ? l10n.trainingHistoryBurnsDone(burnsTotal)
-              : l10n.trainingHistoryBurnsLater(done, burnsTotal),
-          value: burnsTotal == 0 ? 1 : done / burnsTotal,
-        ),
-        finished: true,
-      );
-      return;
+      await _runTrainingHistory(l10n, imports, file, check);
     } on FormatException {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.trainingHistoryNotAFile)),
@@ -438,6 +305,86 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
     }
   }
 
+  /// What the dry run found, for the person to confirm before the load.
+  Future<bool?> _confirmTrainingHistory(
+    AppLocalizations l10n,
+    TrainingHistoryResult check,
+  ) => showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.trainingHistoryCheckTitle),
+      content: Text(
+        [
+          l10n.trainingHistoryCheckBody(
+            check.blocksAdded,
+            check.sessionsAdded,
+            check.setsAdded,
+            check.exercisesYouHave,
+            check.exercisesFromLibrary,
+            check.exercisesNew,
+          ),
+          if (check.blocksAlreadyThere > 0)
+            l10n.trainingHistoryAlreadyThere(check.blocksAlreadyThere),
+          if (check.lengthened > 0)
+            l10n.trainingHistoryLengthen(check.lengthened),
+        ].join('\n\n'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.privacyCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l10n.trainingHistoryConfirm),
+        ),
+      ],
+    ),
+  );
+
+  /// The load itself, in its progress panel: the blocks saved, then the
+  /// burns followed while the panel is open.
+  Future<void> _runTrainingHistory(
+    AppLocalizations l10n,
+    TrainingHistoryImportApi imports,
+    Uint8List file,
+    TrainingHistoryResult check,
+  ) async {
+    final run = _HistoryRun(
+      l10n,
+      l10n.trainingHistoryChecked(
+        check.blocksAdded,
+        check.sessionsAdded,
+        check.setsAdded,
+      ),
+    );
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _HistoryProgressDialog(load: run.load),
+      ).whenComplete(() => run.closed = true),
+    );
+    final TrainingHistoryResult loaded;
+    try {
+      loaded = await imports.load(file, onBlock: run.saving);
+    } on Object catch (error) {
+      run.saveFailed(error);
+      return;
+    }
+    // The server works out the burns, so they finish even if this is
+    // closed; the panel follows along while it's open.
+    run.saved(loaded);
+    // The tool is free again; the panel carries the burns.
+    if (mounted) setState(() => _loadingHistory = false);
+    final left = await imports.estimateBurns(
+      stop: () => run.closed,
+      onProgress: run.burning,
+    );
+    if (run.closed) return;
+    run.burnsFinished(left);
+  }
+
   static Widget? _busy(bool busy) => busy
       ? const SizedBox.square(
           dimension: 20,
@@ -448,8 +395,7 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final consents = ref.watch(consentsProvider);
-    const gap = SizedBox(height: TokenLayout.cardGap);
+    final demo = ref.watch(demoAccountProvider);
 
     return ScreenBackground(
       child: Scaffold(
@@ -470,154 +416,170 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
             TokenSpace.s24,
           ).clearSystemBar(context),
           children: [
-            SettingAnchor(
-              id: 'privacy.consents',
-              child: SectionLabel(l10n.privacyConsentsHeading),
-            ),
-            gap,
-            ...switch (consents) {
-              // The list stays up while it reloads after a change.
-              AsyncValue(value: final response?) => [
-                GlassCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      for (final (index, consent)
-                          in (response.consents ?? const []).indexed) ...[
-                        if (index > 0) const Divider(height: 1),
-                        _consentRow(l10n, consent),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-              AsyncError(:final error) => [
-                ErrorMessage(ApiProblem.from(error).message(l10n)),
-                TextButton(
-                  onPressed: () => ref.invalidate(consentsProvider),
-                  child: Text(l10n.tryAgain),
-                ),
-              ],
-              _ => [const Center(child: CircularProgressIndicator())],
-            },
+            ..._consents(l10n),
             // Sharing with a manager (FR-SHR-04), while the server offers it.
             // A demo account can't share (FR-SHR-12).
-            if (!ref.watch(demoAccountProvider))
-              if (ref.watch(sharingProvider).value case final sharing?) ...[
-                const SizedBox(height: TokenSpace.s24),
-                SectionLabel(l10n.sharingTitle),
-                gap,
-                GlassCard(
-                  padding: EdgeInsets.zero,
-                  child: ListTile(
-                    leading: const Icon(LucideIcons.users),
-                    title: Text(l10n.sharingTitle),
-                    subtitle: Text(
-                      (sharing.shares ?? const []).isEmpty
-                          ? l10n.sharingTileNoOne
-                          : l10n.sharingTileCount(sharing.shares!.length),
-                    ),
-                    trailing: const Icon(LucideIcons.chevronRight),
-                    onTap: () => context.push(AppRoutes.sharing),
-                  ),
-                ),
-              ],
+            if (!demo)
+              if (ref.watch(sharingProvider).value case final sharing?)
+                ..._sharing(l10n, sharing),
             const SizedBox(height: TokenSpace.s24),
-            SettingAnchor(
-              id: 'privacy.export',
-              child: SectionLabel(l10n.privacyYourDataHeading),
-            ),
-            gap,
-            GlassCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(LucideIcons.download),
-                    title: Text(l10n.privacyExport),
-                    subtitle: Text(l10n.privacyExportBody),
-                    trailing: _exporting
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : null,
-                    onTap: _exporting ? null : _export,
-                  ),
-                  // A demo account is shared, so nobody can delete it
-                  // (FR-ACC-12).
-                  if (!ref.watch(demoAccountProvider)) ...[
-                    const Divider(height: 1),
-                    SettingAnchor(
-                      id: 'privacy.delete',
-                      child: ListTile(
-                        leading: const Icon(LucideIcons.trash2),
-                        title: Text(l10n.privacyDelete),
-                        subtitle: Text(l10n.privacyDeleteBody),
-                        iconColor: TokenColors.statusError,
-                        textColor: TokenColors.statusError,
-                        onTap: () => showDialog<void>(
-                          context: context,
-                          builder: (_) => const _DeleteAccountDialog(),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+            ..._yourData(l10n, demo: demo),
             // Loading files is closed to a demo account (FR-ACC-12).
-            if (ref.watch(testingToolsProvider) &&
-                !ref.watch(demoAccountProvider)) ...[
+            if (ref.watch(testingToolsProvider) && !demo) ...[
               const SizedBox(height: TokenSpace.s24),
-              SettingAnchor(
-                id: 'help.testingTools',
-                child: SectionLabel(l10n.testingToolsHeading),
-              ),
-              gap,
-              GlassCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(LucideIcons.save),
-                      title: Text(l10n.dataSetSave),
-                      subtitle: Text(l10n.dataSetSaveBody),
-                      trailing: _busy(_savingDataSet),
-                      onTap: _savingDataSet ? null : _saveDataSet,
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(LucideIcons.upload),
-                      title: Text(l10n.dataSetLoad),
-                      subtitle: Text(l10n.dataSetLoadBody),
-                      trailing: _busy(_loadingDataSet),
-                      onTap: _loadingDataSet ? null : _loadDataSet,
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(LucideIcons.dumbbell),
-                      title: Text(l10n.trainingHistoryLoad),
-                      subtitle: Text(l10n.trainingHistoryLoadBody),
-                      trailing: _busy(_loadingHistory),
-                      onTap: _loadingHistory ? null : _loadTrainingHistory,
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(LucideIcons.scale),
-                      title: Text(l10n.backfillHistoryLoad),
-                      subtitle: Text(l10n.backfillHistoryLoadBody),
-                      onTap: _backfillHistory,
-                    ),
-                  ],
-                ),
-              ),
+              ..._testingTools(l10n),
             ],
           ],
         ),
       ),
     );
   }
+
+  static const _gap = SizedBox(height: TokenLayout.cardGap);
+
+  List<Widget> _consents(AppLocalizations l10n) => [
+    SettingAnchor(
+      id: 'privacy.consents',
+      child: SectionLabel(l10n.privacyConsentsHeading),
+    ),
+    _gap,
+    ...switch (ref.watch(consentsProvider)) {
+      // The list stays up while it reloads after a change.
+      AsyncValue(value: final response?) => [
+        GlassCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (final (index, consent)
+                  in (response.consents ?? const []).indexed) ...[
+                if (index > 0) const Divider(height: 1),
+                _consentRow(l10n, consent),
+              ],
+            ],
+          ),
+        ),
+      ],
+      AsyncError(:final error) => [
+        ErrorMessage(ApiProblem.from(error).message(l10n)),
+        TextButton(
+          onPressed: () => ref.invalidate(consentsProvider),
+          child: Text(l10n.tryAgain),
+        ),
+      ],
+      _ => [const Center(child: CircularProgressIndicator())],
+    },
+  ];
+
+  List<Widget> _sharing(AppLocalizations l10n, SharingResponse sharing) => [
+    const SizedBox(height: TokenSpace.s24),
+    SectionLabel(l10n.sharingTitle),
+    _gap,
+    GlassCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        leading: const Icon(LucideIcons.users),
+        title: Text(l10n.sharingTitle),
+        subtitle: Text(
+          (sharing.shares ?? const []).isEmpty
+              ? l10n.sharingTileNoOne
+              : l10n.sharingTileCount(sharing.shares!.length),
+        ),
+        trailing: const Icon(LucideIcons.chevronRight),
+        onTap: () => context.push(AppRoutes.sharing),
+      ),
+    ),
+  ];
+
+  List<Widget> _yourData(AppLocalizations l10n, {required bool demo}) => [
+    SettingAnchor(
+      id: 'privacy.export',
+      child: SectionLabel(l10n.privacyYourDataHeading),
+    ),
+    _gap,
+    GlassCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          ListTile(
+            leading: const Icon(LucideIcons.download),
+            title: Text(l10n.privacyExport),
+            subtitle: Text(l10n.privacyExportBody),
+            trailing: _exporting
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : null,
+            onTap: _exporting ? null : _export,
+          ),
+          // A demo account is shared, so nobody can delete it
+          // (FR-ACC-12).
+          if (!demo) ...[
+            const Divider(height: 1),
+            SettingAnchor(
+              id: 'privacy.delete',
+              child: ListTile(
+                leading: const Icon(LucideIcons.trash2),
+                title: Text(l10n.privacyDelete),
+                subtitle: Text(l10n.privacyDeleteBody),
+                iconColor: TokenColors.statusError,
+                textColor: TokenColors.statusError,
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => const _DeleteAccountDialog(),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  ];
+
+  List<Widget> _testingTools(AppLocalizations l10n) => [
+    SettingAnchor(
+      id: 'help.testingTools',
+      child: SectionLabel(l10n.testingToolsHeading),
+    ),
+    _gap,
+    GlassCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          ListTile(
+            leading: const Icon(LucideIcons.save),
+            title: Text(l10n.dataSetSave),
+            subtitle: Text(l10n.dataSetSaveBody),
+            trailing: _busy(_savingDataSet),
+            onTap: _savingDataSet ? null : _saveDataSet,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(LucideIcons.upload),
+            title: Text(l10n.dataSetLoad),
+            subtitle: Text(l10n.dataSetLoadBody),
+            trailing: _busy(_loadingDataSet),
+            onTap: _loadingDataSet ? null : _loadDataSet,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(LucideIcons.dumbbell),
+            title: Text(l10n.trainingHistoryLoad),
+            subtitle: Text(l10n.trainingHistoryLoadBody),
+            trailing: _busy(_loadingHistory),
+            onTap: _loadingHistory ? null : _loadTrainingHistory,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(LucideIcons.scale),
+            title: Text(l10n.backfillHistoryLoad),
+            subtitle: Text(l10n.backfillHistoryLoadBody),
+            onTap: _backfillHistory,
+          ),
+        ],
+      ),
+    ),
+  ];
 
   Widget _consentRow(AppLocalizations l10n, ConsentStatus consent) {
     final status = switch (consent) {
@@ -652,329 +614,6 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
           child: Text(l10n.privacyAgreeAgain),
         ),
       },
-    );
-  }
-}
-
-/// How the person confirms deleting their account (FR-DATA-03).
-enum _Confirm { google, microsoft, apple, password }
-
-/// Deleting the account asks the user to confirm who they are again
-/// (FR-DATA-03): a fresh Google sign-in, a fresh Microsoft or Apple sign-in
-/// through the browser for an account without Google (D59), or the password
-/// for an account that isn't linked to any of them yet. Afterwards the phone
-/// forgets the session, and the router goes to sign-in.
-class _DeleteAccountDialog extends ConsumerStatefulWidget {
-  const _DeleteAccountDialog();
-
-  @override
-  ConsumerState<_DeleteAccountDialog> createState() =>
-      _DeleteAccountDialogState();
-}
-
-class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
-  final _password = TextEditingController();
-
-  /// How the account confirms; null until the server says.
-  _Confirm? _confirm;
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadMethods();
-  }
-
-  Future<void> _loadMethods() async {
-    try {
-      final methods = await ref.read(apiProvider).auth.getAuthMethods();
-      if (mounted) {
-        setState(
-          () => _confirm = methods.google == true
-              ? _Confirm.google
-              : methods.microsoft == true
-              ? _Confirm.microsoft
-              : methods.apple == true
-              ? _Confirm.apple
-              : _Confirm.password,
-        );
-      }
-    } on Object catch (error) {
-      if (mounted) {
-        setState(
-          () =>
-              _error = ApiProblem.from(error)
-                  .message(AppLocalizations.of(context)),
-        );
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _password.dispose();
-    super.dispose();
-  }
-
-  Future<DeleteAccountRequest> _request(_Confirm confirm) async {
-    switch (confirm) {
-      case _Confirm.google:
-        return DeleteAccountRequest(
-          googleIdToken: await ref.read(googleIdTokensProvider).idToken(),
-        );
-      case _Confirm.apple
-          when appleOnThisPhone(await ref.read(signInProvidersProvider.future)):
-        // On an iPhone, a fresh sign-in through Apple's own sheet (FR-IOS-02).
-        final apple = await ref.read(appleSignInProvider).credential();
-        return DeleteAccountRequest(
-          appleIdentityToken: apple.identityToken,
-          appleNonce: apple.nonce,
-        );
-      case _Confirm.microsoft || _Confirm.apple:
-        final ticket = await ref
-            .read(browserSignInProvider)
-            .ticket(
-              confirm == _Confirm.microsoft
-                  ? BrowserProvider.microsoft
-                  : BrowserProvider.apple,
-            );
-        return DeleteAccountRequest(
-          browserTicket: ticket.ticket,
-          browserVerifier: ticket.verifier,
-        );
-      case _Confirm.password:
-        return DeleteAccountRequest(password: _password.text);
-    }
-  }
-
-  Future<void> _delete() async {
-    final confirm = _confirm;
-    if (confirm == null ||
-        (confirm == _Confirm.password && _password.text.isEmpty)) {
-      return;
-    }
-    final l10n = AppLocalizations.of(context);
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final body = await _request(confirm);
-      await ref.read(apiProvider).privacy.deleteMe(body: body);
-      if (mounted) Navigator.pop(context);
-      await ref.read(sessionProvider.notifier).accountDeleted();
-    } on GoogleSignInFailure catch (failure) {
-      if (mounted) {
-        setState(() {
-          _error = googleFailureMessage(failure, l10n);
-          _busy = false;
-        });
-      }
-    } on BrowserSignInFailure catch (failure) {
-      if (mounted) {
-        setState(() {
-          _error = browserFailureMessage(failure, l10n);
-          _busy = false;
-        });
-      }
-    } on Object catch (error) {
-      if (mounted) {
-        setState(() {
-          _error = ApiProblem.from(error).message(l10n);
-          _busy = false;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(l10n.privacyDeleteTitle),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l10n.privacyDeleteWarning),
-            const SizedBox(height: TokenSpace.s16),
-            switch (_confirm) {
-              _Confirm.google => Text(l10n.privacyDeleteWithGoogle),
-              _Confirm.microsoft => Text(l10n.privacyDeleteWithMicrosoft),
-              _Confirm.apple => Text(l10n.privacyDeleteWithApple),
-              _Confirm.password => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(l10n.privacyDeleteWithPassword),
-                  const SizedBox(height: TokenSpace.s12),
-                  PasswordField(
-                    controller: _password,
-                    autofillHints: const [AutofillHints.password],
-                    onSubmitted: (_) => _delete(),
-                  ),
-                ],
-              ),
-              null => const SizedBox.shrink(),
-            },
-            if (_error case final error?) ...[
-              const SizedBox(height: TokenSpace.s12),
-              ErrorMessage(error),
-            ],
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.pop(context),
-          child: Text(l10n.privacyCancel),
-        ),
-        TextButton(
-          style: TextButton.styleFrom(foregroundColor: TokenColors.statusError),
-          onPressed: _busy || _confirm == null ? null : _delete,
-          child: Text(l10n.privacyDeleteConfirm),
-        ),
-      ],
-    );
-  }
-}
-
-enum _Stage { waiting, running, done, failed }
-
-typedef _StageView = ({_Stage state, String detail, double? value});
-
-/// Where loading training history has got: the check of the file, then saving
-/// its blocks, then the coach's burns.
-typedef _HistoryLoad = ({
-  String checked,
-  _StageView save,
-  _StageView burns,
-  bool saved,
-  bool finished,
-});
-
-/// Stays up while training history loads (FR-TRN-26) and after, until it's
-/// closed: each stage with its count and bar, and whether it finished or
-/// failed. Nothing disappears on its own. Once the blocks are saved it can be
-/// closed, since the server works out the burns without the app.
-class _HistoryProgressDialog extends StatelessWidget {
-  const _HistoryProgressDialog({required this.load});
-
-  final ValueListenable<_HistoryLoad> load;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return ValueListenableBuilder(
-      valueListenable: load,
-      builder: (context, now, _) {
-        final failed =
-            now.save.state == _Stage.failed || now.burns.state == _Stage.failed;
-        final closable = now.saved || now.finished;
-        return PopScope(
-          canPop: closable,
-          child: AlertDialog(
-            title: Text(
-              !now.finished
-                  ? l10n.trainingHistoryProgressTitle
-                  : failed
-                  ? l10n.trainingHistoryFailedTitle
-                  : l10n.trainingHistoryDoneTitle,
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _StageRow(
-                  number: 1,
-                  title: l10n.trainingHistoryStageCheck,
-                  stage: (state: _Stage.done, detail: now.checked, value: 1),
-                ),
-                const SizedBox(height: TokenSpace.s16),
-                _StageRow(
-                  number: 2,
-                  title: l10n.trainingHistoryStageSave,
-                  stage: now.save,
-                ),
-                const SizedBox(height: TokenSpace.s16),
-                _StageRow(
-                  number: 3,
-                  title: l10n.trainingHistoryStageBurns,
-                  stage: now.burns,
-                ),
-                if (!now.finished) ...[
-                  const SizedBox(height: TokenSpace.s16),
-                  Text(
-                    now.saved
-                        ? l10n.trainingHistoryBurnsOnServer
-                        : l10n.trainingHistoryKeepOpen,
-                    style: TokenText.bodyS.copyWith(
-                      color: TokenColors.textMuted,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            actions: [
-              if (closable)
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(l10n.trainingHistoryClose),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _StageRow extends StatelessWidget {
-  const _StageRow({
-    required this.number,
-    required this.title,
-    required this.stage,
-  });
-
-  final int number;
-  final String title;
-  final _StageView stage;
-
-  @override
-  Widget build(BuildContext context) {
-    final (icon, colour) = switch (stage.state) {
-      _Stage.waiting => (LucideIcons.circle, TokenColors.textMuted),
-      _Stage.running => (LucideIcons.loader, TokenColors.textPrimary),
-      _Stage.done => (LucideIcons.circleCheck, TokenColors.accentLight),
-      _Stage.failed => (LucideIcons.circleX, TokenColors.statusError),
-    };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 18, color: colour),
-            const SizedBox(width: TokenSpace.s8),
-            Expanded(child: Text('$number. $title', style: TokenText.label)),
-          ],
-        ),
-        if (stage.state == _Stage.running) ...[
-          const SizedBox(height: TokenSpace.s8),
-          LinearProgressIndicator(value: stage.value),
-        ],
-        if (stage.detail.isNotEmpty) ...[
-          const SizedBox(height: TokenSpace.s4),
-          Text(
-            stage.detail,
-            style: TokenText.bodyS.copyWith(
-              color: stage.state == _Stage.failed
-                  ? TokenColors.statusError
-                  : TokenColors.textMuted,
-            ),
-          ),
-        ],
-      ],
     );
   }
 }

@@ -4,6 +4,7 @@ import app.relentless.common.crypto.SealedValues;
 import app.relentless.common.db.RowLevelSecurity;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -22,6 +23,15 @@ public class ProfileService {
     @Transactional(readOnly = true)
     public ProfileResponse get(UUID userId) {
         rowLevelSecurity.bindUser(userId);
+        return ProfileResponse.from(load(userId), sealed);
+    }
+
+    /**
+     * The profile, read under the binding the caller's transaction already has: the user's own, or a
+     * share a manager reads through (FR-SHR-07), which it never widens.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public ProfileResponse getBound(UUID userId) {
         return ProfileResponse.from(load(userId), sealed);
     }
 

@@ -3,7 +3,6 @@ package app.relentless.stats;
 import app.relentless.engine.BmrPoint;
 import app.relentless.engine.DayResult;
 import app.relentless.engine.Timeline;
-import app.relentless.sync.seams.EstimatedBmr;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
@@ -25,7 +24,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * <p>A sync batch asks for many days, so the engine's timeline is worked out once per transaction.
  */
 @Component
-class EngineEstimatedBmr implements EstimatedBmr {
+public class EngineEstimatedBmr {
 
     private static final Object CACHE = new Object();
 
@@ -35,7 +34,7 @@ class EngineEstimatedBmr implements EstimatedBmr {
         this.snapshots = snapshots;
     }
 
-    @Override
+    /** kcal a day, if the engine has an estimate for that date. */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public OptionalDouble kcalPerDay(UUID userId, LocalDate date) {
         Map.Entry<LocalDate, DayResult> before = timeline(userId).days().lowerEntry(date);

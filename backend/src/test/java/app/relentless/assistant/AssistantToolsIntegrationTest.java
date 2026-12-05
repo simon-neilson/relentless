@@ -423,10 +423,6 @@ class AssistantToolsIntegrationTest extends IntegrationTest {
 
     // --- Helpers ---
 
-    private static LocalDate today() {
-        return LocalDateTime.now(SYDNEY).minusHours(3).toLocalDate();
-    }
-
     private String log(TestUser user, LocalDate day, String description, int kcal) {
         return api.body(api.post(
                         "/api/v1/entries",

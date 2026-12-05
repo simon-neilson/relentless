@@ -6,6 +6,8 @@ interface Props {
   value: string;
   caption: string;
   label: string;
+  /** A surplus the person isn't aiming for: the ring and figure in red, not blue. */
+  surplus?: boolean;
 }
 
 const SIZE = 168;
@@ -13,11 +15,19 @@ const STROKE = 14;
 const RADIUS = (SIZE - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-/** The energy ring (DESIGN.md §6 `EnergyRing`): the brand gradient on the track, the figure inside. */
-export function Ring({ fraction, value, caption, label }: Props) {
+/**
+ * The energy ring (DESIGN.md §6 `EnergyRing`): the brand gradient on the track, the figure inside.
+ * A surplus nobody aimed for is `status.error` red.
+ */
+export function Ring({ fraction, value, caption, label, surplus = false }: Props) {
   const fill = Math.min(1, Math.max(0, fraction));
   return (
-    <figure className={styles.ring} role="img" aria-label={label}>
+    <figure
+      className={[styles.ring, surplus && styles.ringSurplus].filter(Boolean).join(' ')}
+      role="img"
+      aria-label={label}
+      data-surplus={surplus || undefined}
+    >
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} aria-hidden>
         <defs>
           <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">

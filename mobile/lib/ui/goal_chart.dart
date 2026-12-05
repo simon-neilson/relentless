@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/tokens.g.dart';
 import 'motion.dart';
 
+part 'goal_chart_layers.dart';
+
 /// One day on a [GoalChart]: the day's reading, if any, and the trend
 /// through it, if any. A new low or high is flagged by the server
 /// (FR-TRD-04).
@@ -49,6 +51,18 @@ typedef CorridorPoint = ({DateTime date, double low, double high});
 /// A point called out on the line, such as a milestone reached.
 typedef ChartMarker = ({DateTime date, double value, String label});
 
+/// A straight line at a rate (FR-GOAL-16): through the days shown, and on
+/// a goal by a date carried on from today to the date at that rate. [label]
+/// is written by its end, such as where it lands; with a label the line runs
+/// past today, which gets a line of its own.
+typedef ChartProjection = ({
+  DateTime from,
+  double fromValue,
+  DateTime to,
+  double toValue,
+  String? label,
+});
+
 /// The chart's words, passed in so the widget stays free of strings.
 @immutable
 class GoalChartLabels {
@@ -56,6 +70,8 @@ class GoalChartLabels {
     required this.newLow,
     required this.newHigh,
     this.comparison,
+    this.today,
+    this.readingAndTrend,
   });
 
   final String newLow;
@@ -63,6 +79,13 @@ class GoalChartLabels {
 
   /// What the comparison series is: "last period" or "last year".
   final String? comparison;
+
+  /// Over the line at today, where the chart runs on past it.
+  final String? today;
+
+  /// The scrub cursor's words for a day with both a reading and a trend,
+  /// such as "87.3 · trend 87.8"; without it the cursor gives the trend.
+  final String Function(String reading, String trend)? readingAndTrend;
 }
 
 /// The line chart for a goal and for any metric (DESIGN.md §6 `GoalChart`,
@@ -90,6 +113,7 @@ class GoalChart extends StatefulWidget {
     this.normal,
     this.comparison = const [],
     this.markers = const [],
+    this.projection,
     this.bars = false,
     this.height = 200,
     this.reveal = false,
@@ -112,6 +136,9 @@ class GoalChart extends StatefulWidget {
   /// first day lines up with [points]' first.
   final List<ChartPoint> comparison;
   final List<ChartMarker> markers;
+
+  /// A straight line at the rate shown, dashed; see [ChartProjection].
+  final ChartProjection? projection;
   final bool bars;
   final double height;
   final bool reveal;
@@ -206,6 +233,7 @@ class _GoalChartState extends State<GoalChart> with TickerProviderStateMixin {
                     normal: widget.normal,
                     comparison: widget.comparison,
                     markers: widget.markers,
+                    projection: widget.projection,
                     bars: widget.bars,
                     format: widget.format,
                     formatDate: widget.formatDate,
@@ -237,6 +265,7 @@ class GoalChartPainter extends CustomPainter {
     this.normal,
     this.comparison = const [],
     this.markers = const [],
+    this.projection,
     this.bars = false,
     this.drawn = 1,
     this.pulse = 0,
@@ -253,6 +282,7 @@ class GoalChartPainter extends CustomPainter {
   final ({double low, double high})? normal;
   final List<ChartPoint> comparison;
   final List<ChartMarker> markers;
+  final ChartProjection? projection;
   final bool bars;
 
   /// How far the line has drawn in, 0 to 1.
@@ -291,24 +321,50 @@ class GoalChartPainter extends CustomPainter {
     return best;
   }
 
+  /// Every figure the chart can show, for its scale.
+  List<double> _scaleValues() => [
+    for (final p in points) ...[?p.value, ?p.trend],
+    for (final p in comparison) ...[?p.value, ?p.trend],
+    for (final c in corridor) ...[c.low, c.high],
+    for (final m in markers) m.value,
+    if (projection case final p?) ...[p.fromValue, p.toValue],
+    ?target,
+    if (normal case final b?) ...[b.low, b.high],
+    if (bars) 0,
+  ];
+
   @override
   void paint(Canvas canvas, Size size) {
+    if (points.isEmpty) return;
+    final s = _scale(size);
+    if (s == null) return;
+    _paintFrame(canvas, size, s);
+    _paintComparison(canvas, s);
+    _paintReadings(canvas, s);
+    _paintTrend(canvas, s);
+    _projection(canvas, s.plot, s.xDate, s.y);
+    if (drawn >= 1) {
+      _paintLatest(canvas, s);
+      _paintMarkers(canvas, s);
+      _paintNewLowOrHigh(canvas, s);
+    }
     final n = points.length;
-    if (n == 0) return;
-    final plot = _plot(size);
+    if (scrub case final i? when i < n && points[i].shown != null) {
+      _cursor(
+        canvas,
+        s.plot,
+        Offset(s.xAt(i), s.y(points[i].shown!)),
+        points[i],
+        s.y,
+      );
+    }
+  }
 
-    // The scale holds everything the chart can show, so nothing rescales as
-    // the line draws in.
-    final values = <double>[
-      for (final p in points) ...[?p.value, ?p.trend],
-      for (final p in comparison) ...[?p.value, ?p.trend],
-      for (final c in corridor) ...[c.low, c.high],
-      for (final m in markers) m.value,
-      ?target,
-      if (normal case final b?) ...[b.low, b.high],
-      if (bars) 0,
-    ];
-    if (values.isEmpty) return;
+  /// The scale holds everything the chart can show, so nothing rescales as
+  /// the line draws in. Null when there's nothing to show.
+  _Scale? _scale(Size size) {
+    final values = _scaleValues();
+    if (values.isEmpty) return null;
     var low = values.reduce(math.min);
     var high = values.reduce(math.max);
     if (high == low) {
@@ -318,16 +374,24 @@ class GoalChartPainter extends CustomPainter {
     final pad = (high - low) * 0.08;
     if (!bars) low -= pad;
     high += pad;
-
     final first = points.first.date;
-    final days = math.max(1, points.last.date.difference(first).inDays);
-    double xAt(int i) =>
-        n == 1 ? plot.center.dx : plot.left + plot.width * i / (n - 1);
-    double xDate(DateTime d) =>
-        plot.left + plot.width * d.difference(first).inDays / days;
-    double y(double v) => plot.bottom - (v - low) / (high - low) * plot.height;
+    return _Scale(
+      plot: _plot(size),
+      count: points.length,
+      first: first,
+      days: math.max(1, points.last.date.difference(first).inDays),
+      low: low,
+      high: high,
+      pad: pad,
+    );
+  }
 
-    // The frame, there from the first frame.
+  /// The frame, there from the first frame.
+  void _paintFrame(Canvas canvas, Size size, _Scale s) {
+    final plot = s.plot;
+    final (low, high, pad) = (s.low, s.high, s.pad);
+    final y = s.y;
+    final first = s.first;
     final grid = Paint()..color = TokenColors.chartGrid;
     for (final v in [low + pad, (low + high) / 2, high - pad]) {
       canvas.drawLine(Offset(plot.left, y(v)), Offset(plot.right, y(v)), grid);
@@ -339,25 +403,7 @@ class GoalChartPainter extends CustomPainter {
         Paint()..color = TokenColors.accentLight.withValues(alpha: 0.12),
       );
     }
-    if (corridor.length > 1) {
-      final band = Path()
-        ..moveTo(xDate(corridor.first.date), y(corridor.first.high));
-      for (final c in corridor.skip(1)) {
-        band.lineTo(xDate(c.date), y(c.high));
-      }
-      for (final c in corridor.reversed) {
-        band.lineTo(xDate(c.date), y(c.low));
-      }
-      band.close();
-      canvas
-        ..save()
-        ..clipRect(plot.inflate(1))
-        ..drawPath(
-          band,
-          Paint()..color = TokenColors.accentLight.withValues(alpha: 0.16),
-        )
-        ..restore();
-    }
+    _paintCorridor(canvas, s);
     if (target case final t?) {
       _dashed(
         canvas,
@@ -377,275 +423,12 @@ class GoalChartPainter extends CustomPainter {
       Offset(plot.right, size.height - 6),
       right: true,
     );
-
-    // The comparison, faint and dashed, by position.
-    if (comparison.isNotEmpty) {
-      final path = _line([
-        for (var i = 0; i < comparison.length && i < n; i++)
-          if (comparison[i].shown case final v?) Offset(xAt(i), y(v)),
-      ]);
-      for (final metric in path.computeMetrics()) {
-        var d = 0.0;
-        while (d < metric.length) {
-          canvas.drawPath(
-            metric.extractPath(d, math.min(d + 2, metric.length)),
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.4
-              ..color = colour.withValues(alpha: 0.45),
-          );
-          d += 5;
-        }
-      }
-    }
-
-    // The readings fade in behind the line.
-    final readings = drawn.clamp(0.0, 1.0);
-    final barWidth = math.max(1.5, plot.width / n * 0.6);
-    for (var i = 0; i < n; i++) {
-      final v = points[i].value;
-      if (v == null) continue;
-      if (bars) {
-        final top = y(0) + (y(v) - y(0)) * readings;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromPoints(
-              Offset(xAt(i) - barWidth / 2, top),
-              Offset(xAt(i) + barWidth / 2, y(0)),
-            ),
-            const Radius.circular(1),
-          ),
-          Paint()..color = TokenColors.accentLight.withValues(alpha: 0.45),
-        );
-      } else {
-        canvas.drawCircle(
-          Offset(xAt(i), y(v)),
-          2.2,
-          Paint()
-            ..color = TokenColors.textMuted.withValues(alpha: 0.7 * readings),
-        );
-      }
-    }
-
-    // The trend, drawn in from its start, with a soft fill under it.
-    final trend = [
-      for (var i = 0; i < n; i++)
-        if (points[i].trend case final t?) Offset(xAt(i), y(t)),
-    ];
-    if (trend.length > 1) {
-      final line = trimPath(_line(trend), drawn);
-      final reach = trend.first.dx + (trend.last.dx - trend.first.dx) * drawn;
-      final area = Path.from(line)
-        ..lineTo(math.min(reach, trend.last.dx), plot.bottom)
-        ..lineTo(trend.first.dx, plot.bottom)
-        ..close();
-      canvas
-        ..drawPath(
-          area,
-          Paint()
-            ..shader = ui.Gradient.linear(
-              Offset(0, plot.top),
-              Offset(0, plot.bottom),
-              [colour.withValues(alpha: 0.18), colour.withValues(alpha: 0)],
-            ),
-        )
-        ..drawPath(
-          line,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.5
-            ..strokeJoin = StrokeJoin.round
-            ..strokeCap = StrokeCap.round
-            ..color = colour,
-        );
-    }
-
-    if (drawn >= 1) {
-      // The latest point, pulsing twice once the line is in.
-      final lastIndex = _lastWithData();
-      if (lastIndex != null) {
-        final at = Offset(xAt(lastIndex), y(points[lastIndex].shown!));
-        if (pulse > 0) {
-          canvas.drawCircle(
-            at,
-            4 + 10 * pulse,
-            Paint()..color = colour.withValues(alpha: 0.35 * (1 - pulse)),
-          );
-        }
-        canvas.drawCircle(at, 4, Paint()..color = colour);
-      }
-      for (final m in markers) {
-        final at = Offset(xDate(m.date), y(m.value));
-        canvas
-          ..drawCircle(at, 5, Paint()..color = TokenColors.bgBase)
-          ..drawCircle(
-            at,
-            5,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 2
-              ..color = TokenColors.accentLight,
-          );
-        _text(
-          canvas,
-          m.label,
-          at.translate(0, -14),
-          centre: true,
-          colour: TokenColors.accentLight,
-        );
-      }
-      // The latest new low or high, called out once.
-      for (var i = n - 1; i >= 0; i--) {
-        final p = points[i];
-        final v = p.value ?? p.trend;
-        if (v == null || !(p.newLow || p.newHigh)) continue;
-        _pill(
-          canvas,
-          p.newLow ? labels.newLow : labels.newHigh,
-          Offset(xAt(i), y(v)),
-          plot,
-          below: p.newLow,
-        );
-        break;
-      }
-    }
-
-    if (scrub case final i? when i < n && points[i].shown != null) {
-      _cursor(canvas, plot, Offset(xAt(i), y(points[i].shown!)), points[i]);
-    }
-  }
-
-  int? _lastWithData() {
-    for (var i = points.length - 1; i >= 0; i--) {
-      if (points[i].shown != null) return i;
-    }
-    return null;
-  }
-
-  void _cursor(Canvas canvas, Rect plot, Offset at, ChartPoint p) {
-    canvas
-      ..drawLine(
-        Offset(at.dx, plot.top),
-        Offset(at.dx, plot.bottom),
-        Paint()
-          ..color = TokenColors.accentLight
-          ..strokeWidth = 1,
-      )
-      ..drawCircle(at, 4.5, Paint()..color = TokenColors.bgBase)
-      ..drawCircle(at, 2.5, Paint()..color = TokenColors.accentLight);
-    final text = _painter(
-      '${formatDate(p.date)} · ${format(p.shown!)}',
-      TokenText.caption.copyWith(
-        color: TokenColors.textPrimary,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-    final box = Size(text.width + 16, text.height + 8);
-    final left = (at.dx - box.width / 2).clamp(
-      plot.left,
-      plot.right - box.width,
-    );
-    final rect = Rect.fromLTWH(left, plot.top - 6, box.width, box.height);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(8)),
-      Paint()..color = TokenColors.bgGlow,
-    );
-    text.paint(canvas, rect.topLeft.translate(8, 4));
-  }
-
-  void _pill(
-    Canvas canvas,
-    String label,
-    Offset at,
-    Rect plot, {
-    required bool below,
-  }) {
-    final text = _painter(
-      label,
-      TokenText.caption.copyWith(
-        color: TokenColors.textOnGradient,
-        fontWeight: FontWeight.w700,
-        fontSize: 11,
-      ),
-    );
-    final box = Size(text.width + 14, text.height + 4);
-    final left = (at.dx - box.width - 8).clamp(
-      plot.left,
-      plot.right - box.width,
-    );
-    final top = (below ? at.dy + 8 : at.dy - box.height - 8).clamp(
-      plot.top,
-      plot.bottom - box.height,
-    );
-    final rect = Rect.fromLTWH(left, top, box.width, box.height);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, Radius.circular(box.height / 2)),
-      Paint()
-        ..shader = ui.Gradient.linear(
-          rect.centerLeft,
-          rect.centerRight,
-          TokenGradients.brandColors,
-          TokenGradients.brandStops,
-        ),
-    );
-    text.paint(canvas, rect.topLeft.translate(7, 2));
-  }
-
-  static Path _line(List<Offset> points) {
-    final path = Path();
-    for (final (i, p) in points.indexed) {
-      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-    }
-    return path;
-  }
-
-  static void _dashed(
-    Canvas canvas,
-    Offset from,
-    Offset to,
-    Paint paint, {
-    required double on,
-    required double off,
-  }) {
-    final length = (to - from).distance;
-    final step = (to - from) / length;
-    for (var d = 0.0; d < length; d += on + off) {
-      canvas.drawLine(
-        from + step * d,
-        from + step * math.min(d + on, length),
-        paint,
-      );
-    }
-  }
-
-  static TextPainter _painter(String text, TextStyle style) => TextPainter(
-    text: TextSpan(text: text, style: style),
-    textDirection: TextDirection.ltr,
-  )..layout();
-
-  static void _text(
-    Canvas canvas,
-    String text,
-    Offset at, {
-    bool right = false,
-    bool centre = false,
-    Color colour = TokenColors.textMuted,
-  }) {
-    final painter = _painter(
-      text,
-      TokenText.caption.copyWith(fontSize: 10, color: colour),
-    );
-    final dx = right
-        ? at.dx - painter.width
-        : centre
-        ? at.dx - painter.width / 2
-        : at.dx;
-    painter.paint(canvas, Offset(dx, at.dy - painter.height / 2));
   }
 
   @override
   bool shouldRepaint(GoalChartPainter old) =>
       old.drawn != drawn ||
+      old.projection != projection ||
       old.pulse != pulse ||
       old.scrub != scrub ||
       old.colour != colour ||

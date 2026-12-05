@@ -212,7 +212,8 @@ class MoneyIntegrationTest extends IntegrationTest {
                         Map.of("totals", Map.of("records_reviewed", 6, "records_categorised", 4))))
                 .hasStatusOk();
 
-        LocalDate today = LocalDate.now(ZoneId.of(TestApi.TIMEZONE));
+        // The session's day, as the app counts it: until 3 AM it's still yesterday.
+        LocalDate today = today();
         String window = "&window=range:" + today + ".." + today + "&aggregation=sum";
         JsonNode value = api.body(api.get("/api/v1/stats?metric=" + metric + window, user.accessToken()))
                 .get("value");

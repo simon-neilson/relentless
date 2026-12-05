@@ -241,12 +241,14 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public ReportApi.ExerciseReport exercise(UUID userId, UUID exerciseId, LocalDate from, LocalDate to) {
+        rowLevelSecurity.bindUser(userId);
         return exerciseDetail(userId, exerciseId, from, to, null).report();
     }
 
     /**
      * An exercise's report from sessions of these types alone, for what a person shares (FR-SHR-05).
-     * In the caller's transaction, bound to the person.
+     * In the caller's transaction, under the binding it has: a manager's read keeps its share
+     * (FR-SHR-07).
      */
     ReportApi.ExerciseReport exercise(UUID userId, UUID exerciseId, Set<UUID> typeIds) {
         return exerciseDetail(userId, exerciseId, null, null, typeIds).report();
@@ -258,7 +260,6 @@ public class ReportService {
     /** @param typeIds only sessions of these types; null for every session */
     private ExerciseDetail exerciseDetail(
             UUID userId, UUID exerciseId, LocalDate from, LocalDate to, Set<UUID> typeIds) {
-        rowLevelSecurity.bindUser(userId);
         Exercise exercise = exercises.load(userId, exerciseId);
         int maxReps = settings.value(userId, "training.e1rmMaxReps").intValue();
         // Every set done shows, so each can be opened and changed (FR-TRN-48); the figures and
@@ -404,15 +405,16 @@ public class ReportService {
      */
     @Transactional(readOnly = true)
     public ReportApi.ExerciseSummaries exerciseSummaries(UUID userId) {
+        rowLevelSecurity.bindUser(userId);
         return exerciseSummaries(userId, null);
     }
 
     /**
      * As {@link #exerciseSummaries(UUID)}, from sessions of these types alone (FR-SHR-05); null for
-     * every session.
+     * every session. In the caller's transaction, under the binding it has: a manager's read keeps
+     * its share (FR-SHR-07).
      */
     ReportApi.ExerciseSummaries exerciseSummaries(UUID userId, Set<UUID> typeIds) {
-        rowLevelSecurity.bindUser(userId);
         int maxReps = settings.value(userId, "training.e1rmMaxReps").intValue();
         List<SetEntry> all = sets.findByUserId(userId);
         Map<UUID, WorkoutSession> byId = history.sessionsById(

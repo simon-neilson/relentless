@@ -20,6 +20,9 @@ import '../shell/session_menu.dart';
 import 'session_kinds_providers.dart';
 import 'set_quantities.dart';
 
+part 'session_kinds_forms.dart';
+part 'session_kinds_inputs.dart';
+
 /// Your session categories and their types (FR-TRN-39): add, rename, edit,
 /// move and archive them, and answer what the coach or Log proposed.
 /// Archived ones keep their history and can come back.
@@ -548,26 +551,30 @@ class ProposalCard extends StatelessWidget {
 
   static final _day = DateFormat('d MMM');
 
+  /// What it proposes: a new type, or a new category.
+  String _title(AppLocalizations l10n) => proposal.type != null
+      ? l10n.kindsProposalType(proposal.type!.name)
+      : l10n.kindsProposalCategory(proposal.category?.name ?? '');
+
+  /// For a new type, the category it goes in: a new one or one you have.
+  String? _where(AppLocalizations l10n) {
+    if (proposal.type == null) return null;
+    if (proposal.category case final newCategory?) {
+      return l10n.kindsProposalInNew(newCategory.name);
+    }
+    final existing = [
+      for (final c in categories)
+        if (c.key == proposal.categoryKey && c.archived != true) c,
+    ].firstOrNull;
+    return l10n.kindsProposalIn(existing?.name ?? '');
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
     final type = proposal.type;
-    final newCategory = proposal.category;
-    final existing = [
-      for (final c in categories)
-        if (c.key == proposal.categoryKey && c.archived != true) c,
-    ].firstOrNull;
-    final title = type != null
-        ? l10n.kindsProposalType(type.name)
-        : l10n.kindsProposalCategory(newCategory?.name ?? '');
-    final where = type == null
-        ? null
-        : newCategory != null
-        ? l10n.kindsProposalInNew(newCategory.name)
-        : l10n.kindsProposalIn(existing?.name ?? '');
-    final session = proposal.session;
-    final sessionDay = DateTime.tryParse(session?.date ?? '');
+    final where = _where(l10n);
     final page = proposal.sessions != null || proposal.totals != null;
     final pageType = kindOf(categories, proposal.typeId)?.type;
     return GlassCard(
@@ -584,13 +591,17 @@ class ProposalCard extends StatelessWidget {
           Row(
             children: [
               Icon(
-                sessionIcon(type?.icon ?? newCategory?.icon ?? pageType?.icon),
+                sessionIcon(
+                  type?.icon ?? proposal.category?.icon ?? pageType?.icon,
+                ),
                 color: TokenColors.accentBlue,
               ),
               const SizedBox(width: TokenSpace.s12),
               Expanded(
                 child: Text(
-                  page ? l10n.kindsProposalPage(pageType?.name ?? '') : title,
+                  page
+                      ? l10n.kindsProposalPage(pageType?.name ?? '')
+                      : _title(l10n),
                   style: TokenText.title,
                 ),
               ),
@@ -608,40 +619,8 @@ class ProposalCard extends StatelessWidget {
             const SizedBox(height: TokenSpace.s8),
             Text(proposal.reason!, style: TokenText.bodyS),
           ],
-          if (page) ...[
-            const SizedBox(height: TokenSpace.s8),
-            for (final s in proposal.sessions ?? const <ProposedSession>[])
-              if (DateTime.tryParse(s.date) case final day?)
-                Text(
-                  l10n.kindsProposalPageSession(s.minutes, _day.format(day)),
-                  style: TokenText.bodyS,
-                ),
-            // A figure the page shows is one of the type's totals, never a
-            // session (FR-SRC-04).
-            for (final t in proposal.totals ?? const <ProposedTotal>[])
-              if (DateTime.tryParse(t.date) case final day?)
-                Text(
-                  l10n.kindsProposalPageTotal(
-                    t.name ?? t.key,
-                    NumberFormat.decimalPattern().format(t.value),
-                    t.unit ?? '',
-                    _day.format(day),
-                  ),
-                  style: TokenText.bodyS,
-                ),
-            const SizedBox(height: TokenSpace.s4),
-            Text(l10n.kindsProposalPageNote, style: muted),
-          ],
-          if (session != null && sessionDay != null) ...[
-            const SizedBox(height: TokenSpace.s8),
-            Text(
-              l10n.kindsProposalSession(
-                session.minutes,
-                _day.format(sessionDay),
-              ),
-              style: TokenText.bodyS,
-            ),
-          ],
+          if (page) ..._page(l10n, muted),
+          ..._session(l10n),
           Wrap(
             alignment: WrapAlignment.end,
             children: [
@@ -653,513 +632,44 @@ class ProposalCard extends StatelessWidget {
       ),
     );
   }
-}
 
-/// What the category form gives back.
-typedef _CategoryValues = ({
-  String name,
-  String? icon,
-  String? description,
-  bool burnsEnergy,
-  bool exercise,
-  String? coachBrief,
-  List<SessionPromptInput> prompts,
-});
-
-/// A new category, or [category] to edit. Pops its values, or nothing.
-class _CategoryForm extends StatefulWidget {
-  const _CategoryForm({this.category});
-
-  final SessionCategoryView? category;
-
-  @override
-  State<_CategoryForm> createState() => _CategoryFormState();
-}
-
-class _CategoryFormState extends State<_CategoryForm> {
-  late final _name = TextEditingController(text: widget.category?.name ?? '');
-  late final _description = TextEditingController(
-    text: widget.category?.description ?? '',
-  );
-  late final _brief = TextEditingController(
-    text: widget.category?.coachBrief ?? '',
-  );
-  late String? _icon = widget.category?.icon;
-  late bool _burns = widget.category?.burnsEnergy ?? false;
-  late bool _exercise = widget.category?.exercise ?? false;
-  late final _prompts = PromptRows(widget.category?.prompts);
-  String? _error;
-
-  @override
-  void dispose() {
-    for (final field in [_name, _description, _brief]) {
-      field.dispose();
-    }
-    _prompts.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final name = _name.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = AppLocalizations.of(context).kindsNameNeeded);
-      return;
-    }
-    String? text(TextEditingController c) =>
-        c.text.trim().isEmpty ? null : c.text.trim();
-    Navigator.of(context).pop<_CategoryValues>((
-      name: name,
-      icon: _icon,
-      description: text(_description),
-      burnsEnergy: _burns,
-      exercise: _exercise,
-      coachBrief: text(_brief),
-      prompts: _prompts.values,
-    ));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final category = widget.category;
-    return ListView(
-      shrinkWrap: true,
-      padding: const EdgeInsets.fromLTRB(
-        TokenLayout.screenPaddingX,
-        TokenSpace.s20,
-        TokenLayout.screenPaddingX,
-        TokenSpace.s24,
-      ),
-      children: [
+  /// What a connected page brings: its sessions and its totals.
+  List<Widget> _page(AppLocalizations l10n, TextStyle muted) => [
+    const SizedBox(height: TokenSpace.s8),
+    for (final s in proposal.sessions ?? const <ProposedSession>[])
+      if (DateTime.tryParse(s.date) case final day?)
         Text(
-          category == null
-              ? l10n.kindsNewCategory
-              : l10n.kindsEditTitle(category.name ?? ''),
-          style: TokenText.title,
+          l10n.kindsProposalPageSession(s.minutes, _day.format(day)),
+          style: TokenText.bodyS,
         ),
-        const SizedBox(height: TokenSpace.s16),
-        TextField(
-          controller: _name,
-          maxLength: 60,
-          decoration: InputDecoration(labelText: l10n.kindsName),
-        ),
-        TextField(
-          controller: _description,
-          maxLength: 200,
-          minLines: 1,
-          maxLines: 3,
-          decoration: InputDecoration(labelText: l10n.kindsDescription),
-        ),
-        SectionLabel(l10n.kindsIcon),
-        const SizedBox(height: TokenSpace.s8),
-        IconPicker(
-          selected: _icon,
-          onChanged: (icon) => setState(() => _icon = icon),
-        ),
-        const SizedBox(height: TokenSpace.s8),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _burns,
-          onChanged: (on) => setState(() => _burns = on),
-          title: Text(l10n.kindsBurns),
-          subtitle: Text(l10n.kindsBurnsBody),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _exercise,
-          onChanged: (on) => setState(() => _exercise = on),
-          title: Text(l10n.kindsExercise),
-          subtitle: Text(l10n.kindsExerciseBody),
-        ),
-        const SizedBox(height: TokenSpace.s8),
-        TextField(
-          controller: _brief,
-          maxLength: 1000,
-          minLines: 2,
-          maxLines: 5,
-          decoration: InputDecoration(
-            labelText: l10n.kindsCoachBrief,
-            hintText: l10n.kindsCoachBriefHint,
-          ),
-        ),
-        PromptsEditor(rows: _prompts, onChanged: () => setState(() {})),
-        if (_error case final error?) ...[
-          ErrorMessage(error),
-          const SizedBox(height: TokenSpace.s12),
-        ],
-        const SizedBox(height: TokenSpace.s8),
-        GradientButton(label: l10n.kindsSave, onPressed: _save),
-      ],
-    );
-  }
-}
-
-/// What the type form gives back.
-typedef _TypeValues = ({
-  bool archive,
-  String name,
-  String categoryId,
-  String? icon,
-  List<String> aliases,
-  List<String> records,
-  bool ownSwitches,
-  bool burnsEnergy,
-  bool exercise,
-  List<SessionPromptInput> prompts,
-});
-
-/// A new type in [category], or [type] to edit. Pops its values, or nothing.
-class _TypeForm extends StatefulWidget {
-  const _TypeForm({
-    required this.category,
-    required this.categories,
-    this.type,
-  });
-
-  final SessionCategoryView category;
-  final List<SessionCategoryView> categories;
-  final SessionTypeView? type;
-
-  @override
-  State<_TypeForm> createState() => _TypeFormState();
-}
-
-class _TypeFormState extends State<_TypeForm> {
-  late final _name = TextEditingController(text: widget.type?.name ?? '');
-  late final _aliases = TextEditingController(
-    text: (widget.type?.aliases ?? const []).join(', '),
-  );
-  late String? _icon = widget.type?.icon;
-  late String _categoryId = widget.category.id!;
-  late final Set<SetQuantity> _records = {
-    for (final name in widget.type?.setRecords ?? const <String>[])
-      for (final q in SetQuantity.values)
-        if (q.name == name.toLowerCase()) q,
-  };
-  late bool _own = widget.type?.ownSwitches ?? false;
-  late bool _burns =
-      widget.type?.burnsEnergy ?? widget.category.burnsEnergy ?? false;
-  late bool _exercise =
-      widget.type?.exercise ?? widget.category.exercise ?? false;
-  late final _prompts = PromptRows(
-    widget.type?.prompts ?? widget.category.prompts,
-  );
-  String? _error;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _aliases.dispose();
-    _prompts.dispose();
-    super.dispose();
-  }
-
-  /// Done stands alone; anything else leaves done.
-  void _toggle(SetQuantity q, bool on) => setState(() {
-    if (!on) {
-      _records.remove(q);
-    } else if (q == SetQuantity.done) {
-      _records
-        ..clear()
-        ..add(q);
-    } else {
-      _records
-        ..remove(SetQuantity.done)
-        ..add(q);
-    }
-  });
-
-  void _save() {
-    if (_name.text.trim().isEmpty) {
-      setState(() => _error = AppLocalizations.of(context).kindsNameNeeded);
-      return;
-    }
-    Navigator.of(context).pop<_TypeValues>(_values(archive: false));
-  }
-
-  _TypeValues _values({required bool archive}) => (
-    archive: archive,
-    name: _name.text.trim(),
-    categoryId: _categoryId,
-    icon: _icon,
-    aliases: [
-      for (final alias in _aliases.text.split(','))
-        if (alias.trim().isNotEmpty) alias.trim(),
-    ],
-    records: [
-      for (final q in SetQuantity.values)
-        if (_records.contains(q)) q.name.toUpperCase(),
-    ],
-    ownSwitches: _own,
-    burnsEnergy: _burns,
-    exercise: _exercise,
-    prompts: _prompts.values,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final type = widget.type;
-    return ListView(
-      shrinkWrap: true,
-      padding: const EdgeInsets.fromLTRB(
-        TokenLayout.screenPaddingX,
-        TokenSpace.s20,
-        TokenLayout.screenPaddingX,
-        TokenSpace.s24,
-      ),
-      children: [
+    // A figure the page shows is one of the type's totals, never a
+    // session (FR-SRC-04).
+    for (final t in proposal.totals ?? const <ProposedTotal>[])
+      if (DateTime.tryParse(t.date) case final day?)
         Text(
-          type == null
-              ? l10n.kindsNewType(widget.category.name ?? '')
-              : l10n.kindsEditTitle(type.name ?? ''),
-          style: TokenText.title,
-        ),
-        const SizedBox(height: TokenSpace.s16),
-        TextField(
-          controller: _name,
-          maxLength: 60,
-          decoration: InputDecoration(labelText: l10n.kindsName),
-        ),
-        if (type != null && widget.categories.length > 1) ...[
-          DropdownButtonFormField<String>(
-            initialValue: _categoryId,
-            decoration: InputDecoration(labelText: l10n.kindsCategory),
-            items: [
-              for (final c in widget.categories)
-                DropdownMenuItem(value: c.id, child: Text(c.name ?? '')),
-            ],
-            onChanged: (id) => setState(() => _categoryId = id ?? _categoryId),
+          l10n.kindsProposalPageTotal(
+            t.name ?? t.key,
+            NumberFormat.decimalPattern().format(t.value),
+            t.unit ?? '',
+            _day.format(day),
           ),
-          const SizedBox(height: TokenSpace.s12),
-        ],
-        TextField(
-          controller: _aliases,
-          maxLength: 300,
-          minLines: 1,
-          maxLines: 2,
-          decoration: InputDecoration(
-            labelText: l10n.kindsAliases,
-            hintText: l10n.kindsAliasesHint,
-          ),
+          style: TokenText.bodyS,
         ),
-        SectionLabel(l10n.kindsIcon),
-        const SizedBox(height: TokenSpace.s8),
-        IconPicker(
-          selected: _icon,
-          onChanged: (icon) => setState(() => _icon = icon),
-        ),
-        const SizedBox(height: TokenSpace.s16),
-        SectionLabel(l10n.kindsRecords),
-        const SizedBox(height: TokenSpace.s4),
-        Text(
-          l10n.kindsRecordsBody,
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-        ),
-        const SizedBox(height: TokenSpace.s8),
-        Wrap(
-          spacing: TokenSpace.s8,
-          runSpacing: TokenSpace.s8,
-          children: [
-            for (final q in SetQuantity.values)
-              FilterChip(
-                label: Text(_recordLabel(l10n, q)),
-                selected: _records.contains(q),
-                onSelected: (on) => _toggle(q, on),
-              ),
-          ],
-        ),
-        const SizedBox(height: TokenSpace.s8),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: !_own,
-          onChanged: (follow) => setState(() => _own = !follow),
-          title: Text(l10n.kindsFollowCategory),
-          subtitle: Text(l10n.kindsFollowCategoryBody),
-        ),
-        if (_own) ...[
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _burns,
-            onChanged: (on) => setState(() => _burns = on),
-            title: Text(l10n.kindsBurns),
-            subtitle: Text(l10n.kindsBurnsBody),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _exercise,
-            onChanged: (on) => setState(() => _exercise = on),
-            title: Text(l10n.kindsExercise),
-            subtitle: Text(l10n.kindsExerciseBody),
-          ),
-          PromptsEditor(rows: _prompts, onChanged: () => setState(() {})),
-        ],
-        if (type != null)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              onPressed: () =>
-                  Navigator.of(context)
-                      .pop<_TypeValues>(_values(archive: true)),
-              child: Text(l10n.kindsArchive),
-            ),
-          ),
-        if (_error case final error?) ...[
-          ErrorMessage(error),
-          const SizedBox(height: TokenSpace.s12),
-        ],
-        const SizedBox(height: TokenSpace.s8),
-        GradientButton(label: l10n.kindsSave, onPressed: _save),
-      ],
-    );
-  }
-}
-
-/// The curated icons, one to pick (FR-TRN-39), in a row that scrolls
-/// sideways. Tapping the picked one clears it.
-class IconPicker extends StatelessWidget {
-  const IconPicker({
-    super.key,
-    required this.selected,
-    required this.onChanged,
-  });
-
-  final String? selected;
-  final ValueChanged<String?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      child: Row(
-        children: [
-          for (final MapEntry(:key, :value) in sessionIcons.entries)
-            IconButton(
-              isSelected: key == selected,
-              tooltip: key.replaceAll('-', ' '),
-              icon: Icon(value),
-              selectedIcon: Icon(value, color: TokenColors.accentBlue),
-              style: IconButton.styleFrom(
-                backgroundColor: key == selected
-                    ? TokenColors.accentBlue.withValues(alpha: 0.16)
-                    : null,
-              ),
-              onPressed: () => onChanged(key == selected ? null : key),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// How often a prompt can come, in minutes.
-const promptMinutes = [10, 15, 20, 25, 30, 45, 60, 90, 120];
-
-/// The prompts a form edits: each line's text and how often.
-class PromptRows {
-  PromptRows(List<SessionCategoryPrompt>? start)
-    : rows = [
-        for (final p in start ?? const <SessionCategoryPrompt>[])
-          (
-            text: TextEditingController(text: p.text ?? ''),
-            every: p.everyMinutes ?? 30,
-          ),
-      ];
-
-  final List<({TextEditingController text, int every})> rows;
-
-  /// The prompts with text, as the API takes them.
-  List<SessionPromptInput> get values => [
-    for (final row in rows)
-      if (row.text.text.trim().isNotEmpty)
-        SessionPromptInput(text: row.text.text.trim(), everyMinutes: row.every),
+    const SizedBox(height: TokenSpace.s4),
+    Text(l10n.kindsProposalPageNote, style: muted),
   ];
 
-  void dispose() {
-    for (final row in rows) {
-      row.text.dispose();
-    }
-  }
-}
-
-/// Prompts while a session runs (FR-NOT-05): a line of text and how often,
-/// each. Up to six. They're for comfort, not treatment.
-class PromptsEditor extends StatelessWidget {
-  const PromptsEditor({super.key, required this.rows, required this.onChanged});
-
-  final PromptRows rows;
-  final VoidCallback onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: TokenSpace.s8),
-        SectionLabel(l10n.kindsPrompts),
-        const SizedBox(height: TokenSpace.s4),
-        Text(
-          l10n.kindsPromptsBody,
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-        ),
-        for (final (index, row) in rows.rows.indexed)
-          Padding(
-            padding: const EdgeInsets.only(top: TokenSpace.s8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: row.text,
-                    maxLength: 200,
-                    decoration: InputDecoration(
-                      labelText: l10n.kindsPromptText,
-                      counterText: '',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: TokenSpace.s8),
-                DropdownButton<int>(
-                  value: promptMinutes.contains(row.every) ? row.every : null,
-                  hint: Text(l10n.kindsPromptEvery(row.every)),
-                  items: [
-                    for (final m in promptMinutes)
-                      DropdownMenuItem(
-                        value: m,
-                        child: Text(l10n.kindsPromptEvery(m)),
-                      ),
-                  ],
-                  onChanged: (m) {
-                    if (m == null) return;
-                    rows.rows[index] = (text: row.text, every: m);
-                    onChanged();
-                  },
-                ),
-                IconButton(
-                  tooltip: l10n.kindsPromptRemove,
-                  icon: const Icon(LucideIcons.x, size: 18),
-                  onPressed: () {
-                    rows.rows.removeAt(index).text.dispose();
-                    onChanged();
-                  },
-                ),
-              ],
-            ),
-          ),
-        if (rows.rows.length < 6)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              icon: const Icon(LucideIcons.plus, size: 18),
-              label: Text(l10n.kindsPromptAdd),
-              onPressed: () {
-                rows.rows.add((text: TextEditingController(), every: 30));
-                onChanged();
-              },
-            ),
-          ),
-      ],
-    );
+  /// The session you said you did, which comes in with it.
+  List<Widget> _session(AppLocalizations l10n) {
+    final session = proposal.session;
+    final sessionDay = DateTime.tryParse(session?.date ?? '');
+    if (session == null || sessionDay == null) return const [];
+    return [
+      const SizedBox(height: TokenSpace.s8),
+      Text(
+        l10n.kindsProposalSession(session.minutes, _day.format(sessionDay)),
+        style: TokenText.bodyS,
+      ),
+    ];
   }
 }

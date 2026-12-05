@@ -148,6 +148,26 @@ class TodayScreen extends ConsumerWidget {
     );
   }
 
+  /// What's waiting on an answer (FR-TRD-16): under Your goals, in the
+  /// standard layout too once something is waiting. A change to a goal comes
+  /// first, above them, since the goals shown wait on it (D78).
+  ({Widget? card, bool first}) _toCheck(
+    WidgetRef ref,
+    String date,
+    bool isPast,
+    bool goalsLayout,
+  ) {
+    if (isPast) return (card: null, first: false);
+    final checks =
+        ref.watch(todayChecksProvider(date)).value?.items ??
+        const <TodayCheck>[];
+    final shown = goalsLayout || checks.isNotEmpty;
+    return (
+      card: shown ? ToCheckCard(date: date) : null,
+      first: checks.any((c) => c.kind == TodayCheckKind.goalToConfirm),
+    );
+  }
+
   /// The day's cards in your order, with your goals first and the history and
   /// edit buttons last.
   List<Widget> _cards(
@@ -175,10 +195,13 @@ class TodayScreen extends ConsumerWidget {
     // One hero a screen (DESIGN.md §2): with the goal hero up, the first
     // standard card is a plain one.
     final heroFree = goalsCard is! GoalsCard || goalsCard.goals.isEmpty;
+    final checks = _toCheck(ref, date, isPast, goalsLayout);
     return [
       if (!isPast) ..._leadCards(ref, goals, day),
+      if (checks.first) ?checks.card,
       ?goalsCard,
-      if (!isPast) ..._waitingCards(ref, date, goalsLayout: goalsLayout),
+      if (!checks.first) ?checks.card,
+      if (!isPast) ..._comingUpCards(ref),
       for (final key in cards)
         ..._standardCard(
           context,
@@ -209,20 +232,8 @@ class TodayScreen extends ConsumerWidget {
           MilestoneMomentCard(goals: all, day: day),
       ];
 
-  /// Today's cards under your goals: what's waiting on an answer and what's
-  /// coming up.
-  List<Widget> _waitingCards(
-    WidgetRef ref,
-    String date, {
-    required bool goalsLayout,
-  }) => [
-    // What's waiting on an answer, under Your goals (FR-TRD-16). In the
-    // standard layout too, once something is waiting, so a goal suggested
-    // from Your coach gets its tap (D78) without adding a gap otherwise.
-    if (goalsLayout ||
-        (ref.watch(todayChecksProvider(date)).value?.items?.isNotEmpty ??
-            false))
-      ToCheckCard(date: date),
+  /// What's coming up, under your goals.
+  List<Widget> _comingUpCards(WidgetRef ref) => [
     // Dates from your calendars, never sessions (FR-SRC-08). Only there
     // when something is coming up, so it adds no gap otherwise.
     if (ref.watch(comingUpProvider).value?.items?.isNotEmpty ?? false)

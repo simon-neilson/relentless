@@ -23,6 +23,9 @@ import '../today/today_data.dart';
 import '../trends/goals_section.dart';
 import '../trends/trends_data.dart';
 import 'goal_page_data.dart';
+import 'goal_projection.dart';
+
+part 'goal_screen_chart.dart';
 
 /// A goal's page (FR-GOAL-16), in the Goals layout (D51): the headline, its
 /// chart, what's moving with it (FR-GOAL-17), the figures, the coach and
@@ -160,12 +163,7 @@ class _Headline extends StatelessWidget {
             container: true,
             label: [
               '$figure $shownUnit'.trim(),
-              goalStatusLabel(
-                l10n,
-                goal.status,
-                source: goal.source,
-                onDeficit: goal.onDeficit ?? false,
-              ),
+              goalProgressLabel(l10n, goal),
             ].join(', '),
             excludeSemantics: true,
             child: Row(
@@ -194,15 +192,7 @@ class _Headline extends StatelessWidget {
             spacing: TokenSpace.s8,
             runSpacing: TokenSpace.s8,
             children: [
-              _Chip(
-                label: goalStatusLabel(
-                  l10n,
-                  goal.status,
-                  source: goal.source,
-                  onDeficit: goal.onDeficit ?? false,
-                ),
-                colour: colour,
-              ),
+              _Chip(label: goalProgressLabel(l10n, goal), colour: colour),
               if (goal.target != null && !habit)
                 _Chip(
                   label: l10n.goalPageTargetChip(
@@ -250,183 +240,6 @@ class _Chip extends StatelessWidget {
     child: Text(label, style: TokenText.caption.copyWith(color: colour)),
   );
 }
-
-/// The goal's chart (FR-GOAL-16): its metric over the range with the target
-/// line, the pace corridor for a goal by a date, scrubbing, and the same
-/// days a year earlier faintly behind where there's data for them.
-class _GoalChartCard extends ConsumerStatefulWidget {
-  const _GoalChartCard({
-    required this.goal,
-    required this.metric,
-    required this.range,
-  });
-
-  final GoalProgress goal;
-  final String metric;
-  final GoalRange range;
-
-  @override
-  ConsumerState<_GoalChartCard> createState() => _GoalChartCardState();
-}
-
-class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
-  ChartPoint? _scrubbed;
-
-  static final _day = DateFormat('d MMM', 'en_AU');
-
-  static String _figure(double v) =>
-      v.abs() >= 100 ? StatsFormat.whole(v) : StatsFormat.oneDp(v);
-
-  static List<ChartPoint> _points(TrendResponse? t) => [
-    for (final p in t?.series ?? const <TrendPoint>[])
-      if (DateTime.tryParse(p.date ?? '') case final date?)
-        ChartPoint(
-          date: date,
-          value: p.value?.toDouble(),
-          trend: p.trend?.toDouble(),
-          newLow: p.newLow ?? false,
-          newHigh: p.newHigh ?? false,
-        ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final goal = widget.goal;
-    final trend = ref.watch(
-      metricTrendProvider((metric: widget.metric, window: widget.range.window)),
-    );
-    final t = trend.value;
-    if (t == null) {
-      return GlassCard(
-        child: SizedBox(
-          height: 200,
-          child: trend.hasError
-              ? Center(
-                  child: ErrorMessage(
-                    ApiProblem.from(trend.error!).message(l10n),
-                  ),
-                )
-              : const Center(child: CircularProgressIndicator()),
-        ),
-      );
-    }
-    final points = _points(t);
-    final lastYearWindow = yearEarlierWindow(
-      points.firstOrNull?.date,
-      points.lastOrNull?.date,
-    );
-    final lastYear = lastYearWindow == null
-        ? const <ChartPoint>[]
-        : _points(
-            ref
-                .watch(
-                  metricTrendProvider((
-                    metric: widget.metric,
-                    window: lastYearWindow,
-                  )),
-                )
-                .value,
-          );
-    final hasLastYear = lastYear.any((p) => p.value != null);
-    final scrubbed = _scrubbed;
-    // A deficit goal's figures are the balance flipped, so its target
-    // doesn't sit on the balance's scale.
-    final flipped = widget.metric == 'energy.balance';
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                scrubbed == null
-                    ? l10n.metricLatestTrend
-                    : '${_day.format(scrubbed.date)} · ${_figure(scrubbed.shown!)}',
-                key: const ValueKey('goalChartHeadline'),
-                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-              ),
-            ],
-          ),
-          const SizedBox(height: TokenSpace.s8),
-          GoalChart(
-            key: ValueKey('goalChart-${widget.range.name}'),
-            points: points,
-            bars: !widget.metric.endsWith('.trend'),
-            reveal: true,
-            format: _figure,
-            formatDate: _day.format,
-            colour: goalStatusColour(goal.status, goal.severity),
-            target: flipped ? null : goal.target?.toDouble(),
-            corridor: flipped ? const [] : goalCorridor(goal),
-            markers: flipped ? const [] : milestoneMarkers(goal),
-            comparison: hasLastYear ? lastYear : const [],
-            labels: GoalChartLabels(
-              newLow: l10n.chartNewLow,
-              newHigh: l10n.chartNewHigh,
-              comparison: hasLastYear ? l10n.goalPageLastYear : null,
-            ),
-            semanticsLabel: l10n.metricChartSemantics(
-              t.label ?? widget.metric,
-              StatsFormat.inUnit(t.latest, t.unit),
-              StatsFormat.change(t.change),
-            ),
-            onScrub: (p) => setState(() => _scrubbed = p),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The pace corridor for a goal by a date (FR-GOAL-16), from today to its
-/// date: at today it spans where the goal is and where the pace line says
-/// it should be, and it closes on the target on the day. Empty for any
-/// other goal, or one with nothing to go on.
-List<CorridorPoint> goalCorridor(GoalProgress goal) {
-  // With milestones, the corridor runs to the next one (FR-GOAL-20).
-  final next = nextMilestone(goal);
-  final due = DateTime.tryParse(next?.due ?? goal.due ?? '');
-  final to = DateTime.tryParse(goal.periodTo ?? '');
-  final target = (next?.value ?? goal.target)?.toDouble();
-  final value = goal.value?.toDouble();
-  final expected = goal.expected?.toDouble() ?? value;
-  if (goal.cadence != GoalProgressCadence.byDate ||
-      due == null ||
-      to == null ||
-      target == null ||
-      value == null ||
-      expected == null ||
-      !due.isAfter(to)) {
-    return const [];
-  }
-  return [
-    (
-      date: to,
-      low: value < expected ? value : expected,
-      high: value < expected ? expected : value,
-    ),
-    (date: due, low: target, high: target),
-  ];
-}
-
-/// Each milestone on the line to the target, numbered (FR-GOAL-20). The goal
-/// itself, the last, has the target line already.
-List<ChartMarker> milestoneMarkers(GoalProgress goal) => [
-  for (final m in goal.milestones?.items ?? const <GoalMilestone>[])
-    if (!(m.last ?? false))
-      if ((DateTime.tryParse(m.due ?? ''), m.value) case (
-        final date?,
-        final value?,
-      ))
-        (
-          date: date,
-          value: value.toDouble(),
-          label: m.state == GoalMilestoneState.reached
-              ? '✓${m.number}'
-              : '${m.number}',
-        ),
-];
 
 /// The milestones as a list, each with its figure, date and how it went,
 /// and Change milestones; or Break into milestones for a goal that

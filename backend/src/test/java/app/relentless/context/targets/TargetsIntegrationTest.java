@@ -10,7 +10,6 @@ import app.relentless.context.ai.ContextModel;
 import app.relentless.context.ai.ScriptedContextModel;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi.TestUser;
-import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,9 +44,6 @@ class TargetsIntegrationTest extends IntegrationTest {
 
     @Autowired
     private TargetSource promptTargets;
-
-    @Autowired
-    private TargetService targetService;
 
     @Test
     void theCoachProposesTargetsFromASectionAndTheUserDecidesOnEach() {
@@ -162,12 +158,14 @@ class TargetsIntegrationTest extends IntegrationTest {
                    "unit": "kg", "cadence": "by_date", "validTo": "2027-02-28", "replaces": "T1",
                    "rationale": "Weight at most 95 kg by 2027-02-28."}
                 ]}""");
-        targetService.proposeAfterSave(user.id(), goals);
+        JsonNode checked = afterSave(user, goals);
+        assertThat(checked.get("checked").booleanValue()).isTrue();
+        assertThat(checked.get("waiting").intValue()).isEqualTo(1);
 
         // The confirmed goal went to Claude with its tag.
         assertThat(claude.lastRequest(user.id()).input()).contains("[T1] Target weight");
         // The change waits on To check, beside the goal it changes.
-        JsonNode items = api.body(api.get("/api/v1/today/checks?date=" + LocalDate.now(), user.accessToken()))
+        JsonNode items = api.body(api.get("/api/v1/today/checks?date=" + today(), user.accessToken()))
                 .get("items");
         assertThat(items).hasSize(1);
         JsonNode item = items.get(0);
@@ -190,7 +188,7 @@ class TargetsIntegrationTest extends IntegrationTest {
         write(api, user, "nutrition", NUTRITION);
         UUID nutrition = sectionId(api, user, "nutrition");
 
-        targetService.proposeAfterSave(user.id(), nutrition);
+        assertThat(afterSave(user, nutrition).get("checked").booleanValue()).isFalse();
 
         assertThat(claude.requests(user.id())).isEmpty();
     }
@@ -320,13 +318,13 @@ class TargetsIntegrationTest extends IntegrationTest {
     @Test
     void refreshIsSuggestedWhenAnEventEndsOrATargetDateGoesBy() {
         TestUser user = consentedUser(api);
-        String past = LocalDate.now().minusDays(10).toString();
+        String past = today().minusDays(10).toString();
         write(
                 api,
                 user,
                 "events",
                 "Bali, 10 days. Eat what's there.",
-                LocalDate.now().minusDays(20).toString(),
+                today().minusDays(20).toString(),
                 past);
         write(api, user, "goals_phases", "Phase 1: 85 kg by " + past);
         UUID goals = sectionId(api, user, "goals_phases");
@@ -366,9 +364,7 @@ class TargetsIntegrationTest extends IntegrationTest {
         create(user, goals, target("Training", "training_sessions", "AT_LEAST", 4, null, "sessions", "WEEKLY"));
         create(user, goals, target("Water", "water_ml", "AT_LEAST", 2000, null, "ml", "DAILY"));
 
-        JsonNode day = api.body(api.get(
-                "/api/v1/stats/days/" + java.time.LocalDate.now(java.time.ZoneId.of("Australia/Sydney")),
-                user.accessToken()));
+        JsonNode day = api.body(api.get("/api/v1/stats/days/" + today(), user.accessToken()));
 
         assertThat(day.get("targets")
                         .valueStream()
@@ -405,6 +401,12 @@ class TargetsIntegrationTest extends IntegrationTest {
         MvcTestResult result = api.post(sectionTargets(sectionId) + "/propose", user.accessToken(), null);
         assertThat(result).hasStatusOk();
         return api.body(result).get("targets");
+    }
+
+    private JsonNode afterSave(TestUser user, UUID sectionId) {
+        MvcTestResult result = api.post(sectionTargets(sectionId) + "/after-save", user.accessToken(), null);
+        assertThat(result).hasStatusOk();
+        return api.body(result);
     }
 
     private JsonNode create(TestUser user, UUID sectionId, Map<String, Object> target) {

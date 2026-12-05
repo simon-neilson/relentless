@@ -162,26 +162,13 @@ Future<void> askAboutEarlierSets(
       );
       return;
     }
-    final relabel = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.trainEarlierSetsTitle),
-        content: Text(
-          l10n.trainEarlierSetsBody(earlier, exerciseName, from.symbol(l10n)),
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('earlierSetsRelabel'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.trainEarlierSetsRelabel(to.symbol(l10n))),
-          ),
-          TextButton(
-            key: const ValueKey('earlierSetsKeep'),
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.trainEarlierSetsKeep(from.symbol(l10n))),
-          ),
-        ],
-      ),
+    final relabel = await _askRelabel(
+      context,
+      l10n,
+      earlier: earlier,
+      exerciseName: exerciseName,
+      from: from,
+      to: to,
     );
     if (relabel != true) {
       await onChanged?.call();
@@ -205,27 +192,74 @@ Future<void> askAboutEarlierSets(
             ? null
             : SnackBarAction(
                 label: l10n.logUndo,
-                onPressed: () async {
-                  try {
-                    await api.postExercisesByIdRelabelSets(
-                      id: exerciseId,
-                      body: RelabelSetsRequest(
-                        unit: RelabelSetsRequestUnit.fromJson(from.json),
-                        setIds: ids,
-                      ),
-                    );
-                    await onChanged?.call();
-                  } on Object catch (error) {
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text(ApiProblem.from(error).message(l10n)),
-                      ),
-                    );
-                  }
-                },
+                onPressed: () => _undoRelabel(
+                  api,
+                  messenger,
+                  l10n,
+                  exerciseId: exerciseId,
+                  from: from,
+                  ids: ids,
+                  onChanged: onChanged,
+                ),
               ),
       ),
     );
+  } on Object catch (error) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+    );
+  }
+}
+
+/// Whether the earlier sets were really in [to]; null if dismissed.
+Future<bool?> _askRelabel(
+  BuildContext context,
+  AppLocalizations l10n, {
+  required int earlier,
+  required String exerciseName,
+  required WeightUnit from,
+  required WeightUnit to,
+}) => showDialog<bool>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: Text(l10n.trainEarlierSetsTitle),
+    content: Text(
+      l10n.trainEarlierSetsBody(earlier, exerciseName, from.symbol(l10n)),
+    ),
+    actions: [
+      TextButton(
+        key: const ValueKey('earlierSetsRelabel'),
+        onPressed: () => Navigator.of(context).pop(true),
+        child: Text(l10n.trainEarlierSetsRelabel(to.symbol(l10n))),
+      ),
+      TextButton(
+        key: const ValueKey('earlierSetsKeep'),
+        onPressed: () => Navigator.of(context).pop(false),
+        child: Text(l10n.trainEarlierSetsKeep(from.symbol(l10n))),
+      ),
+    ],
+  ),
+);
+
+/// Puts the relabelled sets back in [from].
+Future<void> _undoRelabel(
+  TrainingClient api,
+  ScaffoldMessengerState messenger,
+  AppLocalizations l10n, {
+  required String exerciseId,
+  required WeightUnit from,
+  required List<String> ids,
+  required Future<void> Function()? onChanged,
+}) async {
+  try {
+    await api.postExercisesByIdRelabelSets(
+      id: exerciseId,
+      body: RelabelSetsRequest(
+        unit: RelabelSetsRequestUnit.fromJson(from.json),
+        setIds: ids,
+      ),
+    );
+    await onChanged?.call();
   } on Object catch (error) {
     messenger.showSnackBar(
       SnackBar(content: Text(ApiProblem.from(error).message(l10n))),

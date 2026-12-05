@@ -93,60 +93,76 @@ class AnswerDraft extends ChangeNotifier {
   AnswerRequest? toRequest() {
     final id = question.id!;
     final detail = text.text.trim().isEmpty ? null : text.text.trim();
-    switch (type) {
-      case 'single_choice' || 'multiple_choice':
-        if (choices.isEmpty && detail == null) return null;
-        return AnswerRequest(
-          questionId: id,
-          choices: choices.isEmpty ? null : choices.toList(),
-          text: detail,
-        );
-      case 'yes_no':
-        if (yes == null) return null;
-        return AnswerRequest(questionId: id, yes: yes, text: detail);
-      case 'number':
-        final value = _number(number);
-        if (value == null) return null;
-        return AnswerRequest(questionId: id, number: value, text: detail);
-      case 'range':
-        final low = _number(number);
-        final high = _number(numberHigh);
-        if (low == null || high == null) return null;
-        return AnswerRequest(
-          questionId: id,
-          number: low,
-          numberHigh: high,
-          text: detail,
-        );
-      case 'date':
-        if (date == null) return null;
-        return AnswerRequest(
-          questionId: id,
-          date: _iso.format(date!),
-          text: detail,
-        );
-      case 'date_range':
-        if (date == null || dateTo == null) return null;
-        return AnswerRequest(
-          questionId: id,
-          date: _iso.format(date!),
-          dateTo: _iso.format(dateTo!),
-          text: detail,
-        );
-      case 'list':
-        final rows = _rows;
-        if (rows.isEmpty && detail == null) {
-          return AnswerRequest(questionId: id, text: noneWords);
-        }
-        return AnswerRequest(
-          questionId: id,
-          rows: rows.isEmpty ? null : rows,
-          text: detail,
-        );
-      default:
-        if (detail == null) return null;
-        return AnswerRequest(questionId: id, text: detail);
+    return switch (type) {
+      'single_choice' || 'multiple_choice' => _choiceRequest(id, detail),
+      'yes_no' =>
+        yes == null
+            ? null
+            : AnswerRequest(questionId: id, yes: yes, text: detail),
+      'number' || 'range' => _numberRequest(id, detail),
+      'date' || 'date_range' => _dateRequest(id, detail),
+      'list' => _listRequest(id, detail),
+      _ => detail == null ? null : AnswerRequest(questionId: id, text: detail),
+    };
+  }
+
+  AnswerRequest? _choiceRequest(String id, String? detail) {
+    if (choices.isEmpty && detail == null) return null;
+    return AnswerRequest(
+      questionId: id,
+      choices: choices.isEmpty ? null : choices.toList(),
+      text: detail,
+    );
+  }
+
+  /// A number, or a range's low and high.
+  AnswerRequest? _numberRequest(String id, String? detail) {
+    final low = _number(number);
+    if (low == null) return null;
+    if (type == 'number') {
+      return AnswerRequest(questionId: id, number: low, text: detail);
     }
+    final high = _number(numberHigh);
+    if (high == null) return null;
+    return AnswerRequest(
+      questionId: id,
+      number: low,
+      numberHigh: high,
+      text: detail,
+    );
+  }
+
+  /// A date, or a range of dates.
+  AnswerRequest? _dateRequest(String id, String? detail) {
+    final from = date;
+    if (from == null) return null;
+    if (type == 'date') {
+      return AnswerRequest(
+        questionId: id,
+        date: _iso.format(from),
+        text: detail,
+      );
+    }
+    final to = dateTo;
+    if (to == null) return null;
+    return AnswerRequest(
+      questionId: id,
+      date: _iso.format(from),
+      dateTo: _iso.format(to),
+      text: detail,
+    );
+  }
+
+  AnswerRequest _listRequest(String id, String? detail) {
+    final rows = _rows;
+    if (rows.isEmpty && detail == null) {
+      return AnswerRequest(questionId: id, text: noneWords);
+    }
+    return AnswerRequest(
+      questionId: id,
+      rows: rows.isEmpty ? null : rows,
+      text: detail,
+    );
   }
 
   @override

@@ -124,14 +124,20 @@ public final class CalorieBudgets {
         return defaults;
     }
 
-    /** A macro's own target: its floor, or its only figure. */
+    /**
+     * A macro's own target: its floor, or its only figure. Targets come most recently changed first,
+     * so with two, the newer one is the aim, as on the app's bar.
+     */
     private static @Nullable Double aim(List<Target> own, String metric) {
         Double found = null;
         for (Target t : own) {
             if (!t.metric().equals(metric)) {
                 continue;
             }
-            if (t.comparator().equals("atLeast") || found == null) {
+            if (t.comparator().equals("atLeast")) {
+                return t.value();
+            }
+            if (found == null) {
                 found = t.value();
             }
         }

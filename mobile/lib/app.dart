@@ -13,6 +13,7 @@ import 'features/problems/problem_providers.dart';
 import 'features/problems/something_off_tab.dart';
 import 'features/reminders/reminders.dart';
 import 'features/train/watch_link.dart';
+import 'features/update/update_gate.dart';
 import 'l10n/app_localizations.dart';
 import 'routing/app_router.dart';
 import 'theme/app_theme.dart';
@@ -46,10 +47,16 @@ class RelentlessApp extends ConsumerWidget {
       // sits under the locks, so it never shows over them (FR-ADM-16).
       builder: (context, child) => KeyboardInsetGuard(
         child: BuildLabel(
-          child: SimulatedAiBanner(
-            child: DemoBanner(
-              child: AppLockGate(
-                child: KeyLockGate(child: SomethingOffAnywhere(child: child!)),
+          // Over everything but the build label: a strip while a newer
+          // build is ready, a screen while this one is too old (§4.29).
+          child: AppUpdateGate(
+            child: SimulatedAiBanner(
+              child: DemoBanner(
+                child: AppLockGate(
+                  child: KeyLockGate(
+                    child: SomethingOffAnywhere(child: child!),
+                  ),
+                ),
               ),
             ),
           ),

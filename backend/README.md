@@ -53,6 +53,17 @@ grant select, insert on my_table to ${app_role};
 
 Then add the table to [`AppRoleGrantsIntegrationTest`](src/test/java/app/relentless/common/db/AppRoleGrantsIntegrationTest.java), which fails for any table whose privileges aren't listed there, or that has no row-level security.
 
+### Database functions
+
+Every database function (sign-in lookups, row-level security helpers, the admin console's reads, sharing, demo accounts) has one current definition, in a repeatable migration: `src/main/resources/db/migration/R__*.sql`, one file per area. Flyway runs a repeatable migration again whenever the file changes, after all versioned ones, so you change a function by editing it there, and the pull request's diff shows only what changed.
+
+- **Change a body:** edit it in its `R__` file. Keep `create or replace function`, and its `revoke`/`grant` lines after it.
+- **Add a function:** add it to the `R__` file for its area. If a versioned migration needs it straight away (a trigger or policy it creates), that migration may `create function` it too, with the same definition; from then on the `R__` file is the one to change.
+- **Change its arguments or result:** `create or replace` can't. Drop the old one in a versioned migration (`drop function f(old types);`) and edit the `R__` file in the same pull request. Functions that row-level security policies call can't be dropped, so keep theirs as they are.
+- Versioned migrations never `create or replace` a function. `DatabaseFunctionsTest` and `DatabaseFunctionsIntegrationTest` fail otherwise, and fail any function in the schema that no `R__` file defines. The functions written before this rule are still in the older versioned migrations too; those files are history and never change.
+
+[`demo_copy_account`](src/main/resources/db/migration/R__demo_functions.sql) copies only the tables it names in `copied`. A new table with `user_id` goes in `copied` or `not_copied`, or demo copies refuse to run and `DemoAccountsIntegrationTest` fails.
+
 ### How sensitive fields are encrypted
 
 The sensitive health class (Health & medical context, medications, conditions, blood pressure) gets field-level encryption on top of the database's own (SPEC §9.2). It's envelope encryption:
@@ -203,6 +214,8 @@ This runs everything CI runs on the backend:
 - **SpotBugs with FindSecBugs.** Accepted exceptions, each with its reason, are in [`spotbugs-exclude.xml`](spotbugs-exclude.xml).
 - **The OpenAPI spec check.** The code's spec must match the committed [`openapi.json`](openapi.json). See below.
 
+CI also runs the **complexity budget**, which `./mvnw verify` doesn't: no method in `src/main/java` may go over CCN 15 or 100 lines of code unless [complexity_budget.txt](complexity_budget.txt) lists it, and a listed one may not grow (`tool/complexity_gate.py backend`, measured with lizard). When one fails, split the method. The list only shrinks; `tool/complexity_gate.py backend --update` takes off the lines of methods now within the limits. `tool/check.sh` runs it too when lizard is installed (`pipx install lizard==1.26.1`).
+
 ### The OpenAPI spec
 
 [`openapi.json`](openapi.json) is the API contract, committed so that every API change shows up in review as a diff. Generate the Flutter client from this file too, rather than from a copy, so there's only one spec.
@@ -314,6 +327,15 @@ docker run --rm -e DB_URL="$(gcloud secrets versions access latest --secret=db-u
 ```
 
 `app.revoke_feedback_actioner('…')` takes it away. Both are audited. A demo account never has it.
+
+### Stopping old app builds
+
+The phone and watch apps ask `GET /api/v1/app/version` whether their build is up to date (SPEC §4.29, D79). A build behind the latest gets a nudge to update; one below the minimum is stopped until it's updated. Build numbers are the APK's versionCode (minutes since 1970, shown after the `+` on the build label).
+
+- **The latest** comes from `relentless-version.json` on the `latest-android` release, which `tool/build_phone_apk.sh --publish` uploads with the APKs. Nothing to set.
+- **The minimum** is the larger of two: `relentless.app-versions.floors.android` (and `wear`) in `application.yml`, and the one set under **App versions** in the admin console. When a server change can't work with older builds, note it in its pull request; once its APK is published, press **Require the latest** in the console, which takes effect within a minute with no release. Then, to keep it if the table is ever reset, raise the floor in `application.yml` to that build in a later pull request. The console refuses a build newer than the latest published one, and every change is audited.
+
+The server never refuses an old build's requests itself, so nothing waiting on a phone is lost.
 
 ### Managers
 

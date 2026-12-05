@@ -44,6 +44,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -104,6 +105,15 @@ public class StatsService {
     @Transactional(readOnly = true)
     public List<TrendResponse> trends(UUID userId, List<String> metrics, String window) {
         rowLevelSecurity.bindUser(userId);
+        return trendsBound(userId, metrics, window);
+    }
+
+    /**
+     * As {@link #trends}, under the binding the caller's transaction already has: the user's own, or
+     * a share a manager reads through (FR-SHR-07), which it never widens.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<TrendResponse> trendsBound(UUID userId, List<String> metrics, String window) {
         Snapshot snapshot = loader.load(userId);
         Window parsed = Window.parse(window);
         List<TrendResponse> out = new ArrayList<>();

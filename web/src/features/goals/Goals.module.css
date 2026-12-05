@@ -136,3 +136,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The rate shown under a goal's chart (FR-GOAL-16). */
+.atThisRate {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-chip);
+  background: var(--color-surface-pill);
+  border: 1px solid var(--color-border-glass);
+  font-size: var(--type-body-s-size);
+}

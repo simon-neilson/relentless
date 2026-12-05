@@ -358,6 +358,19 @@
   stop-color: var(--color-accent-blue);
 }
 
+/* A surplus nobody aimed for: red, lightening along the diagonal as the brand ring does. */
+.ringSurplus .ringStart {
+  stop-color: color-mix(in oklab, var(--color-status-error), var(--color-text-primary) 45%);
+}
+
+.ringSurplus .ringEnd {
+  stop-color: var(--color-status-error);
+}
+
+.ringSurplus .ringValue {
+  color: var(--color-status-error);
+}
+
 .ringText {
   position: absolute;
   inset: 0;

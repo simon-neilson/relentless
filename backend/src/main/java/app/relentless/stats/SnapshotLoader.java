@@ -73,7 +73,7 @@ public class SnapshotLoader {
         if (changes != null && !changes.isEmpty()) {
             params = params.with(changes);
         }
-        ProfileResponse profile = profiles.get(userId);
+        ProfileResponse profile = profiles.getBound(userId);
         ZoneId zone = ZoneId.of(profile.timezone());
         Instant now = clock.instant();
         LocalDate today = DayRules.today(now, zone, params.dayCutoffHour());

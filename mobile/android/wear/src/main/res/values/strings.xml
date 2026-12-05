@@ -2,6 +2,10 @@
 <resources>
     <string name="app_name">Relentless</string>
     <string name="waiting_title">Start on your phone</string>
+    <string name="update_watch_title">Update Relentless on your watch</string>
+    <string name="update_watch_body">This watch app is too old to use. The steps are on your phone in Settings → Watch.</string>
+    <string name="update_phone_title">Update Relentless on your phone</string>
+    <string name="update_phone_body">The app on your phone needs updating first. Open it to update.</string>
     <string name="waiting_body">Start a session in Relentless on your phone, and it shows here.</string>
 
     <string name="set_of">Set %1$d of %2$d</string>

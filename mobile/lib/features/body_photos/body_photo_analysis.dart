@@ -11,6 +11,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import 'body_photo_widgets.dart';
 import '../stats/body_units.dart';
+import '../train/weight_units.dart';
 
 /// The fat and muscle analysis of a photo against an earlier one of the same
 /// pose, or of the photo on its own when the second id is null
@@ -148,9 +149,117 @@ class _Analysis extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final body = ref.watch(bodyWeightUnitProvider);
-    final unit = body.symbol(AppLocalizations.of(context));
     final l10n = AppLocalizations.of(context);
     final pair = analysis.earlierOn != null;
+    final limits = analysis.limits ?? const <String>[];
+    final composition = analysis.composition;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ..._heading(l10n, pair),
+        const SizedBox(height: TokenSpace.s12),
+        if (analysis.laterBodyFat case final later?) _bodyFat(l10n, later),
+        if (composition != null) ..._composition(l10n, composition, body),
+        const SizedBox(height: TokenSpace.s12),
+        ..._regions(l10n, pair),
+        if (limits.isNotEmpty) ...[
+          const SizedBox(height: TokenSpace.s8),
+          _limits(l10n, limits),
+        ],
+        const SizedBox(height: TokenSpace.s8),
+        Text(
+          l10n.bodyPhotoAnalysedBy(
+            photoDay(analysis.analysedAt?.toLocal().toIso8601String()),
+          ),
+          style: _muted,
+        ),
+      ],
+    );
+  }
+
+  static final _muted = TokenText.caption.copyWith(
+    color: TokenColors.textMuted,
+  );
+
+  /// The verdict, how sure it is and how far apart the photos were, and the
+  /// summary.
+  List<Widget> _heading(AppLocalizations l10n, bool pair) => [
+    Text(
+      pair ? verdictLabel(l10n, analysis.verdict) : l10n.bodyPhotoVerdictSingle,
+      style: TokenText.title,
+    ),
+    if (pair) ...[
+      const SizedBox(height: TokenSpace.s4),
+      Wrap(
+        spacing: TokenSpace.s8,
+        runSpacing: TokenSpace.s4,
+        children: [
+          _Pill(confidenceLabel(l10n, analysis.confidence ?? 0)),
+          if (analysis.daysApart case final days?)
+            _Pill(l10n.bodyPhotoDaysApart(days)),
+        ],
+      ),
+    ],
+    if ((analysis.summary ?? '').isNotEmpty) ...[
+      const SizedBox(height: TokenSpace.s8),
+      Text(analysis.summary!, style: TokenText.bodyS),
+    ],
+  ];
+
+  Widget _bodyFat(AppLocalizations l10n, BodyPhotoAnalysisLaterBodyFat later) =>
+      _Figure(
+        label: l10n.bodyPhotoBodyFat,
+        value: analysis.earlierBodyFat == null
+            ? _range(l10n, later.low, later.high)
+            : l10n.bodyPhotoBodyFatChange(
+                _range(
+                  l10n,
+                  analysis.earlierBodyFat!.low,
+                  analysis.earlierBodyFat!.high,
+                ),
+                _range(l10n, later.low, later.high),
+              ),
+      );
+
+  /// Fat, lean and weight change, in the person's weight unit.
+  List<Widget> _composition(
+    AppLocalizations l10n,
+    BodyPhotoAnalysisComposition composition,
+    WeightUnit body,
+  ) {
+    final unit = body.symbol(l10n);
+    String change(num? kg) =>
+        l10n.bodyPhotoKgChange(_signed(BodyUnits.value(kg, 'kg', body)), unit);
+    return [
+      _Figure(
+        label: l10n.bodyPhotoFatKg,
+        value: change(composition.fatChangeKg),
+      ),
+      _Figure(
+        label: l10n.bodyPhotoLeanKg,
+        value: change(composition.leanChangeKg),
+      ),
+      _Figure(
+        label: l10n.bodyPhotoWeightKg,
+        value: change(composition.weightChangeKg),
+        muted: true,
+      ),
+      Text(
+        l10n.bodyPhotoKgPlusMinus(
+          (BodyUnits.value(
+            composition.plusMinusKg ?? 0,
+            'kg',
+            body,
+          )!).toStringAsFixed(1),
+          unit,
+        ),
+        style: _muted,
+      ),
+    ];
+  }
+
+  /// Each region in view, then the ones that weren't.
+  List<Widget> _regions(AppLocalizations l10n, bool pair) {
     final regions = analysis.regions ?? const <BodyPhotoRegion>[];
     final visible = [
       for (final r in regions)
@@ -160,137 +269,41 @@ class _Analysis extends ConsumerWidget {
       for (final r in regions)
         if (!(r.visible ?? false)) regionLabel(l10n, r.region),
     ];
-    final limits = analysis.limits ?? const <String>[];
-    final composition = analysis.composition;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          pair
-              ? verdictLabel(l10n, analysis.verdict)
-              : l10n.bodyPhotoVerdictSingle,
-          style: TokenText.title,
-        ),
-        if (pair) ...[
-          const SizedBox(height: TokenSpace.s4),
-          Wrap(
-            spacing: TokenSpace.s8,
-            runSpacing: TokenSpace.s4,
+    return [
+      if (pair)
+        Padding(
+          padding: const EdgeInsets.only(bottom: TokenSpace.s4),
+          child: Row(
             children: [
-              _Pill(confidenceLabel(l10n, analysis.confidence ?? 0)),
-              if (analysis.daysApart case final days?)
-                _Pill(l10n.bodyPhotoDaysApart(days)),
+              const Expanded(child: SizedBox.shrink()),
+              _HeaderCell(l10n.bodyPhotoRegionFat),
+              _HeaderCell(l10n.bodyPhotoRegionMuscle),
             ],
           ),
-        ],
-        if ((analysis.summary ?? '').isNotEmpty) ...[
-          const SizedBox(height: TokenSpace.s8),
-          Text(analysis.summary!, style: TokenText.bodyS),
-        ],
-        const SizedBox(height: TokenSpace.s12),
-        if (analysis.laterBodyFat case final later?)
-          _Figure(
-            label: l10n.bodyPhotoBodyFat,
-            value: analysis.earlierBodyFat == null
-                ? _range(l10n, later.low, later.high)
-                : l10n.bodyPhotoBodyFatChange(
-                    _range(
-                      l10n,
-                      analysis.earlierBodyFat!.low,
-                      analysis.earlierBodyFat!.high,
-                    ),
-                    _range(l10n, later.low, later.high),
-                  ),
-          ),
-        if (composition != null) ...[
-          _Figure(
-            label: l10n.bodyPhotoFatKg,
-            value: l10n.bodyPhotoKgChange(
-              _signed(BodyUnits.value(composition.fatChangeKg, 'kg', body)),
-              unit,
-            ),
-          ),
-          _Figure(
-            label: l10n.bodyPhotoLeanKg,
-            value: l10n.bodyPhotoKgChange(
-              _signed(BodyUnits.value(composition.leanChangeKg, 'kg', body)),
-              unit,
-            ),
-          ),
-          _Figure(
-            label: l10n.bodyPhotoWeightKg,
-            value: l10n.bodyPhotoKgChange(
-              _signed(BodyUnits.value(composition.weightChangeKg, 'kg', body)),
-              unit,
-            ),
-            muted: true,
-          ),
-          Text(
-            l10n.bodyPhotoKgPlusMinus(
-              (BodyUnits.value(
-                composition.plusMinusKg ?? 0,
-                'kg',
-                body,
-              )!).toStringAsFixed(1),
-              unit,
-            ),
-            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-          ),
-        ],
-        const SizedBox(height: TokenSpace.s12),
-        if (pair)
-          Padding(
-            padding: const EdgeInsets.only(bottom: TokenSpace.s4),
-            child: Row(
-              children: [
-                const Expanded(child: SizedBox.shrink()),
-                _HeaderCell(l10n.bodyPhotoRegionFat),
-                _HeaderCell(l10n.bodyPhotoRegionMuscle),
-              ],
-            ),
-          ),
-        for (final region in visible) _RegionRow(region: region, pair: pair),
-        if (hidden.isNotEmpty) ...[
-          const SizedBox(height: TokenSpace.s4),
-          Text(
-            l10n.bodyPhotoNotVisible(hidden.join(', ')),
-            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-          ),
-        ],
-        if (limits.isNotEmpty) ...[
-          const SizedBox(height: TokenSpace.s8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                LucideIcons.info,
-                size: 16,
-                color: TokenColors.statusWarning,
-              ),
-              const SizedBox(width: TokenSpace.s8),
-              Expanded(
-                child: Text(
-                  l10n.bodyPhotoLimits(
-                    limits.map((l) => limitLabel(l10n, l)).join(', '),
-                  ),
-                  style: TokenText.caption.copyWith(
-                    color: TokenColors.textMuted,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-        const SizedBox(height: TokenSpace.s8),
-        Text(
-          l10n.bodyPhotoAnalysedBy(
-            photoDay(analysis.analysedAt?.toLocal().toIso8601String()),
-          ),
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
         ),
+      for (final region in visible) _RegionRow(region: region, pair: pair),
+      if (hidden.isNotEmpty) ...[
+        const SizedBox(height: TokenSpace.s4),
+        Text(l10n.bodyPhotoNotVisible(hidden.join(', ')), style: _muted),
       ],
-    );
+    ];
   }
+
+  Widget _limits(AppLocalizations l10n, List<String> limits) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Icon(LucideIcons.info, size: 16, color: TokenColors.statusWarning),
+      const SizedBox(width: TokenSpace.s8),
+      Expanded(
+        child: Text(
+          l10n.bodyPhotoLimits(
+            limits.map((l) => limitLabel(l10n, l)).join(', '),
+          ),
+          style: _muted,
+        ),
+      ),
+    ],
+  );
 
   static String _range(AppLocalizations l10n, num? low, num? high) =>
       l10n.bodyPhotoBodyFatRange(_number(low), _number(high));

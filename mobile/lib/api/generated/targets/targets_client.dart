@@ -8,6 +8,7 @@ import 'models/create_target_request.dart' as models show CreateTargetRequest;
 import 'models/get_api_v1_context_targets_status.dart'
     as models
     show GetApiV1ContextTargetsStatus;
+import 'models/goal_changes_response.dart' as models show GoalChangesResponse;
 import 'models/target.dart' as models show Target;
 import 'models/target_versions_response.dart'
     as models
@@ -63,6 +64,48 @@ class TargetsClient {
       cancelToken: cancelToken,
     );
     return models.Target.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// After saving a section's text, look for changes to the goals it holds
+  ///
+  /// Only for a section in use that holds goals; any other answers checked false at once. New goals, and changes to goals you have, wait on To check (D78). Takes a few seconds.
+  Future<models.GoalChangesResponse>
+  postContextSectionsBySectionIdTargetsAfterSave({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String sectionId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(sectionId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/context/sections/" +
+          Uri.encodeComponent(sectionId) +
+          "/targets/after-save",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.GoalChangesResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
   }
 
   /// Ask the coach which targets a section implies

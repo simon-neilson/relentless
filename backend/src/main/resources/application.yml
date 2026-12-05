@@ -218,6 +218,22 @@ relentless:
     # How long each request of the ability check may take (FR-OWN-03).
     check-timeout: 20s
 
+  # The update check (SPEC §4.29, D79). latest-url is relentless-version.json, published beside the
+  # APKs by the Android APK workflow; unset, the latest build isn't known and nothing nudges.
+  # floors are each app's minimum build in configuration (a versionCode: minutes since 1970). An
+  # admin raises the minimum at once in the console; a floor here keeps it, set to a build that's
+  # already published (backend/README.md, "Stopping old app builds").
+  app-versions:
+    latest-url: https://github.com/simon-neilson/relentless/releases/download/latest-android/relentless-version.json
+    refresh: 10m
+    timeout: 5s
+    downloads:
+      android: https://github.com/simon-neilson/relentless/releases/download/latest-android/relentless.apk
+      wear: https://github.com/simon-neilson/relentless/releases/download/latest-android/relentless-watch.apk
+    floors:
+      android: 0
+      wear: 0
+
   # Demo accounts (SPEC FR-ACC-12): shared accounts of made-up data, opened from the sign-in screen
   # with one tap. DEMO_ENABLED=false hides them and refuses demo sign-in.
   demo:

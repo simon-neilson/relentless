@@ -3,34 +3,4 @@
 # figure, or take the line off, when a build gets shorter. layering_guard_test.dart checks it.
 #
 #   file  lines   (a file with two long builds is listed twice)
-lib/features/body_photos/body_photo_analysis.dart 144
-lib/features/body_photos/body_photo_result_screen.dart 179
 lib/features/log/processed_card.dart 234
-lib/features/money/money_check_in.dart 150
-lib/features/privacy/data_privacy_screen.dart 171
-lib/features/profile/profile_details_screen.dart 173
-lib/features/recap/recap_story_screen.dart 150
-lib/features/setup/setup_kinds_screen.dart 169
-lib/features/sharing/person_screen.dart 122
-lib/features/shell/app_shell.dart 127
-lib/features/stats/metric_states.dart 129
-lib/features/stats/whats_coming_in.dart 121
-lib/features/train/block_builder_screen.dart 132
-lib/features/train/exercise_edit_screen.dart 308
-lib/features/train/exercise_screen.dart 229
-lib/features/train/exercise_screen.dart 126
-lib/features/train/live_exercise_card.dart 200
-lib/features/train/live_exercise_card.dart 126
-lib/features/train/planned_exercise_card.dart 208
-lib/features/train/plates_sheet.dart 177
-lib/features/train/reports_screen.dart 130
-lib/features/train/reports_screen.dart 143
-lib/features/train/reports_screen.dart 161
-lib/features/train/reports_screen.dart 176
-lib/features/train/rest_done_view.dart 134
-lib/features/train/session_summary_screen.dart 166
-lib/features/train/sessions_screen.dart 139
-lib/features/train/set_edit_sheet.dart 189
-lib/features/train/train_screen.dart 143
-lib/features/trends/trends_screen.dart 131
-lib/ui/moments.dart 156

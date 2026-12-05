@@ -11,53 +11,134 @@ enum SyncKind { dailyTotal, exercise, measurement, sleep, heartRate }
 /// on; this maps its keys to Health Connect. The keys are the same as the
 /// probe's, and the backend's `sync/health-connect-types.yml`.
 enum SyncType {
-  steps(SyncKind.dailyTotal, [HealthDataType.STEPS]),
-  exercise(SyncKind.exercise, [HealthDataType.WORKOUT]),
-  totalCalories(SyncKind.dailyTotal, [HealthDataType.TOTAL_CALORIES_BURNED]),
-  activeCalories(SyncKind.dailyTotal, [HealthDataType.ACTIVE_ENERGY_BURNED]),
-  distance(SyncKind.dailyTotal, [HealthDataType.DISTANCE_DELTA]),
-  floors(SyncKind.dailyTotal, [HealthDataType.FLIGHTS_CLIMBED]),
-  heartRate(SyncKind.heartRate, [HealthDataType.HEART_RATE]),
-  restingHeartRate(SyncKind.measurement, [HealthDataType.RESTING_HEART_RATE]),
+  steps(
+    SyncKind.dailyTotal,
+    [HealthDataType.STEPS],
+    ['HKQuantityTypeIdentifierStepCount'],
+  ),
+  exercise(SyncKind.exercise, [HealthDataType.WORKOUT], ['HKWorkoutType']),
+  totalCalories(
+    SyncKind.dailyTotal,
+    [HealthDataType.TOTAL_CALORIES_BURNED],
+    [
+      'HKQuantityTypeIdentifierActiveEnergyBurned',
+      'HKQuantityTypeIdentifierBasalEnergyBurned',
+    ],
+  ),
+  activeCalories(
+    SyncKind.dailyTotal,
+    [HealthDataType.ACTIVE_ENERGY_BURNED],
+    ['HKQuantityTypeIdentifierActiveEnergyBurned'],
+  ),
+  distance(
+    SyncKind.dailyTotal,
+    [HealthDataType.DISTANCE_DELTA],
+    ['HKQuantityTypeIdentifierDistanceWalkingRunning'],
+  ),
+  floors(
+    SyncKind.dailyTotal,
+    [HealthDataType.FLIGHTS_CLIMBED],
+    ['HKQuantityTypeIdentifierFlightsClimbed'],
+  ),
+  heartRate(
+    SyncKind.heartRate,
+    [HealthDataType.HEART_RATE],
+    ['HKQuantityTypeIdentifierHeartRate'],
+  ),
+  restingHeartRate(
+    SyncKind.measurement,
+    [HealthDataType.RESTING_HEART_RATE],
+    ['HKQuantityTypeIdentifierRestingHeartRate'],
+  ),
   heartRateVariability(SyncKind.measurement, [
     HealthDataType.HEART_RATE_VARIABILITY_RMSSD,
-  ]),
+  ], []),
 
   /// Apple Health's heart rate variability, which is SDNN, not RMSSD: a
   /// different measure, so a type of its own (FR-DEV-11). iPhone only.
-  heartRateVariabilitySdnn(SyncKind.measurement, []),
-  bloodPressure(SyncKind.measurement, [
-    HealthDataType.BLOOD_PRESSURE_SYSTOLIC,
-    HealthDataType.BLOOD_PRESSURE_DIASTOLIC,
+  heartRateVariabilitySdnn(SyncKind.measurement, [], [
+    'HKQuantityTypeIdentifierHeartRateVariabilitySDNN',
   ]),
-  oxygenSaturation(SyncKind.measurement, [HealthDataType.BLOOD_OXYGEN]),
-  sleep(SyncKind.sleep, [
-    HealthDataType.SLEEP_SESSION,
-    HealthDataType.SLEEP_AWAKE,
-    HealthDataType.SLEEP_AWAKE_IN_BED,
-    HealthDataType.SLEEP_LIGHT,
-    HealthDataType.SLEEP_DEEP,
-    HealthDataType.SLEEP_REM,
-    HealthDataType.SLEEP_ASLEEP,
-    HealthDataType.SLEEP_OUT_OF_BED,
-    HealthDataType.SLEEP_UNKNOWN,
-  ]),
-  weight(SyncKind.measurement, [HealthDataType.WEIGHT]),
-  bodyFat(SyncKind.measurement, [HealthDataType.BODY_FAT_PERCENTAGE]),
-  basalMetabolicRate(SyncKind.measurement, [
-    HealthDataType.BASAL_ENERGY_BURNED,
-  ]),
-  leanMass(SyncKind.measurement, [HealthDataType.LEAN_BODY_MASS]),
+  bloodPressure(
+    SyncKind.measurement,
+    [
+      HealthDataType.BLOOD_PRESSURE_SYSTOLIC,
+      HealthDataType.BLOOD_PRESSURE_DIASTOLIC,
+    ],
+    ['HKCorrelationTypeIdentifierBloodPressure'],
+  ),
+  oxygenSaturation(
+    SyncKind.measurement,
+    [HealthDataType.BLOOD_OXYGEN],
+    ['HKQuantityTypeIdentifierOxygenSaturation'],
+  ),
+  sleep(
+    SyncKind.sleep,
+    [
+      HealthDataType.SLEEP_SESSION,
+      HealthDataType.SLEEP_AWAKE,
+      HealthDataType.SLEEP_AWAKE_IN_BED,
+      HealthDataType.SLEEP_LIGHT,
+      HealthDataType.SLEEP_DEEP,
+      HealthDataType.SLEEP_REM,
+      HealthDataType.SLEEP_ASLEEP,
+      HealthDataType.SLEEP_OUT_OF_BED,
+      HealthDataType.SLEEP_UNKNOWN,
+    ],
+    ['HKCategoryTypeIdentifierSleepAnalysis'],
+  ),
+  weight(
+    SyncKind.measurement,
+    [HealthDataType.WEIGHT],
+    ['HKQuantityTypeIdentifierBodyMass'],
+  ),
+  bodyFat(
+    SyncKind.measurement,
+    [HealthDataType.BODY_FAT_PERCENTAGE],
+    ['HKQuantityTypeIdentifierBodyFatPercentage'],
+  ),
+  basalMetabolicRate(
+    SyncKind.measurement,
+    [HealthDataType.BASAL_ENERGY_BURNED],
+    ['HKQuantityTypeIdentifierBasalEnergyBurned'],
+  ),
+  leanMass(
+    SyncKind.measurement,
+    [HealthDataType.LEAN_BODY_MASS],
+    ['HKQuantityTypeIdentifierLeanBodyMass'],
+  ),
 
   /// Waist measurements. iPhone only: Health Connect has no such record.
-  waist(SyncKind.measurement, []),
-  respiratoryRate(SyncKind.measurement, [HealthDataType.RESPIRATORY_RATE]),
-  bodyTemperature(SyncKind.measurement, [HealthDataType.BODY_TEMPERATURE]),
-  vo2Max(SyncKind.measurement, [HealthDataType.VO2_MAX]),
-  bloodGlucose(SyncKind.measurement, [HealthDataType.BLOOD_GLUCOSE]),
-  hydration(SyncKind.measurement, [HealthDataType.WATER]);
+  waist(SyncKind.measurement, [], [
+    'HKQuantityTypeIdentifierWaistCircumference',
+  ]),
+  respiratoryRate(
+    SyncKind.measurement,
+    [HealthDataType.RESPIRATORY_RATE],
+    ['HKQuantityTypeIdentifierRespiratoryRate'],
+  ),
+  bodyTemperature(
+    SyncKind.measurement,
+    [HealthDataType.BODY_TEMPERATURE],
+    ['HKQuantityTypeIdentifierBodyTemperature'],
+  ),
+  vo2Max(
+    SyncKind.measurement,
+    [HealthDataType.VO2_MAX],
+    ['HKQuantityTypeIdentifierVO2Max'],
+  ),
+  bloodGlucose(
+    SyncKind.measurement,
+    [HealthDataType.BLOOD_GLUCOSE],
+    ['HKQuantityTypeIdentifierBloodGlucose'],
+  ),
+  hydration(
+    SyncKind.measurement,
+    [HealthDataType.WATER],
+    ['HKQuantityTypeIdentifierDietaryWater'],
+  );
 
-  const SyncType(this.kind, this.healthTypes);
+  const SyncType(this.kind, this.healthTypes, this.appleHealthTypes);
 
   final SyncKind kind;
 
@@ -65,45 +146,16 @@ enum SyncType {
   /// checked on. Empty for a type only Apple Health has.
   final List<HealthDataType> healthTypes;
 
-  HealthDataType get primary => healthTypes.first;
-
-  /// Whether Health Connect has this type at all.
-  bool get inHealthConnect => healthTypes.isNotEmpty;
-
   /// Apple Health's types for the same key (FR-DEV-11), as the backend's
   /// `sync/health-connect-types.yml` names them. Total calories are active
   /// and resting energy added up per app, so the larger-wins choice
   /// compares like with like. Empty for a type only Health Connect has.
-  List<String> get appleHealthTypes => switch (this) {
-    steps => const ['HKQuantityTypeIdentifierStepCount'],
-    exercise => const ['HKWorkoutType'],
-    totalCalories => const [
-      'HKQuantityTypeIdentifierActiveEnergyBurned',
-      'HKQuantityTypeIdentifierBasalEnergyBurned',
-    ],
-    activeCalories => const ['HKQuantityTypeIdentifierActiveEnergyBurned'],
-    distance => const ['HKQuantityTypeIdentifierDistanceWalkingRunning'],
-    floors => const ['HKQuantityTypeIdentifierFlightsClimbed'],
-    heartRate => const ['HKQuantityTypeIdentifierHeartRate'],
-    restingHeartRate => const ['HKQuantityTypeIdentifierRestingHeartRate'],
-    heartRateVariability => const [],
-    heartRateVariabilitySdnn => const [
-      'HKQuantityTypeIdentifierHeartRateVariabilitySDNN',
-    ],
-    bloodPressure => const ['HKCorrelationTypeIdentifierBloodPressure'],
-    oxygenSaturation => const ['HKQuantityTypeIdentifierOxygenSaturation'],
-    sleep => const ['HKCategoryTypeIdentifierSleepAnalysis'],
-    weight => const ['HKQuantityTypeIdentifierBodyMass'],
-    bodyFat => const ['HKQuantityTypeIdentifierBodyFatPercentage'],
-    basalMetabolicRate => const ['HKQuantityTypeIdentifierBasalEnergyBurned'],
-    leanMass => const ['HKQuantityTypeIdentifierLeanBodyMass'],
-    waist => const ['HKQuantityTypeIdentifierWaistCircumference'],
-    respiratoryRate => const ['HKQuantityTypeIdentifierRespiratoryRate'],
-    bodyTemperature => const ['HKQuantityTypeIdentifierBodyTemperature'],
-    vo2Max => const ['HKQuantityTypeIdentifierVO2Max'],
-    bloodGlucose => const ['HKQuantityTypeIdentifierBloodGlucose'],
-    hydration => const ['HKQuantityTypeIdentifierDietaryWater'],
-  };
+  final List<String> appleHealthTypes;
+
+  HealthDataType get primary => healthTypes.first;
+
+  /// Whether Health Connect has this type at all.
+  bool get inHealthConnect => healthTypes.isNotEmpty;
 
   /// The probe's entry for the same type: its label.
   ProbeType get probe => ProbeType.values.byName(name);

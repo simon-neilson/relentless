@@ -9,6 +9,7 @@ import '../../api/generated/relentless_api.dart';
 import '../../core/clock.dart';
 import '../log/day_data.dart';
 import '../stats/stats_format.dart';
+import 'goals_data.dart';
 
 /// The cut-off hour that ends a day (`day.cutoffHour`, SPEC §5.1), from the
 /// user's settings. Until they load, or offline, it's the published default.
@@ -128,12 +129,15 @@ final shownDayProvider = Provider<DateTime>((ref) {
 });
 
 /// A day's energy figures (FR-TRD-01). Reloads when an entry is saved,
-/// edited or undone anywhere in the app.
+/// edited or undone anywhere in the app, and when goals change, since the
+/// day's targets (the macro bars, the budget) come with it.
 ///
 /// Both open on the copy kept on the phone, then refresh (NFR-UX-04).
 final dayStatsProvider = StreamProvider.autoDispose.family<DayResponse, String>(
   (ref, date) {
-    ref.watch(entriesChangedProvider);
+    ref
+      ..watch(entriesChangedProvider)
+      ..watch(goalsChangedProvider);
     final stats = ref.watch(apiProvider).stats;
     return cachedThenFresh(
       ref,

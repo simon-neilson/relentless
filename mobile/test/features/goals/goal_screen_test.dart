@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Scrollable, ValueKey;
+import 'package:material_ui/material_ui.dart' show Scrollable, Text, ValueKey;
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/goals/goal_screen.dart';
 
@@ -98,6 +98,23 @@ void main() {
     expect(find.byKey(const ValueKey('goalPageFigure')), findsOneWidget);
     expect(find.text('84.2'), findsOneWidget);
     expect(find.text('Target 80.0 kg'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('the chart draws the rate shown as a straight line, and says '
+      'it', (tester) async {
+    await openPage(tester);
+    final words = find.byKey(const ValueKey('goalAtThisRate'));
+    await tester.scrollUntilVisible(
+      words,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(words, findsOneWidget);
+    expect(
+      (tester.widget(words) as Text).data,
+      startsWith('At your rate over the days shown'),
+    );
     await tester.pump(const Duration(seconds: 2));
   });
 

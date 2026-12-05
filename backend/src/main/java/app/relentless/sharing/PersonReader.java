@@ -19,6 +19,8 @@ import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Reads one person's shared data for a manager (SPEC FR-SHR-05 to FR-SHR-07). Each read binds the
@@ -100,6 +102,7 @@ class PersonReader {
                     HttpStatus.CONFLICT, "Their account is Private, so what they share can't be shown here yet.");
         }
         rowLevelSecurity.bindShare(seen.personId(), shareId);
+        holdsToTheEnd(seen.personId(), shareId);
         SharingStore.ShareRow share = store.share(shareId)
                 .filter(s -> s.managerId().equals(managerId) && s.live())
                 .orElseThrow(PersonReader::notFound);
@@ -140,6 +143,8 @@ class PersonReader {
         var thisWeek = training.sessions(share.personId(), scope.typeIds(), week.start(), week.today());
         var last = training.lastSession(share.personId(), scope.typeIds());
         int records = training.recordsSince(share.personId(), scope.typeIds(), week.start());
+        Integer weeklyTarget = goals.weeklyTarget(scope, week.today());
+        requireBound(share.personId(), share.id());
         Instant lastLook = share.lastViewedAt();
         boolean news = last.map(SharedTraining.SharedSessionLine::startedAt)
                 .map(started -> lastLook == null || started.isAfter(lastLook))
@@ -156,9 +161,28 @@ class PersonReader {
                 last.map(s -> new PeopleApi.PersonLastSession(s.day(), s.name(), s.startedAt()))
                         .orElse(null),
                 thisWeek.size(),
-                goals.weeklyTarget(scope, week.today()),
+                weeklyTarget,
                 records,
                 news);
+    }
+
+    /**
+     * The share holds for the rest of the transaction (FR-SHR-07): if anything a manager's read calls
+     * dropped it, the read fails before the transaction commits, and nothing it found is shown.
+     */
+    private void holdsToTheEnd(UUID personId, UUID shareId) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void beforeCommit(boolean readOnly) {
+                requireBound(personId, shareId);
+            }
+        });
+    }
+
+    private void requireBound(UUID personId, UUID shareId) {
+        if (!rowLevelSecurity.boundTo(personId, shareId)) {
+            throw new IllegalStateException("A manager's read lost its share before it ended");
+        }
     }
 
     private static String name(SharingStore.PersonRef ref) {

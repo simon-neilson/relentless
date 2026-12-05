@@ -72,7 +72,7 @@ public class TodayChecks {
             goalItem(goal, date).ifPresent(found::add);
         }
         for (var draft : drafts.list(userId).drafts()) {
-            LocalDate since = draft.createdAt().atZone(snapshot.zone()).toLocalDate();
+            LocalDate since = snapshot.dayOf(draft.createdAt());
             found.add(new TodayCheck(
                     "draft:" + draft.id(),
                     CheckKind.DRAFT,
@@ -91,7 +91,7 @@ public class TodayChecks {
             found.add(new TodayCheck(
                     "target:" + w.proposal().id(),
                     CheckKind.GOAL_TO_CONFIRM,
-                    w.since().atZone(snapshot.zone()).toLocalDate(),
+                    snapshot.dayOf(w.since()),
                     null,
                     List.of(),
                     null,
@@ -186,10 +186,7 @@ public class TodayChecks {
                 (rs, i) -> {
                     UUID id = rs.getObject(1, UUID.class);
                     Date day = rs.getDate(2);
-                    LocalDate since = rs.getTimestamp(3)
-                            .toInstant()
-                            .atZone(snapshot.zone())
-                            .toLocalDate();
+                    LocalDate since = snapshot.dayOf(rs.getTimestamp(3).toInstant());
                     return new TodayCheck(
                             "coach:" + id,
                             CheckKind.COACH_QUESTION,

@@ -93,48 +93,7 @@ class HealthConnectScreen extends ConsumerWidget {
                 style: TokenText.body.copyWith(color: TokenColors.textMuted),
               ),
               const SizedBox(height: TokenSpace.s20),
-              ...switch (availability) {
-                AsyncData(value: HealthConnectAvailability.available) =>
-                  switch (status) {
-                    AsyncData(:final value) =>
-                      sync.connected
-                          ? _connected(context, ref, l10n, sync, value)
-                          : _notConnected(context, ref, l10n, value),
-                    AsyncError(:final error) => [
-                      ErrorMessage(ApiProblem.from(error).message(l10n)),
-                    ],
-                    _ => [const Center(child: CircularProgressIndicator())],
-                  },
-                AsyncData() when apple => [
-                  GlassCard(
-                    child: Text(
-                      l10n.syncAppleUnavailable,
-                      style: TokenText.body,
-                    ),
-                  ),
-                ],
-                AsyncData(:final value) => [
-                  GlassCard(
-                    child: Text(
-                      value == HealthConnectAvailability.needsUpdate
-                          ? l10n.hcNeedsUpdate
-                          : l10n.hcNotInstalled,
-                      style: TokenText.body,
-                    ),
-                  ),
-                  const SizedBox(height: TokenSpace.s16),
-                  GradientButton(
-                    label: l10n.hcInstall,
-                    onPressed: ref.read(healthConnectGatewayProvider).install,
-                  ),
-                ],
-                AsyncError() => [
-                  ErrorMessage(
-                    apple ? l10n.syncAppleUnavailable : l10n.syncRunUnavailable,
-                  ),
-                ],
-                _ => [const Center(child: CircularProgressIndicator())],
-              },
+              ..._body(context, ref, l10n, availability, status, sync, apple),
               if (onboarding) ...[
                 const SizedBox(height: TokenSpace.s16),
                 Center(
@@ -154,6 +113,50 @@ class HealthConnectScreen extends ConsumerWidget {
       ),
     );
   }
+
+  /// What the screen holds for Health Connect's (or Apple Health's) state.
+  List<Widget> _body(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    AsyncValue<HealthConnectAvailability> availability,
+    AsyncValue<SyncStatus> status,
+    HealthSyncState sync,
+    bool apple,
+  ) => switch (availability) {
+    AsyncData(value: HealthConnectAvailability.available) => switch (status) {
+      AsyncData(:final value) =>
+        sync.connected
+            ? _connected(context, ref, l10n, sync, value)
+            : _notConnected(context, ref, l10n, value),
+      AsyncError(:final error) => [
+        ErrorMessage(ApiProblem.from(error).message(l10n)),
+      ],
+      _ => [const Center(child: CircularProgressIndicator())],
+    },
+    AsyncData() when apple => [
+      GlassCard(child: Text(l10n.syncAppleUnavailable, style: TokenText.body)),
+    ],
+    AsyncData(:final value) => [
+      GlassCard(
+        child: Text(
+          value == HealthConnectAvailability.needsUpdate
+              ? l10n.hcNeedsUpdate
+              : l10n.hcNotInstalled,
+          style: TokenText.body,
+        ),
+      ),
+      const SizedBox(height: TokenSpace.s16),
+      GradientButton(
+        label: l10n.hcInstall,
+        onPressed: ref.read(healthConnectGatewayProvider).install,
+      ),
+    ],
+    AsyncError() => [
+      ErrorMessage(apple ? l10n.syncAppleUnavailable : l10n.syncRunUnavailable),
+    ],
+    _ => [const Center(child: CircularProgressIndicator())],
+  };
 
   /// Each type that's on, and why it's wanted, then Connect.
   List<Widget> _notConnected(
@@ -214,63 +217,7 @@ class HealthConnectScreen extends ConsumerWidget {
     ];
     final lastRun = sync.lastRun;
     return [
-      GlassCard(
-        child: Row(
-          children: [
-            const Icon(LucideIcons.refreshCw),
-            const SizedBox(width: TokenSpace.s12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    status.lastSyncedAt == null
-                        ? l10n.syncNeverSynced
-                        : l10n.syncLastSynced(
-                            _when(status.lastSyncedAt!.toLocal(), now),
-                          ),
-                    style: TokenText.body,
-                  ),
-                  if (lastRun != null && !sync.running) ...[
-                    const SizedBox(height: TokenSpace.s4),
-                    Text(
-                      switch (lastRun.outcome) {
-                        SyncOutcome.done when lastRun.todayOnly =>
-                          l10n.syncRunTodayDone,
-                        SyncOutcome.done => l10n.syncRunDone(
-                          lastRun.created,
-                          lastRun.updated,
-                        ),
-                        SyncOutcome.failed => syncFailure(l10n, lastRun),
-                        SyncOutcome.unavailable => l10n.syncRunUnavailable,
-                      },
-                      style: TokenText.caption.copyWith(
-                        color: lastRun.outcome == SyncOutcome.done
-                            ? TokenColors.textMuted
-                            : TokenColors.statusWarning,
-                      ),
-                    ),
-                    if (lastRun.failedTypes.isNotEmpty) ...[
-                      const SizedBox(height: TokenSpace.s4),
-                      Text(
-                        l10n.syncCouldNotRead(
-                          [
-                            for (final key in lastRun.failedTypes)
-                              SyncType.forKey(key)?.label(l10n) ?? key,
-                          ].join(', '),
-                        ),
-                        style: TokenText.caption.copyWith(
-                          color: TokenColors.statusWarning,
-                        ),
-                      ),
-                    ],
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+      _lastSyncCard(l10n, status, sync, now),
       const SizedBox(height: TokenSpace.s16),
       GradientButton(
         label: l10n.syncNow,
@@ -310,45 +257,119 @@ class HealthConnectScreen extends ConsumerWidget {
           ],
         ),
       ),
-      if (_appleHealth(ref)) ...[
-        const SizedBox(height: TokenSpace.s8),
-        Text(
-          l10n.syncAppleNoDataHelp,
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-        ),
-      ],
-      const SizedBox(height: TokenSpace.s24),
-      // INTEGRATION(M10): writing finished sessions to Apple Health
-      // (FR-DEV-13) once the iPhone has a writer; hidden until then.
-      if (!_appleHealth(ref)) ...[
-        const _WriteSessions(),
-        const SizedBox(height: TokenSpace.s24),
-      ],
-      Center(
-        child: TextButton.icon(
-          onPressed: () => _disconnect(context, ref, l10n),
-          icon: const Icon(LucideIcons.unlink, size: 18),
-          label: Text(l10n.syncDisconnect),
-        ),
-      ),
-      if (_appleHealth(ref))
-        Center(
-          child: TextButton.icon(
-            onPressed: ref.read(healthKitChannelProvider).openHealthApp,
-            icon: const Icon(LucideIcons.externalLink, size: 18),
-            label: Text(l10n.syncOpenHealthApp),
-          ),
-        )
-      else
-        Center(
-          child: TextButton.icon(
-            onPressed: ref.read(healthConnectGatewayProvider).openSettings,
-            icon: const Icon(LucideIcons.externalLink, size: 18),
-            label: Text(l10n.hcOpenSettings),
-          ),
-        ),
+      ..._footer(context, ref, l10n),
     ];
   }
+
+  Widget _lastSyncCard(
+    AppLocalizations l10n,
+    SyncStatus status,
+    HealthSyncState sync,
+    DateTime now,
+  ) {
+    final lastRun = sync.lastRun;
+    return GlassCard(
+      child: Row(
+        children: [
+          const Icon(LucideIcons.refreshCw),
+          const SizedBox(width: TokenSpace.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  status.lastSyncedAt == null
+                      ? l10n.syncNeverSynced
+                      : l10n.syncLastSynced(
+                          _when(status.lastSyncedAt!.toLocal(), now),
+                        ),
+                  style: TokenText.body,
+                ),
+                if (lastRun != null && !sync.running) ...[
+                  const SizedBox(height: TokenSpace.s4),
+                  Text(
+                    switch (lastRun.outcome) {
+                      SyncOutcome.done when lastRun.todayOnly =>
+                        l10n.syncRunTodayDone,
+                      SyncOutcome.done => l10n.syncRunDone(
+                        lastRun.created,
+                        lastRun.updated,
+                      ),
+                      SyncOutcome.failed => syncFailure(l10n, lastRun),
+                      SyncOutcome.unavailable => l10n.syncRunUnavailable,
+                    },
+                    style: TokenText.caption.copyWith(
+                      color: lastRun.outcome == SyncOutcome.done
+                          ? TokenColors.textMuted
+                          : TokenColors.statusWarning,
+                    ),
+                  ),
+                  if (lastRun.failedTypes.isNotEmpty) ...[
+                    const SizedBox(height: TokenSpace.s4),
+                    Text(
+                      l10n.syncCouldNotRead(
+                        [
+                          for (final key in lastRun.failedTypes)
+                            SyncType.forKey(key)?.label(l10n) ?? key,
+                        ].join(', '),
+                      ),
+                      style: TokenText.caption.copyWith(
+                        color: TokenColors.statusWarning,
+                      ),
+                    ),
+                  ],
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _footer(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+  ) => [
+    if (_appleHealth(ref)) ...[
+      const SizedBox(height: TokenSpace.s8),
+      Text(
+        l10n.syncAppleNoDataHelp,
+        style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+      ),
+    ],
+    const SizedBox(height: TokenSpace.s24),
+    // INTEGRATION(M10): writing finished sessions to Apple Health
+    // (FR-DEV-13) once the iPhone has a writer; hidden until then.
+    if (!_appleHealth(ref)) ...[
+      const _WriteSessions(),
+      const SizedBox(height: TokenSpace.s24),
+    ],
+    Center(
+      child: TextButton.icon(
+        onPressed: () => _disconnect(context, ref, l10n),
+        icon: const Icon(LucideIcons.unlink, size: 18),
+        label: Text(l10n.syncDisconnect),
+      ),
+    ),
+    if (_appleHealth(ref))
+      Center(
+        child: TextButton.icon(
+          onPressed: ref.read(healthKitChannelProvider).openHealthApp,
+          icon: const Icon(LucideIcons.externalLink, size: 18),
+          label: Text(l10n.syncOpenHealthApp),
+        ),
+      )
+    else
+      Center(
+        child: TextButton.icon(
+          onPressed: ref.read(healthConnectGatewayProvider).openSettings,
+          icon: const Icon(LucideIcons.externalLink, size: 18),
+          label: Text(l10n.hcOpenSettings),
+        ),
+      ),
+  ];
 
   Future<void> _disconnect(
     BuildContext context,
@@ -520,52 +541,7 @@ class _TypeRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    // An icon and words for each state, so colour is never the only signal.
-    final (icon, colour, words) = switch (status.health) {
-      TypeStatusHealth.ok => (
-        LucideIcons.circleCheck,
-        TokenColors.accentLight,
-        l10n.syncHealthOk,
-      ),
-      TypeStatusHealth.stale when status.ignored == true => (
-        LucideIcons.bellOff,
-        TokenColors.textMuted,
-        l10n.syncHealthIgnored,
-      ),
-      TypeStatusHealth.stale => (
-        LucideIcons.triangleAlert,
-        TokenColors.statusWarning,
-        l10n.syncHealthStale,
-      ),
-      TypeStatusHealth.waiting => (
-        LucideIcons.circleDashed,
-        TokenColors.textMuted,
-        l10n.syncHealthWaiting,
-      ),
-      TypeStatusHealth.error => (
-        LucideIcons.circleAlert,
-        TokenColors.statusError,
-        l10n.syncHealthError(status.lastError ?? ''),
-      ),
-      TypeStatusHealth.off => (
-        LucideIcons.circleMinus,
-        TokenColors.textMuted,
-        l10n.syncHealthOff,
-      ),
-      _ => (
-        LucideIcons.circleDashed,
-        TokenColors.textMuted,
-        l10n.syncHealthNoData,
-      ),
-    };
-    final count = status.count ?? 0;
-    final details = [
-      words,
-      if (count > 0) l10n.syncCounts(count, status.countLast7Days ?? 0),
-      if (status.lastArrivedAt case final at?)
-        l10n.syncLastArrived(_when(at.toLocal(), now)),
-      if (lastSource(status)?.name case final name?) l10n.syncFrom(name),
-    ].join(' · ');
+    final (icon, colour, words) = _state(l10n);
     return SwitchListTile(
       value: status.enabled == true,
       onChanged: (on) async {
@@ -581,8 +557,59 @@ class _TypeRow extends ConsumerWidget {
       },
       secondary: Icon(icon, color: colour),
       title: Text(type.label(l10n)),
-      subtitle: Text(details),
+      subtitle: Text(_details(l10n, words)),
     );
+  }
+
+  /// An icon and words for each state, so colour is never the only signal.
+  (IconData, Color, String) _state(AppLocalizations l10n) =>
+      switch (status.health) {
+        TypeStatusHealth.ok => (
+          LucideIcons.circleCheck,
+          TokenColors.accentLight,
+          l10n.syncHealthOk,
+        ),
+        TypeStatusHealth.stale when status.ignored == true => (
+          LucideIcons.bellOff,
+          TokenColors.textMuted,
+          l10n.syncHealthIgnored,
+        ),
+        TypeStatusHealth.stale => (
+          LucideIcons.triangleAlert,
+          TokenColors.statusWarning,
+          l10n.syncHealthStale,
+        ),
+        TypeStatusHealth.waiting => (
+          LucideIcons.circleDashed,
+          TokenColors.textMuted,
+          l10n.syncHealthWaiting,
+        ),
+        TypeStatusHealth.error => (
+          LucideIcons.circleAlert,
+          TokenColors.statusError,
+          l10n.syncHealthError(status.lastError ?? ''),
+        ),
+        TypeStatusHealth.off => (
+          LucideIcons.circleMinus,
+          TokenColors.textMuted,
+          l10n.syncHealthOff,
+        ),
+        _ => (
+          LucideIcons.circleDashed,
+          TokenColors.textMuted,
+          l10n.syncHealthNoData,
+        ),
+      };
+
+  String _details(AppLocalizations l10n, String words) {
+    final count = status.count ?? 0;
+    return [
+      words,
+      if (count > 0) l10n.syncCounts(count, status.countLast7Days ?? 0),
+      if (status.lastArrivedAt case final at?)
+        l10n.syncLastArrived(_when(at.toLocal(), now)),
+      if (lastSource(status)?.name case final name?) l10n.syncFrom(name),
+    ].join(' · ');
   }
 }
 

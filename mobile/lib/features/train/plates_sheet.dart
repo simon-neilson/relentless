@@ -161,8 +161,6 @@ class _PlatesSheet extends ConsumerWidget {
     final plates = settings.plates(unit);
     final math = PlateMath(bar: bar, plates: plates);
     final load = math.load(weight);
-    final below = load == null ? math.below(weight) : null;
-    final above = load == null ? math.above(weight) : null;
     final warmups = math.warmups(weight, settings.ramp);
     final canWarm = controller.canAddWarmups(exercise, warmups.length);
     String w(num value) => '${TrainFormat.load(value)} $unitLabel';
@@ -184,143 +182,199 @@ class _PlatesSheet extends ConsumerWidget {
               children: [
                 Text(w(weight), style: TokenText.title),
                 const SizedBox(height: TokenSpace.s4),
-                Row(
-                  children: [
-                    InkWell(
-                      key: const ValueKey('trainPlatesBar'),
-                      borderRadius: BorderRadius.circular(TokenRadius.chip),
-                      onTap: () async {
-                        final changed = await _askBar(context, unit, bar);
-                        final id = exercise.exerciseId;
-                        if (changed != null && id != null) {
-                          controller.setBarLoad(id, changed);
-                        }
-                      },
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: TokenLayout.minTouchTarget,
-                        ),
-                        child: Align(
-                          widthFactor: 1,
-                          child: Text(
-                            load == null
-                                ? l10n.trainPlatesBar(w(bar))
-                                : l10n.trainPlatesBarEachSide(w(bar)),
-                            style: TokenText.bodyS.copyWith(
-                              color: TokenColors.accentLight,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                _barLink(
+                  context,
+                  controller,
+                  exercise,
+                  unit,
+                  bar,
+                  load == null
+                      ? l10n.trainPlatesBar(w(bar))
+                      : l10n.trainPlatesBarEachSide(w(bar)),
                 ),
                 const SizedBox(height: TokenSpace.s8),
-                if (load != null) ...[
-                  _BarDrawing(perSide: load.perSide, plates: plates),
-                  const SizedBox(height: TokenSpace.s12),
-                  Wrap(
-                    spacing: TokenSpace.s8,
-                    runSpacing: TokenSpace.s8,
-                    children: [
-                      for (final p in _counted(load.perSide))
-                        Chip(
-                          label: Text(
-                            p.count == 1
-                                ? TrainFormat.load(p.plate)
-                                : '${p.count} × ${TrainFormat.load(p.plate)}',
-                          ),
-                        ),
-                      if (load.perSide.isEmpty)
-                        Text(
-                          l10n.trainPlatesJustBar,
-                          style: TokenText.bodyS.copyWith(
-                            color: TokenColors.textMuted,
-                          ),
-                        ),
-                    ],
-                  ),
-                ] else ...[
-                  Text(
-                    l10n.trainPlatesCantMake(w(weight)),
-                    style: TokenText.body.copyWith(
-                      color: TokenColors.statusWarning,
-                    ),
-                  ),
-                  const SizedBox(height: TokenSpace.s8),
-                  Wrap(
-                    spacing: TokenSpace.s8,
-                    children: [
-                      for (final near in [below, above])
-                        if (near != null)
-                          ActionChip(
-                            key: ValueKey('trainPlatesUse${near.total}'),
-                            label: Text(l10n.trainPlatesUse(w(near.total))),
-                            onPressed: () => controller.setLoad(near.total),
-                          ),
-                    ],
-                  ),
-                ],
+                if (load != null)
+                  ..._loaded(l10n, load, plates)
+                else
+                  ..._cantMake(l10n, controller, w(weight), [
+                    math.below(weight),
+                    math.above(weight),
+                  ], w),
                 const SizedBox(height: TokenSpace.s12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.trainPlatesYours(
-                          plates.map(TrainFormat.load).join(', '),
-                        ),
-                        style: TokenText.bodyS.copyWith(
-                          color: TokenColors.textMuted,
-                        ),
-                      ),
-                    ),
-                    TextButton(
-                      key: const ValueKey('trainPlatesChange'),
-                      onPressed: () async {
-                        final changed = await _askPlates(context, plates);
-                        if (changed != null) {
-                          await ref
-                              .read(plateSettingsProvider.notifier)
-                              .setPlates(unit, changed);
-                        }
-                      },
-                      child: Text(l10n.trainPlatesChange),
-                    ),
-                  ],
-                ),
-                if (canWarm) ...[
-                  const SizedBox(height: TokenSpace.s12),
-                  Text(l10n.trainPlatesWarmups, style: TokenText.label),
-                  const SizedBox(height: TokenSpace.s4),
-                  for (final set in warmups)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Text(
-                        '${w(set.load)} × ${set.reps}',
-                        style: TokenText.body,
-                      ),
-                    ),
-                ],
+                _yours(context, ref, l10n, plates, unit),
+                if (canWarm) ..._warmupList(l10n, warmups, w),
               ],
             ),
           ),
         ),
         if (canWarm)
-          BottomActionBar(
-            child: GradientButton(
-              key: const ValueKey('trainAddWarmups'),
-              label: l10n.trainPlatesAddWarmups(warmups.length),
-              onPressed: () {
-                final added = controller.addWarmups([
-                  for (final set in warmups) (load: set.load, reps: set.reps),
-                ]);
-                if (added) Navigator.of(context).pop();
-              },
-            ),
-          )
+          _addWarmups(context, l10n, controller, warmups)
         else
           const BottomActionBar(child: SizedBox.shrink()),
       ],
+    );
+  }
+
+  /// The bar's weight, which opens to change it for this exercise.
+  Widget _barLink(
+    BuildContext context,
+    LiveSessionController controller,
+    ExerciseView exercise,
+    String unit,
+    num bar,
+    String label,
+  ) {
+    return Row(
+      children: [
+        InkWell(
+          key: const ValueKey('trainPlatesBar'),
+          borderRadius: BorderRadius.circular(TokenRadius.chip),
+          onTap: () async {
+            final changed = await _askBar(context, unit, bar);
+            final id = exercise.exerciseId;
+            if (changed != null && id != null) {
+              controller.setBarLoad(id, changed);
+            }
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: TokenLayout.minTouchTarget,
+            ),
+            child: Align(
+              widthFactor: 1,
+              child: Text(
+                label,
+                style: TokenText.bodyS.copyWith(color: TokenColors.accentLight),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The bar drawn with its plates, and the plates on each side.
+  List<Widget> _loaded(
+    AppLocalizations l10n,
+    PlateLoad load,
+    List<num> plates,
+  ) => [
+    _BarDrawing(perSide: load.perSide, plates: plates),
+    const SizedBox(height: TokenSpace.s12),
+    Wrap(
+      spacing: TokenSpace.s8,
+      runSpacing: TokenSpace.s8,
+      children: [
+        for (final p in _counted(load.perSide))
+          Chip(
+            label: Text(
+              p.count == 1
+                  ? TrainFormat.load(p.plate)
+                  : '${p.count} × ${TrainFormat.load(p.plate)}',
+            ),
+          ),
+        if (load.perSide.isEmpty)
+          Text(
+            l10n.trainPlatesJustBar,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+      ],
+    ),
+  ];
+
+  /// The weight can't be made: the nearest weights that can.
+  List<Widget> _cantMake(
+    AppLocalizations l10n,
+    LiveSessionController controller,
+    String weight,
+    List<PlateLoad?> nearest,
+    String Function(num) w,
+  ) => [
+    Text(
+      l10n.trainPlatesCantMake(weight),
+      style: TokenText.body.copyWith(color: TokenColors.statusWarning),
+    ),
+    const SizedBox(height: TokenSpace.s8),
+    Wrap(
+      spacing: TokenSpace.s8,
+      children: [
+        for (final near in nearest)
+          if (near != null)
+            ActionChip(
+              key: ValueKey('trainPlatesUse${near.total}'),
+              label: Text(l10n.trainPlatesUse(w(near.total))),
+              onPressed: () => controller.setLoad(near.total),
+            ),
+      ],
+    ),
+  ];
+
+  /// Your plates, and changing them.
+  Widget _yours(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    List<num> plates,
+    String unit,
+  ) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            l10n.trainPlatesYours(plates.map(TrainFormat.load).join(', ')),
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+        ),
+        TextButton(
+          key: const ValueKey('trainPlatesChange'),
+          onPressed: () async {
+            final changed = await _askPlates(context, plates);
+            if (changed != null) {
+              await ref
+                  .read(plateSettingsProvider.notifier)
+                  .setPlates(unit, changed);
+            }
+          },
+          child: Text(l10n.trainPlatesChange),
+        ),
+      ],
+    );
+  }
+
+  /// The warm-up sets to the weight.
+  List<Widget> _warmupList(
+    AppLocalizations l10n,
+    List<({num load, int reps})> warmups,
+    String Function(num) w,
+  ) => [
+    const SizedBox(height: TokenSpace.s12),
+    Text(l10n.trainPlatesWarmups, style: TokenText.label),
+    const SizedBox(height: TokenSpace.s4),
+    for (final set in warmups)
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Text('${w(set.load)} × ${set.reps}', style: TokenText.body),
+      ),
+  ];
+
+  /// Adds the warm-up sets before this one.
+  Widget _addWarmups(
+    BuildContext context,
+    AppLocalizations l10n,
+    LiveSessionController controller,
+    List<({num load, int reps})> warmups,
+  ) {
+    return BottomActionBar(
+      child: GradientButton(
+        key: const ValueKey('trainAddWarmups'),
+        label: l10n.trainPlatesAddWarmups(warmups.length),
+        onPressed: () {
+          final added = controller.addWarmups([
+            for (final set in warmups) (load: set.load, reps: set.reps),
+          ]);
+          if (added) Navigator.of(context).pop();
+        },
+      ),
     );
   }
 

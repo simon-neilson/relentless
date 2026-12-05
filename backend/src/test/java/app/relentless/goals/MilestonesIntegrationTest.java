@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi;
 import app.relentless.support.TestApi.TestUser;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -78,6 +79,57 @@ class MilestonesIntegrationTest extends IntegrationTest {
 
         JsonNode versions = api.body(ok(api.get("/api/v1/context/targets/" + id + "/versions", user.accessToken())));
         assertThat(versions.toString()).contains("\"version\":3");
+    }
+
+    @Test
+    void editingAGoalsTargetPlansItsMilestonesAgainAndItsNameFollows() {
+        TestUser user = consentedUser(api);
+        LocalDate today = today();
+        weighIns(user, today, 56, 106.0, -0.07);
+        write(api, user, "goals_phases", "Get my weight down to 95 kg over the next six months.");
+        UUID section = sectionId(api, user, "goals_phases");
+        String id = create(user, section, "weight_kg", "AT_MOST", 95, "BY_DATE", today.plusWeeks(26));
+        ok(api.patch(
+                "/api/v1/context/targets/" + id,
+                user.accessToken(),
+                Map.of("expectedVersion", 1, "name", "Target weight 95kg")));
+        JsonNode plan = api.body(ok(
+                api.post("/api/v1/goals/milestones/plan", user.accessToken(), Map.of("goalId", id, "everyWeeks", 4))));
+        JsonNode points = plan.get("milestones");
+        List<Map<String, Object>> keep = new ArrayList<>();
+        for (int i = 0; i < points.size() - 1; i++) {
+            keep.add(Map.of(
+                    "value", points.get(i).get("value").doubleValue(),
+                    "due", points.get(i).get("due").stringValue()));
+        }
+        ok(api.put("/api/v1/goals/" + id + "/milestones", user.accessToken(), Map.of("milestones", keep)));
+        JsonNode before = goal(user, today, id).get("milestones").get("items");
+        int version = api.body(ok(api.get("/api/v1/context/targets/" + id, user.accessToken())))
+                .get("version")
+                .intValue();
+
+        // The target moves from 95 to 97 kg: the name says so, and the milestones lead to it.
+        JsonNode edited = api.body(ok(api.patch(
+                "/api/v1/context/targets/" + id,
+                user.accessToken(),
+                Map.of("expectedVersion", version, "name", "Target weight 95kg", "value", 97))));
+        assertThat(edited.get("name").stringValue()).isEqualTo("Target weight 97kg");
+        // The answer is the goal as it now stands, so the next edit's version holds.
+        JsonNode stored = api.body(ok(api.get("/api/v1/context/targets/" + id, user.accessToken())));
+        assertThat(edited.get("version").intValue())
+                .isEqualTo(stored.get("version").intValue());
+        JsonNode after = goal(user, today, id).get("milestones").get("items");
+        assertThat(after.get(after.size() - 1).get("value").doubleValue()).isEqualTo(97.0);
+        assertThat(after.get(0).get("value").doubleValue())
+                .isNotEqualTo(before.get(0).get("value").doubleValue())
+                .isGreaterThan(97.0);
+
+        // Made ongoing, it has no date for milestones, so they go.
+        ok(api.patch(
+                "/api/v1/context/targets/" + id,
+                user.accessToken(),
+                Map.of("expectedVersion", stored.get("version").intValue(), "cadence", "ONGOING")));
+        assertThat(goal(user, today, id).get("milestones").isNull()).isTrue();
     }
 
     @Test
@@ -279,6 +331,32 @@ class MilestonesIntegrationTest extends IntegrationTest {
         assertThat(checks(other, today)).isEmpty();
     }
 
+    @Test
+    void aGoalRetiredBeforeTheDayEndsIsDatedTheDayBefore() {
+        // 1:30 AM: the person's day hasn't ended, so the goal was retired yesterday (SPEC §5.1).
+        Instant smallHours = nextSmallHours();
+        clock.pin(smallHours);
+        LocalDate calendarDate = smallHours.atZone(ZoneId.of(TestApi.TIMEZONE)).toLocalDate();
+        TestUser user = consentedUser(api);
+        LocalDate today = today();
+        assertThat(today).isEqualTo(calendarDate.minusDays(1));
+        weighIns(user, today, 56, 106.0, -0.07);
+        write(api, user, "goals_phases", "Get my weight down to 90 kg.");
+        UUID section = sectionId(api, user, "goals_phases");
+        String id = create(user, section, "weight_kg", "AT_MOST", 90, "BY_DATE", today.plusWeeks(20));
+        answer(user, id, Map.of("action", "RETIRE"));
+        // The database dates the change by the real clock: put it at 1:30 AM.
+        ownerJdbc()
+                .update(
+                        "update app.derived_target set updated_at = ? where id = ?::uuid",
+                        java.sql.Timestamp.from(smallHours),
+                        id);
+
+        JsonNode past =
+                api.body(ok(api.get("/api/v1/goals/past", user.accessToken()))).get("goals");
+        assertThat(past.get(0).get("retiredOn").stringValue()).isEqualTo(today.toString());
+    }
+
     private JsonNode checks(TestUser user, LocalDate date) {
         return api.body(ok(api.get("/api/v1/today/checks?date=" + date, user.accessToken())))
                 .get("items");
@@ -389,7 +467,4 @@ class MilestonesIntegrationTest extends IntegrationTest {
     }
 
     /** Test users are on Sydney time; before the day's cut-off hour it's still yesterday. */
-    private static LocalDate today() {
-        return app.relentless.engine.DayRules.today(java.time.Instant.now(), ZoneId.of(TestApi.TIMEZONE), 3);
-    }
 }

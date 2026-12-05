@@ -324,28 +324,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
   }
 
   List<Widget> _content(AppLocalizations l10n, InterviewView interview) {
-    final coverage = interview.coverage;
-    final answered = (interview.turns ?? const <TurnView>[])
-        .where((t) => t.kind == TurnViewKind.answered)
-        .length;
-    final header = [
-      if (interview.focusItemKey != null)
-        Padding(
-          padding: const EdgeInsets.only(bottom: TokenSpace.s8),
-          child: SectionLabel(
-            l10n.interviewFocusTitle(
-              _labelOf(coverage, interview.focusItemKey!) ?? '',
-            ),
-          ),
-        ),
-      if (coverage != null) CoverageMeter(coverage),
-      const SizedBox(height: TokenSpace.s4),
-      Text(
-        l10n.interviewAnswered(answered),
-        style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-      ),
-      const SizedBox(height: TokenSpace.s16),
-    ];
+    final header = _header(l10n, interview);
 
     if (interview.status == InterviewViewStatus.review) {
       return [...header, ..._review(l10n, interview)];
@@ -370,84 +349,120 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
           busy: _busy,
           onPressed: () => _control(ControlRequestControl.resume),
         ),
-      ] else if (question != null && draft != null) ...[
-        GlassCard(
-          hero: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (question.itemLabel != null)
-                SectionLabel(
-                  [
-                    question.itemLabel!,
-                    if (question.followUp ?? false) l10n.interviewFollowUp,
-                    if (_isOptional(coverage, question.itemKey))
-                      l10n.interviewOptional,
-                  ].join(' · '),
-                ),
-              const SizedBox(height: TokenSpace.s8),
-              Text(question.prompt ?? '', style: TokenText.title),
-              if ((question.why ?? '').isNotEmpty) ...[
-                const SizedBox(height: TokenSpace.s4),
-                Text(
-                  l10n.interviewWhy(question.why!),
-                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-                ),
-              ],
-              const SizedBox(height: TokenSpace.s16),
-              QuestionInput(
-                key: ValueKey(question.id),
-                draft: draft,
-                enabled: !_busy,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: TokenSpace.s16),
-        ListenableBuilder(
-          listenable: draft,
-          builder: (_, _) => GradientButton(
-            label: _busy ? l10n.interviewThinking : l10n.interviewNext,
-            busy: _busy,
-            onPressed: draft.toRequest() == null ? null : _answer,
-          ),
-        ),
-        const SizedBox(height: TokenSpace.s8),
-        _Controls(
-          busy: _busy,
-          canGoBack: interview.canGoBack ?? false,
-          hasItem: question.itemKey != null,
-          onControl: _control,
-        ),
-      ] else if (_busy) ...[
+      ] else if (question != null && draft != null)
+        ..._asking(l10n, interview, question, draft)
+      else if (_busy) ...[
         _Waiting(l10n.interviewDrafting),
-      ] else ...[
-        // Only reached when writing the section failed: try again.
-        GlassCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.interviewDoneTitle, style: TokenText.title),
-              const SizedBox(height: TokenSpace.s4),
-              Text(
-                l10n.interviewDoneBody,
-                style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: TokenSpace.s16),
-        GradientButton(label: l10n.interviewDraftIt, onPressed: _finish),
-        if (interview.canGoBack ?? false)
-          TextButton(
-            onPressed: _busy
-                ? null
-                : () => _control(ControlRequestControl.back),
-            child: Text(l10n.interviewBack),
-          ),
-      ],
+      ] else
+        ..._draftAgain(l10n, interview),
     ];
   }
+
+  List<Widget> _header(AppLocalizations l10n, InterviewView interview) {
+    final coverage = interview.coverage;
+    final answered = (interview.turns ?? const <TurnView>[])
+        .where((t) => t.kind == TurnViewKind.answered)
+        .length;
+    return [
+      if (interview.focusItemKey != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: TokenSpace.s8),
+          child: SectionLabel(
+            l10n.interviewFocusTitle(
+              _labelOf(coverage, interview.focusItemKey!) ?? '',
+            ),
+          ),
+        ),
+      if (coverage != null) CoverageMeter(coverage),
+      const SizedBox(height: TokenSpace.s4),
+      Text(
+        l10n.interviewAnswered(answered),
+        style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+      ),
+      const SizedBox(height: TokenSpace.s16),
+    ];
+  }
+
+  List<Widget> _asking(
+    AppLocalizations l10n,
+    InterviewView interview,
+    InterviewViewQuestion question,
+    AnswerDraft draft,
+  ) => [
+    GlassCard(
+      hero: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (question.itemLabel != null)
+            SectionLabel(
+              [
+                question.itemLabel!,
+                if (question.followUp ?? false) l10n.interviewFollowUp,
+                if (_isOptional(interview.coverage, question.itemKey))
+                  l10n.interviewOptional,
+              ].join(' · '),
+            ),
+          const SizedBox(height: TokenSpace.s8),
+          Text(question.prompt ?? '', style: TokenText.title),
+          if ((question.why ?? '').isNotEmpty) ...[
+            const SizedBox(height: TokenSpace.s4),
+            Text(
+              l10n.interviewWhy(question.why!),
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+          ],
+          const SizedBox(height: TokenSpace.s16),
+          QuestionInput(
+            key: ValueKey(question.id),
+            draft: draft,
+            enabled: !_busy,
+          ),
+        ],
+      ),
+    ),
+    const SizedBox(height: TokenSpace.s16),
+    ListenableBuilder(
+      listenable: draft,
+      builder: (_, _) => GradientButton(
+        label: _busy ? l10n.interviewThinking : l10n.interviewNext,
+        busy: _busy,
+        onPressed: draft.toRequest() == null ? null : _answer,
+      ),
+    ),
+    const SizedBox(height: TokenSpace.s8),
+    _Controls(
+      busy: _busy,
+      canGoBack: interview.canGoBack ?? false,
+      hasItem: question.itemKey != null,
+      onControl: _control,
+    ),
+  ];
+
+  /// Only reached when writing the section failed: try again.
+  List<Widget> _draftAgain(AppLocalizations l10n, InterviewView interview) => [
+    // Only reached when writing the section failed: try again.
+    GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.interviewDoneTitle, style: TokenText.title),
+          const SizedBox(height: TokenSpace.s4),
+          Text(
+            l10n.interviewDoneBody,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+        ],
+      ),
+    ),
+    const SizedBox(height: TokenSpace.s16),
+    GradientButton(label: l10n.interviewDraftIt, onPressed: _finish),
+    if (interview.canGoBack ?? false)
+      TextButton(
+        onPressed: _busy ? null : () => _control(ControlRequestControl.back),
+        child: Text(l10n.interviewBack),
+      ),
+  ];
 
   List<Widget> _review(AppLocalizations l10n, InterviewView interview) {
     final draft = interview.draft!;
@@ -468,42 +483,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
         ),
       ),
       const SizedBox(height: TokenSpace.s16),
-      if ((draft.covered ?? '').isNotEmpty) ...[
-        SectionLabel(l10n.interviewCovered),
-        const SizedBox(height: TokenSpace.s4),
-        Text(draft.covered!, style: TokenText.bodyS),
-        const SizedBox(height: TokenSpace.s12),
-      ],
-      if ((draft.missing ?? '').isNotEmpty) ...[
-        SectionLabel(l10n.interviewMissing),
-        const SizedBox(height: TokenSpace.s4),
-        Text(draft.missing!, style: TokenText.bodyS),
-        const SizedBox(height: TokenSpace.s12),
-      ],
-      if (targets.isNotEmpty) ...[
-        SectionLabel(l10n.interviewTargets),
-        const SizedBox(height: TokenSpace.s4),
-        Text(l10n.interviewTargetsBody, style: muted),
-        for (final target in targets)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _keep.contains(target.position),
-            onChanged: _busy
-                ? null
-                : (on) => setState(() {
-                    if (on ?? false) {
-                      _keep.add(target.position!);
-                    } else {
-                      _keep.remove(target.position);
-                    }
-                  }),
-            title: Text(target.summary ?? '', style: TokenText.bodyS),
-            subtitle: (target.rationale ?? '').isEmpty
-                ? null
-                : Text(target.rationale!, style: muted),
-          ),
-        const SizedBox(height: TokenSpace.s12),
-      ],
+      ..._draftNotes(l10n, draft, targets, muted),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
         value: _activate,
@@ -611,6 +591,50 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
               .firstOrNull
               ?.importance ==
           CoverageItemImportance.useful;
+
+  List<Widget> _draftNotes(
+    AppLocalizations l10n,
+    InterviewViewDraft draft,
+    List<DraftTarget> targets,
+    TextStyle muted,
+  ) => [
+    if ((draft.covered ?? '').isNotEmpty) ...[
+      SectionLabel(l10n.interviewCovered),
+      const SizedBox(height: TokenSpace.s4),
+      Text(draft.covered!, style: TokenText.bodyS),
+      const SizedBox(height: TokenSpace.s12),
+    ],
+    if ((draft.missing ?? '').isNotEmpty) ...[
+      SectionLabel(l10n.interviewMissing),
+      const SizedBox(height: TokenSpace.s4),
+      Text(draft.missing!, style: TokenText.bodyS),
+      const SizedBox(height: TokenSpace.s12),
+    ],
+    if (targets.isNotEmpty) ...[
+      SectionLabel(l10n.interviewTargets),
+      const SizedBox(height: TokenSpace.s4),
+      Text(l10n.interviewTargetsBody, style: muted),
+      for (final target in targets)
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _keep.contains(target.position),
+          onChanged: _busy
+              ? null
+              : (on) => setState(() {
+                  if (on ?? false) {
+                    _keep.add(target.position!);
+                  } else {
+                    _keep.remove(target.position);
+                  }
+                }),
+          title: Text(target.summary ?? '', style: TokenText.bodyS),
+          subtitle: (target.rationale ?? '').isEmpty
+              ? null
+              : Text(target.rationale!, style: muted),
+        ),
+      const SizedBox(height: TokenSpace.s12),
+    ],
+  ];
 }
 
 /// Skip, Not relevant, That's enough and Back, under every question

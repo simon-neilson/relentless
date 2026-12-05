@@ -12,12 +12,10 @@ import app.relentless.logging.Provenance;
 import app.relentless.sync.seams.ActiveKcalMethod;
 import app.relentless.sync.seams.DeviceDay;
 import app.relentless.sync.seams.DeviceEntry;
-import app.relentless.sync.seams.DeviceEntryWriter;
 import app.relentless.sync.seams.DeviceExercise;
 import app.relentless.sync.seams.DeviceMeasurement;
 import app.relentless.sync.seams.DeviceProvenance;
 import app.relentless.sync.seams.EntryChanges;
-import app.relentless.sync.seams.EntryReader;
 import app.relentless.sync.seams.LoggedMeasurement;
 import app.relentless.sync.seams.StoredReading;
 import app.relentless.user.ProfileService;
@@ -58,7 +56,7 @@ import org.springframework.web.ErrorResponseException;
  * adds up every device activity of the day.
  */
 @Component
-class LoggedEntries implements DeviceEntryWriter, EntryReader {
+class LoggedEntries {
 
     static final String DAY_TYPE = "device_day";
     private static final int LOOK_BACK_DAYS = 60;
@@ -73,8 +71,16 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
 
     // --- Writing ---
 
-    @Override
-    public Map<String, UUID> apply(UUID userId, EntryChanges changes, Hub hub) {
+    /**
+     * Writes device data as entries, through the logging feature's {@code EntryService}, which owns
+     * entries and their history: applies a batch's changes. Called inside the sync's transaction,
+     * already bound to the user for row-level security. An update or delete of an entry the user has
+     * since deleted in the app is skipped: their choice stands.
+     *
+     * @param hub the hub the changes came through, which new entries take as their source
+     * @return the id of each created entry, by the key given with it
+     */
+    Map<String, UUID> apply(UUID userId, EntryChanges changes, Hub hub) {
         ZoneId zone = zone(userId);
         Map<String, UUID> created = new HashMap<>();
 
@@ -284,10 +290,10 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
         return key.length() > 40 ? key.substring(0, 40) : key;
     }
 
-    // --- Reading ---
+    // --- Reading, for the overlap rules, inside a transaction bound to the user ---
 
-    @Override
-    public List<LoggedMeasurement> loggedMeasurements(UUID userId, String measurementType, Instant from, Instant to) {
+    /** Measurements of a type logged by hand (not from a device) between two times, not deleted. */
+    List<LoggedMeasurement> loggedMeasurements(UUID userId, String measurementType, Instant from, Instant to) {
         ZoneId zone = zone(userId);
         return measurements(userId, measurementType, LocalDate.ofInstant(from, zone), LocalDate.ofInstant(to, zone))
                 .stream()
@@ -305,8 +311,8 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
                 .toList();
     }
 
-    @Override
-    public OptionalDouble latestDeviceValue(UUID userId, String measurementType, Instant atOrBefore) {
+    /** The latest device reading of a measurement type at or before a time, such as the BMR in force. */
+    OptionalDouble latestDeviceValue(UUID userId, String measurementType, Instant atOrBefore) {
         ZoneId zone = zone(userId);
         LocalDate last = LocalDate.ofInstant(atOrBefore, zone);
         return measurements(userId, measurementType, last.minusDays(LOOK_BACK_DAYS), last).stream()
@@ -319,8 +325,8 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
                 .orElse(OptionalDouble.empty());
     }
 
-    @Override
-    public Optional<StoredReading> deviceReading(UUID userId, UUID entryId) {
+    /** A device reading's entry as it stands; empty if it has no value to weigh. */
+    Optional<StoredReading> deviceReading(UUID userId, UUID entryId) {
         Entry entry = entries.getBound(userId, entryId);
         if (entry.measurement() == null || entry.measurement().value() == null) {
             return Optional.empty();
@@ -332,8 +338,8 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
                 entry.deleted()));
     }
 
-    @Override
-    public boolean deviceEntryLive(UUID userId, UUID entryId) {
+    /** Whether a device's entry is still there: the user hasn't deleted it in the app. */
+    boolean deviceEntryLive(UUID userId, UUID entryId) {
         try {
             return !entries.getBound(userId, entryId).deleted();
         } catch (ErrorResponseException e) {

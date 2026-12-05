@@ -157,9 +157,6 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     final catalog = ref.watch(sessionCategoriesProvider);
     final categories = catalog.value ?? const <SessionCategoryView>[];
     final shown = liveCategories(categories);
-    bool inCategory(WorkoutItem s) =>
-        _category == null ||
-        kindOf(categories, s.sessionTypeId)?.category.id == _category;
 
     return ScreenBackground(
       child: Scaffold(
@@ -188,59 +185,10 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
             TokenSpace.s28,
           ).clearSystemBar(context),
           children: [
-            Semantics(
-              container: true,
-              label: l10n.trainRangeLabel,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                child: Row(
-                  children: [
-                    for (final range in SessionRange.values)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: FilterChip(
-                          avatar: range == SessionRange.custom
-                              ? const Icon(LucideIcons.calendarRange, size: 16)
-                              : null,
-                          label: Text(_label(l10n, range)),
-                          selected: _range == range,
-                          showCheckmark: false,
-                          onSelected: (_) => range == SessionRange.custom
-                              ? _pick()
-                              : setState(() => _range = range),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
+            _rangeChips(l10n),
             if (shown.length > 1) ...[
               const SizedBox(height: TokenSpace.s8),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                child: Row(
-                  children: [
-                    for (final category in [null, ...shown])
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: FilterChip(
-                          avatar: category == null
-                              ? null
-                              : Icon(sessionIcon(category.icon), size: 16),
-                          label: Text(
-                            category?.name ?? l10n.kindsAllCategories,
-                          ),
-                          selected: _category == category?.id,
-                          showCheckmark: false,
-                          onSelected: (_) =>
-                              setState(() => _category = category?.id),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              _categoryChips(l10n, shown),
             ],
             const SizedBox(height: TokenSpace.s12),
             ...switch (sessions) {
@@ -249,7 +197,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                 [
                   for (final s in value)
                     if ((s.status?.value != 'ACTIVE' || includesToday) &&
-                        inCategory(s))
+                        _inCategory(categories, s))
                       s,
                 ],
                 weekStart,
@@ -299,11 +247,6 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
       for (final s in sessions)
         if (s.status?.value != 'ACTIVE') s,
     ];
-    final volume = finished.fold<num>(0, (sum, s) => sum + (s.volume ?? 0));
-    final anyWeights = sessions.any(weights);
-    final kcal = finished.fold<int>(0, (sum, s) => sum + (s.activeKcal ?? 0));
-    final minutes = finished.fold<int>(0, (sum, s) => sum + _minutes(s));
-
     // Grouped by week, newest first, as the list already comes.
     final weeks = <DateTime, List<WorkoutItem>>{};
     for (final s in sessions) {
@@ -312,130 +255,201 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     }
 
     return [
-      GlassCard(
-        hero: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.trainSessionsCount(finished.length),
-              style: TokenText.displayM,
-            ),
-            const SizedBox(height: TokenSpace.s12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (anyWeights)
-                  Expanded(
-                    child: StatLine(
-                      label: l10n.trainVolume,
-                      value: WeightFormat.volume(
-                        volume,
-                        ref.watch(gymWeightUnitProvider),
-                      ),
-                      unit: ref.watch(gymWeightUnitProvider).symbol(l10n),
-                    ),
-                  ),
-                Expanded(
-                  child: minutes < 60
-                      ? StatLine(
-                          label: l10n.trainTime,
-                          value: '$minutes',
-                          unit: l10n.trainMinutesUnit,
-                        )
-                      : StatLine(
-                          label: l10n.trainTime,
-                          value:
-                              '${minutes ~/ 60}:'
-                              '${(minutes % 60).toString().padLeft(2, '0')}',
-                          unit: l10n.trainHoursUnit,
-                        ),
-                ),
-                Expanded(
-                  child: StatLine(
-                    label: l10n.trainActive,
-                    value: TrainFormat.volume(kcal),
-                    unit: l10n.trainKcalUnit,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+      _totalsCard(l10n, sessions, finished, weights),
       for (final MapEntry(key: week, value: inWeek) in weeks.entries) ...[
         const SizedBox(height: TokenSpace.s12),
-        GlassCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: SectionLabel(
-                        l10n.trainWeekOf(DateFormat('d MMM').format(week)),
-                      ),
-                    ),
-                    Text(
-                      inWeek.any(weights)
-                          ? l10n.trainWeekTotals(
-                              l10n.trainSessionsCount(
-                                inWeek
-                                    .where((s) => s.status?.value != 'ACTIVE')
-                                    .length,
-                              ),
-                              WeightFormat.volume(
-                                inWeek.fold<num>(
-                                  0,
-                                  (sum, s) => sum + (s.volume ?? 0),
-                                ),
-                                ref.watch(gymWeightUnitProvider),
-                              ),
-                              ref.watch(gymWeightUnitProvider).symbol(l10n),
-                            )
-                          : l10n.trainWeekTotalsTime(
-                              l10n.trainSessionsCount(
-                                inWeek
-                                    .where((s) => s.status?.value != 'ACTIVE')
-                                    .length,
-                              ),
-                              l10n.trainMinutes(
-                                inWeek.fold<int>(
-                                  0,
-                                  (sum, s) => sum + _minutes(s),
-                                ),
-                              ),
-                            ),
-                      style: TokenText.caption.copyWith(
-                        color: TokenColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              for (final (i, s) in inWeek.indexed) ...[
-                if (i > 0)
-                  const Divider(
-                    height: 1,
-                    thickness: TokenColors.borderGlassWidth,
-                    color: TokenColors.borderGlass,
-                  ),
-                SessionRow(
-                  session: s,
-                  weights: weights(s),
-                  onTap: () => _open(s),
-                ),
-              ],
-              const SizedBox(height: 6),
-            ],
-          ),
-        ),
+        _weekCard(l10n, week, inWeek, weights),
       ],
     ];
   }
+
+  /// How many sessions, and their volume, time and burn.
+  Widget _totalsCard(
+    AppLocalizations l10n,
+    List<WorkoutItem> sessions,
+    List<WorkoutItem> finished,
+    bool Function(WorkoutItem) weights,
+  ) {
+    final volume = finished.fold<num>(0, (sum, s) => sum + (s.volume ?? 0));
+    final anyWeights = sessions.any(weights);
+    final kcal = finished.fold<int>(0, (sum, s) => sum + (s.activeKcal ?? 0));
+    final minutes = finished.fold<int>(0, (sum, s) => sum + _minutes(s));
+    return GlassCard(
+      hero: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.trainSessionsCount(finished.length),
+            style: TokenText.displayM,
+          ),
+          const SizedBox(height: TokenSpace.s12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (anyWeights)
+                Expanded(
+                  child: StatLine(
+                    label: l10n.trainVolume,
+                    value: WeightFormat.volume(
+                      volume,
+                      ref.watch(gymWeightUnitProvider),
+                    ),
+                    unit: ref.watch(gymWeightUnitProvider).symbol(l10n),
+                  ),
+                ),
+              Expanded(
+                child: minutes < 60
+                    ? StatLine(
+                        label: l10n.trainTime,
+                        value: '$minutes',
+                        unit: l10n.trainMinutesUnit,
+                      )
+                    : StatLine(
+                        label: l10n.trainTime,
+                        value:
+                            '${minutes ~/ 60}:'
+                            '${(minutes % 60).toString().padLeft(2, '0')}',
+                        unit: l10n.trainHoursUnit,
+                      ),
+              ),
+              Expanded(
+                child: StatLine(
+                  label: l10n.trainActive,
+                  value: TrainFormat.volume(kcal),
+                  unit: l10n.trainKcalUnit,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A week's sessions under its totals.
+  Widget _weekCard(
+    AppLocalizations l10n,
+    DateTime week,
+    List<WorkoutItem> inWeek,
+    bool Function(WorkoutItem) weights,
+  ) => GlassCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: SectionLabel(
+                  l10n.trainWeekOf(DateFormat('d MMM').format(week)),
+                ),
+              ),
+              Text(
+                inWeek.any(weights)
+                    ? l10n.trainWeekTotals(
+                        l10n.trainSessionsCount(
+                          inWeek
+                              .where((s) => s.status?.value != 'ACTIVE')
+                              .length,
+                        ),
+                        WeightFormat.volume(
+                          inWeek.fold<num>(
+                            0,
+                            (sum, s) => sum + (s.volume ?? 0),
+                          ),
+                          ref.watch(gymWeightUnitProvider),
+                        ),
+                        ref.watch(gymWeightUnitProvider).symbol(l10n),
+                      )
+                    : l10n.trainWeekTotalsTime(
+                        l10n.trainSessionsCount(
+                          inWeek
+                              .where((s) => s.status?.value != 'ACTIVE')
+                              .length,
+                        ),
+                        l10n.trainMinutes(
+                          inWeek.fold<int>(0, (sum, s) => sum + _minutes(s)),
+                        ),
+                      ),
+                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+              ),
+            ],
+          ),
+        ),
+        for (final (i, s) in inWeek.indexed) ...[
+          if (i > 0)
+            const Divider(
+              height: 1,
+              thickness: TokenColors.borderGlassWidth,
+              color: TokenColors.borderGlass,
+            ),
+          SessionRow(session: s, weights: weights(s), onTap: () => _open(s)),
+        ],
+        const SizedBox(height: 6),
+      ],
+    ),
+  );
+
+  /// Whether a session is in the category picked, if one is.
+  bool _inCategory(List<SessionCategoryView> categories, WorkoutItem s) =>
+      _category == null ||
+      kindOf(categories, s.sessionTypeId)?.category.id == _category;
+
+  Widget _rangeChips(AppLocalizations l10n) => Semantics(
+    container: true,
+    label: l10n.trainRangeLabel,
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(
+        children: [
+          for (final range in SessionRange.values)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: FilterChip(
+                avatar: range == SessionRange.custom
+                    ? const Icon(LucideIcons.calendarRange, size: 16)
+                    : null,
+                label: Text(_label(l10n, range)),
+                selected: _range == range,
+                showCheckmark: false,
+                onSelected: (_) => range == SessionRange.custom
+                    ? _pick()
+                    : setState(() => _range = range),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _categoryChips(
+    AppLocalizations l10n,
+    List<SessionCategoryView> shown,
+  ) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    clipBehavior: Clip.none,
+    child: Row(
+      children: [
+        for (final category in [null, ...shown])
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: FilterChip(
+              avatar: category == null
+                  ? null
+                  : Icon(sessionIcon(category.icon), size: 16),
+              label: Text(category?.name ?? l10n.kindsAllCategories),
+              selected: _category == category?.id,
+              showCheckmark: false,
+              onSelected: (_) => setState(() => _category = category?.id),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 int _minutes(WorkoutItem s) {
@@ -461,28 +475,41 @@ class SessionRow extends ConsumerWidget {
   final VoidCallback onTap;
   final bool weights;
 
+  bool get _active => session.status?.value == 'ACTIVE';
+
+  /// When it started, how long it ran and what it burned.
+  String _detail(AppLocalizations l10n) {
+    final s = session;
+    final started = s.startedAt?.toLocal();
+    return [
+      if (started != null) DateFormat('h:mm a').format(started).toLowerCase(),
+      if (!_active && weights) l10n.trainMinutes(_minutes(s)),
+      if (s.activeKcal != null) l10n.trainKcal(s.activeKcal!),
+    ].join(' · ');
+  }
+
+  /// The volume's change from last time, as a percentage.
+  double? get _change {
+    final previous = session.previousVolume;
+    final volume = session.volume;
+    if (!weights || previous == null || previous == 0 || volume == null) {
+      return null;
+    }
+    return (volume - previous) / previous * 100;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     // Volumes show in the gym-weights default (FR-TRN-49).
     final unit = ref.watch(gymWeightUnitProvider);
     final s = session;
-    final active = s.status?.value == 'ACTIVE';
+    final active = _active;
     final day = parseIsoDate(s.occurredOn!);
-    final started = s.startedAt?.toLocal();
     final title = s.weekNo == null
         ? s.name ?? ''
         : l10n.trainSessionTitle(s.name ?? '', s.weekNo!);
-    final detail = [
-      if (started != null) DateFormat('h:mm a').format(started).toLowerCase(),
-      if (!active && weights) l10n.trainMinutes(_minutes(s)),
-      if (s.activeKcal != null) l10n.trainKcal(s.activeKcal!),
-    ].join(' · ');
-    final previous = s.previousVolume;
-    final change =
-        !weights || previous == null || previous == 0 || s.volume == null
-        ? null
-        : (s.volume! - previous) / previous * 100;
+    final change = _change;
     // The figure on the right: the volume, or the minutes.
     final figure = weights
         ? '${WeightFormat.volume(s.volume, unit)} ${unit.symbol(l10n)}'
@@ -494,22 +521,21 @@ class SessionRow extends ConsumerWidget {
         : change == null
         ? null
         : TrainFormat.percent(change);
-    final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
-
+    final date = DateFormat('EEEE d MMMM').format(day);
     return Semantics(
       button: true,
       excludeSemantics: true,
       label: weights
           ? l10n.trainSessionRowSemantics(
               title,
-              DateFormat('EEEE d MMMM').format(day),
+              date,
               WeightFormat.volume(s.volume, unit),
               changeText ?? '',
               unit.symbol(l10n),
             )
           : l10n.trainSessionRowTimedSemantics(
               title,
-              DateFormat('EEEE d MMMM').format(day),
+              date,
               figure,
               changeText ?? '',
             ),
@@ -548,32 +574,17 @@ class SessionRow extends ConsumerWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Text(detail, style: muted),
+                      Text(
+                        _detail(l10n),
+                        style: TokenText.caption.copyWith(
+                          color: TokenColors.textMuted,
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      figure,
-                      style: TokenText.bodyS.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    if (changeText != null)
-                      Text(
-                        changeText,
-                        style: TokenText.caption.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: active || (change ?? 0) >= 0
-                              ? TokenColors.accentLight
-                              : TokenColors.statusWarning,
-                        ),
-                      ),
-                  ],
-                ),
+                _figures(figure, changeText, up: active || (change ?? 0) >= 0),
               ],
             ),
           ),
@@ -581,4 +592,29 @@ class SessionRow extends ConsumerWidget {
       ),
     );
   }
+
+  /// The figure on the right, and its change under it.
+  static Widget _figures(
+    String figure,
+    String? changeText, {
+    required bool up,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Text(
+        figure,
+        style: TokenText.bodyS.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+      if (changeText != null)
+        Text(
+          changeText,
+          style: TokenText.caption.copyWith(
+            fontWeight: FontWeight.w700,
+            color: up ? TokenColors.accentLight : TokenColors.statusWarning,
+          ),
+        ),
+    ],
+  );
 }

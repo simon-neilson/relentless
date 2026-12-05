@@ -63,35 +63,11 @@ class SharingScreen extends ConsumerWidget {
             ),
             const SizedBox(height: TokenLayout.cardGap),
             ...switch (sharing) {
-              AsyncValue(value: final response?) => [
-                if (response.available != true &&
-                    response.unavailableReason != null) ...[
-                  Text(response.unavailableReason!, style: TokenText.bodyS),
-                  const SizedBox(height: TokenLayout.cardGap),
-                ],
-                for (final share in response.shares ?? const <SharingEntry>[])
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: TokenLayout.cardGap),
-                    child: _ShareCard(
-                      share: share,
-                      categories: response.categories ?? const [],
-                    ),
-                  ),
-                if ((response.shares ?? const []).isEmpty)
-                  Text(
-                    l10n.sharingNoOne,
-                    style: TokenText.bodyS.copyWith(
-                      color: TokenColors.textMuted,
-                    ),
-                  ),
-                if (response.available == true && !room)
-                  Text(
-                    l10n.sharingFull(response.maxManagers ?? 0),
-                    style: TokenText.bodyS.copyWith(
-                      color: TokenColors.textMuted,
-                    ),
-                  ),
-              ],
+              AsyncValue(value: final response?) => _shares(
+                l10n,
+                response,
+                room: room,
+              ),
               AsyncValue(value: null, hasValue: true) => [
                 Text(l10n.sharingOff, style: TokenText.bodyS),
               ],
@@ -118,6 +94,35 @@ class SharingScreen extends ConsumerWidget {
       ),
     );
   }
+
+  static List<Widget> _shares(
+    AppLocalizations l10n,
+    SharingResponse response, {
+    required bool room,
+  }) => [
+    if (response.available != true && response.unavailableReason != null) ...[
+      Text(response.unavailableReason!, style: TokenText.bodyS),
+      const SizedBox(height: TokenLayout.cardGap),
+    ],
+    for (final share in response.shares ?? const <SharingEntry>[])
+      Padding(
+        padding: const EdgeInsets.only(bottom: TokenLayout.cardGap),
+        child: _ShareCard(
+          share: share,
+          categories: response.categories ?? const [],
+        ),
+      ),
+    if ((response.shares ?? const []).isEmpty)
+      Text(
+        l10n.sharingNoOne,
+        style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+      ),
+    if (response.available == true && !room)
+      Text(
+        l10n.sharingFull(response.maxManagers ?? 0),
+        style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+      ),
+  ];
 }
 
 class _ShareCard extends ConsumerWidget {

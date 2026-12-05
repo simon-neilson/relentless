@@ -226,13 +226,6 @@ abstract final class _Renderer {
     return switch (node.tag) {
       'h1' => _heading(children, TokenText.displayM),
       'h2' => _heading(children, TokenText.title),
-      'h3' || 'h4' || 'h5' || 'h6' => _heading(
-        children,
-        TokenText.body.copyWith(
-          fontWeight: FontWeight.w600,
-          color: TokenColors.accentLight,
-        ),
-      ),
       'p' => Text.rich(_inline(children), style: TokenText.body),
       'ul' => _list(children, ordered: false),
       'ol' => _list(children, ordered: true),
@@ -243,6 +236,14 @@ abstract final class _Renderer {
       ),
       'table' => _table(node),
       'hr' => const Divider(height: TokenSpace.s16),
+      // h3 to h6.
+      final tag when _headings.contains(tag) => _heading(
+        children,
+        TokenText.body.copyWith(
+          fontWeight: FontWeight.w600,
+          color: TokenColors.accentLight,
+        ),
+      ),
       _ => Text.rich(_inline(children), style: TokenText.body),
     };
   }
@@ -422,86 +423,96 @@ abstract final class _Renderer {
     final Widget content;
     if (keyValue && statusCell == null && details.length == 1) {
       // Two columns: the item and its value on one line.
-      content = Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: titleText),
-          const SizedBox(width: TokenSpace.s12),
-          Flexible(
-            child: Text.rich(
-              _inline(_cellNodes(details.single.$2)),
-              style: TokenText.body,
-              textAlign: TextAlign.end,
-            ),
-          ),
-        ],
-      );
+      content = _keyValueRow(titleText, details.single.$2);
     } else {
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // A short status ("✅ Met") sits beside the title. A longer one
           // goes under it, so it never squeezes the title into a sliver.
-          if (statusCell != null &&
-              !_StatusChip.fitsBeside(statusCell.textContent)) ...[
-            titleText,
-            const SizedBox(height: TokenSpace.s4),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: _StatusChip(statusCell.textContent),
-            ),
-          ] else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: titleText),
-                if (statusCell != null) ...[
-                  const SizedBox(width: TokenSpace.s8),
-                  _StatusChip(statusCell.textContent),
-                ],
-              ],
-            ),
+          ..._titleAndStatus(titleText, statusCell),
           for (final (index, cell) in details)
             if (cell.textContent.trim().isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: TokenSpace.s4),
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      if (index < header.length &&
-                          header[index].textContent.trim().isNotEmpty)
-                        TextSpan(
-                          text: '${header[index].textContent.trim()}  ',
-                          style: TokenText.bodyS.copyWith(
-                            color: TokenColors.textMuted,
-                          ),
-                        ),
-                      _inline(_cellNodes(cell)),
-                    ],
-                  ),
-                  style: TokenText.bodyS,
-                ),
-              ),
+              _detail(header, index, cell),
         ],
       );
     }
-    return Semantics(
-      container: true,
-      label: title,
-      child: Container(
-        padding: const EdgeInsets.all(TokenSpace.s12),
-        decoration: BoxDecoration(
-          color: TokenColors.surfacePill,
-          borderRadius: BorderRadius.circular(TokenRadius.chip),
-          border: Border.all(
-            color: TokenColors.borderGlass,
-            width: TokenColors.borderGlassWidth,
-          ),
-        ),
-        child: content,
-      ),
-    );
+    return _rowBox(title, content);
   }
+
+  static Widget _keyValueRow(Widget titleText, md.Node value) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(child: titleText),
+      const SizedBox(width: TokenSpace.s12),
+      Flexible(
+        child: Text.rich(
+          _inline(_cellNodes(value)),
+          style: TokenText.body,
+          textAlign: TextAlign.end,
+        ),
+      ),
+    ],
+  );
+
+  static List<Widget> _titleAndStatus(Widget titleText, md.Node? statusCell) =>
+      [
+        if (statusCell != null &&
+            !_StatusChip.fitsBeside(statusCell.textContent)) ...[
+          titleText,
+          const SizedBox(height: TokenSpace.s4),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _StatusChip(statusCell.textContent),
+          ),
+        ] else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: titleText),
+              if (statusCell != null) ...[
+                const SizedBox(width: TokenSpace.s8),
+                _StatusChip(statusCell.textContent),
+              ],
+            ],
+          ),
+      ];
+
+  static Widget _detail(List<md.Node> header, int index, md.Node cell) =>
+      Padding(
+        padding: const EdgeInsets.only(top: TokenSpace.s4),
+        child: Text.rich(
+          TextSpan(
+            children: [
+              if (index < header.length &&
+                  header[index].textContent.trim().isNotEmpty)
+                TextSpan(
+                  text: '${header[index].textContent.trim()}  ',
+                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+                ),
+              _inline(_cellNodes(cell)),
+            ],
+          ),
+          style: TokenText.bodyS,
+        ),
+      );
+
+  static Widget _rowBox(String title, Widget content) => Semantics(
+    container: true,
+    label: title,
+    child: Container(
+      padding: const EdgeInsets.all(TokenSpace.s12),
+      decoration: BoxDecoration(
+        color: TokenColors.surfacePill,
+        borderRadius: BorderRadius.circular(TokenRadius.chip),
+        border: Border.all(
+          color: TokenColors.borderGlass,
+          width: TokenColors.borderGlassWidth,
+        ),
+      ),
+      child: content,
+    ),
+  );
 
   static TextSpan _inline(List<md.Node> nodes) =>
       TextSpan(children: [for (final node in nodes) _span(node)]);

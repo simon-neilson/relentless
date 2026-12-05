@@ -12,6 +12,7 @@ import app.relentless.goals.GoalsApi.GoalMilestone;
 import app.relentless.goals.GoalsApi.GoalProgress;
 import app.relentless.goals.GoalsApi.MilestoneInput;
 import app.relentless.goals.GoalsApi.MilestoneState;
+import app.relentless.settings.SettingsService;
 import app.relentless.stats.SnapshotLoader;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -19,6 +20,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +39,7 @@ public class GoalLifecycle {
     private final SnapshotLoader loader;
     private final RowLevelSecurity rowLevelSecurity;
     private final GoalPauses pauses;
+    private final SettingsService settings;
 
     GoalLifecycle(
             TargetService targets,
@@ -45,7 +48,8 @@ public class GoalLifecycle {
             MilestoneStore store,
             SnapshotLoader loader,
             RowLevelSecurity rowLevelSecurity,
-            GoalPauses pauses) {
+            GoalPauses pauses,
+            SettingsService settings) {
         this.targets = targets;
         this.goals = goals;
         this.milestones = milestones;
@@ -53,6 +57,7 @@ public class GoalLifecycle {
         this.loader = loader;
         this.rowLevelSecurity = rowLevelSecurity;
         this.pauses = pauses;
+        this.settings = settings;
     }
 
     /** Does what the person picked, and returns the goals as they now stand. */
@@ -166,18 +171,59 @@ public class GoalLifecycle {
                             null));
             return;
         }
-        List<MilestoneInput> kept = kept(userId, goal.id(), today);
-        GoalsApi.MilestonePlan plan =
-                milestones.plan(userId, new GoalsApi.MilestonePlanRequest(goal.id(), null, null, null, due, null));
-        if (plan.problem() != null) {
+        if (!planAgain(userId, goal, due, today)) {
             // Too close for milestones: the date moves and the milestones go.
             clearMilestones(userId, goal);
             moveDate(userId, targets.get(userId, goal.id()), due, today);
-            return;
+        }
+    }
+
+    /**
+     * A new plan to the goal's target by {@code due}, from today's figure; milestones whose dates
+     * have passed stay as they were (FR-GOAL-23). False, with nothing changed, when no plan can be
+     * made, such as too close to the date or with no recent figure.
+     */
+    private boolean planAgain(UUID userId, TargetsApi.Target goal, LocalDate due, LocalDate today) {
+        List<MilestoneInput> kept = kept(userId, goal.id(), today);
+        GoalsApi.MilestonePlan plan =
+                milestones.plan(userId, new GoalsApi.MilestonePlanRequest(goal.id(), null, null, null, due, null));
+        if (plan.problem() != null || plan.milestones().size() < 2) {
+            return false;
         }
         List<MilestoneInput> all = new ArrayList<>(kept);
         all.addAll(plan.milestones().subList(0, plan.milestones().size() - 1));
+        // Checked here, since a refusal inside the save would undo the whole change around it.
+        List<Milestones.Point> points = all.stream()
+                .map(m -> new Milestones.Point(m.value().doubleValue(), m.due()))
+                .toList();
+        if (all.isEmpty()
+                || all.size() > settings.value(userId, "goals.maxMilestones").asInt() - 1
+                || plan.start() == null
+                || Milestones.problem(points, plan.start(), GoalsService.target(goal), due, today) != null) {
+            return false;
+        }
         milestones.save(userId, goal.id(), new GoalsApi.SaveMilestonesRequest(all, due));
+        return true;
+    }
+
+    /**
+     * The person changed a goal's figure, range or date (FR-GOAL-22): its milestones were planned
+     * for the old target, so they're planned again from today's figure to the new one, with those
+     * already passed kept as they were. When no plan can be made, or the goal no longer has a date,
+     * they go, and it's judged on its whole line.
+     */
+    @EventListener
+    void edited(TargetService.GoalEdited event) {
+        UUID userId = event.userId();
+        if (store.get(userId, event.goalId()) == null) {
+            return;
+        }
+        TargetsApi.Target goal = targets.get(userId, event.goalId());
+        LocalDate today = loader.load(userId).today();
+        boolean dated = goal.cadence() == TargetCadence.BY_DATE && goal.validTo() != null;
+        if (!dated || !planAgain(userId, goal, goal.validTo(), today)) {
+            milestones.clear(userId, goal.id());
+        }
     }
 
     /**

@@ -369,6 +369,31 @@ describe('admin formats', () => {
     });
   });
 
+  it('requires the latest phone build from App versions', async () => {
+    const android = {
+      platform: 'android',
+      latest: { build: 29412345, version: '0.1.0', commit: 'abc1234', builtAt: '2026-12-05T11:00:00Z' },
+      floorBuild: 0,
+      setBuild: null,
+      setAt: null,
+      minimumBuild: null,
+    };
+    await open('/admin?view=versions', true, {
+      'GET /api/v1/admin/app-versions': () => ({ apps: [android] }),
+      'PUT /api/v1/admin/app-versions/:platform': () => ({
+        apps: [{ ...android, setBuild: 29412345, minimumBuild: 29412345 }],
+      }),
+    });
+
+    expect(await screen.findByText('Phone app (Android)')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Require the latest' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Require it', hidden: true }));
+
+    await waitFor(() => expect(server.to('PUT /api/v1/admin/app-versions/android')).toHaveLength(1));
+    expect(server.to('PUT /api/v1/admin/app-versions/android')[0]?.body).toEqual({ minimumBuild: 29412345 });
+    expect(await screen.findByRole('button', { name: 'Don’t require one' })).toBeEnabled();
+  });
+
   it('quotes CSV cells that need it', () => {
     expect(
       tableText(

@@ -1,7 +1,6 @@
 package app.relentless.sync;
 
 import app.relentless.sync.seams.DeviceEntry;
-import app.relentless.sync.seams.DeviceEntryWriter;
 import app.relentless.sync.seams.DeviceMeasurement;
 import app.relentless.sync.seams.EntryChanges;
 import app.relentless.sync.seams.EntryKind;
@@ -60,7 +59,7 @@ final class PendingEntries implements ReadingContest.Entries {
      * Writes everything, updates and deletes in the history as {@code hub}'s, then hands each new
      * entry's id on.
      */
-    void apply(DeviceEntryWriter writer, UUID userId, Hub hub) {
+    void apply(LoggedEntries writer, UUID userId, Hub hub) {
         Map<String, UUID> ids = new HashMap<>();
         EntryChanges main = new EntryChanges(creates.getOrDefault(hub, List.of()), updates, deletes);
         if (!main.isEmpty()) {
