@@ -8,6 +8,7 @@ class MetricStateView {
   const MetricStateView({
     this.about,
     this.cause,
+    this.from,
     this.hiddenOn,
     this.inputs,
     this.key,
@@ -34,6 +35,9 @@ class MetricStateView {
         ? json["cause"] == null
               ? null
               : MetricStateViewCause.fromJson(json["cause"])
+        : null,
+    from: json.containsKey("from")
+        ? (json["from"] as List<Object?>).map((item) => item as String).toList()
         : null,
     hiddenOn: json.containsKey("hiddenOn") ? json["hiddenOn"] as String? : null,
     inputs: json.containsKey("inputs")
@@ -78,6 +82,8 @@ class MetricStateView {
 
   final MetricStateViewCause? cause;
 
+  final List<String>? from;
+
   final String? hiddenOn;
 
   final List<String>? inputs;
@@ -111,6 +117,7 @@ class MetricStateView {
   static const _knownKeys = <String>{
     "about",
     "cause",
+    "from",
     "hiddenOn",
     "inputs",
     "key",
@@ -135,6 +142,7 @@ class MetricStateView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.about != null) "about": this.about,
     if (this.cause != null) "cause": this.cause?.toJson(),
+    if (this.from != null) "from": this.from?.map((item) => item).toList(),
     if (this.hiddenOn != null) "hiddenOn": this.hiddenOn,
     if (this.inputs != null)
       "inputs": this.inputs?.map((item) => item).toList(),

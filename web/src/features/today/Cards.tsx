@@ -3,14 +3,7 @@ import { useState, type CSSProperties } from 'react';
 
 import { ArrowRight, Check, CircleAlert, CircleCheck, Flame, Sparkles, TriangleAlert } from 'lucide-react';
 import { api } from '../../api/client';
-import type {
-  DayResponse,
-  DayTile,
-  GoalProgress,
-  SyncStatus,
-  TodayBriefing,
-  TodayLine,
-} from '../../api/types';
+import type { DayResponse, DayTile, GoalProgress, TodayBriefing, TodayLine } from '../../api/types';
 import { formatClock } from '../../lib/dates';
 import { figureOf } from '../../lib/figures';
 import { MISSING, oneDp, whole } from '../../lib/format';
@@ -23,7 +16,10 @@ import { StatusChip, type Tone } from '../../ui/StatusChip';
 import { CoachMarkdown } from '../coach/CoachMarkdown';
 import { digest } from '../coach/markdown';
 import { energyBudget, levelInWords, type EnergyBudget } from './budget';
-import { dayKeys, emptyTileReason, syncTypeOf } from './data';
+import { dayKeys } from './data';
+import { MetricFlag } from '../metrics/MetricFlag';
+import { isShown, looksWrong, type MetricStateView } from '../metrics/states';
+import { KG_PER_LB } from '../train/units';
 import { goalsLineParts } from './goalsLine';
 import { milestoneReachedText, milestoneText } from './milestones';
 import { MilestoneTrack } from './MilestoneTrack';
@@ -646,34 +642,52 @@ function tileNote(tile: DayTile): string | null {
 }
 
 /**
- * Your metrics (FR-TRD-09): the day's figure for each chosen metric. A tile that only the phone
- * syncs, such as sleep, says why it's empty when syncing is the reason ([sync]).
+ * Your metrics (FR-TRD-09): the day's figure for each chosen metric. A tile with no source, or one
+ * that's ignored, is left off and stays in the layout (FR-MET-03); one that's late, or whose figure
+ * looks wrong, gets the (!) (FR-MET-04, FR-MET-06).
  */
 export function MetricsCard({
   tiles,
   loading,
-  sync,
+  states,
+  hub = 'Health Connect',
 }: {
   tiles: DayTile[];
   loading: boolean;
-  sync?: SyncStatus;
+  states?: Record<string, MetricStateView>;
+  hub?: string;
 }) {
+  const shown = tiles.filter((tile) => isShown(states?.[tile.metric ?? '']));
   return (
     <GlassCard className={`${styles.card} ${styles.wide}`} aria-labelledby="metrics-title">
       <h2 id="metrics-title">Your metrics</h2>
       {loading && tiles.length === 0 ? (
         <p className="muted">Loading…</p>
+      ) : shown.length === 0 && tiles.length > 0 ? (
+        <p className="muted">
+          None of these metrics are coming in. Settings, Devices shows what’s coming in.
+        </p>
       ) : (
         <ul className={styles.tiles}>
-          {tiles.map((tile) => {
+          {shown.map((tile) => {
             const figure = tileFigure(tile.metric ?? '', tile.value, tile.unit);
-            const note =
-              tile.value == null
-                ? (emptyTileReason(syncTypeOf(tile.metric), sync) ?? tileNote(tile))
-                : tileNote(tile);
+            const note = tileNote(tile);
+            const view = states?.[tile.metric ?? ''];
+            // The plausible range is in kg where the tile shows lb.
+            const raw = tile.value == null ? null : tile.unit === 'lb' ? tile.value * KG_PER_LB : tile.value;
+            const wrong = looksWrong(view, raw);
             return (
               <li key={tile.metric} className={styles.tile}>
-                <p className="label">{tile.label}</p>
+                <p className={`label ${styles.tileLabel}`}>
+                  <span>{tile.label}</span>
+                  {view && (view.state === 'LATE' || wrong) && (
+                    <MetricFlag
+                      view={view}
+                      hub={hub}
+                      wrongFigure={wrong ? [figure.value, figure.unit].filter(Boolean).join(' ') : undefined}
+                    />
+                  )}
+                </p>
                 <p className={styles.tileFigure}>
                   {figure.value}
                   {figure.unit && <span className={styles.tileUnit}> {figure.unit}</span>}

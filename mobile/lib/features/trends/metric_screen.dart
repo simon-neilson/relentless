@@ -16,6 +16,7 @@ import '../../ui/legend_chip.dart';
 import '../../ui/metric_tile.dart';
 import '../../ui/motion.dart';
 import '../../ui/screen_background.dart';
+import '../stats/metric_states.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
 import '../shell/goals_layout.dart';
@@ -71,6 +72,7 @@ class MetricScreen extends ConsumerWidget {
           ).clearSystemBar(context),
           children: [
             const PeriodPicker(),
+            _MetricSource(metric: metric, labels: known),
             const SizedBox(height: TokenLayout.cardGap),
             ...switch (trend) {
               AsyncData(:final value) => _content(context, ref, l10n, value),
@@ -379,4 +381,59 @@ String? _confidenceNote(AppLocalizations l10n, FigureConfidence? confidence) {
     FigureConfidenceTier.early => l10n.trendEarlyRead(readings),
     _ => null,
   };
+}
+
+/// Where the metric's figures come from (Simon, 5 Dec 2026; FR-MET-01): the
+/// watch, scales or app that sent the newest, your own logging, or the
+/// figures it's worked out from, with the (!) when it's late (FR-MET-04).
+class _MetricSource extends ConsumerWidget {
+  const _MetricSource({required this.metric, required this.labels});
+
+  final String metric;
+  final Map<String, String> labels;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final view = statesOf(ref, [metric])?[metric];
+    if (view == null) return const SizedBox.shrink();
+    final hub = ref.watch(metricHubProvider);
+    final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
+    final calculated = (view.from ?? const []).isNotEmpty;
+    return Padding(
+      key: const ValueKey('metricSource'),
+      padding: const EdgeInsets.only(top: TokenSpace.s10),
+      child: Row(
+        children: [
+          Icon(
+            calculated
+                ? LucideIcons.calculator
+                : (view.types ?? const []).isNotEmpty
+                ? LucideIcons.watch
+                : LucideIcons.pencil,
+            size: 16,
+            color: TokenColors.textMuted,
+          ),
+          const SizedBox(width: TokenSpace.s8),
+          Expanded(
+            child: Text(
+              view.isLate
+                  ? metricLateLine(l10n, view, hub: hub)
+                  : view.shown
+                  ? metricSourceLine(l10n, view, hub: hub, labels: labels)
+                  : metricNoSourceLine(l10n, view, hub: hub),
+              style: muted,
+            ),
+          ),
+          if (view.isLate) ...[
+            const SizedBox(width: TokenSpace.s8),
+            MetricLateBadge(
+              key: const ValueKey('metricLate'),
+              onTap: () => showMetricStateSheet(context, view, hub: hub),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

@@ -256,7 +256,8 @@ public class MetricStateService {
             Decision decision = decide(base, 0);
             List<FeedingType> feeding = feeding(source);
             Choice choice = choices.get(base);
-            List<String> inputs = inputsOf(base, source).stream()
+            List<String> from = inputsOf(base, source);
+            List<String> inputs = from.stream()
                     .filter(input -> decide(input, 1).state() != MetricAvailability.COMING_IN)
                     .toList();
             SyncApi.TypeSource last = newestSource(source);
@@ -271,6 +272,7 @@ public class MetricStateService {
                     feeding,
                     source.logged(),
                     decision.cause() == MetricCause.INPUTS ? inputs : List.of(),
+                    from,
                     last == null ? null : last.device(),
                     last == null ? null : last.app(),
                     source.key(),

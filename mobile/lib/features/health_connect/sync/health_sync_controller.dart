@@ -94,12 +94,20 @@ class HealthSyncController extends Notifier<HealthSyncState> {
     if (ref.read(demoAccountProvider)) return false;
     final granted = await _source.requestRead(types);
     if (!granted) return false;
-    await _source.requestHistory();
-    await _source.requestBackground();
+    // Reading is allowed, so it's connected: noted before the history and
+    // background asks, so one that fails or is closed can't leave Health
+    // Connect allowed while this phone says it's off (5 Dec 2026).
     await ref
         .read(deviceStoreProvider)
         .setBool(DeviceKeys.healthConnectConnected, true);
     state = state.copyWith(connected: true);
+    try {
+      await _source.requestHistory();
+      await _source.requestBackground();
+    } catch (_) {
+      // Both are optional: without them a sync reads the last 30 days, and
+      // only while the app is open.
+    }
     await _schedule();
     await syncNow();
     return true;
@@ -143,6 +151,21 @@ class HealthSyncController extends Notifier<HealthSyncState> {
       // The background sync is set up again the next time this runs.
     }
     return true;
+  }
+
+  /// Turns [types] on and asks Health Connect to allow them, then syncs
+  /// (FR-MET-04, FR-MET-05): the one fix for a metric that isn't allowed or
+  /// is switched off. Connects first when the phone isn't connected.
+  Future<bool> allow(List<SyncType> types) async {
+    if (ref.read(demoAccountProvider) || types.isEmpty) return false;
+    if (!state.connected) return connect(types);
+    for (final type in types) {
+      await _backend.setEnabled(type.name, true);
+    }
+    final granted = await _source.requestRead(types);
+    ref.invalidate(syncStatusProvider);
+    if (granted) await syncNow();
+    return granted;
   }
 
   /// Syncs now, unless a sync is already running.

@@ -12215,6 +12215,12 @@
               "null"
             ]
           },
+          "from": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "hiddenOn": {
             "format": "date",
             "type": [

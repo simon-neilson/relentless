@@ -9568,6 +9568,7 @@ export interface components {
             about?: string | null;
             /** @enum {string|null} */
             cause?: "NEVER" | "SWITCHED_OFF" | "STOPPED" | "PHONE_NOT_SYNCED" | "READ_FAILED" | "NOT_ALLOWED" | "NOT_LOGGED" | "GONE" | "NOT_IN_USE" | "INPUTS" | "IGNORED" | null;
+            from?: string[];
             /** Format: date */
             hiddenOn?: string | null;
             inputs?: string[];

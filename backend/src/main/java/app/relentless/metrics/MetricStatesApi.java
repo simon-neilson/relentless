@@ -90,6 +90,8 @@ public final class MetricStatesApi {
      * @param types the device data types that feed it, with where each stands
      * @param logged whether the person's own logging can feed it, so Log it is a fix
      * @param inputs for a figure worked out from others, those that aren't coming in
+     * @param from for a figure worked out from others, all of them, so a screen can say where it comes
+     *     from
      * @param lastDevice the device its newest data came from, as Health Connect names it
      * @param lastApp the app its newest data came from, as Health Connect names it
      * @param key its place among the key metrics, if it's one (FR-MET-05)
@@ -109,6 +111,7 @@ public final class MetricStatesApi {
             List<FeedingType> types,
             boolean logged,
             List<String> inputs,
+            List<String> from,
             @Schema(nullable = true) String lastDevice,
             @Schema(nullable = true) String lastApp,
             @Schema(nullable = true) Integer key,

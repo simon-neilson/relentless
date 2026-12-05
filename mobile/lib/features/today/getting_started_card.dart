@@ -15,6 +15,8 @@ import '../coach/context_sections.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../log/day_data.dart';
 import '../setup/setup_coach_screen.dart';
+import '../stats/metric_states.dart';
+import '../stats/whats_coming_in.dart';
 import 'goals_data.dart';
 
 /// The section that holds how you like to be coached.
@@ -84,6 +86,7 @@ List<GettingStartedStep> gettingStartedSteps(
   required List<Section> sections,
   required bool logged,
   bool foodInUse = false,
+  ({int arrived, int total})? keyMetrics,
 }) {
   Section? of(String type) => sections.where((s) => s.type == type).firstOrNull;
   bool started(Section? s) => s != null && !s.isEmpty;
@@ -98,6 +101,17 @@ List<GettingStartedStep> gettingStartedSteps(
       done: connected,
       route: AppRoutes.healthConnect,
     ),
+    // Once connected, until each key metric arrives or is marked I don't
+    // track this (FR-MET-05). Not known yet counts as not done.
+    if (connected && (keyMetrics == null || keyMetrics.total > 0))
+      (
+        icon: LucideIcons.activity,
+        title: keyMetrics == null
+            ? l10n.startedKeyMetricsPlain
+            : l10n.startedKeyMetrics(keyMetrics.arrived, keyMetrics.total),
+        done: keyMetrics != null && keyMetrics.arrived >= keyMetrics.total,
+        route: AppRoutes.healthConnect,
+      ),
     (
       icon: LucideIcons.target,
       title: l10n.startedGoals,
@@ -135,9 +149,12 @@ class GettingStartedCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final sections = ref.watch(contextSectionsProvider).value;
     if (sections == null) return const SizedBox.shrink();
+    final connected = ref.watch(healthSyncProvider.select((s) => s.connected));
+    final keyStates = connected ? ref.watch(keyMetricsProvider).value : null;
     final steps = gettingStartedSteps(
       l10n,
-      connected: ref.watch(healthSyncProvider.select((s) => s.connected)),
+      connected: connected,
+      keyMetrics: keyStates == null ? null : keyMetricsCount(keyStates),
       sections: sections,
       logged: ref.read(gettingStartedProvider.notifier).logged,
       foodInUse: ref.watch(todayLayoutProvider).value?.foodInUse ?? false,
