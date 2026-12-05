@@ -3689,6 +3689,14 @@
   "@metricLatestTrend": {
     "description": "Metric tile."
   },
+  "metricLatestSmoothed": "Latest, smoothed",
+  "@metricLatestSmoothed": {
+    "description": "Metric tile and chart caption for a smoothed line through readings, such as the weight trend."
+  },
+  "metricSmoothedExplained": "Smoothed: each point evens out the day-to-day swings in your readings, so the line shows the real direction. Tap Latest, smoothed to see how.",
+  "@metricSmoothedExplained": {
+    "description": "Under a smoothed metric's chart, saying what the line is."
+  },
   "metricChange": "Change",
   "@metricChange": {
     "description": "Metric tile."
