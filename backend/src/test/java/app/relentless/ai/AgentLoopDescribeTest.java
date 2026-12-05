@@ -63,6 +63,31 @@ class AgentLoopDescribeTest {
                         "type", "error", "error", Map.of("type", "invalid_request_error", "message", "quoting"))))
                 .build();
 
-        assertThat(AgentLoop.cause(e)).isEqualTo("BadRequestException · invalid_request_error");
+        assertThat(AgentLoop.cause(e)).isEqualTo("BadRequestException · invalid_request_error · other refusal");
+    }
+
+    @Test
+    void aRefusedRequestNamesWhichKnownRefusalItWasWithoutTheApisWords() {
+        assertThat(AgentLoop.cause(refused("messages.4: `tool_use` ids were found without `tool_result` blocks"
+                        + " immediately after: toolu_test. Each `tool_use` block must have a corresponding"
+                        + " `tool_result` block in the next message.")))
+                .isEqualTo("BadRequestException · invalid_request_error · tool call without its result");
+        assertThat(AgentLoop.cause(refused("prompt is too long: 1 tokens > 0 maximum")))
+                .isEqualTo("BadRequestException · invalid_request_error · conversation too long");
+        assertThat(AgentLoop.cause(refused("Your credit balance is too low to access the API.")))
+                .isEqualTo("BadRequestException · invalid_request_error · account limit");
+        assertThat(AgentLoop.cause(refused("messages: text content blocks must be non-empty")))
+                .isEqualTo("BadRequestException · invalid_request_error · empty message");
+        assertThat(AgentLoop.cause(refused("a person's own words that say nothing known")))
+                .isEqualTo("BadRequestException · invalid_request_error · other refusal")
+                .doesNotContain("words");
+    }
+
+    private static BadRequestException refused(String message) {
+        return BadRequestException.builder()
+                .headers(Headers.builder().build())
+                .body(JsonValue.from(
+                        Map.of("type", "error", "error", Map.of("type", "invalid_request_error", "message", message))))
+                .build();
     }
 }

@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -74,7 +75,7 @@ public class DemoService implements DisposableBean {
     private final Clock clock;
     private final TransactionTemplate transactions;
 
-    /** Builds a demo manager's people one at a time, after the manager's own account is open. */
+    /** Builds or fills in demos one at a time, behind the people using them (see catchUpLater). */
     private final ExecutorService background =
             Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
 
@@ -144,9 +145,23 @@ public class DemoService implements DisposableBean {
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void addPersonasOnStart() {
-        if (enabled()) {
-            addMissingPersonas();
+        if (!enabled()) {
+            return;
         }
+        addMissingPersonas();
+        if (properties.prebuild()) {
+            // People before the managers who look after them, so a manager built ahead shares
+            // with every one of them at once.
+            List<DemoProfile> unbuilt = profiles().stream()
+                    .filter(p -> p.live() == null)
+                    .sorted(Comparator.comparing(p -> isManager(p) ? 1 : 0))
+                    .toList();
+            unbuilt.forEach(p -> catchUpLater(p.id(), properties.prebuildZone()));
+        }
+    }
+
+    private boolean isManager(DemoProfile profile) {
+        return personas.get(profile.persona()).map(Persona::manager).isPresent();
     }
 
     /**
@@ -234,11 +249,13 @@ public class DemoService implements DisposableBean {
                     consents.currentVersion(ConsentKind.MANAGER_TERMS));
             for (Persona.Sharer sharer : manager.peopleOrEmpty()) {
                 builtIn(sharer.persona()).ifPresent(p -> {
-                    if (p.live() != null) {
-                        share(liveAccount(p.id(), zone), live, sharer);
-                    } else {
-                        buildLater(p.id(), zone);
+                    // The manager doesn't wait for their people: one already built shares at once
+                    // and is filled in behind them; one never built shares once it's built.
+                    Account person = p.live();
+                    if (person != null) {
+                        share(person.userId(), live, sharer);
                     }
+                    catchUpLater(p.id(), zone);
                 });
             }
             rowLevelSecurity.bindUser(live);
@@ -261,12 +278,14 @@ public class DemoService implements DisposableBean {
     }
 
     /**
-     * Builds a demo manager's person who has never been opened, after this transaction commits, in
-     * the background and one at a time: building each takes a while, and the manager shouldn't wait
-     * for all of them. Once built, the person shares with the manager as opening them would, so they
-     * join the manager's People as each one is ready.
+     * Opens a profile as {@link #liveAccount} would, after this transaction commits, in the
+     * background and one at a time: built if it never was, otherwise filled in to now. Building one
+     * takes a minute or more, and a manager shouldn't wait for their people, nor anyone for a demo
+     * built ahead when the server starts. A person built here shares with their manager as opening
+     * them would, so they join the manager's People as each one is ready. Someone opening the same
+     * profile meanwhile waits on its lock for this to finish rather than starting again.
      */
-    private void buildLater(UUID profileId, String zone) {
+    private void catchUpLater(UUID profileId, String zone) {
         Runnable build = () -> {
             if (!building.add(profileId)) {
                 return;
