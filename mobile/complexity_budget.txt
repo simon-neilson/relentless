@@ -15,10 +15,6 @@ lib/features/money/money_screen.dart _Month::build 21 78
 lib/features/profile/profile_screen.dart ProfileScreen::_summary 28 67
 lib/features/recap/recap_data.dart recapNextText 18 46
 lib/features/recap/recap_share.dart recapWithoutNames 16 51
-lib/features/train/live_session_screen.dart _LiveSessionScreenState::_dockAction 17 46
-lib/features/train/live_session_screen.dart _LiveSessionScreenState::_finish 19 76
-lib/features/train/live_session_screen.dart _LiveSessionScreenState::build 20 88
-lib/features/train/session_burns.dart followSessionBurns 18 44
 lib/routing/app_router.dart _redirect 26 41
 lib/theme/app_theme.dart AppTheme::dark 4 136
 lib/ui/markdown_text.dart MarkdownText::_block 16 35
