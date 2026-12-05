@@ -3,13 +3,19 @@
 # To save Actions minutes, each job runs only when its part of the repo changed, and draft pull
 # requests aren't checked until they're marked ready. The secret scan always runs, and works out
 # which parts changed. A job that's skipped shows as skipped, which counts as passing. Running the
-# workflow by hand checks everything.
+# workflow by hand checks everything, unless it's given a commit of main to compare with, as the
+# Up to date workflow does when it merges main into a pull request (infra/README.md, "Merging").
 name: CI
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+    inputs:
+      base:
+        description: "Commit of main to compare with, to check only what changed (empty checks everything)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -51,7 +57,7 @@ jobs:
       - name: Work out what changed
         id: changes
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base }}
         run: |
           if [ -z "$BASE_SHA" ]; then
             files="(run by hand)"

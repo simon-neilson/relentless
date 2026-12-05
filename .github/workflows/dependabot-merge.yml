@@ -28,7 +28,8 @@ jobs:
   merge:
     name: Merge
     if: >-
-      github.event.workflow_run.event == 'pull_request' &&
+      (github.event.workflow_run.event == 'pull_request' ||
+       github.event.workflow_run.event == 'workflow_dispatch') &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       startsWith(github.event.workflow_run.head_branch, 'dependabot/')
@@ -77,7 +78,7 @@ jobs:
           gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" > checks.json
           pending=$(jq '[.check_runs[] | select(.status != "completed")] | length' checks.json)
           failed=$(jq '[.check_runs[] | select(.status == "completed" and (.conclusion | IN("success","skipped","neutral") | not))] | length' checks.json)
-          missing=$(jq '[["Secret scan","Backend","Mobile","Container image"][] as $n | select([.check_runs[].name] | index($n) | not)] | length' checks.json)
+          missing=$(jq '[["Secret scan","Backend","Mobile","Web","Container image"][] as $n | select([.check_runs[].name] | index($n) | not)] | length' checks.json)
           echo "Checks: $pending still running, $failed failed, $missing required not yet reported." >> "$GITHUB_STEP_SUMMARY"
           if [ "$pending" = 0 ] && [ "$failed" = 0 ] && [ "$missing" = 0 ]; then
             echo "merge=true" >> "$GITHUB_OUTPUT"
@@ -102,6 +103,13 @@ jobs:
           if grep -vE '^mobile/test/|\.md$' <<<"$files" | grep -q '^mobile/'; then
             echo "apk=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # Main moved, so the other pull requests waiting to merge are now behind it.
+      - name: Bring the others up to date
+        if: ${{ steps.merge.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run up-to-date.yml --ref main
 
       - name: Deploy the API
         if: ${{ steps.merge.outputs.deploy == 'true' }}
