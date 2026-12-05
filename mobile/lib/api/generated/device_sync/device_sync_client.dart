@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import '../metric_states/models/sync_hub.dart' as models show SyncHub;
 import 'models/device_daily_summaries.dart' as models show DeviceDailySummaries;
 import 'models/disconnect_response.dart' as models show DisconnectResponse;
 import 'models/ignore_quiet_types_request.dart'
@@ -11,7 +12,6 @@ import 'models/ignore_quiet_types_request.dart'
     show IgnoreQuietTypesRequest;
 import 'models/sync_batch_request.dart' as models show SyncBatchRequest;
 import 'models/sync_batch_response.dart' as models show SyncBatchResponse;
-import 'models/sync_hub.dart' as models show SyncHub;
 import 'models/sync_status.dart' as models show SyncStatus;
 import 'models/update_sync_type_request.dart'
     as models
