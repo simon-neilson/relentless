@@ -699,7 +699,12 @@ public class MoneyService {
         return settings.findById(userId).map(MoneySettings::getMonthStartDay).orElse(1);
     }
 
-    /** Today on the person's own calendar. Banks date records by calendar day, so no day cutoff applies. */
+    /**
+     * Today on the person's own calendar, with no day cut-off: banks date records by calendar day, so
+     * a purchase at 1 AM is dated the new day and must not read as the future. Goals are still judged
+     * by the person's day ({@code UserDay}, SPEC §5.1), so such a record counts toward a money goal
+     * once that day ends.
+     */
     LocalDate today(UUID userId) {
         ZoneId zone =
                 users.findById(userId).map(AppUser::getTimezone).map(ZoneId::of).orElse(ZoneId.of("UTC"));
