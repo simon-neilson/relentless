@@ -8,6 +8,7 @@ import { NotFound } from './shell/NotFound';
 import { ScreenError } from './shell/ScreenError';
 import { PanelProvider } from './shell/panel';
 import { ShareLink } from './features/sharing/ShareLink';
+import { useManager } from './features/sharing/data';
 
 const TodayPage = lazy(() => import('./features/today/TodayPage'));
 const TrendsPage = lazy(() => import('./features/trends/TrendsPage'));
@@ -32,6 +33,13 @@ const GoalPage = lazy(() => import('./features/goals/GoalPage'));
 const MoneyPage = lazy(() => import('./features/money/MoneyPage'));
 const PeoplePage = lazy(() => import('./features/sharing/PeoplePage'));
 const PersonPage = lazy(() => import('./features/sharing/PersonPage'));
+
+/** Today, or People for a manager here only for the people they look after (FR-SHR-01). */
+function Home() {
+  const manager = useManager();
+  if (manager.isPending) return null;
+  return manager.data?.managerOnly ? <Navigate to="/people" replace /> : <TodayPage />;
+}
 
 // Memory only: nothing is persisted to the browser (FR-WEB-11).
 const queryClient = new QueryClient({
@@ -64,7 +72,7 @@ const router = createBrowserRouter([
             // A screen that fails shows why inside the shell.
             errorElement: <ScreenError />,
             children: [
-              { index: true, element: <TodayPage /> },
+              { index: true, element: <Home /> },
               { path: 'train', element: <TrainPage /> },
               { path: 'train/blocks/new', element: <BlockBuilderPage /> },
               { path: 'train/blocks/:id/edit', element: <BlockBuilderPage /> },

@@ -79,7 +79,11 @@ export function Shell() {
     (a) => !a.personal && !(goalsLayout && (a.panel === 'log' || a.path === '/trends')),
   );
   const demo = useIsDemo();
-  const personal = AREAS.filter((a) => a.personal && !(demo && a.notInDemo));
+  // A manager here only for the people they look after has People and Settings (FR-SHR-01).
+  const managerOnly = manager.data?.managerOnly === true;
+  const personal = AREAS.filter(
+    (a) => a.personal && !(demo && a.notInDemo) && (!managerOnly || a.path === '/you/settings'),
+  );
   // Your session categories go after Log (FR-TRN-46), or after Goals in the Goals layout. The sidebar
   // has room for them all; the rail and the compact menu follow the phone's rule, with More for the rest.
   const before = main.slice(
@@ -149,7 +153,7 @@ export function Shell() {
             <Wordmark />
           </span>
         </div>
-        {goalsLayout && (
+        {!managerOnly && goalsLayout && (
           <button
             type="button"
             className={`${styles.item} ${styles.add}`}
@@ -163,70 +167,74 @@ export function Shell() {
             <span className={styles.text}>Add</span>
           </button>
         )}
-        <ul className={styles.list}>
-          {before.map(areaItem)}
-          {goalsLayout && (
-            <li>
-              <NavLink to="/goals" end className={styles.item}>
-                <Goal aria-hidden />
-                <span className={styles.text}>Goals</span>
-              </NavLink>
-              <ul className={`${styles.list} ${styles.nested}`} aria-label="Goals">
-                {goals.map((goal) => (
-                  <li key={goal.id}>
-                    <NavLink to={`/goals/${goal.id}`} className={styles.item}>
-                      <span className={styles.dot} aria-hidden />
-                      <span className={styles.text}>{goal.name}</span>
+        {!managerOnly && (
+          <ul className={styles.list}>
+            {before.map(areaItem)}
+            {goalsLayout && (
+              <li>
+                <NavLink to="/goals" end className={styles.item}>
+                  <Goal aria-hidden />
+                  <span className={styles.text}>Goals</span>
+                </NavLink>
+                <ul className={`${styles.list} ${styles.nested}`} aria-label="Goals">
+                  {goals.map((goal) => (
+                    <li key={goal.id}>
+                      <NavLink to={`/goals/${goal.id}`} className={styles.item}>
+                        <span className={styles.dot} aria-hidden />
+                        <span className={styles.text}>{goal.name}</span>
+                      </NavLink>
+                    </li>
+                  ))}
+                  <li>
+                    <NavLink to="/trends" className={styles.item}>
+                      <LayoutList aria-hidden />
+                      <span className={styles.text}>Everything else</span>
                     </NavLink>
                   </li>
-                ))}
-                <li>
-                  <NavLink to="/trends" className={styles.item}>
-                    <LayoutList aria-hidden />
-                    <span className={styles.text}>Everything else</span>
-                  </NavLink>
-                </li>
-              </ul>
-            </li>
-          )}
-          {categories.map((category, index) => {
-            const Icon = sessionIcon(category.icon);
-            const active = onTrain && shownKey === category.key;
-            const extra = more.length > 0 && index > 0;
-            return (
-              <li
-                key={category.categoryId}
-                className={
-                  extra ? [styles.extra, moreOpen && styles.extraShown].filter(Boolean).join(' ') : undefined
-                }
-              >
-                {/* A Link, not a NavLink: every category is /train, told apart by its query. */}
-                <Link
-                  to={categoryPath(category.key)}
-                  className={[styles.item, active && 'active'].filter(Boolean).join(' ')}
-                  aria-current={active ? 'page' : undefined}
-                >
-                  <Icon aria-hidden />
-                  <span className={styles.text}>{category.name}</span>
-                </Link>
+                </ul>
               </li>
-            );
-          })}
-          {more.length > 0 && (
-            <li className={styles.more}>
-              <button
-                type="button"
-                className={styles.item}
-                aria-expanded={moreOpen}
-                onClick={() => setMoreOpen((open) => !open)}
-              >
-                <Ellipsis aria-hidden />
-                <span className={styles.text}>More</span>
-              </button>
-            </li>
-          )}
-          {after.map(areaItem)}
-        </ul>
+            )}
+            {categories.map((category, index) => {
+              const Icon = sessionIcon(category.icon);
+              const active = onTrain && shownKey === category.key;
+              const extra = more.length > 0 && index > 0;
+              return (
+                <li
+                  key={category.categoryId}
+                  className={
+                    extra
+                      ? [styles.extra, moreOpen && styles.extraShown].filter(Boolean).join(' ')
+                      : undefined
+                  }
+                >
+                  {/* A Link, not a NavLink: every category is /train, told apart by its query. */}
+                  <Link
+                    to={categoryPath(category.key)}
+                    className={[styles.item, active && 'active'].filter(Boolean).join(' ')}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <Icon aria-hidden />
+                    <span className={styles.text}>{category.name}</span>
+                  </Link>
+                </li>
+              );
+            })}
+            {more.length > 0 && (
+              <li className={styles.more}>
+                <button
+                  type="button"
+                  className={styles.item}
+                  aria-expanded={moreOpen}
+                  onClick={() => setMoreOpen((open) => !open)}
+                >
+                  <Ellipsis aria-hidden />
+                  <span className={styles.text}>More</span>
+                </button>
+              </li>
+            )}
+            {after.map(areaItem)}
+          </ul>
+        )}
         {personal.length > 0 && (
           <>
             <p className={`label ${styles.section}`}>You</p>

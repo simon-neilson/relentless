@@ -19,6 +19,7 @@ import {
   usePeople,
   useRemovePerson,
   useSaveManager,
+  useSetManagerOnly,
   weekWords,
   type ManagerProfile,
   type PeopleCode,
@@ -55,6 +56,7 @@ export default function PeoplePage() {
         <div className={styles.grid}>
           {manager.data.termsAccepted ? <CodeCard /> : <TermsCard profile={manager.data} />}
           <ProfileCard profile={manager.data} />
+          {manager.data.managerOnly && <YourselfCard />}
         </div>
       </div>
     </Page>
@@ -145,6 +147,7 @@ function PersonRow({ person }: { person: PersonSummary }) {
         <Link className={styles.link} to={`/people/${person.shareId}`}>
           {person.name}
         </Link>
+        {person.label && <span className="muted"> · {person.label}</span>}
       </td>
       <td>{person.shares.join(', ')}</td>
       <td>
@@ -314,6 +317,26 @@ function TermsCard({ profile }: { profile: ManagerProfile }) {
           onClick={() => accept.mutate(profile.termsVersion)}
         >
           I agree
+        </Button>
+      </div>
+    </GlassCard>
+  );
+}
+
+/** "Use Relentless for yourself", for a manager here only for their people (FR-SHR-01). */
+function YourselfCard() {
+  const set = useSetManagerOnly();
+  return (
+    <GlassCard className={styles.card} aria-labelledby="yourself-title">
+      <h2 id="yourself-title">Use Relentless for yourself</h2>
+      <p className="muted">
+        You’re here for the people you look after. Set up your own health, goals and devices too, and People
+        stays in the menu. The phone app walks you through it.
+      </p>
+      {set.isError && <p className={settings.problem}>{sharingProblem(set.error)}</p>}
+      <div className={settings.formActions}>
+        <Button disabled={set.isPending} onClick={() => set.mutate(false)}>
+          Use Relentless for yourself
         </Button>
       </div>
     </GlassCard>
