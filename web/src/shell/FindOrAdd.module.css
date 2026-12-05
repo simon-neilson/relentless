@@ -57,3 +57,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Settings found, under their own heading (FR-WEB-15). */
+.heading {
+  padding: 8px 12px 2px;
+  color: var(--color-text-muted);
+}

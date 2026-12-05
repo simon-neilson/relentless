@@ -378,3 +378,146 @@
   color: var(--color-text-muted);
   text-decoration: line-through;
 }
+
+/* Categories beside the page, with Search settings above (FR-SET-08, FR-SET-10). */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 760px);
+  gap: var(--card-gap);
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.nav {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: var(--type-title-size);
+}
+
+.categories {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.category {
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.category:hover,
+.category[aria-current='page'] {
+  background: color-mix(in srgb, var(--color-accent-light) 13%, transparent);
+}
+
+.category[aria-current='page'] {
+  color: var(--color-accent-light);
+}
+
+.searchBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: var(--radius-chip);
+  cursor: pointer;
+}
+
+.result[aria-selected='true'] {
+  background: color-mix(in srgb, var(--color-accent-light) 13%, transparent);
+}
+
+.resultName {
+  font-weight: 600;
+}
+
+.resultValue {
+  color: var(--color-accent-light);
+}
+
+.answer,
+.nothing {
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.nothing p {
+  margin: 0 0 6px;
+}
+
+.link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-accent-light);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Where a search result lands: it glows for about 1.5 seconds, or keeps a still edge with reduced
+   motion. */
+.anchor {
+  min-width: 0;
+  border-radius: var(--radius-tile);
+}
+
+.glow {
+  animation: settingGlow 1.5s ease-out;
+}
+
+@keyframes settingGlow {
+  0%,
+  15% {
+    box-shadow:
+      0 0 0 1.5px var(--color-accent-light),
+      inset 0 0 0 999px color-mix(in srgb, var(--color-accent-light) 13%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 1.5px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow {
+    animation: none;
+    box-shadow: 0 0 0 1.5px var(--color-accent-light);
+  }
+}

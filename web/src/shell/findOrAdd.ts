@@ -1,8 +1,8 @@
 // Find or add (FR-WEB-15): what a typed name finds, and what the rest of the text becomes.
 
-/** Something Find or add can jump to: a goal, a chart, a category or a screen. */
+/** Something Find or add can jump to: a goal, a chart, a category, a screen or a setting. */
 export interface Destination {
-  kind: 'Goal' | 'Chart' | 'Category' | 'Screen';
+  kind: 'Goal' | 'Chart' | 'Category' | 'Screen' | 'Setting';
   label: string;
   path: string;
 }
@@ -21,10 +21,16 @@ export function readsAsQuestion(text: string): boolean {
 
 /**
  * The choices for [text]: each destination whose name has every typed word, names that start with
- * the text first, at most [limit] of them; then logging it and asking the coach, the one it reads
- * as first. Nothing typed offers nothing.
+ * the text first, at most [limit] of them; then [settings], already matched as Search settings
+ * matches (FR-SET-08), under their own heading; then logging it and asking the coach, the one it
+ * reads as first. Nothing typed offers nothing.
  */
-export function choicesFor(text: string, all: readonly Destination[], limit = 6): Choice[] {
+export function choicesFor(
+  text: string,
+  all: readonly Destination[],
+  limit = 6,
+  settings: readonly Destination[] = [],
+): Choice[] {
   const query = text.trim().toLowerCase();
   if (!query) return [];
   const words = query.split(/\s+/);
@@ -49,5 +55,6 @@ export function choicesFor(text: string, all: readonly Destination[], limit = 6)
         { type: 'log', text: trimmed },
         { type: 'ask', text: trimmed },
       ];
-  return [...found, ...add];
+  const settingChoices = settings.map((to): Choice => ({ type: 'go', to }));
+  return [...found, ...settingChoices, ...add];
 }

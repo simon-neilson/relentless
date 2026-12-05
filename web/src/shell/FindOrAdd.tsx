@@ -6,6 +6,8 @@ import { useGoals } from '../features/today/data';
 import { categoryPath, useSessionMenu } from '../features/train/sessionMenu';
 import { catalog } from '../features/trends/catalog';
 import { useMeasurementTypes } from '../features/trends/data';
+import { useSettingsIndex } from '../features/settings/SettingsSearch';
+import { searchEntries } from '../features/settings/settingsIndex';
 import { AREAS } from './areas';
 import { choicesFor, type Choice, type Destination } from './findOrAdd';
 import { usePanel } from './panel';
@@ -61,7 +63,13 @@ export function FindOrAdd() {
     ],
     [goals, categories, types],
   );
-  const choices = choicesFor(text, all);
+  // Settings, matched as Search settings matches them, under their own heading (FR-SET-08).
+  const settingsIndex = useSettingsIndex();
+  const settings = searchEntries(settingsIndex, text, 4)
+    .filter((hit) => hit.entry.path)
+    .map((hit): Destination => ({ kind: 'Setting', label: hit.entry.name, path: hit.entry.path! }));
+  const choices = choicesFor(text, all, 6, settings);
+  const firstSetting = choices.findIndex((c) => c.type === 'go' && c.to.kind === 'Setting');
 
   useEffect(() => {
     const element = dialog.current;
@@ -109,7 +117,7 @@ export function FindOrAdd() {
         aria-expanded={choices.length > 0}
         aria-controls={`${id}-list`}
         aria-activedescendant={choices.length ? `${id}-${active}` : undefined}
-        placeholder="Find a goal, chart or screen, or type something to log or ask"
+        placeholder="Find a goal, chart, screen or setting, or type something to log or ask"
         value={text}
         onChange={(event) => {
           setText(event.target.value);
@@ -119,7 +127,12 @@ export function FindOrAdd() {
       />
       {choices.length > 0 && (
         <ul id={`${id}-list`} role="listbox" className={styles.list}>
-          {choices.map((choice, index) => (
+          {choices.map((choice, index) => [
+            index === firstSetting && (
+              <li key="settings-heading" role="presentation" className={`label ${styles.heading}`}>
+                Settings
+              </li>
+            ),
             <li
               key={choice.type === 'go' ? choice.to.path : choice.type}
               id={`${id}-${index}`}
@@ -146,8 +159,8 @@ export function FindOrAdd() {
                   <span className={styles.label}>Ask the coach “{choice.text}”</span>
                 </>
               )}
-            </li>
-          ))}
+            </li>,
+          ])}
         </ul>
       )}
     </dialog>
