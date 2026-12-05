@@ -16,6 +16,25 @@ abstract final class BuildInfo {
   /// versionName+versionCode, such as `0.1.0+29411234`.
   static const version = String.fromEnvironment('BUILD_VERSION');
 
+  /// The versionCode in [version], or null in a build without one, such as
+  /// `flutter run` and the tests. Every published build has one: minutes
+  /// since 1970, so a later build's is larger (SPEC FR-UPD-01).
+  static int? get buildNumber => buildNumberOf(version);
+
+  /// The versionName in [version], such as `0.1.0`, or null without one.
+  static String? get versionName {
+    final plus = version.indexOf('+');
+    final name = plus < 0 ? version : version.substring(0, plus);
+    return name.isEmpty ? null : name;
+  }
+
+  static int? buildNumberOf(String version) {
+    final plus = version.indexOf('+');
+    if (plus < 0) return null;
+    final build = int.tryParse(version.substring(plus + 1));
+    return build != null && build > 0 ? build : null;
+  }
+
   /// The short commit SHA, with `+dirty` if the checkout had uncommitted changes.
   static const commit = String.fromEnvironment('BUILD_COMMIT');
 

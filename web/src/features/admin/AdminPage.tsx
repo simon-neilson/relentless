@@ -5,13 +5,14 @@ import { Button } from '../../ui/Button';
 import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
 import { NotFound } from '../../shell/NotFound';
+import { AppVersionsView } from './AppVersionsView';
 import { AiView, EngagementView, OverviewView, PeopleTable } from './AdminViews';
 import { DemoProfilesView } from './DemoProfilesView';
 import { FirstRunView, ProblemsView } from './ProblemsView';
 import { periodOf, useAccess, type Dimension, type PeriodKey } from './data';
 import styles from './Admin.module.css';
 
-type View = 'overview' | 'people' | 'engagement' | 'ai' | 'problems' | 'firstrun' | 'demo';
+type View = 'overview' | 'people' | 'engagement' | 'ai' | 'problems' | 'firstrun' | 'demo' | 'versions';
 
 const VIEWS: { value: View; label: string }[] = [
   { value: 'overview', label: 'Overview' },
@@ -21,6 +22,7 @@ const VIEWS: { value: View; label: string }[] = [
   { value: 'problems', label: 'Problems' },
   { value: 'firstrun', label: 'First run' },
   { value: 'demo', label: 'Demo accounts' },
+  { value: 'versions', label: 'App versions' },
 ];
 
 const PERIODS: { value: PeriodKey; label: string }[] = [
@@ -95,7 +97,7 @@ export default function AdminPage() {
       <div className={styles.stack}>
         <div className={styles.bar}>
           <Segmented label="View" segments={VIEWS} value={view} onChange={(v) => set({ view: v })} />
-          {view !== 'people' && view !== 'demo' && view !== 'firstrun' && (
+          {view !== 'people' && view !== 'demo' && view !== 'firstrun' && view !== 'versions' && (
             <Segmented
               label="Period"
               size="small"
@@ -108,6 +110,7 @@ export default function AdminPage() {
         {view === 'overview' && <OverviewView period={period} />}
         {view === 'people' && <PeopleTable />}
         {view === 'demo' && <DemoProfilesView />}
+        {view === 'versions' && <AppVersionsView />}
         {view === 'problems' && <ProblemsView period={period} />}
         {view === 'firstrun' && <FirstRunView />}
         {view === 'engagement' && <EngagementView period={period} />}

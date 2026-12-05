@@ -16,6 +16,7 @@ import 'block_grid_screen.dart';
 import 'session_kinds_providers.dart';
 import 'training_providers.dart';
 import 'watch_settings.dart';
+import '../update/app_update.dart';
 
 /// The version of the watch protocol this phone speaks (SPEC §8.9). The
 /// watch's copy is `Protocol.VERSION` in mobile/android/wear.
@@ -67,6 +68,7 @@ Map<String, Object?> watchSessionItem(
   List<String> applied = const [],
   bool burns = true,
   Map<String, Object?>? start,
+  String? update,
 }) {
   final workout = state.workout;
   final running = workout != null && state.view?['status'] != 'FINISHED';
@@ -97,6 +99,9 @@ Map<String, Object?> watchSessionItem(
     if (!running && start != null) 'start': start,
     // What the phone has done lately, so the watch stops sending it.
     'applied': applied,
+    // `watch` or `phone`: which needs updating before the watch can start
+    // anything (FR-UPD-06). A session already running carries on.
+    'update': ?update,
   };
 }
 
@@ -529,6 +534,10 @@ class WatchLink {
       _ref.listen(sessionCategoriesProvider, (_, _) => _schedule()),
       _ref.listen(watchSettingsProvider, (_, _) => _schedule()),
       _ref.listen(restBuzzProvider, (_, _) => _schedule()),
+      _ref.listen(
+        appUpdateProvider.select((u) => u.watchNotice),
+        (_, _) => _schedule(),
+      ),
     ];
   }
 
@@ -565,6 +574,7 @@ class WatchLink {
           categories: _ref.read(sessionCategoriesProvider).value ?? const [],
           quickName: _ref.read(reminderStringsProvider).trainQuickWorkoutName,
         ),
+        update: _ref.read(appUpdateProvider).watchNotice,
       ),
     );
     if (item == _sent) return;

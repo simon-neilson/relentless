@@ -39,7 +39,9 @@ class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/v1/auth/providers",
                                 "/api/v1/auth/browser/*/start",
-                                "/api/v1/auth/demo")
+                                "/api/v1/auth/demo",
+                                // The update check, so the sign-in screen can be stopped too (FR-UPD-01).
+                                "/api/v1/app/version")
                         .permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**")
                         .permitAll()

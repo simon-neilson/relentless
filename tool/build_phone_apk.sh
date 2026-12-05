@@ -7,8 +7,8 @@
 # (.github/workflows/android-apk.yml); it works the same on a Mac.
 #
 #   tool/build_phone_apk.sh              build, then print the APK's path and size
-#   tool/build_phone_apk.sh --publish    build, then replace relentless.apk and relentless-watch.apk
-#                                        on `latest-android`
+#   tool/build_phone_apk.sh --publish    build, then replace relentless.apk, relentless-watch.apk
+#                                        and relentless-version.json on `latest-android`
 #   tool/build_phone_apk.sh --no-minify  build without R8, to rule it out if a release build
 #                                        misbehaves and a debug build doesn't
 #
@@ -35,6 +35,7 @@ set -euo pipefail
 readonly RELEASE_TAG="latest-android"
 readonly ASSET_NAME="relentless.apk"
 readonly WATCH_ASSET_NAME="relentless-watch.apk"
+readonly VERSION_ASSET_NAME="relentless-version.json"
 readonly DEFAULT_API_BASE_URL="https://relentless-api-t6hxkpnk5a-ts.a.run.app"
 readonly NOTES_COMMITS=15
 
@@ -152,6 +153,16 @@ watch_built="android/wear/build/outputs/apk/release/relentless-watch-release.apk
 watch_apk="$out_dir/$WATCH_ASSET_NAME"
 cp "$watch_built" "$watch_apk"
 
+# Which builds these are, for the server's update check (SPEC FR-UPD-02): it nudges older phones
+# and watches to update, so it's published with them, never ahead of them.
+version_json="$out_dir/$VERSION_ASSET_NAME"
+cat >"$version_json" <<JSON
+{
+  "android": {"versionCode": $build_number, "versionName": "$version_name", "commit": "$commit", "builtAt": "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"},
+  "wear": {"versionCode": $build_number, "versionName": "$version_name", "commit": "$commit", "builtAt": "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"}
+}
+JSON
+
 bytes="$(wc -c <"$apk" | tr -d ' ')"
 size="$(awk -v b="$bytes" 'BEGIN { printf "%.1f MB", b / 1048576 }')"
 watch_size="$(awk -v b="$(wc -c <"$watch_apk" | tr -d ' ')" 'BEGIN { printf "%.1f MB", b / 1048576 }')"
@@ -195,10 +206,12 @@ echo
 if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
   echo "Replacing $ASSET_NAME on the $RELEASE_TAG pre-release"
   gh release upload "$RELEASE_TAG" "$apk" "$watch_apk" --clobber
+  # Last, so the update check never points at a build that isn't there yet.
+  gh release upload "$RELEASE_TAG" "$version_json" --clobber
   gh release edit "$RELEASE_TAG" --title "$title" --notes-file "$notes" --prerelease
 else
   echo "Creating the $RELEASE_TAG pre-release"
-  gh release create "$RELEASE_TAG" "$apk" "$watch_apk" --title "$title" --notes-file "$notes" --prerelease
+  gh release create "$RELEASE_TAG" "$apk" "$watch_apk" "$version_json" --title "$title" --notes-file "$notes" --prerelease
 fi
 
 echo "Published: $(gh release view "$RELEASE_TAG" --json url --jq .url)"

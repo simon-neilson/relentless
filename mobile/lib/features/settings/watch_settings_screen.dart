@@ -11,6 +11,7 @@ import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../train/watch_settings.dart';
+import '../update/app_update.dart';
 
 /// Settings → Watch (FR-WATCH-11): whether the watch is connected and up to
 /// date, how it behaves during sessions, and how to put the app on it. Kept
@@ -114,17 +115,21 @@ class _Status extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final status = ref.watch(watchStatusProvider);
+    // The server's word on the watch app's build (FR-UPD-06).
+    final watchUpdate = ref.watch(appUpdateProvider.select((u) => u.watch));
     final (icon, text, good) = switch (status) {
+      AsyncData(value: final s?)
+          when s.installed && watchUpdate == UpdateLevel.needed =>
+        (LucideIcons.circleAlert, l10n.watchStatusUpdateNeeded, false),
       AsyncData(value: final s?) when s.installed && !s.reachable => (
         LucideIcons.watch,
         l10n.watchStatusAway,
         false,
       ),
-      AsyncData(value: final s?) when s.installed && !s.upToDate => (
-        LucideIcons.circleAlert,
-        l10n.watchStatusUpdate,
-        false,
-      ),
+      AsyncData(value: final s?)
+          when s.installed &&
+              (!s.upToDate || watchUpdate == UpdateLevel.available) =>
+        (LucideIcons.circleAlert, l10n.watchStatusUpdate, false),
       AsyncData(value: final s?) when s.installed => (
         LucideIcons.circleCheck,
         l10n.watchStatusReady,

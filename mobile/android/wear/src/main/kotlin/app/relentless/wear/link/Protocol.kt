@@ -49,6 +49,11 @@ data class SessionItem(
     val applied: List<String> = emptyList(),
     /** What can be started from the watch, while nothing runs (FR-WATCH-02). */
     val start: StartList? = null,
+    /**
+     * "watch" while this watch app is too old to use, "phone" while the phone's app is (FR-UPD-06):
+     * shown in place of the start list. A session already running carries on.
+     */
+    val update: String? = null,
 )
 
 /** What the watch offers to start (FR-WATCH-02, FR-WATCH-10). */
