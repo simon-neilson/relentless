@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/train/overview_math.dart';
 import 'package:relentless/features/train/set_quantities.dart';
@@ -57,10 +60,9 @@ void main() {
     });
 
     test('carries its unit beside an exercise in the other one', () {
-      final exercise = ExerciseView.fromJson({
-        'id': 'entry-1',
-        'weightUnit': 'LB',
-      });
+      final exercise = ExerciseView.fromJson(
+        apiJson('ExerciseView', {'id': 'entry-1', 'weightUnit': 'LB'}),
+      );
       expect(
         figuresOf(l10n, exercise, {
           'enteredAmount': 65,

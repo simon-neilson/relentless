@@ -8,65 +8,51 @@ import 'body_photo_problem.dart';
 
 class BodyPhotoPreview {
   const BodyPhotoPreview({
-    this.changes,
-    this.checked,
+    required this.changes,
+    required this.checked,
     this.comparedWith,
     this.frame,
     this.image,
-    this.levels,
+    required this.levels,
     this.pose,
-    this.problems,
+    required this.problems,
     this.token,
     this.additionalProperties = const {},
   });
 
-  factory BodyPhotoPreview.fromJson(Map<String, Object?> json) =>
-      BodyPhotoPreview(
-        changes: json.containsKey("changes")
-            ? (json["changes"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        BodyPhotoChange.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        checked: json.containsKey("checked") ? json["checked"] as bool : null,
-        comparedWith: json.containsKey("comparedWith")
-            ? json["comparedWith"] as String?
-            : null,
-        frame: json.containsKey("frame")
-            ? BodyPhotoFrame.fromJson(json["frame"] as Map<String, Object?>)
-            : null,
-        image: json.containsKey("image") ? json["image"] as String : null,
-        levels: json.containsKey("levels")
-            ? (json["levels"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        BodyPhotoLevel.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        pose: json.containsKey("pose")
-            ? BodyPhotoPreviewPose.fromJson(json["pose"])
-            : null,
-        problems: json.containsKey("problems")
-            ? (json["problems"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        BodyPhotoProblem.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        token: json.containsKey("token") ? json["token"] as String : null,
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory BodyPhotoPreview.fromJson(
+    Map<String, Object?> json,
+  ) => BodyPhotoPreview(
+    changes: (json["changes"] as List<Object?>)
+        .map((item) => BodyPhotoChange.fromJson(item as Map<String, Object?>))
+        .toList(),
+    checked: json["checked"] as bool,
+    comparedWith: json.containsKey("comparedWith")
+        ? json["comparedWith"] as String?
+        : null,
+    frame: json.containsKey("frame")
+        ? BodyPhotoFrame.fromJson(json["frame"] as Map<String, Object?>)
+        : null,
+    image: json.containsKey("image") ? json["image"] as String : null,
+    levels: (json["levels"] as List<Object?>)
+        .map((item) => BodyPhotoLevel.fromJson(item as Map<String, Object?>))
+        .toList(),
+    pose: json.containsKey("pose")
+        ? BodyPhotoPreviewPose.fromJson(json["pose"])
+        : null,
+    problems: (json["problems"] as List<Object?>)
+        .map((item) => BodyPhotoProblem.fromJson(item as Map<String, Object?>))
+        .toList(),
+    token: json.containsKey("token") ? json["token"] as String : null,
+    additionalProperties: {
+      for (final entry in json.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    },
+  );
 
-  final List<BodyPhotoChange>? changes;
+  final List<BodyPhotoChange> changes;
 
-  final bool? checked;
+  final bool checked;
 
   final String? comparedWith;
 
@@ -74,11 +60,11 @@ class BodyPhotoPreview {
 
   final String? image;
 
-  final List<BodyPhotoLevel>? levels;
+  final List<BodyPhotoLevel> levels;
 
   final BodyPhotoPreviewPose? pose;
 
-  final List<BodyPhotoProblem>? problems;
+  final List<BodyPhotoProblem> problems;
 
   final String? token;
 
@@ -99,17 +85,14 @@ class BodyPhotoPreview {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.changes != null)
-      "changes": this.changes?.map((item) => item.toJson()).toList(),
-    if (this.checked != null) "checked": this.checked,
+    "changes": this.changes.map((item) => item.toJson()).toList(),
+    "checked": this.checked,
     if (this.comparedWith != null) "comparedWith": this.comparedWith,
     if (this.frame != null) "frame": this.frame?.toJson(),
     if (this.image != null) "image": this.image,
-    if (this.levels != null)
-      "levels": this.levels?.map((item) => item.toJson()).toList(),
+    "levels": this.levels.map((item) => item.toJson()).toList(),
     if (this.pose != null) "pose": this.pose?.toJson(),
-    if (this.problems != null)
-      "problems": this.problems?.map((item) => item.toJson()).toList(),
+    "problems": this.problems.map((item) => item.toJson()).toList(),
     if (this.token != null) "token": this.token,
   };
 }

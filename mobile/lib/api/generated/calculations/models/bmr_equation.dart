@@ -6,7 +6,7 @@ class BmrEquation {
     this.caption,
     this.eaten,
     this.heading,
-    this.known,
+    required this.known,
     this.resting,
     this.restingLabel,
     this.weightChange,
@@ -19,7 +19,7 @@ class BmrEquation {
     caption: json.containsKey("caption") ? json["caption"] as String : null,
     eaten: json.containsKey("eaten") ? json["eaten"] as num? : null,
     heading: json.containsKey("heading") ? json["heading"] as String : null,
-    known: json.containsKey("known") ? json["known"] as bool : null,
+    known: json["known"] as bool,
     resting: json.containsKey("resting") ? json["resting"] as num? : null,
     restingLabel: json.containsKey("restingLabel")
         ? json["restingLabel"] as String
@@ -44,7 +44,7 @@ class BmrEquation {
 
   final String? heading;
 
-  final bool? known;
+  final bool known;
 
   final num? resting;
 
@@ -75,7 +75,7 @@ class BmrEquation {
     if (this.caption != null) "caption": this.caption,
     if (this.eaten != null) "eaten": this.eaten,
     if (this.heading != null) "heading": this.heading,
-    if (this.known != null) "known": this.known,
+    "known": this.known,
     if (this.resting != null) "resting": this.resting,
     if (this.restingLabel != null) "restingLabel": this.restingLabel,
     if (this.weightChange != null) "weightChange": this.weightChange,

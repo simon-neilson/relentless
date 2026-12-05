@@ -115,7 +115,7 @@ class EffortScaleController extends Notifier<EffortScale> {
 
   Future<void> _save(SettingsResponse response) async {
     final value = response.settings
-        ?.where((setting) => setting.key == key)
+        .where((setting) => setting.key == key)
         .firstOrNull
         ?.value;
     final scale = value is String ? EffortScale.parse(value) : state;

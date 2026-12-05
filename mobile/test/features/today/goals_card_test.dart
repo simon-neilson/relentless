@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:material_ui/material_ui.dart' show Scrollable, Switch, ValueKey;
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/core/clock.dart';
@@ -441,10 +444,12 @@ void main() {
   });
 
   test('a hit rate counts judged periods only', () {
-    final habit = GoalProgress.fromJson({
-      'status': 'TO_GO',
-      'history': ['DONE', 'OFF_TRACK', 'NO_DATA', 'ON_TRACK'],
-    });
+    final habit = GoalProgress.fromJson(
+      apiJson('GoalProgress', {
+        'status': 'TO_GO',
+        'history': ['DONE', 'OFF_TRACK', 'NO_DATA', 'ON_TRACK'],
+      }),
+    );
     expect(goalHits(habit), (hits: 2, total: 3));
   });
 }

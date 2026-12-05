@@ -6,9 +6,9 @@ import 'milestone_pace.dart';
 class MilestonePlan {
   const MilestonePlan({
     this.due,
-    this.everyWeeks,
-    this.milestones,
-    this.paces,
+    required this.everyWeeks,
+    required this.milestones,
+    required this.paces,
     this.problem,
     this.start,
     this.startedOn,
@@ -18,23 +18,13 @@ class MilestonePlan {
 
   factory MilestonePlan.fromJson(Map<String, Object?> json) => MilestonePlan(
     due: json.containsKey("due") ? json["due"] as String? : null,
-    everyWeeks: json.containsKey("everyWeeks")
-        ? json["everyWeeks"] as int
-        : null,
-    milestones: json.containsKey("milestones")
-        ? (json["milestones"] as List<Object?>)
-              .map(
-                (item) => MilestoneInput.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    paces: json.containsKey("paces")
-        ? (json["paces"] as List<Object?>)
-              .map(
-                (item) => MilestonePace.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    everyWeeks: json["everyWeeks"] as int,
+    milestones: (json["milestones"] as List<Object?>)
+        .map((item) => MilestoneInput.fromJson(item as Map<String, Object?>))
+        .toList(),
+    paces: (json["paces"] as List<Object?>)
+        .map((item) => MilestonePace.fromJson(item as Map<String, Object?>))
+        .toList(),
     problem: json.containsKey("problem") ? json["problem"] as String? : null,
     start: json.containsKey("start") ? json["start"] as num? : null,
     startedOn: json.containsKey("startedOn")
@@ -49,11 +39,11 @@ class MilestonePlan {
 
   final String? due;
 
-  final int? everyWeeks;
+  final int everyWeeks;
 
-  final List<MilestoneInput>? milestones;
+  final List<MilestoneInput> milestones;
 
-  final List<MilestonePace>? paces;
+  final List<MilestonePace> paces;
 
   final String? problem;
 
@@ -80,11 +70,9 @@ class MilestonePlan {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.due != null) "due": this.due,
-    if (this.everyWeeks != null) "everyWeeks": this.everyWeeks,
-    if (this.milestones != null)
-      "milestones": this.milestones?.map((item) => item.toJson()).toList(),
-    if (this.paces != null)
-      "paces": this.paces?.map((item) => item.toJson()).toList(),
+    "everyWeeks": this.everyWeeks,
+    "milestones": this.milestones.map((item) => item.toJson()).toList(),
+    "paces": this.paces.map((item) => item.toJson()).toList(),
     if (this.problem != null) "problem": this.problem,
     if (this.start != null) "start": this.start,
     if (this.startedOn != null) "startedOn": this.startedOn,

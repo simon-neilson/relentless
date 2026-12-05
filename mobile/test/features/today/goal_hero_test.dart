@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
@@ -25,28 +28,30 @@ GoalProgress _goal(
   double progress = 0.5,
   int streak = 0,
   Map<String, Object?> more = const {},
-}) => GoalProgress.fromJson({
-  'id': id,
-  'name': name,
-  'kind': kind,
-  'metric': kind == 'HABIT' ? null : 'activity.steps',
-  'comparator': 'AT_LEAST',
-  'target': target,
-  'unit': unit,
-  'cadence': cadence,
-  'value': value,
-  'status': status,
-  'severity': 0.2,
-  'progress': progress,
-  'periodFrom': '2026-06-15',
-  'periodTo': '2026-06-15',
-  'streak': streak,
-  'history': <Object?>[],
-  'summary': name,
-  // As the server sends it: whether the row shows "3 / 5".
-  'showsCount': true,
-  ...more,
-});
+}) => GoalProgress.fromJson(
+  apiJson('GoalProgress', {
+    'id': id,
+    'name': name,
+    'kind': kind,
+    'metric': kind == 'HABIT' ? null : 'activity.steps',
+    'comparator': 'AT_LEAST',
+    'target': target,
+    'unit': unit,
+    'cadence': cadence,
+    'value': value,
+    'status': status,
+    'severity': 0.2,
+    'progress': progress,
+    'periodFrom': '2026-06-15',
+    'periodTo': '2026-06-15',
+    'streak': streak,
+    'history': <Object?>[],
+    'summary': name,
+    // As the server sends it: whether the row shows "3 / 5".
+    'showsCount': true,
+    ...more,
+  }),
+);
 
 final _goals = [
   _goal(
@@ -97,29 +102,31 @@ final _goals = [
   ),
 ];
 
-final _line = TodayLine.fromJson({
-  'kind': 'ATTENTION',
-  'total': 4,
-  'onTrack': 2,
-  'items': [
-    {
-      'goalId': 'g2',
-      'name': 'Sleep',
-      'status': 'BEHIND',
-      'fix': 'UNDER_A_DAY_THIS_WEEK',
-      'amount': 0.3,
-      'unit': 'h',
-    },
-    {
-      'goalId': 'g1',
-      'name': 'Steps',
-      'status': 'TO_GO',
-      'fix': 'SHORT_TODAY',
-      'amount': 1580,
-      'unit': 'steps',
-    },
-  ],
-});
+final _line = TodayLine.fromJson(
+  apiJson('TodayLine', {
+    'kind': 'ATTENTION',
+    'total': 4,
+    'onTrack': 2,
+    'items': [
+      {
+        'goalId': 'g2',
+        'name': 'Sleep',
+        'status': 'BEHIND',
+        'fix': 'UNDER_A_DAY_THIS_WEEK',
+        'amount': 0.3,
+        'unit': 'h',
+      },
+      {
+        'goalId': 'g1',
+        'name': 'Steps',
+        'status': 'TO_GO',
+        'fix': 'SHORT_TODAY',
+        'amount': 1580,
+        'unit': 'steps',
+      },
+    ],
+  }),
+);
 
 Widget _app(Widget child) => ProviderScope(
   child: MaterialApp(

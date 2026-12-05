@@ -4,8 +4,8 @@ import 'person_plan_exercise_cell.dart';
 
 class PersonPlanExercise {
   const PersonPlanExercise({
-    this.bodyweightLeftOut,
-    this.cells,
+    required this.bodyweightLeftOut,
+    required this.cells,
     this.exerciseId,
     this.name,
     this.additionalProperties = const {},
@@ -13,18 +13,13 @@ class PersonPlanExercise {
 
   factory PersonPlanExercise.fromJson(Map<String, Object?> json) =>
       PersonPlanExercise(
-        bodyweightLeftOut: json.containsKey("bodyweightLeftOut")
-            ? json["bodyweightLeftOut"] as bool
-            : null,
-        cells: json.containsKey("cells")
-            ? (json["cells"] as List<Object?>)
-                  .map(
-                    (item) => PersonPlanExerciseCell.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        bodyweightLeftOut: json["bodyweightLeftOut"] as bool,
+        cells: (json["cells"] as List<Object?>)
+            .map(
+              (item) =>
+                  PersonPlanExerciseCell.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         exerciseId: json.containsKey("exerciseId")
             ? json["exerciseId"] as String
             : null,
@@ -35,9 +30,9 @@ class PersonPlanExercise {
         },
       );
 
-  final bool? bodyweightLeftOut;
+  final bool bodyweightLeftOut;
 
-  final List<PersonPlanExerciseCell>? cells;
+  final List<PersonPlanExerciseCell> cells;
 
   final String? exerciseId;
 
@@ -55,10 +50,8 @@ class PersonPlanExercise {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.bodyweightLeftOut != null)
-      "bodyweightLeftOut": this.bodyweightLeftOut,
-    if (this.cells != null)
-      "cells": this.cells?.map((item) => item.toJson()).toList(),
+    "bodyweightLeftOut": this.bodyweightLeftOut,
+    "cells": this.cells.map((item) => item.toJson()).toList(),
     if (this.exerciseId != null) "exerciseId": this.exerciseId,
     if (this.name != null) "name": this.name,
   };

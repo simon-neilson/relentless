@@ -4,31 +4,26 @@ import 'person_milestone.dart';
 
 class PersonGoalMilestones {
   const PersonGoalMilestones({
-    this.count,
-    this.items,
+    required this.count,
+    required this.items,
     this.next,
-    this.nextProgress,
-    this.reached,
+    required this.nextProgress,
+    required this.reached,
     this.toGo,
     this.additionalProperties = const {},
   });
 
   factory PersonGoalMilestones.fromJson(Map<String, Object?> json) =>
       PersonGoalMilestones(
-        count: json.containsKey("count") ? json["count"] as int : null,
-        items: json.containsKey("items")
-            ? (json["items"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        PersonMilestone.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        count: json["count"] as int,
+        items: (json["items"] as List<Object?>)
+            .map(
+              (item) => PersonMilestone.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         next: json.containsKey("next") ? json["next"] as int? : null,
-        nextProgress: json.containsKey("nextProgress")
-            ? json["nextProgress"] as num
-            : null,
-        reached: json.containsKey("reached") ? json["reached"] as int : null,
+        nextProgress: json["nextProgress"] as num,
+        reached: json["reached"] as int,
         toGo: json.containsKey("toGo") ? json["toGo"] as num? : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -36,15 +31,15 @@ class PersonGoalMilestones {
         },
       );
 
-  final int? count;
+  final int count;
 
-  final List<PersonMilestone>? items;
+  final List<PersonMilestone> items;
 
   final int? next;
 
-  final num? nextProgress;
+  final num nextProgress;
 
-  final int? reached;
+  final int reached;
 
   final num? toGo;
 
@@ -62,12 +57,11 @@ class PersonGoalMilestones {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.count != null) "count": this.count,
-    if (this.items != null)
-      "items": this.items?.map((item) => item.toJson()).toList(),
+    "count": this.count,
+    "items": this.items.map((item) => item.toJson()).toList(),
     if (this.next != null) "next": this.next,
-    if (this.nextProgress != null) "nextProgress": this.nextProgress,
-    if (this.reached != null) "reached": this.reached,
+    "nextProgress": this.nextProgress,
+    "reached": this.reached,
     if (this.toGo != null) "toGo": this.toGo,
   };
 }

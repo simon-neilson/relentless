@@ -28,14 +28,13 @@ final sharingLooksProvider = FutureProvider.autoDispose
           .watch(apiProvider)
           .sharing
           .getMeSharesByIdViews(id: id);
-      return response.looks ?? const [];
+      return response.looks;
     });
 
 /// What a manager sees, in words: each category, then body measurements.
 String whatTheySee(AppLocalizations l10n, SharingEntry share) {
   final parts = [
-    for (final category in share.categories ?? const <SharingCategory>[])
-      category.name ?? '',
+    for (final category in share.categories) category.name ?? '',
     if (share.body == true) l10n.sharingBody,
   ];
   return parts.isEmpty ? l10n.sharingNothing : parts.join(', ');

@@ -8,43 +8,35 @@ import 'stat_ref.dart';
 
 class TodayBriefingBriefing {
   const TodayBriefingBriefing({
-    this.alerts,
+    required this.alerts,
     this.bodyMd,
-    this.charts,
+    required this.charts,
     this.failure,
     this.finishedAt,
     this.id,
     this.periodEnd,
     this.periodStart,
-    this.proposals,
+    required this.proposals,
     this.question,
     this.startedAt,
-    this.stats,
+    required this.stats,
     this.status,
     this.subjectId,
     this.task,
-    this.uncitedFigures,
+    required this.uncitedFigures,
     this.additionalProperties = const {},
   });
 
   factory TodayBriefingBriefing.fromJson(
     Map<String, Object?> json,
   ) => TodayBriefingBriefing(
-    alerts: json.containsKey("alerts")
-        ? (json["alerts"] as List<Object?>)
-              .map(
-                (item) => MedicalAlert.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    alerts: (json["alerts"] as List<Object?>)
+        .map((item) => MedicalAlert.fromJson(item as Map<String, Object?>))
+        .toList(),
     bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
-    charts: json.containsKey("charts")
-        ? (json["charts"] as List<Object?>)
-              .map(
-                (item) => EmbeddedChart.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    charts: (json["charts"] as List<Object?>)
+        .map((item) => EmbeddedChart.fromJson(item as Map<String, Object?>))
+        .toList(),
     failure: json.containsKey("failure") ? json["failure"] as String? : null,
     finishedAt: json.containsKey("finishedAt")
         ? json["finishedAt"] == null
@@ -58,20 +50,16 @@ class TodayBriefingBriefing {
     periodStart: json.containsKey("periodStart")
         ? json["periodStart"] as String
         : null,
-    proposals: json.containsKey("proposals")
-        ? (json["proposals"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    proposals: (json["proposals"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     question: json.containsKey("question") ? json["question"] as String? : null,
     startedAt: json.containsKey("startedAt")
         ? DateTime.parse(json["startedAt"] as String).toUtc()
         : null,
-    stats: json.containsKey("stats")
-        ? (json["stats"] as List<Object?>)
-              .map((item) => StatRef.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    stats: (json["stats"] as List<Object?>)
+        .map((item) => StatRef.fromJson(item as Map<String, Object?>))
+        .toList(),
     status: json.containsKey("status")
         ? CoachOutputStatus.fromJson(json["status"])
         : null,
@@ -81,22 +69,20 @@ class TodayBriefingBriefing {
     task: json.containsKey("task")
         ? CoachOutputTask.fromJson(json["task"])
         : null,
-    uncitedFigures: json.containsKey("uncitedFigures")
-        ? (json["uncitedFigures"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    uncitedFigures: (json["uncitedFigures"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<MedicalAlert>? alerts;
+  final List<MedicalAlert> alerts;
 
   final String? bodyMd;
 
-  final List<EmbeddedChart>? charts;
+  final List<EmbeddedChart> charts;
 
   final String? failure;
 
@@ -108,13 +94,13 @@ class TodayBriefingBriefing {
 
   final String? periodStart;
 
-  final List<String>? proposals;
+  final List<String> proposals;
 
   final String? question;
 
   final DateTime? startedAt;
 
-  final List<StatRef>? stats;
+  final List<StatRef> stats;
 
   final CoachOutputStatus? status;
 
@@ -122,7 +108,7 @@ class TodayBriefingBriefing {
 
   final CoachOutputTask? task;
 
-  final List<String>? uncitedFigures;
+  final List<String> uncitedFigures;
 
   static const _knownKeys = <String>{
     "alerts",
@@ -148,28 +134,23 @@ class TodayBriefingBriefing {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.alerts != null)
-      "alerts": this.alerts?.map((item) => item.toJson()).toList(),
+    "alerts": this.alerts.map((item) => item.toJson()).toList(),
     if (this.bodyMd != null) "bodyMd": this.bodyMd,
-    if (this.charts != null)
-      "charts": this.charts?.map((item) => item.toJson()).toList(),
+    "charts": this.charts.map((item) => item.toJson()).toList(),
     if (this.failure != null) "failure": this.failure,
     if (this.finishedAt != null)
       "finishedAt": this.finishedAt?.toUtc().toIso8601String(),
     if (this.id != null) "id": this.id,
     if (this.periodEnd != null) "periodEnd": this.periodEnd,
     if (this.periodStart != null) "periodStart": this.periodStart,
-    if (this.proposals != null)
-      "proposals": this.proposals?.map((item) => item).toList(),
+    "proposals": this.proposals.map((item) => item).toList(),
     if (this.question != null) "question": this.question,
     if (this.startedAt != null)
       "startedAt": this.startedAt?.toUtc().toIso8601String(),
-    if (this.stats != null)
-      "stats": this.stats?.map((item) => item.toJson()).toList(),
+    "stats": this.stats.map((item) => item.toJson()).toList(),
     if (this.status != null) "status": this.status?.toJson(),
     if (this.subjectId != null) "subjectId": this.subjectId,
     if (this.task != null) "task": this.task?.toJson(),
-    if (this.uncitedFigures != null)
-      "uncitedFigures": this.uncitedFigures?.map((item) => item).toList(),
+    "uncitedFigures": this.uncitedFigures.map((item) => item).toList(),
   };
 }

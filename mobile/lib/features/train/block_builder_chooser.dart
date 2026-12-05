@@ -79,10 +79,8 @@ extension _Chooser on _BlockBuilderScreenState {
     for (final b in yours)
       _StartCard(
         title: b.name ?? '',
-        sessions: [
-          for (final s in b.sessions ?? const <SessionItem>[]) s.name ?? '',
-        ],
-        note: l10n.trainBlockCardDetail(b.weeks ?? 4, _statusText(b, l10n)),
+        sessions: [for (final s in b.sessions) s.name ?? ''],
+        note: l10n.trainBlockCardDetail(b.weeks, _statusText(b, l10n)),
         busy: false,
         onTap: _drafting == null ? () => _copyFrom(b) : null,
       ),
@@ -103,10 +101,7 @@ extension _Chooser on _BlockBuilderScreenState {
         for (final t in value)
           _StartCard(
             title: t.name ?? '',
-            sessions: [
-              for (final s in t.sessions ?? const <SplitTemplateSession>[])
-                s.name ?? '',
-            ],
+            sessions: [for (final s in t.sessions) s.name ?? ''],
             note: t.description,
             busy: _drafting == t.key,
             onTap: _drafting == null ? () => _startFrom(t) : null,

@@ -92,9 +92,9 @@ class _WorkoutAppImportScreenState
       setState(() {
         _result = result;
         _stage = _Stage.done;
-        _burnsLeft = result.burnsPending ?? 0;
+        _burnsLeft = result.burnsPending;
       });
-      if ((result.burnsPending ?? 0) > 0) {
+      if ((result.burnsPending) > 0) {
         final left = await _api.estimateBurns(
           onProgress: (remaining) {
             if (mounted) setState(() => _burnsLeft = remaining);
@@ -200,10 +200,10 @@ class _WorkoutAppImportScreenState
   List<Widget> _preview(BuildContext context, WorkoutCsvImportResult result) {
     final l10n = AppLocalizations.of(context);
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
-    final duplicates = result.duplicates ?? const <WorkoutCsvDuplicate>[];
-    final duplicateCount = result.duplicateCount ?? duplicates.length;
-    final exercises = result.exercises ?? const <WorkoutCsvExercise>[];
-    final leftOut = result.leftOut ?? const <String>[];
+    final duplicates = result.duplicates;
+    final duplicateCount = result.duplicateCount;
+    final exercises = result.exercises;
+    final leftOut = result.leftOut;
     return [
       _summary(l10n, result, muted),
       if (result.unitFromFile != true) ..._unitChoice(l10n, muted),
@@ -229,14 +229,14 @@ class _WorkoutAppImportScreenState
     WorkoutCsvImportResult result,
     TextStyle muted,
   ) {
-    final adding = result.sessionsAdded ?? 0;
+    final adding = result.sessionsAdded;
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             adding > 0
-                ? l10n.trainImportSummary(adding, result.setsAdded ?? 0)
+                ? l10n.trainImportSummary(adding, result.setsAdded)
                 : l10n.trainImportNothing,
             key: const ValueKey('trainImportSummary'),
             style: TokenText.title,
@@ -311,7 +311,7 @@ class _WorkoutAppImportScreenState
     const SizedBox(height: TokenSpace.s8),
     for (final e in exercises)
       _Line(
-        title: '${e.name ?? ''} · ${l10n.trainImportSets(e.sets ?? 0)}',
+        title: '${e.name ?? ''} · ${l10n.trainImportSets(e.sets)}',
         detail: switch (e.source) {
           WorkoutCsvExerciseSource.existing => l10n.trainImportExisting(
             e.matched ?? e.name ?? '',
@@ -333,7 +333,7 @@ class _WorkoutAppImportScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              l10n.trainImportDone(result.sessionsAdded ?? 0),
+              l10n.trainImportDone(result.sessionsAdded),
               key: const ValueKey('trainImportDone'),
               style: TokenText.title,
             ),

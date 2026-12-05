@@ -8,7 +8,7 @@ class MoneyRuleView {
     this.matchText,
     this.maxCents,
     this.minCents,
-    this.position,
+    required this.position,
     this.additionalProperties = const {},
   });
 
@@ -25,7 +25,7 @@ class MoneyRuleView {
         : null,
     maxCents: json.containsKey("maxCents") ? json["maxCents"] as int? : null,
     minCents: json.containsKey("minCents") ? json["minCents"] as int? : null,
-    position: json.containsKey("position") ? json["position"] as int : null,
+    position: json["position"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -44,7 +44,7 @@ class MoneyRuleView {
 
   final int? minCents;
 
-  final int? position;
+  final int position;
 
   static const _knownKeys = <String>{
     "accountId",
@@ -67,6 +67,6 @@ class MoneyRuleView {
     if (this.matchText != null) "matchText": this.matchText,
     if (this.maxCents != null) "maxCents": this.maxCents,
     if (this.minCents != null) "minCents": this.minCents,
-    if (this.position != null) "position": this.position,
+    "position": this.position,
   };
 }

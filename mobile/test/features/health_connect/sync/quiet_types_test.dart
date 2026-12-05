@@ -38,6 +38,11 @@ void main() {
   }) => (
     type,
     TypeStatus(
+      claudeSees: false,
+      count: 0,
+      countLast7Days: 0,
+      enabled: false,
+      importable: false,
       key: type.name,
       health: TypeStatusHealth.fromJson(health),
       ignored: ignored,

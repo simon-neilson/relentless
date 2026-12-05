@@ -154,9 +154,9 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
     bool asCopy = false,
   }) {
     _name.text = block.name ?? '';
-    _weeks = block.weeks ?? 4;
+    _weeks = block.weeks;
     _sessions.clear();
-    for (final s in block.sessions ?? const <SessionItem>[]) {
+    for (final s in block.sessions) {
       _sessions.add(PlannedSession.saved(s, library, asCopy: asCopy));
     }
     if (_sessions.isEmpty) {
@@ -248,11 +248,11 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
   ) {
     _name.text = draft.name ?? fallbackName;
     _nameTouched = true;
-    _weeks = draft.weeks ?? 4;
+    _weeks = draft.weeks;
     _sessions
       ..clear()
       ..addAll([
-        for (final s in draft.sessions ?? const <BlockDraftSession>[])
+        for (final s in draft.sessions)
           PlannedSession(
             name: s.name ?? '',
             typeId: s.sessionTypeId,
@@ -261,15 +261,15 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
             setOn: s.clinicianPlan?.setOn,
             reviewOn: s.clinicianPlan?.reviewOn,
             items: [
-              for (final e in s.exercises ?? const <BlockDraftExercise>[])
+              for (final e in s.exercises)
                 PlannedExercise(
                   exerciseId: e.exerciseId!,
                   name: e.exerciseName ?? '',
                   rule: WeightRule.parse(e.weightRule?.value),
-                  defaultRest: e.defaultRestSeconds ?? 90,
-                  sets: e.sets ?? 3,
-                  repMin: e.repMin ?? 8,
-                  repMax: e.repMax ?? 12,
+                  defaultRest: e.defaultRestSeconds,
+                  sets: e.sets,
+                  repMin: e.repMin,
+                  repMax: e.repMax,
                   rest: e.restSeconds,
                   startLoad: e.startLoad,
                   notes: e.notes ?? '',
@@ -395,7 +395,7 @@ class _BlockBuilderScreenState extends ConsumerState<BlockBuilderScreen> {
           exerciseId: picked.id!,
           name: picked.name ?? '',
           rule: WeightRule.parse(picked.weightRule?.value),
-          defaultRest: picked.defaultRestSeconds ?? 90,
+          defaultRest: picked.defaultRestSeconds,
           records: libraryRecords(picked),
         ),
       );

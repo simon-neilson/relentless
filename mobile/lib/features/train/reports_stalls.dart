@@ -14,8 +14,8 @@ class _StallsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final stalls = report.stalls ?? const <Stall>[];
-    final threshold = report.stallWeeks ?? 3;
+    final stalls = report.stalls;
+    final threshold = report.stallWeeks;
     return ReportCard(
       label: l10n.trainStalls,
       trailing: stalls.isEmpty ? null : '${stalls.length}',
@@ -79,7 +79,7 @@ class _StallTile extends ConsumerWidget {
               const SizedBox(width: TokenSpace.s8),
               StatusPill(
                 icon: LucideIcons.hourglass,
-                text: l10n.trainStallWeeks(s.weeks ?? 0),
+                text: l10n.trainStallWeeks(s.weeks),
                 colour: TokenColors.statusWarning,
               ),
             ],
@@ -166,7 +166,7 @@ class _StallTile extends ConsumerWidget {
               AppRoutes.coachAsk(
                 l10n.trainStallQuestion(
                   s.name ?? '',
-                  s.weeks ?? 0,
+                  s.weeks,
                   best == null
                       ? '–'
                       : _typedSet(l10n, best.toJson(), best.reps),

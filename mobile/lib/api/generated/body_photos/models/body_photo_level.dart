@@ -4,7 +4,7 @@ class BodyPhotoLevel {
   const BodyPhotoLevel({
     this.excluded,
     this.level,
-    this.plusMinus,
+    required this.plusMinus,
     this.ratio,
     this.additionalProperties = const {},
   });
@@ -12,7 +12,7 @@ class BodyPhotoLevel {
   factory BodyPhotoLevel.fromJson(Map<String, Object?> json) => BodyPhotoLevel(
     excluded: json.containsKey("excluded") ? json["excluded"] as String? : null,
     level: json.containsKey("level") ? json["level"] as String : null,
-    plusMinus: json.containsKey("plusMinus") ? json["plusMinus"] as num : null,
+    plusMinus: json["plusMinus"] as num,
     ratio: json.containsKey("ratio") ? json["ratio"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -24,7 +24,7 @@ class BodyPhotoLevel {
 
   final String? level;
 
-  final num? plusMinus;
+  final num plusMinus;
 
   final num? ratio;
 
@@ -37,7 +37,7 @@ class BodyPhotoLevel {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.excluded != null) "excluded": this.excluded,
     if (this.level != null) "level": this.level,
-    if (this.plusMinus != null) "plusMinus": this.plusMinus,
+    "plusMinus": this.plusMinus,
     if (this.ratio != null) "ratio": this.ratio,
   };
 }

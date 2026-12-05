@@ -66,7 +66,7 @@ class _CurrentSet extends ConsumerWidget {
           const SizedBox(height: 6),
           _kindChips(controller, quantities, weightUnit),
           _RestAfter(
-            seconds: state.draftRest ?? exercise.restSeconds ?? 90,
+            seconds: state.draftRest ?? exercise.restSeconds,
             off: state.draftRestOff,
           ),
           // A set already logged: Save set in the dock puts changes right,
@@ -78,7 +78,7 @@ class _CurrentSet extends ConsumerWidget {
                 key: const ValueKey('trainDoAgain'),
                 icon: const Icon(LucideIcons.repeat, size: 14),
                 label: Text(l10n.trainDoAgain),
-                onPressed: (exercise.sets?.length ?? 0) >= 12
+                onPressed: (exercise.sets.length) >= 12
                     ? null
                     : controller.repeatSet,
               ),
@@ -142,7 +142,7 @@ class _CurrentSet extends ConsumerWidget {
     onValue: controller.setValue,
     timerWords: (
       title: exercise.name ?? l10n.trainTime,
-      body: l10n.trainSetN(set.setNo ?? 1),
+      body: l10n.trainSetN(set.setNo),
       pause: l10n.trainTimerPauseShort,
       resume: l10n.trainTimerResume,
       finish: l10n.trainTimerFinish,
@@ -176,7 +176,7 @@ class _CurrentSet extends ConsumerWidget {
   );
   num? _bodyweight() {
     for (final e in state.workout?.exercises ?? const <ExerciseView>[]) {
-      for (final s in e.sets ?? const <SetView>[]) {
+      for (final s in e.sets) {
         if (s.bodyweightUsed != null) return s.bodyweightUsed;
       }
     }

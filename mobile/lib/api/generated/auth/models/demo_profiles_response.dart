@@ -4,32 +4,29 @@ import 'demo_profile_option.dart';
 
 class DemoProfilesResponse {
   const DemoProfilesResponse({
-    this.enabled,
-    this.profiles,
+    required this.enabled,
+    required this.profiles,
     this.additionalProperties = const {},
   });
 
   factory DemoProfilesResponse.fromJson(Map<String, Object?> json) =>
       DemoProfilesResponse(
-        enabled: json.containsKey("enabled") ? json["enabled"] as bool : null,
-        profiles: json.containsKey("profiles")
-            ? (json["profiles"] as List<Object?>)
-                  .map(
-                    (item) => DemoProfileOption.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        enabled: json["enabled"] as bool,
+        profiles: (json["profiles"] as List<Object?>)
+            .map(
+              (item) =>
+                  DemoProfileOption.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final bool? enabled;
+  final bool enabled;
 
-  final List<DemoProfileOption>? profiles;
+  final List<DemoProfileOption> profiles;
 
   static const _knownKeys = <String>{"enabled", "profiles"};
 
@@ -38,8 +35,7 @@ class DemoProfilesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.enabled != null) "enabled": this.enabled,
-    if (this.profiles != null)
-      "profiles": this.profiles?.map((item) => item.toJson()).toList(),
+    "enabled": this.enabled,
+    "profiles": this.profiles.map((item) => item.toJson()).toList(),
   };
 }

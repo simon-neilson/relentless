@@ -11,9 +11,9 @@ class AdminAiUsageResponse {
     this.costPerPersonMonthAud,
     this.demo,
     this.from,
-    this.groups,
-    this.ownAi,
-    this.people,
+    required this.groups,
+    required this.ownAi,
+    required this.people,
     this.then,
     this.to,
     this.total,
@@ -30,24 +30,16 @@ class AdminAiUsageResponse {
             ? AdminAiDemoUse.fromJson(json["demo"] as Map<String, Object?>)
             : null,
         from: json.containsKey("from") ? json["from"] as String : null,
-        groups: json.containsKey("groups")
-            ? (json["groups"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        AdminAiGroup.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        ownAi: json.containsKey("ownAi")
-            ? (json["ownAi"] as List<Object?>)
-                  .map(
-                    (item) => AdminOwnAiProvider.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
-        people: json.containsKey("people") ? json["people"] as int : null,
+        groups: (json["groups"] as List<Object?>)
+            .map((item) => AdminAiGroup.fromJson(item as Map<String, Object?>))
+            .toList(),
+        ownAi: (json["ownAi"] as List<Object?>)
+            .map(
+              (item) =>
+                  AdminOwnAiProvider.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        people: json["people"] as int,
         then: json.containsKey("then") ? json["then"] as String? : null,
         to: json.containsKey("to") ? json["to"] as String : null,
         total: json.containsKey("total")
@@ -67,11 +59,11 @@ class AdminAiUsageResponse {
 
   final String? from;
 
-  final List<AdminAiGroup>? groups;
+  final List<AdminAiGroup> groups;
 
-  final List<AdminOwnAiProvider>? ownAi;
+  final List<AdminOwnAiProvider> ownAi;
 
-  final int? people;
+  final int people;
 
   final String? then;
 
@@ -102,11 +94,9 @@ class AdminAiUsageResponse {
       "costPerPersonMonthAud": this.costPerPersonMonthAud,
     if (this.demo != null) "demo": this.demo?.toJson(),
     if (this.from != null) "from": this.from,
-    if (this.groups != null)
-      "groups": this.groups?.map((item) => item.toJson()).toList(),
-    if (this.ownAi != null)
-      "ownAi": this.ownAi?.map((item) => item.toJson()).toList(),
-    if (this.people != null) "people": this.people,
+    "groups": this.groups.map((item) => item.toJson()).toList(),
+    "ownAi": this.ownAi.map((item) => item.toJson()).toList(),
+    "people": this.people,
     if (this.then != null) "then": this.then,
     if (this.to != null) "to": this.to,
     if (this.total != null) "total": this.total?.toJson(),

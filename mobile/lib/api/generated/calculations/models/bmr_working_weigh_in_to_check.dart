@@ -3,14 +3,14 @@
 class BmrWorkingWeighInToCheck {
   const BmrWorkingWeighInToCheck({
     this.date,
-    this.kg,
+    required this.kg,
     this.additionalProperties = const {},
   });
 
   factory BmrWorkingWeighInToCheck.fromJson(Map<String, Object?> json) =>
       BmrWorkingWeighInToCheck(
         date: json.containsKey("date") ? json["date"] as String : null,
-        kg: json.containsKey("kg") ? json["kg"] as num : null,
+        kg: json["kg"] as num,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -19,7 +19,7 @@ class BmrWorkingWeighInToCheck {
 
   final String? date;
 
-  final num? kg;
+  final num kg;
 
   static const _knownKeys = <String>{"date", "kg"};
 
@@ -29,6 +29,6 @@ class BmrWorkingWeighInToCheck {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.date != null) "date": this.date,
-    if (this.kg != null) "kg": this.kg,
+    "kg": this.kg,
   };
 }

@@ -5,7 +5,7 @@ import 'service_health.dart';
 class ConnectionHealth {
   const ConnectionHealth({
     this.checkedAt,
-    this.services,
+    required this.services,
     this.additionalProperties = const {},
   });
 
@@ -14,14 +14,9 @@ class ConnectionHealth {
         checkedAt: json.containsKey("checkedAt")
             ? DateTime.parse(json["checkedAt"] as String).toUtc()
             : null,
-        services: json.containsKey("services")
-            ? (json["services"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        ServiceHealth.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        services: (json["services"] as List<Object?>)
+            .map((item) => ServiceHealth.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -30,7 +25,7 @@ class ConnectionHealth {
 
   final DateTime? checkedAt;
 
-  final List<ServiceHealth>? services;
+  final List<ServiceHealth> services;
 
   static const _knownKeys = <String>{"checkedAt", "services"};
 
@@ -41,7 +36,6 @@ class ConnectionHealth {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.checkedAt != null)
       "checkedAt": this.checkedAt?.toUtc().toIso8601String(),
-    if (this.services != null)
-      "services": this.services?.map((item) => item.toJson()).toList(),
+    "services": this.services.map((item) => item.toJson()).toList(),
   };
 }

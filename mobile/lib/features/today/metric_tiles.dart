@@ -184,7 +184,7 @@ final dayTilesProvider = StreamProvider.autoDispose
             : DayTiles.fromJson({
                 ...r.toJson(),
                 'tiles': BodyUnits.items(
-                  [for (final t in r.tiles ?? const <DayTile>[]) t.toJson()],
+                  [for (final t in r.tiles) t.toJson()],
                   body,
                   const {'value', 'average7', 'trend'},
                 ),
@@ -220,10 +220,7 @@ final normalsProvider = StreamProvider.autoDispose
             : MetricNormals.fromJson({
                 ...r.toJson(),
                 'normals': BodyUnits.items(
-                  [
-                    for (final n in r.normals ?? const <MetricNormal>[])
-                      n.toJson(),
-                  ],
+                  [for (final n in r.normals) n.toJson()],
                   body,
                   const {'value', 'low', 'high', 'lowest', 'highest', 'median'},
                 ),
@@ -242,14 +239,10 @@ typedef YourNormal = ({
   double highest,
 });
 
-/// [normal] as the tiles use it; null when the server left a figure out.
+/// [normal] as the tiles use it; null when the server left the metric out.
 YourNormal? yourNormal(MetricNormal normal) {
   final MetricNormal(:metric, :low, :high, :lowest, :highest) = normal;
-  if (metric == null ||
-      low == null ||
-      high == null ||
-      lowest == null ||
-      highest == null) {
+  if (metric == null) {
     return null;
   }
   return (
@@ -309,7 +302,7 @@ bool normalWrongSide(
 final weeklyActiveMinutesProvider = FutureProvider<int>((ref) async {
   try {
     final response = await ref.watch(apiProvider).settings.getSettings();
-    for (final setting in response.settings ?? const []) {
+    for (final setting in response.settings) {
       if (setting.key == 'activity.weeklyActiveMinutes' &&
           setting.value is num) {
         return (setting.value! as num).toInt();

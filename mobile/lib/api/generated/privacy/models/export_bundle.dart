@@ -3,8 +3,8 @@
 class ExportBundle {
   const ExportBundle({
     this.exportedAt,
-    this.formatVersion,
-    this.sections,
+    required this.formatVersion,
+    required this.sections,
     this.additionalProperties = const {},
   });
 
@@ -12,14 +12,10 @@ class ExportBundle {
     exportedAt: json.containsKey("exportedAt")
         ? DateTime.parse(json["exportedAt"] as String).toUtc()
         : null,
-    formatVersion: json.containsKey("formatVersion")
-        ? json["formatVersion"] as int
-        : null,
-    sections: json.containsKey("sections")
-        ? (json["sections"] as Map<String, Object?>).map(
-            (key, item) => MapEntry(key, item),
-          )
-        : null,
+    formatVersion: json["formatVersion"] as int,
+    sections: (json["sections"] as Map<String, Object?>).map(
+      (key, item) => MapEntry(key, item),
+    ),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -28,9 +24,9 @@ class ExportBundle {
 
   final DateTime? exportedAt;
 
-  final int? formatVersion;
+  final int formatVersion;
 
-  final Map<String, Object?>? sections;
+  final Map<String, Object?> sections;
 
   static const _knownKeys = <String>{"exportedAt", "formatVersion", "sections"};
 
@@ -41,8 +37,7 @@ class ExportBundle {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.exportedAt != null)
       "exportedAt": this.exportedAt?.toUtc().toIso8601String(),
-    if (this.formatVersion != null) "formatVersion": this.formatVersion,
-    if (this.sections != null)
-      "sections": this.sections?.map((key, item) => MapEntry(key, item)),
+    "formatVersion": this.formatVersion,
+    "sections": this.sections.map((key, item) => MapEntry(key, item)),
   };
 }

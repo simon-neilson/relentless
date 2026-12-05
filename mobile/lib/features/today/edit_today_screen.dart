@@ -49,7 +49,7 @@ class _EditTodayScreenState extends ConsumerState<EditTodayScreen> {
   }
 
   void _seedGoals(GoalsResponse goals) {
-    final list = goals.goals ?? const <GoalProgress>[];
+    final list = goals.goals;
     _goals = [
       for (final g in list)
         if (g.id != null) GoalPlace(id: g.id!, showOnToday: g.showOnToday),

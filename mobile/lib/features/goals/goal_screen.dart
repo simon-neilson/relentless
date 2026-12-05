@@ -68,7 +68,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
             AsyncData(:final value) when value.goal != null => _content(
               l10n,
               value.goal!,
-              value.moving ?? const [],
+              value.moving,
             ),
             AsyncError(:final error) => [
               ErrorMessage(ApiProblem.from(error).message(l10n)),
@@ -115,7 +115,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
       _MovingWith(moving: moving),
       gap,
       _Figures(goal: goal),
-      if (goal.milestones != null || (goal.canBreakDown ?? false)) ...[
+      if (goal.milestones != null || (goal.canBreakDown)) ...[
         gap,
         _Milestones(goal: goal),
       ],
@@ -149,7 +149,7 @@ class _Headline extends StatelessWidget {
     final colour = goalStatusColour(goal.status, goal.severity);
     final habit = goal.kind == GoalProgressKind.habit;
     final figure = habit
-        ? '${goal.streak ?? 0}'
+        ? '${goal.streak}'
         : goal.value == null
         ? StatsFormat.missing
         : goalAmount(goal.value, unit);
@@ -202,10 +202,10 @@ class _Headline extends StatelessWidget {
                 ),
             ],
           ),
-          if (!habit && goal.progress != null) ...[
+          if (!habit) ...[
             const SizedBox(height: TokenSpace.s12),
             GoalBar(
-              progress: goal.progress!.toDouble(),
+              progress: goal.progress.toDouble(),
               colour: colour,
               pace: goal.paceShare?.toDouble(),
             ),
@@ -356,10 +356,7 @@ class _MovingRow extends StatelessWidget {
             const SizedBox(width: TokenSpace.s8),
             Expanded(
               flex: 2,
-              child: _MiddleBar(
-                size: (figure.size ?? 0).toDouble(),
-                colour: colour,
-              ),
+              child: _MiddleBar(size: (figure.size).toDouble(), colour: colour),
             ),
             const SizedBox(width: TokenSpace.s8),
             SizedBox(

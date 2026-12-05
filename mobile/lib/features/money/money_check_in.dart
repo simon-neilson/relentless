@@ -37,7 +37,7 @@ SessionTypeView? moneyCheckInType(WidgetRef ref, String? typeId) {
       in ref.watch(sessionCategoriesProvider).value ??
           const <SessionCategoryView>[]) {
     if (c.panel != moneyPanel) continue;
-    for (final t in c.types ?? const <SessionTypeView>[]) {
+    for (final t in c.types) {
       if (t.id == typeId) return t;
     }
   }
@@ -52,7 +52,7 @@ SessionTypeView? moneyCheckInStarter(WidgetRef ref) {
       in ref.watch(sessionCategoriesProvider).value ??
           const <SessionCategoryView>[]) {
     if (c.panel != moneyPanel || c.archived == true) continue;
-    for (final t in c.types ?? const <SessionTypeView>[]) {
+    for (final t in c.types) {
       if (t.archived != true && t.id != null) return t;
     }
   }
@@ -159,7 +159,7 @@ final checkInRecordsProvider =
             to: ApiDate.of(to.isAfter(today) ? today : to),
           );
       return [
-        for (final t in response.transactions ?? const <MoneyTransactionView>[])
+        for (final t in response.transactions)
           if (t.categoryConfirmed != true && t.transfer != true) t,
       ];
     });
@@ -302,7 +302,7 @@ class MoneyCheckIn extends ConsumerWidget {
                     part.name,
                     l10n.moneyCheckInOfLimit(
                       moneyWhole((part.value ?? 0) * 100),
-                      moneyWhole((part.target ?? 0) * 100),
+                      moneyWhole((part.target) * 100),
                     ),
                     TokenColors.statusWarning,
                   ),
@@ -391,7 +391,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final record = widget.record;
-    final categories = _categories(out: (record.amountCents ?? 0) < 0);
+    final categories = _categories(out: (record.amountCents) < 0);
     final day = DateTime.tryParse(record.occurredOn ?? '');
     return Padding(
       padding: const EdgeInsets.all(TokenSpace.s16),

@@ -4,35 +4,33 @@ import 'people_ask.dart';
 
 class PeopleCode {
   const PeopleCode({
-    this.body,
-    this.categories,
+    required this.body,
+    required this.categories,
     this.code,
-    this.joined,
+    required this.joined,
     this.additionalProperties = const {},
   });
 
   factory PeopleCode.fromJson(Map<String, Object?> json) => PeopleCode(
-    body: json.containsKey("body") ? json["body"] as bool : null,
-    categories: json.containsKey("categories")
-        ? (json["categories"] as List<Object?>)
-              .map((item) => PeopleAsk.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    body: json["body"] as bool,
+    categories: (json["categories"] as List<Object?>)
+        .map((item) => PeopleAsk.fromJson(item as Map<String, Object?>))
+        .toList(),
     code: json.containsKey("code") ? json["code"] as String : null,
-    joined: json.containsKey("joined") ? json["joined"] as int : null,
+    joined: json["joined"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? body;
+  final bool body;
 
-  final List<PeopleAsk>? categories;
+  final List<PeopleAsk> categories;
 
   final String? code;
 
-  final int? joined;
+  final int joined;
 
   static const _knownKeys = <String>{"body", "categories", "code", "joined"};
 
@@ -41,10 +39,9 @@ class PeopleCode {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.body != null) "body": this.body,
-    if (this.categories != null)
-      "categories": this.categories?.map((item) => item.toJson()).toList(),
+    "body": this.body,
+    "categories": this.categories.map((item) => item.toJson()).toList(),
     if (this.code != null) "code": this.code,
-    if (this.joined != null) "joined": this.joined,
+    "joined": this.joined,
   };
 }

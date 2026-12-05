@@ -4,43 +4,35 @@ import 'estimate_input.dart';
 
 class EstimateNeeds {
   const EstimateNeeds({
-    this.measurements,
-    this.noDayWithAll,
-    this.profile,
-    this.underAge,
+    required this.measurements,
+    required this.noDayWithAll,
+    required this.profile,
+    required this.underAge,
     this.additionalProperties = const {},
   });
 
   factory EstimateNeeds.fromJson(Map<String, Object?> json) => EstimateNeeds(
-    measurements: json.containsKey("measurements")
-        ? (json["measurements"] as List<Object?>)
-              .map(
-                (item) => EstimateInput.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    noDayWithAll: json.containsKey("noDayWithAll")
-        ? json["noDayWithAll"] as bool
-        : null,
-    profile: json.containsKey("profile")
-        ? (json["profile"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    underAge: json.containsKey("underAge") ? json["underAge"] as bool : null,
+    measurements: (json["measurements"] as List<Object?>)
+        .map((item) => EstimateInput.fromJson(item as Map<String, Object?>))
+        .toList(),
+    noDayWithAll: json["noDayWithAll"] as bool,
+    profile: (json["profile"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    underAge: json["underAge"] as bool,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<EstimateInput>? measurements;
+  final List<EstimateInput> measurements;
 
-  final bool? noDayWithAll;
+  final bool noDayWithAll;
 
-  final List<String>? profile;
+  final List<String> profile;
 
-  final bool? underAge;
+  final bool underAge;
 
   static const _knownKeys = <String>{
     "measurements",
@@ -54,11 +46,9 @@ class EstimateNeeds {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.measurements != null)
-      "measurements": this.measurements?.map((item) => item.toJson()).toList(),
-    if (this.noDayWithAll != null) "noDayWithAll": this.noDayWithAll,
-    if (this.profile != null)
-      "profile": this.profile?.map((item) => item).toList(),
-    if (this.underAge != null) "underAge": this.underAge,
+    "measurements": this.measurements.map((item) => item.toJson()).toList(),
+    "noDayWithAll": this.noDayWithAll,
+    "profile": this.profile.map((item) => item).toList(),
+    "underAge": this.underAge,
   };
 }

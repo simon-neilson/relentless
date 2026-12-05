@@ -4,7 +4,7 @@ import 'entry_measurement_value_kind.dart';
 
 class MeasurementView {
   const MeasurementView({
-    this.definitionVersion,
+    required this.definitionVersion,
     this.entered,
     this.enteredUnit,
     this.label,
@@ -20,9 +20,7 @@ class MeasurementView {
 
   factory MeasurementView.fromJson(Map<String, Object?> json) =>
       MeasurementView(
-        definitionVersion: json.containsKey("definitionVersion")
-            ? json["definitionVersion"] as int
-            : null,
+        definitionVersion: json["definitionVersion"] as int,
         entered: json.containsKey("entered") ? json["entered"] as num? : null,
         enteredUnit: json.containsKey("enteredUnit")
             ? json["enteredUnit"] as String?
@@ -43,7 +41,7 @@ class MeasurementView {
         },
       );
 
-  final int? definitionVersion;
+  final int definitionVersion;
 
   final num? entered;
 
@@ -84,8 +82,7 @@ class MeasurementView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.definitionVersion != null)
-      "definitionVersion": this.definitionVersion,
+    "definitionVersion": this.definitionVersion,
     if (this.entered != null) "entered": this.entered,
     if (this.enteredUnit != null) "enteredUnit": this.enteredUnit,
     if (this.label != null) "label": this.label,

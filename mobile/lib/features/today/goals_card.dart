@@ -366,7 +366,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
       return MilestoneTrack(goal: goal, colour: colour);
     }
     return GoalBar(
-      progress: (goal.progress ?? 0).toDouble(),
+      progress: (goal.progress).toDouble(),
       colour: colour,
       pace: goal.paceShare?.toDouble(),
       mood: goalIsGood(goal.status) ? MotionMood.win : MotionMood.soft,
@@ -398,7 +398,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
         if (cadence == GoalProgressCadence.daily ||
             cadence == GoalProgressCadence.weekly)
           StreakChip(
-            count: goal.streak ?? 0,
+            count: goal.streak,
             unit: cadence == GoalProgressCadence.weekly
                 ? StreakUnit.weeks
                 : StreakUnit.days,

@@ -17,7 +17,7 @@ class Target {
     this.sectionId,
     this.sectionTitle,
     this.sectionType,
-    this.sourceChanged,
+    required this.sourceChanged,
     this.status,
     this.summary,
     this.unit,
@@ -26,7 +26,7 @@ class Target {
     this.validTo,
     this.value,
     this.valueHigh,
-    this.version,
+    required this.version,
     this.additionalProperties = const {},
   });
 
@@ -55,9 +55,7 @@ class Target {
     sectionType: json.containsKey("sectionType")
         ? json["sectionType"] as String
         : null,
-    sourceChanged: json.containsKey("sourceChanged")
-        ? json["sourceChanged"] as bool
-        : null,
+    sourceChanged: json["sourceChanged"] as bool,
     status: json.containsKey("status")
         ? TargetStatus.fromJson(json["status"])
         : null,
@@ -72,7 +70,7 @@ class Target {
     validTo: json.containsKey("validTo") ? json["validTo"] as String? : null,
     value: json.containsKey("value") ? json["value"] as num : null,
     valueHigh: json.containsKey("valueHigh") ? json["valueHigh"] as num? : null,
-    version: json.containsKey("version") ? json["version"] as int : null,
+    version: json["version"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -99,7 +97,7 @@ class Target {
 
   final String? sectionType;
 
-  final bool? sourceChanged;
+  final bool sourceChanged;
 
   final TargetStatus? status;
 
@@ -117,7 +115,7 @@ class Target {
 
   final num? valueHigh;
 
-  final int? version;
+  final int version;
 
   static const _knownKeys = <String>{
     "cadence",
@@ -157,7 +155,7 @@ class Target {
     if (this.sectionId != null) "sectionId": this.sectionId,
     if (this.sectionTitle != null) "sectionTitle": this.sectionTitle,
     if (this.sectionType != null) "sectionType": this.sectionType,
-    if (this.sourceChanged != null) "sourceChanged": this.sourceChanged,
+    "sourceChanged": this.sourceChanged,
     if (this.status != null) "status": this.status?.toJson(),
     if (this.summary != null) "summary": this.summary,
     if (this.unit != null) "unit": this.unit,
@@ -167,6 +165,6 @@ class Target {
     if (this.validTo != null) "validTo": this.validTo,
     if (this.value != null) "value": this.value,
     if (this.valueHigh != null) "valueHigh": this.valueHigh,
-    if (this.version != null) "version": this.version,
+    "version": this.version,
   };
 }

@@ -2,23 +2,21 @@
 
 class DeviceDailySummarySleep {
   const DeviceDailySummarySleep({
-    this.asleepMinutes,
+    required this.asleepMinutes,
     this.awakeMinutes,
     this.deepMinutes,
     this.endAt,
-    this.inBedMinutes,
+    required this.inBedMinutes,
     this.lightMinutes,
     this.remMinutes,
-    this.sessions,
+    required this.sessions,
     this.startAt,
     this.additionalProperties = const {},
   });
 
   factory DeviceDailySummarySleep.fromJson(Map<String, Object?> json) =>
       DeviceDailySummarySleep(
-        asleepMinutes: json.containsKey("asleepMinutes")
-            ? json["asleepMinutes"] as int
-            : null,
+        asleepMinutes: json["asleepMinutes"] as int,
         awakeMinutes: json.containsKey("awakeMinutes")
             ? json["awakeMinutes"] as int?
             : null,
@@ -28,16 +26,14 @@ class DeviceDailySummarySleep {
         endAt: json.containsKey("endAt")
             ? DateTime.parse(json["endAt"] as String).toUtc()
             : null,
-        inBedMinutes: json.containsKey("inBedMinutes")
-            ? json["inBedMinutes"] as int
-            : null,
+        inBedMinutes: json["inBedMinutes"] as int,
         lightMinutes: json.containsKey("lightMinutes")
             ? json["lightMinutes"] as int?
             : null,
         remMinutes: json.containsKey("remMinutes")
             ? json["remMinutes"] as int?
             : null,
-        sessions: json.containsKey("sessions") ? json["sessions"] as int : null,
+        sessions: json["sessions"] as int,
         startAt: json.containsKey("startAt")
             ? DateTime.parse(json["startAt"] as String).toUtc()
             : null,
@@ -47,7 +43,7 @@ class DeviceDailySummarySleep {
         },
       );
 
-  final int? asleepMinutes;
+  final int asleepMinutes;
 
   final int? awakeMinutes;
 
@@ -55,13 +51,13 @@ class DeviceDailySummarySleep {
 
   final DateTime? endAt;
 
-  final int? inBedMinutes;
+  final int inBedMinutes;
 
   final int? lightMinutes;
 
   final int? remMinutes;
 
-  final int? sessions;
+  final int sessions;
 
   final DateTime? startAt;
 
@@ -82,14 +78,14 @@ class DeviceDailySummarySleep {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.asleepMinutes != null) "asleepMinutes": this.asleepMinutes,
+    "asleepMinutes": this.asleepMinutes,
     if (this.awakeMinutes != null) "awakeMinutes": this.awakeMinutes,
     if (this.deepMinutes != null) "deepMinutes": this.deepMinutes,
     if (this.endAt != null) "endAt": this.endAt?.toUtc().toIso8601String(),
-    if (this.inBedMinutes != null) "inBedMinutes": this.inBedMinutes,
+    "inBedMinutes": this.inBedMinutes,
     if (this.lightMinutes != null) "lightMinutes": this.lightMinutes,
     if (this.remMinutes != null) "remMinutes": this.remMinutes,
-    if (this.sessions != null) "sessions": this.sessions,
+    "sessions": this.sessions,
     if (this.startAt != null)
       "startAt": this.startAt?.toUtc().toIso8601String(),
   };

@@ -24,7 +24,7 @@ sealed class BeatLastTime {
     final previous = exercise.previousVolume;
     if (previous == null || previous <= 0) return null;
     if (set.done == true || kind == 'WARMUP') return null;
-    final sets = exercise.sets ?? const <SetView>[];
+    final sets = exercise.sets;
     final others = sets.where((s) => s.setNo != set.setNo);
     if (others.any((s) => s.done != true)) return null;
     final today = exercise.volume ?? 0;

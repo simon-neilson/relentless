@@ -3,20 +3,18 @@
 class BodyPhotoChange {
   const BodyPhotoChange({
     this.level,
-    this.percent,
-    this.plusMinus,
-    this.real,
+    required this.percent,
+    required this.plusMinus,
+    required this.real,
     this.additionalProperties = const {},
   });
 
   factory BodyPhotoChange.fromJson(Map<String, Object?> json) =>
       BodyPhotoChange(
         level: json.containsKey("level") ? json["level"] as String : null,
-        percent: json.containsKey("percent") ? json["percent"] as num : null,
-        plusMinus: json.containsKey("plusMinus")
-            ? json["plusMinus"] as num
-            : null,
-        real: json.containsKey("real") ? json["real"] as bool : null,
+        percent: json["percent"] as num,
+        plusMinus: json["plusMinus"] as num,
+        real: json["real"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -25,11 +23,11 @@ class BodyPhotoChange {
 
   final String? level;
 
-  final num? percent;
+  final num percent;
 
-  final num? plusMinus;
+  final num plusMinus;
 
-  final bool? real;
+  final bool real;
 
   static const _knownKeys = <String>{"level", "percent", "plusMinus", "real"};
 
@@ -39,8 +37,8 @@ class BodyPhotoChange {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.level != null) "level": this.level,
-    if (this.percent != null) "percent": this.percent,
-    if (this.plusMinus != null) "plusMinus": this.plusMinus,
-    if (this.real != null) "real": this.real,
+    "percent": this.percent,
+    "plusMinus": this.plusMinus,
+    "real": this.real,
   };
 }

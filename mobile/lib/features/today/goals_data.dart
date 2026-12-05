@@ -164,8 +164,5 @@ GoalsResponse goalsIn(GoalsResponse response, WeightUnit body) =>
     ? response
     : GoalsResponse.fromJson({
         ...response.toJson(),
-        'goals': [
-          for (final g in response.goals ?? const <GoalProgress>[])
-            goalIn(g.toJson(), body),
-        ],
+        'goals': [for (final g in response.goals) goalIn(g.toJson(), body)],
       });

@@ -15,10 +15,10 @@ class EstimateResponse {
     this.companion,
     this.equation,
     this.latest,
-    this.mayBeMuscle,
+    required this.mayBeMuscle,
     this.needs,
-    this.points,
-    this.scans,
+    required this.points,
+    required this.scans,
     this.window,
     this.additionalProperties = const {},
   });
@@ -51,28 +51,16 @@ class EstimateResponse {
                       json["latest"] as Map<String, Object?>,
                     )
             : null,
-        mayBeMuscle: json.containsKey("mayBeMuscle")
-            ? json["mayBeMuscle"] as bool
-            : null,
+        mayBeMuscle: json["mayBeMuscle"] as bool,
         needs: json.containsKey("needs")
             ? EstimateNeeds.fromJson(json["needs"] as Map<String, Object?>)
             : null,
-        points: json.containsKey("points")
-            ? (json["points"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        EstimatePoint.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        scans: json.containsKey("scans")
-            ? (json["scans"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        EstimateScan.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        points: (json["points"] as List<Object?>)
+            .map((item) => EstimatePoint.fromJson(item as Map<String, Object?>))
+            .toList(),
+        scans: (json["scans"] as List<Object?>)
+            .map((item) => EstimateScan.fromJson(item as Map<String, Object?>))
+            .toList(),
         window: json.containsKey("window")
             ? WindowView.fromJson(json["window"] as Map<String, Object?>)
             : null,
@@ -90,13 +78,13 @@ class EstimateResponse {
 
   final EstimateResponseLatest? latest;
 
-  final bool? mayBeMuscle;
+  final bool mayBeMuscle;
 
   final EstimateNeeds? needs;
 
-  final List<EstimatePoint>? points;
+  final List<EstimatePoint> points;
 
-  final List<EstimateScan>? scans;
+  final List<EstimateScan> scans;
 
   final WindowView? window;
 
@@ -121,12 +109,10 @@ class EstimateResponse {
     if (this.companion != null) "companion": this.companion?.toJson(),
     if (this.equation != null) "equation": this.equation?.toJson(),
     if (this.latest != null) "latest": this.latest?.toJson(),
-    if (this.mayBeMuscle != null) "mayBeMuscle": this.mayBeMuscle,
+    "mayBeMuscle": this.mayBeMuscle,
     if (this.needs != null) "needs": this.needs?.toJson(),
-    if (this.points != null)
-      "points": this.points?.map((item) => item.toJson()).toList(),
-    if (this.scans != null)
-      "scans": this.scans?.map((item) => item.toJson()).toList(),
+    "points": this.points.map((item) => item.toJson()).toList(),
+    "scans": this.scans.map((item) => item.toJson()).toList(),
     if (this.window != null) "window": this.window?.toJson(),
   };
 }

@@ -16,7 +16,7 @@ bool _bad(GoalProgressStatus? s) =>
 // INTEGRATION(what-changed): a new low or high on the day (FR-TRD-04), once
 // the goals API says so per goal.
 GoalChange? goalChange(GoalProgress goal, String date) {
-  final history = goal.history ?? const <GoalProgressHistoryItem>[];
+  final history = goal.history;
   final before = history.isEmpty
       ? null
       : GoalProgressStatus.fromJson(history.last.value);
@@ -25,7 +25,7 @@ GoalChange? goalChange(GoalProgress goal, String date) {
     return GoalChange.reached;
   }
   final milestones = goal.milestones?.items ?? const <GoalMilestone>[];
-  if (milestones.any((m) => m.reachedOn == date && !(m.last ?? false))) {
+  if (milestones.any((m) => m.reachedOn == date && !(m.last))) {
     return GoalChange.milestone;
   }
   if (_bad(status) && _good(before)) return GoalChange.slipped;

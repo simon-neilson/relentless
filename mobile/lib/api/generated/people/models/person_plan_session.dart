@@ -5,8 +5,8 @@ import 'person_plan_exercise.dart';
 
 class PersonPlanSession {
   const PersonPlanSession({
-    this.cells,
-    this.exercises,
+    required this.cells,
+    required this.exercises,
     this.name,
     this.sessionTemplateId,
     this.additionalProperties = const {},
@@ -14,23 +14,17 @@ class PersonPlanSession {
 
   factory PersonPlanSession.fromJson(Map<String, Object?> json) =>
       PersonPlanSession(
-        cells: json.containsKey("cells")
-            ? (json["cells"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        PersonPlanCell.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        exercises: json.containsKey("exercises")
-            ? (json["exercises"] as List<Object?>)
-                  .map(
-                    (item) => PersonPlanExercise.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        cells: (json["cells"] as List<Object?>)
+            .map(
+              (item) => PersonPlanCell.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        exercises: (json["exercises"] as List<Object?>)
+            .map(
+              (item) =>
+                  PersonPlanExercise.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         name: json.containsKey("name") ? json["name"] as String : null,
         sessionTemplateId: json.containsKey("sessionTemplateId")
             ? json["sessionTemplateId"] as String
@@ -41,9 +35,9 @@ class PersonPlanSession {
         },
       );
 
-  final List<PersonPlanCell>? cells;
+  final List<PersonPlanCell> cells;
 
-  final List<PersonPlanExercise>? exercises;
+  final List<PersonPlanExercise> exercises;
 
   final String? name;
 
@@ -61,10 +55,8 @@ class PersonPlanSession {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.cells != null)
-      "cells": this.cells?.map((item) => item.toJson()).toList(),
-    if (this.exercises != null)
-      "exercises": this.exercises?.map((item) => item.toJson()).toList(),
+    "cells": this.cells.map((item) => item.toJson()).toList(),
+    "exercises": this.exercises.map((item) => item.toJson()).toList(),
     if (this.name != null) "name": this.name,
     if (this.sessionTemplateId != null)
       "sessionTemplateId": this.sessionTemplateId,

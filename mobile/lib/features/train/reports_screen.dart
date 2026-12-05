@@ -196,10 +196,9 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
   /// The body map, shaded by how much each muscle was worked.
   Widget _bodyMap(AppLocalizations l10n, MuscleReport m) {
     final shades = {
-      for (final s in m.bodyMap ?? const <BodyMapShade>[])
-        s.muscleKey ?? '': (s.intensity ?? 0).toDouble(),
+      for (final s in m.bodyMap) s.muscleKey ?? '': (s.intensity).toDouble(),
     };
-    final busiest = (m.rows ?? const <MuscleRow>[])
+    final busiest = (m.rows)
         .where((r) => (r.averageWeeklyVolume ?? 0) > 0)
         .map((r) => r.name)
         .take(3)
@@ -224,7 +223,7 @@ class _MuscleTabState extends ConsumerState<_MuscleTab> {
     final unit = ref.watch(gymWeightUnitProvider);
     // Only muscles worked in the period.
     final rows =
-        (m.rows ?? const <MuscleRow>[])
+        (m.rows)
             .where(
               (r) =>
                   (r.averageWeeklySets ?? 0) > 0 ||
@@ -301,13 +300,13 @@ class _SessionTab extends ConsumerWidget {
     ref.watch(_sessionReportProvider),
     () => ref.invalidate(_sessionReportProvider),
     (r) {
-      final all = r.sessions ?? const <SessionSeries>[];
-      final weeks = all.fold(0, (n, s) => math.max(n, s.weeks?.length ?? 0));
+      final all = r.sessions;
+      final weeks = all.fold(0, (n, s) => math.max(n, s.weeks.length));
       // The latest week with anything done: this week, near enough.
       var current = 1;
       for (final s in all) {
-        for (final w in s.weeks ?? const <SeriesWeek>[]) {
-          if (w.volume != null && (w.week ?? 0) > current) current = w.week!;
+        for (final w in s.weeks) {
+          if (w.volume != null && (w.week) > current) current = w.week;
         }
       }
       return ListView(

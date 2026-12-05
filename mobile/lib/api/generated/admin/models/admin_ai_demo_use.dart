@@ -2,13 +2,13 @@
 
 class AdminAiDemoUse {
   const AdminAiDemoUse({
-    this.calls,
+    required this.calls,
     this.costAud,
     this.additionalProperties = const {},
   });
 
   factory AdminAiDemoUse.fromJson(Map<String, Object?> json) => AdminAiDemoUse(
-    calls: json.containsKey("calls") ? json["calls"] as int : null,
+    calls: json["calls"] as int,
     costAud: json.containsKey("costAud") ? json["costAud"] as num : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -16,7 +16,7 @@ class AdminAiDemoUse {
     },
   );
 
-  final int? calls;
+  final int calls;
 
   final num? costAud;
 
@@ -27,7 +27,7 @@ class AdminAiDemoUse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.calls != null) "calls": this.calls,
+    "calls": this.calls,
     if (this.costAud != null) "costAud": this.costAud,
   };
 }

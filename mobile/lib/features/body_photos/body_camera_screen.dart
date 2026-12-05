@@ -331,7 +331,7 @@ class _Ghost extends ConsumerWidget {
         .where(
           (p) =>
               BodyPose.of(p.pose?.value) == pose &&
-              !(p.purged ?? false) &&
+              !(p.purged) &&
               p.frame != null,
         )
         .firstOrNull;

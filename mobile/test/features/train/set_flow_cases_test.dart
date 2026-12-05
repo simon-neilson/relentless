@@ -1,4 +1,7 @@
 import 'dart:convert';
+
+import '../../helpers/api_spec.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -27,7 +30,7 @@ void main() {
         final exercises = [
           for (final e
               in (c['exercises']! as List).cast<Map<String, Object?>>())
-            ExerciseView.fromJson(e),
+            ExerciseView.fromJson(apiJson('ExerciseView', e)),
         ];
         final SetPlace? got;
         if (c['afterLogging'] case final Map<String, Object?> at) {
@@ -89,11 +92,11 @@ void main() {
     for (final c in cases('beat_last_time.json')) {
       test(c['name']! as String, () {
         final exercise = ExerciseView.fromJson(
-          c['exercise']! as Map<String, Object?>,
+          apiJson('ExerciseView', c['exercise']! as Map<String, Object?>),
         );
         final beat = BeatLastTime.forSet(
           exercise: exercise,
-          set: exercise.sets!.firstWhere((s) => s.setNo == c['setNo']),
+          set: exercise.sets.firstWhere((s) => s.setNo == c['setNo']),
           counted: c['counted'] as num?,
           kind: c['kind']! as String,
         );

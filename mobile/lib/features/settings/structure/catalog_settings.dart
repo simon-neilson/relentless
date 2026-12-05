@@ -14,17 +14,14 @@ import '../../train/watch_link.dart';
 /// category and level (FR-SET-08 to FR-SET-10). Search and each category's
 /// More section read it, so a new setting shows up in both by itself.
 final catalogSettingsProvider = FutureProvider.autoDispose<List<SettingValue>>(
-  (ref) async =>
-      (await ref.watch(apiProvider).settings.getSettings()).settings ??
-      const [],
+  (ref) async => (await ref.watch(apiProvider).settings.getSettings()).settings,
   retry: (_, _) => null,
 );
 
 /// Whether this setting means something on the phone.
 bool onPhone(SettingValue setting) =>
-    setting.clients == null ||
-    setting.clients!.isEmpty ||
-    setting.clients!.contains(SettingValueClientsItem.phone);
+    setting.clients.isEmpty ||
+    setting.clients.contains(SettingValueClientsItem.phone);
 
 /// Whether this setting is everyone's, rather than one of the engine's own.
 bool everyday(SettingValue setting) =>

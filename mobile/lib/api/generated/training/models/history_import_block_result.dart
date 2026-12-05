@@ -8,7 +8,7 @@ class HistoryImportBlockResult {
     this.last,
     this.name,
     this.outcome,
-    this.sessions,
+    required this.sessions,
     this.additionalProperties = const {},
   });
 
@@ -20,7 +20,7 @@ class HistoryImportBlockResult {
         outcome: json.containsKey("outcome")
             ? HistoryImportBlockResultOutcome.fromJson(json["outcome"])
             : null,
-        sessions: json.containsKey("sessions") ? json["sessions"] as int : null,
+        sessions: json["sessions"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -35,7 +35,7 @@ class HistoryImportBlockResult {
 
   final HistoryImportBlockResultOutcome? outcome;
 
-  final int? sessions;
+  final int sessions;
 
   static const _knownKeys = <String>{
     "first",
@@ -54,6 +54,6 @@ class HistoryImportBlockResult {
     if (this.last != null) "last": this.last,
     if (this.name != null) "name": this.name,
     if (this.outcome != null) "outcome": this.outcome?.toJson(),
-    if (this.sessions != null) "sessions": this.sessions,
+    "sessions": this.sessions,
   };
 }

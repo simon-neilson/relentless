@@ -13,50 +13,49 @@ class ExerciseRecords {
     this.bestVolumeWorkoutId,
     this.heaviestLoad,
     this.heaviestSet,
-    this.mostRepsAtLoad,
+    required this.mostRepsAtLoad,
     this.additionalProperties = const {},
   });
 
-  factory ExerciseRecords.fromJson(
-    Map<String, Object?> json,
-  ) => ExerciseRecords(
-    bestE1rm: json.containsKey("bestE1rm") ? json["bestE1rm"] as num? : null,
-    bestE1rmSet: json.containsKey("bestE1rmSet")
-        ? json["bestE1rmSet"] == null
-              ? null
-              : ExerciseRecordsBestE1rmSet.fromJson(
-                  json["bestE1rmSet"] as Map<String, Object?>,
-                )
-        : null,
-    bestVolume: json.containsKey("bestVolume")
-        ? json["bestVolume"] as num?
-        : null,
-    bestVolumeOn: json.containsKey("bestVolumeOn")
-        ? json["bestVolumeOn"] as String?
-        : null,
-    bestVolumeWorkoutId: json.containsKey("bestVolumeWorkoutId")
-        ? json["bestVolumeWorkoutId"] as String?
-        : null,
-    heaviestLoad: json.containsKey("heaviestLoad")
-        ? json["heaviestLoad"] as num?
-        : null,
-    heaviestSet: json.containsKey("heaviestSet")
-        ? json["heaviestSet"] == null
-              ? null
-              : ExerciseRecordsHeaviestSet.fromJson(
-                  json["heaviestSet"] as Map<String, Object?>,
-                )
-        : null,
-    mostRepsAtLoad: json.containsKey("mostRepsAtLoad")
-        ? (json["mostRepsAtLoad"] as List<Object?>)
-              .map((item) => RepsAtLoad.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory ExerciseRecords.fromJson(Map<String, Object?> json) =>
+      ExerciseRecords(
+        bestE1rm: json.containsKey("bestE1rm")
+            ? json["bestE1rm"] as num?
+            : null,
+        bestE1rmSet: json.containsKey("bestE1rmSet")
+            ? json["bestE1rmSet"] == null
+                  ? null
+                  : ExerciseRecordsBestE1rmSet.fromJson(
+                      json["bestE1rmSet"] as Map<String, Object?>,
+                    )
+            : null,
+        bestVolume: json.containsKey("bestVolume")
+            ? json["bestVolume"] as num?
+            : null,
+        bestVolumeOn: json.containsKey("bestVolumeOn")
+            ? json["bestVolumeOn"] as String?
+            : null,
+        bestVolumeWorkoutId: json.containsKey("bestVolumeWorkoutId")
+            ? json["bestVolumeWorkoutId"] as String?
+            : null,
+        heaviestLoad: json.containsKey("heaviestLoad")
+            ? json["heaviestLoad"] as num?
+            : null,
+        heaviestSet: json.containsKey("heaviestSet")
+            ? json["heaviestSet"] == null
+                  ? null
+                  : ExerciseRecordsHeaviestSet.fromJson(
+                      json["heaviestSet"] as Map<String, Object?>,
+                    )
+            : null,
+        mostRepsAtLoad: (json["mostRepsAtLoad"] as List<Object?>)
+            .map((item) => RepsAtLoad.fromJson(item as Map<String, Object?>))
+            .toList(),
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
   final num? bestE1rm;
 
@@ -72,7 +71,7 @@ class ExerciseRecords {
 
   final ExerciseRecordsHeaviestSet? heaviestSet;
 
-  final List<RepsAtLoad>? mostRepsAtLoad;
+  final List<RepsAtLoad> mostRepsAtLoad;
 
   static const _knownKeys = <String>{
     "bestE1rm",
@@ -98,9 +97,6 @@ class ExerciseRecords {
       "bestVolumeWorkoutId": this.bestVolumeWorkoutId,
     if (this.heaviestLoad != null) "heaviestLoad": this.heaviestLoad,
     if (this.heaviestSet != null) "heaviestSet": this.heaviestSet?.toJson(),
-    if (this.mostRepsAtLoad != null)
-      "mostRepsAtLoad": this.mostRepsAtLoad
-          ?.map((item) => item.toJson())
-          .toList(),
+    "mostRepsAtLoad": this.mostRepsAtLoad.map((item) => item.toJson()).toList(),
   };
 }

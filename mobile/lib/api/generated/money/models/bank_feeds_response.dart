@@ -6,24 +6,17 @@ import 'bank_feed_view.dart';
 class BankFeedsResponse {
   const BankFeedsResponse({
     /// Whether connecting a bank is offered to this person now
-    this.available,
-    this.feeds,
+    required this.available,
+    required this.feeds,
     this.additionalProperties = const {},
   });
 
   factory BankFeedsResponse.fromJson(Map<String, Object?> json) =>
       BankFeedsResponse(
-        available: json.containsKey("available")
-            ? json["available"] as bool
-            : null,
-        feeds: json.containsKey("feeds")
-            ? (json["feeds"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        BankFeedView.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        available: json["available"] as bool,
+        feeds: (json["feeds"] as List<Object?>)
+            .map((item) => BankFeedView.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -31,9 +24,9 @@ class BankFeedsResponse {
       );
 
   /// Whether connecting a bank is offered to this person now
-  final bool? available;
+  final bool available;
 
-  final List<BankFeedView>? feeds;
+  final List<BankFeedView> feeds;
 
   static const _knownKeys = <String>{"available", "feeds"};
 
@@ -42,8 +35,7 @@ class BankFeedsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.available != null) "available": this.available,
-    if (this.feeds != null)
-      "feeds": this.feeds?.map((item) => item.toJson()).toList(),
+    "available": this.available,
+    "feeds": this.feeds.map((item) => item.toJson()).toList(),
   };
 }

@@ -2,42 +2,34 @@
 
 class AdminPerson {
   const AdminPerson({
-    this.activeDays28,
-    this.activeDays7,
+    required this.activeDays28,
+    required this.activeDays7,
     this.aiMonthAud,
-    this.aiPaused,
+    required this.aiPaused,
     this.budgetAud,
-    this.clients,
-    this.goalChecks28,
+    required this.clients,
+    required this.goalChecks28,
     this.joinedOn,
     this.key,
     this.label,
     this.lastActiveDay,
     this.ownAi,
-    this.weeksActive,
+    required this.weeksActive,
     this.additionalProperties = const {},
   });
 
   factory AdminPerson.fromJson(Map<String, Object?> json) => AdminPerson(
-    activeDays28: json.containsKey("activeDays28")
-        ? json["activeDays28"] as int
-        : null,
-    activeDays7: json.containsKey("activeDays7")
-        ? json["activeDays7"] as int
-        : null,
+    activeDays28: json["activeDays28"] as int,
+    activeDays7: json["activeDays7"] as int,
     aiMonthAud: json.containsKey("aiMonthAud")
         ? json["aiMonthAud"] as num
         : null,
-    aiPaused: json.containsKey("aiPaused") ? json["aiPaused"] as bool : null,
+    aiPaused: json["aiPaused"] as bool,
     budgetAud: json.containsKey("budgetAud") ? json["budgetAud"] as num : null,
-    clients: json.containsKey("clients")
-        ? (json["clients"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    goalChecks28: json.containsKey("goalChecks28")
-        ? json["goalChecks28"] as int
-        : null,
+    clients: (json["clients"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    goalChecks28: json["goalChecks28"] as int,
     joinedOn: json.containsKey("joinedOn") ? json["joinedOn"] as String : null,
     key: json.containsKey("key") ? json["key"] as String : null,
     label: json.containsKey("label") ? json["label"] as String : null,
@@ -45,28 +37,26 @@ class AdminPerson {
         ? json["lastActiveDay"] as String?
         : null,
     ownAi: json.containsKey("ownAi") ? json["ownAi"] as String? : null,
-    weeksActive: json.containsKey("weeksActive")
-        ? json["weeksActive"] as int
-        : null,
+    weeksActive: json["weeksActive"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final int? activeDays28;
+  final int activeDays28;
 
-  final int? activeDays7;
+  final int activeDays7;
 
   final num? aiMonthAud;
 
-  final bool? aiPaused;
+  final bool aiPaused;
 
   final num? budgetAud;
 
-  final List<String>? clients;
+  final List<String> clients;
 
-  final int? goalChecks28;
+  final int goalChecks28;
 
   final String? joinedOn;
 
@@ -78,7 +68,7 @@ class AdminPerson {
 
   final String? ownAi;
 
-  final int? weeksActive;
+  final int weeksActive;
 
   static const _knownKeys = <String>{
     "activeDays28",
@@ -101,19 +91,18 @@ class AdminPerson {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.activeDays28 != null) "activeDays28": this.activeDays28,
-    if (this.activeDays7 != null) "activeDays7": this.activeDays7,
+    "activeDays28": this.activeDays28,
+    "activeDays7": this.activeDays7,
     if (this.aiMonthAud != null) "aiMonthAud": this.aiMonthAud,
-    if (this.aiPaused != null) "aiPaused": this.aiPaused,
+    "aiPaused": this.aiPaused,
     if (this.budgetAud != null) "budgetAud": this.budgetAud,
-    if (this.clients != null)
-      "clients": this.clients?.map((item) => item).toList(),
-    if (this.goalChecks28 != null) "goalChecks28": this.goalChecks28,
+    "clients": this.clients.map((item) => item).toList(),
+    "goalChecks28": this.goalChecks28,
     if (this.joinedOn != null) "joinedOn": this.joinedOn,
     if (this.key != null) "key": this.key,
     if (this.label != null) "label": this.label,
     if (this.lastActiveDay != null) "lastActiveDay": this.lastActiveDay,
     if (this.ownAi != null) "ownAi": this.ownAi,
-    if (this.weeksActive != null) "weeksActive": this.weeksActive,
+    "weeksActive": this.weeksActive,
   };
 }

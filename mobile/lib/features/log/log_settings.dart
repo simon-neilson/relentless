@@ -29,8 +29,7 @@ final logSettingsProvider = FutureProvider<LogSettings>((ref) async {
   try {
     final response = await ref.watch(apiProvider).settings.getSettings();
     final values = {
-      for (final setting in response.settings ?? const [])
-        setting.key: setting.value,
+      for (final setting in response.settings) setting.key: setting.value,
     };
     return LogSettings(
       undoSeconds:

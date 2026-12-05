@@ -4,13 +4,13 @@ import 'admin_problem.dart';
 
 class AdminNote {
   const AdminNote({
-    this.actionable,
+    required this.actionable,
     this.at,
     this.build,
     this.client,
     this.key,
     this.label,
-    this.problems,
+    required this.problems,
     this.screen,
     this.screenshotRef,
     this.words,
@@ -18,9 +18,7 @@ class AdminNote {
   });
 
   factory AdminNote.fromJson(Map<String, Object?> json) => AdminNote(
-    actionable: json.containsKey("actionable")
-        ? json["actionable"] as bool
-        : null,
+    actionable: json["actionable"] as bool,
     at: json.containsKey("at")
         ? DateTime.parse(json["at"] as String).toUtc()
         : null,
@@ -28,13 +26,9 @@ class AdminNote {
     client: json.containsKey("client") ? json["client"] as String : null,
     key: json.containsKey("key") ? json["key"] as String : null,
     label: json.containsKey("label") ? json["label"] as String : null,
-    problems: json.containsKey("problems")
-        ? (json["problems"] as List<Object?>)
-              .map(
-                (item) => AdminProblem.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    problems: (json["problems"] as List<Object?>)
+        .map((item) => AdminProblem.fromJson(item as Map<String, Object?>))
+        .toList(),
     screen: json.containsKey("screen") ? json["screen"] as String : null,
     screenshotRef: json.containsKey("screenshotRef")
         ? json["screenshotRef"] as String?
@@ -46,7 +40,7 @@ class AdminNote {
     },
   );
 
-  final bool? actionable;
+  final bool actionable;
 
   final DateTime? at;
 
@@ -58,7 +52,7 @@ class AdminNote {
 
   final String? label;
 
-  final List<AdminProblem>? problems;
+  final List<AdminProblem> problems;
 
   final String? screen;
 
@@ -84,14 +78,13 @@ class AdminNote {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.actionable != null) "actionable": this.actionable,
+    "actionable": this.actionable,
     if (this.at != null) "at": this.at?.toUtc().toIso8601String(),
     if (this.build != null) "build": this.build,
     if (this.client != null) "client": this.client,
     if (this.key != null) "key": this.key,
     if (this.label != null) "label": this.label,
-    if (this.problems != null)
-      "problems": this.problems?.map((item) => item.toJson()).toList(),
+    "problems": this.problems.map((item) => item.toJson()).toList(),
     if (this.screen != null) "screen": this.screen,
     if (this.screenshotRef != null) "screenshotRef": this.screenshotRef,
     if (this.words != null) "words": this.words,

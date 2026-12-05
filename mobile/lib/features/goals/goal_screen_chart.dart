@@ -36,8 +36,8 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
           date: date,
           value: p.value?.toDouble(),
           trend: p.trend?.toDouble(),
-          newLow: p.newLow ?? false,
-          newHigh: p.newHigh ?? false,
+          newLow: p.newLow,
+          newHigh: p.newHigh,
         ),
   ];
 
@@ -284,10 +284,10 @@ List<CorridorPoint> goalCorridor(GoalProgress goal) {
 /// itself, the last, has the target line already.
 List<ChartMarker> milestoneMarkers(GoalProgress goal) => [
   for (final m in goal.milestones?.items ?? const <GoalMilestone>[])
-    if (!(m.last ?? false))
+    if (!(m.last))
       if ((DateTime.tryParse(m.due ?? ''), m.value) case (
         final date?,
-        final value?,
+        final value,
       ))
         (
           date: date,

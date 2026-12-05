@@ -4,10 +4,10 @@ import 'context_edit_status.dart';
 
 class ContextEdit {
   const ContextEdit({
-    this.baseVersion,
+    required this.baseVersion,
     this.createdAt,
     this.currentBodyMd,
-    this.currentVersion,
+    required this.currentVersion,
     this.decidedAt,
     this.id,
     this.proposedBodyMd,
@@ -21,18 +21,14 @@ class ContextEdit {
   });
 
   factory ContextEdit.fromJson(Map<String, Object?> json) => ContextEdit(
-    baseVersion: json.containsKey("baseVersion")
-        ? json["baseVersion"] as int
-        : null,
+    baseVersion: json["baseVersion"] as int,
     createdAt: json.containsKey("createdAt")
         ? DateTime.parse(json["createdAt"] as String).toUtc()
         : null,
     currentBodyMd: json.containsKey("currentBodyMd")
         ? json["currentBodyMd"] as String
         : null,
-    currentVersion: json.containsKey("currentVersion")
-        ? json["currentVersion"] as int
-        : null,
+    currentVersion: json["currentVersion"] as int,
     decidedAt: json.containsKey("decidedAt")
         ? json["decidedAt"] == null
               ? null
@@ -64,13 +60,13 @@ class ContextEdit {
     },
   );
 
-  final int? baseVersion;
+  final int baseVersion;
 
   final DateTime? createdAt;
 
   final String? currentBodyMd;
 
-  final int? currentVersion;
+  final int currentVersion;
 
   final DateTime? decidedAt;
 
@@ -111,11 +107,11 @@ class ContextEdit {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.baseVersion != null) "baseVersion": this.baseVersion,
+    "baseVersion": this.baseVersion,
     if (this.createdAt != null)
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
     if (this.currentBodyMd != null) "currentBodyMd": this.currentBodyMd,
-    if (this.currentVersion != null) "currentVersion": this.currentVersion,
+    "currentVersion": this.currentVersion,
     if (this.decidedAt != null)
       "decidedAt": this.decidedAt?.toUtc().toIso8601String(),
     if (this.id != null) "id": this.id,

@@ -2,7 +2,7 @@
 
 class UsageMonth {
   const UsageMonth({
-    this.calls,
+    required this.calls,
     this.costAud,
     this.month,
     this.savedAud,
@@ -10,7 +10,7 @@ class UsageMonth {
   });
 
   factory UsageMonth.fromJson(Map<String, Object?> json) => UsageMonth(
-    calls: json.containsKey("calls") ? json["calls"] as int : null,
+    calls: json["calls"] as int,
     costAud: json.containsKey("costAud") ? json["costAud"] as num : null,
     month: json.containsKey("month") ? json["month"] as String : null,
     savedAud: json.containsKey("savedAud") ? json["savedAud"] as num : null,
@@ -20,7 +20,7 @@ class UsageMonth {
     },
   );
 
-  final int? calls;
+  final int calls;
 
   final num? costAud;
 
@@ -35,7 +35,7 @@ class UsageMonth {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.calls != null) "calls": this.calls,
+    "calls": this.calls,
     if (this.costAud != null) "costAud": this.costAud,
     if (this.month != null) "month": this.month,
     if (this.savedAud != null) "savedAud": this.savedAud,

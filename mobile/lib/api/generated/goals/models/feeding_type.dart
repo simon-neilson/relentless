@@ -6,7 +6,7 @@ class FeedingType {
   const FeedingType({
     this.error,
     this.health,
-    this.ignored,
+    required this.ignored,
     this.key,
     this.additionalProperties = const {},
   });
@@ -16,7 +16,7 @@ class FeedingType {
     health: json.containsKey("health")
         ? FeedingTypeHealth.fromJson(json["health"])
         : null,
-    ignored: json.containsKey("ignored") ? json["ignored"] as bool : null,
+    ignored: json["ignored"] as bool,
     key: json.containsKey("key") ? json["key"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -28,7 +28,7 @@ class FeedingType {
 
   final FeedingTypeHealth? health;
 
-  final bool? ignored;
+  final bool ignored;
 
   final String? key;
 
@@ -41,7 +41,7 @@ class FeedingType {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.error != null) "error": this.error,
     if (this.health != null) "health": this.health?.toJson(),
-    if (this.ignored != null) "ignored": this.ignored,
+    "ignored": this.ignored,
     if (this.key != null) "key": this.key,
   };
 }

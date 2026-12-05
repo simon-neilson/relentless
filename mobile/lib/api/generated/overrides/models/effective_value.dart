@@ -4,7 +4,7 @@ class EffectiveValue {
   const EffectiveValue({
     this.device,
     this.logged,
-    this.overridden,
+    required this.overridden,
     this.value,
     this.additionalProperties = const {},
   });
@@ -12,9 +12,7 @@ class EffectiveValue {
   factory EffectiveValue.fromJson(Map<String, Object?> json) => EffectiveValue(
     device: json.containsKey("device") ? json["device"] as num? : null,
     logged: json.containsKey("logged") ? json["logged"] as num? : null,
-    overridden: json.containsKey("overridden")
-        ? json["overridden"] as bool
-        : null,
+    overridden: json["overridden"] as bool,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -26,7 +24,7 @@ class EffectiveValue {
 
   final num? logged;
 
-  final bool? overridden;
+  final bool overridden;
 
   final num? value;
 
@@ -39,7 +37,7 @@ class EffectiveValue {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.device != null) "device": this.device,
     if (this.logged != null) "logged": this.logged,
-    if (this.overridden != null) "overridden": this.overridden,
+    "overridden": this.overridden,
     if (this.value != null) "value": this.value,
   };
 }

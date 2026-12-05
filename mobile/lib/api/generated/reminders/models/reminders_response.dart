@@ -5,39 +5,34 @@ import 'quiet_period.dart';
 
 class RemindersResponse {
   const RemindersResponse({
-    this.maxCustom,
-    this.quietHours,
-    this.reminders,
+    required this.maxCustom,
+    required this.quietHours,
+    required this.reminders,
     this.additionalProperties = const {},
   });
 
-  factory RemindersResponse.fromJson(
-    Map<String, Object?> json,
-  ) => RemindersResponse(
-    maxCustom: json.containsKey("maxCustom") ? json["maxCustom"] as int : null,
-    quietHours: json.containsKey("quietHours")
-        ? (json["quietHours"] as List<Object?>)
-              .map((item) => QuietPeriod.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    reminders: json.containsKey("reminders")
-        ? (json["reminders"] as List<Object?>)
-              .map(
-                (item) => CustomReminder.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory RemindersResponse.fromJson(Map<String, Object?> json) =>
+      RemindersResponse(
+        maxCustom: json["maxCustom"] as int,
+        quietHours: (json["quietHours"] as List<Object?>)
+            .map((item) => QuietPeriod.fromJson(item as Map<String, Object?>))
+            .toList(),
+        reminders: (json["reminders"] as List<Object?>)
+            .map(
+              (item) => CustomReminder.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
-  final int? maxCustom;
+  final int maxCustom;
 
-  final List<QuietPeriod>? quietHours;
+  final List<QuietPeriod> quietHours;
 
-  final List<CustomReminder>? reminders;
+  final List<CustomReminder> reminders;
 
   static const _knownKeys = <String>{"maxCustom", "quietHours", "reminders"};
 
@@ -46,10 +41,8 @@ class RemindersResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.maxCustom != null) "maxCustom": this.maxCustom,
-    if (this.quietHours != null)
-      "quietHours": this.quietHours?.map((item) => item.toJson()).toList(),
-    if (this.reminders != null)
-      "reminders": this.reminders?.map((item) => item.toJson()).toList(),
+    "maxCustom": this.maxCustom,
+    "quietHours": this.quietHours.map((item) => item.toJson()).toList(),
+    "reminders": this.reminders.map((item) => item.toJson()).toList(),
   };
 }

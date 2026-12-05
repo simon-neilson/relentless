@@ -5,7 +5,7 @@ import 'entity_change.dart';
 
 class HistoryApplyResultChangeset {
   const HistoryApplyResultChangeset({
-    this.changes,
+    required this.changes,
     this.createdAt,
     this.description,
     this.id,
@@ -18,14 +18,9 @@ class HistoryApplyResultChangeset {
 
   factory HistoryApplyResultChangeset.fromJson(Map<String, Object?> json) =>
       HistoryApplyResultChangeset(
-        changes: json.containsKey("changes")
-            ? (json["changes"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        EntityChange.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        changes: (json["changes"] as List<Object?>)
+            .map((item) => EntityChange.fromJson(item as Map<String, Object?>))
+            .toList(),
         createdAt: json.containsKey("createdAt")
             ? DateTime.parse(json["createdAt"] as String).toUtc()
             : null,
@@ -51,7 +46,7 @@ class HistoryApplyResultChangeset {
         },
       );
 
-  final List<EntityChange>? changes;
+  final List<EntityChange> changes;
 
   final DateTime? createdAt;
 
@@ -83,8 +78,7 @@ class HistoryApplyResultChangeset {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.changes != null)
-      "changes": this.changes?.map((item) => item.toJson()).toList(),
+    "changes": this.changes.map((item) => item.toJson()).toList(),
     if (this.createdAt != null)
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
     if (this.description != null) "description": this.description,

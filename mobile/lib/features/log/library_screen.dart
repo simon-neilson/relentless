@@ -23,15 +23,13 @@ part 'library_forms.dart';
 
 final libraryFoodsProvider = FutureProvider.autoDispose<List<FoodItemView>>(
   (ref) async =>
-      (await ref.watch(apiProvider).library2.getLibraryFoods()).foods ??
-      const [],
+      (await ref.watch(apiProvider).library2.getLibraryFoods()).foods,
   retry: (_, _) => null,
 );
 
 final libraryMealsProvider = FutureProvider.autoDispose<List<MealTemplateView>>(
   (ref) async =>
-      (await ref.watch(apiProvider).library2.getLibraryMeals()).meals ??
-      const [],
+      (await ref.watch(apiProvider).library2.getLibraryMeals()).meals,
   retry: (_, _) => null,
 );
 
@@ -39,8 +37,7 @@ final libraryActivitiesProvider =
     FutureProvider.autoDispose<List<ActivityItemView>>(
       (ref) async =>
           (await ref.watch(apiProvider).library2.getLibraryActivities())
-              .activities ??
-          const [],
+              .activities,
       retry: (_, _) => null,
     );
 
@@ -304,7 +301,7 @@ class _Meals extends ConsumerWidget {
         subtitle: Text(
           [
             l10n.logKcal(shownNumber((meal.kcal ?? 0).round())),
-            l10n.libraryMealItems(meal.items?.length ?? 0),
+            l10n.libraryMealItems(meal.items.length),
           ].join(' · '),
         ),
         onTap: () => openMealForm(context, ref, meal: meal),
@@ -359,8 +356,7 @@ class _Activities extends ConsumerWidget {
               ),
               _basisLabel(l10n, activity.basis?.value),
             ),
-            if ((activity.samples ?? 0) > 0)
-              l10n.libraryLearned(activity.samples!),
+            if ((activity.samples) > 0) l10n.libraryLearned(activity.samples),
           ].join(' · '),
         ),
         onTap: () => _open(context, ref, activity),
@@ -435,17 +431,16 @@ class _Suggestions extends ConsumerWidget {
       ).clearSystemBar(context),
       children: switch (suggestions) {
         AsyncData(:final value)
-            when (value.foods ?? const []).isEmpty &&
-                (value.meals ?? const []).isEmpty =>
+            when (value.foods).isEmpty && (value.meals).isEmpty =>
           [Text(l10n.libraryNoSuggestions, style: muted)],
         AsyncData(:final value) => [
           Text(l10n.librarySuggestionsIntro, style: muted),
           const SizedBox(height: TokenLayout.cardGap),
-          for (final food in value.foods ?? const <FoodSuggestion>[]) ...[
+          for (final food in value.foods) ...[
             _foodCard(context, ref, l10n, food),
             const SizedBox(height: TokenSpace.s8),
           ],
-          for (final meal in value.meals ?? const <MealSuggestion>[]) ...[
+          for (final meal in value.meals) ...[
             _mealCard(context, ref, l10n, meal),
             const SizedBox(height: TokenSpace.s8),
           ],
@@ -468,7 +463,7 @@ class _Suggestions extends ConsumerWidget {
     child: ListTile(
       leading: const Icon(LucideIcons.star),
       title: Text(food.description ?? ''),
-      subtitle: Text(l10n.libraryTimes(food.times ?? 0)),
+      subtitle: Text(l10n.libraryTimes(food.times)),
       trailing: TextButton(
         onPressed: () => _saveFood(context, ref, food),
         child: Text(l10n.librarySave),
@@ -485,8 +480,8 @@ class _Suggestions extends ConsumerWidget {
     padding: EdgeInsets.zero,
     child: ListTile(
       leading: const Icon(LucideIcons.utensils),
-      title: Text((meal.descriptions ?? const []).join(', ')),
-      subtitle: Text(l10n.libraryTimesTogether(meal.times ?? 0)),
+      title: Text((meal.descriptions).join(', ')),
+      subtitle: Text(l10n.libraryTimesTogether(meal.times)),
       trailing: TextButton(
         onPressed: () => openMealForm(
           context,
@@ -494,7 +489,7 @@ class _Suggestions extends ConsumerWidget {
           start: MealTemplateInput(
             name: '',
             items: [
-              for (final description in meal.descriptions ?? const <String>[])
+              for (final description in meal.descriptions)
                 MealItem(description: description),
             ],
             mealSlot: switch (meal.mealSlot?.value) {

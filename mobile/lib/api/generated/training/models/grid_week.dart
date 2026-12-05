@@ -4,10 +4,10 @@ class GridWeek {
   const GridWeek({
     this.percentChange,
     this.previousVolume,
-    this.sessionsDone,
-    this.sessionsPlanned,
+    required this.sessionsDone,
+    required this.sessionsPlanned,
     this.volume,
-    this.week,
+    required this.week,
     this.additionalProperties = const {},
   });
 
@@ -18,14 +18,10 @@ class GridWeek {
     previousVolume: json.containsKey("previousVolume")
         ? json["previousVolume"] as num?
         : null,
-    sessionsDone: json.containsKey("sessionsDone")
-        ? json["sessionsDone"] as int
-        : null,
-    sessionsPlanned: json.containsKey("sessionsPlanned")
-        ? json["sessionsPlanned"] as int
-        : null,
+    sessionsDone: json["sessionsDone"] as int,
+    sessionsPlanned: json["sessionsPlanned"] as int,
     volume: json.containsKey("volume") ? json["volume"] as num : null,
-    week: json.containsKey("week") ? json["week"] as int : null,
+    week: json["week"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -36,13 +32,13 @@ class GridWeek {
 
   final num? previousVolume;
 
-  final int? sessionsDone;
+  final int sessionsDone;
 
-  final int? sessionsPlanned;
+  final int sessionsPlanned;
 
   final num? volume;
 
-  final int? week;
+  final int week;
 
   static const _knownKeys = <String>{
     "percentChange",
@@ -60,9 +56,9 @@ class GridWeek {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.percentChange != null) "percentChange": this.percentChange,
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
-    if (this.sessionsDone != null) "sessionsDone": this.sessionsDone,
-    if (this.sessionsPlanned != null) "sessionsPlanned": this.sessionsPlanned,
+    "sessionsDone": this.sessionsDone,
+    "sessionsPlanned": this.sessionsPlanned,
     if (this.volume != null) "volume": this.volume,
-    if (this.week != null) "week": this.week,
+    "week": this.week,
   };
 }

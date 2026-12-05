@@ -11,7 +11,7 @@ class Stall {
     this.latest,
     this.name,
     this.target,
-    this.weeks,
+    required this.weeks,
     this.additionalProperties = const {},
   });
 
@@ -35,7 +35,7 @@ class Stall {
               ? null
               : StallTarget2.fromJson(json["target"] as Map<String, Object?>)
         : null,
-    weeks: json.containsKey("weeks") ? json["weeks"] as int : null,
+    weeks: json["weeks"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -52,7 +52,7 @@ class Stall {
 
   final StallTarget2? target;
 
-  final int? weeks;
+  final int weeks;
 
   static const _knownKeys = <String>{
     "best",
@@ -73,6 +73,6 @@ class Stall {
     if (this.latest != null) "latest": this.latest?.toJson(),
     if (this.name != null) "name": this.name,
     if (this.target != null) "target": this.target?.toJson(),
-    if (this.weeks != null) "weeks": this.weeks,
+    "weeks": this.weeks,
   };
 }

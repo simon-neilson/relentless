@@ -5,51 +5,43 @@ import 'muscle_row.dart';
 
 class MuscleReport {
   const MuscleReport({
-    this.bodyMap,
+    required this.bodyMap,
     this.by,
-    this.rows,
+    required this.rows,
     this.secondaryWeight,
-    this.weeks,
+    required this.weeks,
     this.additionalProperties = const {},
   });
 
   factory MuscleReport.fromJson(Map<String, Object?> json) => MuscleReport(
-    bodyMap: json.containsKey("bodyMap")
-        ? (json["bodyMap"] as List<Object?>)
-              .map(
-                (item) => BodyMapShade.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    bodyMap: (json["bodyMap"] as List<Object?>)
+        .map((item) => BodyMapShade.fromJson(item as Map<String, Object?>))
+        .toList(),
     by: json.containsKey("by") ? json["by"] as String : null,
-    rows: json.containsKey("rows")
-        ? (json["rows"] as List<Object?>)
-              .map((item) => MuscleRow.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    rows: (json["rows"] as List<Object?>)
+        .map((item) => MuscleRow.fromJson(item as Map<String, Object?>))
+        .toList(),
     secondaryWeight: json.containsKey("secondaryWeight")
         ? json["secondaryWeight"] as num
         : null,
-    weeks: json.containsKey("weeks")
-        ? (json["weeks"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    weeks: (json["weeks"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<BodyMapShade>? bodyMap;
+  final List<BodyMapShade> bodyMap;
 
   final String? by;
 
-  final List<MuscleRow>? rows;
+  final List<MuscleRow> rows;
 
   final num? secondaryWeight;
 
-  final List<String>? weeks;
+  final List<String> weeks;
 
   static const _knownKeys = <String>{
     "bodyMap",
@@ -64,12 +56,10 @@ class MuscleReport {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.bodyMap != null)
-      "bodyMap": this.bodyMap?.map((item) => item.toJson()).toList(),
+    "bodyMap": this.bodyMap.map((item) => item.toJson()).toList(),
     if (this.by != null) "by": this.by,
-    if (this.rows != null)
-      "rows": this.rows?.map((item) => item.toJson()).toList(),
+    "rows": this.rows.map((item) => item.toJson()).toList(),
     if (this.secondaryWeight != null) "secondaryWeight": this.secondaryWeight,
-    if (this.weeks != null) "weeks": this.weeks?.map((item) => item).toList(),
+    "weeks": this.weeks.map((item) => item).toList(),
   };
 }

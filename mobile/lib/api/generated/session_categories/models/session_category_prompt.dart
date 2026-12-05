@@ -2,16 +2,14 @@
 
 class SessionCategoryPrompt {
   const SessionCategoryPrompt({
-    this.everyMinutes,
+    required this.everyMinutes,
     this.text,
     this.additionalProperties = const {},
   });
 
   factory SessionCategoryPrompt.fromJson(Map<String, Object?> json) =>
       SessionCategoryPrompt(
-        everyMinutes: json.containsKey("everyMinutes")
-            ? json["everyMinutes"] as int
-            : null,
+        everyMinutes: json["everyMinutes"] as int,
         text: json.containsKey("text") ? json["text"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -19,7 +17,7 @@ class SessionCategoryPrompt {
         },
       );
 
-  final int? everyMinutes;
+  final int everyMinutes;
 
   final String? text;
 
@@ -30,7 +28,7 @@ class SessionCategoryPrompt {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.everyMinutes != null) "everyMinutes": this.everyMinutes,
+    "everyMinutes": this.everyMinutes,
     if (this.text != null) "text": this.text,
   };
 }

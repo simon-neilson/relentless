@@ -1,3 +1,5 @@
+import 'local_workout.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -570,7 +572,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       final finished = OverviewMath.finish(view, endedAt: endedAt);
       await TrainingCache.keepFinished(ref.read(deviceStoreProvider), finished);
       _clearSession();
-      return WorkoutView.fromJson(finished);
+      return workoutFromLocal(finished);
     } finally {
       if (ref.mounted) state = state.copyWith(busy: false);
     }

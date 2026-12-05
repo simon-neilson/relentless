@@ -5,27 +5,24 @@ import 'admin_app_version.dart';
 /// Every app's builds, for the admin console (FR-ADM-20)
 class AdminAppVersionsResponse {
   const AdminAppVersionsResponse({
-    this.apps,
+    required this.apps,
     this.additionalProperties = const {},
   });
 
   factory AdminAppVersionsResponse.fromJson(Map<String, Object?> json) =>
       AdminAppVersionsResponse(
-        apps: json.containsKey("apps")
-            ? (json["apps"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        AdminAppVersion.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        apps: (json["apps"] as List<Object?>)
+            .map(
+              (item) => AdminAppVersion.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<AdminAppVersion>? apps;
+  final List<AdminAppVersion> apps;
 
   static const _knownKeys = <String>{"apps"};
 
@@ -34,7 +31,6 @@ class AdminAppVersionsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.apps != null)
-      "apps": this.apps?.map((item) => item.toJson()).toList(),
+    "apps": this.apps.map((item) => item.toJson()).toList(),
   };
 }

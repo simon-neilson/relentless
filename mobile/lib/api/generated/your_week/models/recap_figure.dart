@@ -5,9 +5,9 @@ import 'recap_figure_against.dart';
 class RecapFigure {
   const RecapFigure({
     this.against,
-    this.average,
+    required this.average,
     this.change,
-    this.days,
+    required this.days,
     this.metric,
     this.name,
     this.unit,
@@ -21,9 +21,9 @@ class RecapFigure {
     against: json.containsKey("against")
         ? RecapFigureAgainst.fromJson(json["against"])
         : null,
-    average: json.containsKey("average") ? json["average"] as num : null,
+    average: json["average"] as num,
     change: json.containsKey("change") ? json["change"] as num? : null,
-    days: json.containsKey("days") ? json["days"] as int : null,
+    days: json["days"] as int,
     metric: json.containsKey("metric") ? json["metric"] as String : null,
     name: json.containsKey("name") ? json["name"] as String : null,
     unit: json.containsKey("unit") ? json["unit"] as String : null,
@@ -38,11 +38,11 @@ class RecapFigure {
 
   final RecapFigureAgainst? against;
 
-  final num? average;
+  final num average;
 
   final num? change;
 
-  final int? days;
+  final int days;
 
   final String? metric;
 
@@ -75,9 +75,9 @@ class RecapFigure {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.against != null) "against": this.against?.toJson(),
-    if (this.average != null) "average": this.average,
+    "average": this.average,
     if (this.change != null) "change": this.change,
-    if (this.days != null) "days": this.days,
+    "days": this.days,
     if (this.metric != null) "metric": this.metric,
     if (this.name != null) "name": this.name,
     if (this.unit != null) "unit": this.unit,

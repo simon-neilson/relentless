@@ -87,7 +87,7 @@ class _UsageScreenState extends ConsumerState<UsageScreen> {
                 _BudgetCard(usage: value, onChanged: _refresh),
                 const SizedBox(height: TokenLayout.cardGap),
                 _HistoryCard(
-                  months: value.months ?? const [],
+                  months: value.months,
                   selected: _period ?? _thisMonth,
                   onSelected: _show,
                 ),
@@ -125,17 +125,17 @@ class _UsageScreenState extends ConsumerState<UsageScreen> {
                   period: _periodLabel(l10n, _period),
                   thisMonth: _period == null,
                 ),
-                if (value.cache?.isNotEmpty ?? false) ...[
+                if (value.cache.isNotEmpty) ...[
                   const SizedBox(height: TokenLayout.cardGap),
                   _SavingsCard(
-                    savings: value.cache!,
+                    savings: value.cache,
                     period: _periodLabel(l10n, _period),
                   ),
                 ],
-                if (value.ownAi?.isNotEmpty ?? false) ...[
+                if (value.ownAi.isNotEmpty) ...[
                   const SizedBox(height: TokenLayout.cardGap),
                   _OwnAiCard(
-                    used: value.ownAi!,
+                    used: value.ownAi,
                     period: _periodLabel(l10n, _period),
                   ),
                 ],
@@ -320,7 +320,7 @@ class _TasksCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final tasks = usage.tasks ?? const <TaskSpend>[];
+    final tasks = usage.tasks;
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -352,12 +352,10 @@ class _TasksCard extends StatelessWidget {
                     ),
                     Text(
                       l10n.usageTaskLine(
-                        task.calls ?? 0,
-                        ((task.averageLatencyMs ?? 0) / 1000).toStringAsFixed(
-                          1,
-                        ),
-                        ((task.escalationRate ?? 0) * 100).round(),
-                        task.estimatesReused ?? 0,
+                        task.calls,
+                        ((task.averageLatencyMs) / 1000).toStringAsFixed(1),
+                        ((task.escalationRate) * 100).round(),
+                        task.estimatesReused,
                       ),
                       style: TokenText.bodyS.copyWith(
                         color: TokenColors.textMuted,
@@ -432,10 +430,10 @@ class _SavingsCard extends StatelessWidget {
                   ),
                   Text(
                     l10n.usageSavedLine(
-                      saving.hits ?? 0,
-                      saving.misses ?? 0,
-                      ((saving.hitRate ?? 0) * 100).round(),
-                      _tokens(saving.tokensSaved ?? 0),
+                      saving.hits,
+                      saving.misses,
+                      ((saving.hitRate) * 100).round(),
+                      _tokens(saving.tokensSaved),
                     ),
                     style: TokenText.bodyS.copyWith(
                       color: TokenColors.textMuted,
@@ -491,15 +489,15 @@ class _OwnAiCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        l10n.usageOwnAiCalls(row.calls ?? 0),
+                        l10n.usageOwnAiCalls(row.calls),
                         style: TokenText.body,
                       ),
                     ],
                   ),
                   Text(
                     l10n.usageOwnAiTokens(
-                      _tokens(row.inputTokens ?? 0),
-                      _tokens(row.outputTokens ?? 0),
+                      _tokens(row.inputTokens),
+                      _tokens(row.outputTokens),
                     ),
                     style: TokenText.bodyS.copyWith(
                       color: TokenColors.textMuted,
@@ -544,7 +542,7 @@ class _HistoryCard extends StatelessWidget {
     for (final month in months) {
       cost += month.costAud ?? 0;
       saved += month.savedAud ?? 0;
-      calls += month.calls ?? 0;
+      calls += month.calls;
     }
     return GlassCard(
       child: Column(
@@ -556,10 +554,7 @@ class _HistoryCard extends StatelessWidget {
             _HistoryRow(
               label: _monthName(month.month ?? ''),
               costAud: month.costAud,
-              line: l10n.usageHistoryLine(
-                month.calls ?? 0,
-                _aud(month.savedAud),
-              ),
+              line: l10n.usageHistoryLine(month.calls, _aud(month.savedAud)),
               selected: month.month == selected,
               onTap: () => onSelected(month.month ?? ''),
             ),

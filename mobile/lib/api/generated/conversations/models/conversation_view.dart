@@ -7,7 +7,7 @@ class ConversationView {
   const ConversationView({
     this.day,
     this.id,
-    this.messages,
+    required this.messages,
     this.pendingQuestion,
     this.status,
     this.task,
@@ -18,15 +18,13 @@ class ConversationView {
       ConversationView(
         day: json.containsKey("day") ? json["day"] as String? : null,
         id: json.containsKey("id") ? json["id"] as String : null,
-        messages: json.containsKey("messages")
-            ? (json["messages"] as List<Object?>)
-                  .map(
-                    (item) => ConversationChatMessage.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        messages: (json["messages"] as List<Object?>)
+            .map(
+              (item) => ConversationChatMessage.fromJson(
+                item as Map<String, Object?>,
+              ),
+            )
+            .toList(),
         pendingQuestion: json.containsKey("pendingQuestion")
             ? json["pendingQuestion"] == null
                   ? null
@@ -46,7 +44,7 @@ class ConversationView {
 
   final String? id;
 
-  final List<ConversationChatMessage>? messages;
+  final List<ConversationChatMessage> messages;
 
   final ConversationViewPendingQuestion? pendingQuestion;
 
@@ -70,8 +68,7 @@ class ConversationView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.day != null) "day": this.day,
     if (this.id != null) "id": this.id,
-    if (this.messages != null)
-      "messages": this.messages?.map((item) => item.toJson()).toList(),
+    "messages": this.messages.map((item) => item.toJson()).toList(),
     if (this.pendingQuestion != null)
       "pendingQuestion": this.pendingQuestion?.toJson(),
     if (this.status != null) "status": this.status,

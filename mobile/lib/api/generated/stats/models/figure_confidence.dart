@@ -6,7 +6,7 @@ class FigureConfidence {
   const FigureConfidence({
     this.note,
     this.noun,
-    this.readings,
+    required this.readings,
     this.tier,
     this.additionalProperties = const {},
   });
@@ -15,7 +15,7 @@ class FigureConfidence {
       FigureConfidence(
         note: json.containsKey("note") ? json["note"] as String : null,
         noun: json.containsKey("noun") ? json["noun"] as String : null,
-        readings: json.containsKey("readings") ? json["readings"] as int : null,
+        readings: json["readings"] as int,
         tier: json.containsKey("tier")
             ? FigureConfidenceTier.fromJson(json["tier"])
             : null,
@@ -29,7 +29,7 @@ class FigureConfidence {
 
   final String? noun;
 
-  final int? readings;
+  final int readings;
 
   final FigureConfidenceTier? tier;
 
@@ -42,7 +42,7 @@ class FigureConfidence {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.note != null) "note": this.note,
     if (this.noun != null) "noun": this.noun,
-    if (this.readings != null) "readings": this.readings,
+    "readings": this.readings,
     if (this.tier != null) "tier": this.tier?.toJson(),
   };
 }

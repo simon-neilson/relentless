@@ -64,10 +64,10 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
         _busy = false;
         _preview = preview;
         _chosen = {
-          for (final c in preview.categories ?? const <SharingChoice>[])
+          for (final c in preview.categories)
             if (c.asked == true) ?c.id,
         };
-        _body = preview.bodyAsked ?? false;
+        _body = preview.bodyAsked;
       });
     } on Object catch (error) {
       if (!mounted) return;
@@ -247,7 +247,7 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
       const SizedBox(height: TokenSpace.s16),
       SharingChoices(
         areas: [
-          for (final c in preview.categories ?? const <SharingChoice>[])
+          for (final c in preview.categories)
             if (c.id != null) (id: c.id!, name: c.name ?? '', icon: c.icon),
         ],
         chosen: _chosen,
@@ -255,10 +255,10 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
         onToggle: (id) => setState(() => _chosen = toggled(_chosen, id)),
         onBody: (on) => setState(() => _body = on),
       ),
-      if ((preview.askedNotRecorded ?? const []).isNotEmpty) ...[
+      if ((preview.askedNotRecorded).isNotEmpty) ...[
         const SizedBox(height: TokenSpace.s12),
         Text(
-          l10n.sharingNotRecorded(preview.askedNotRecorded!.join(', ')),
+          l10n.sharingNotRecorded(preview.askedNotRecorded.join(', ')),
           style: muted,
         ),
       ],

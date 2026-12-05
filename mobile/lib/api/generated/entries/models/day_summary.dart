@@ -5,7 +5,7 @@ import 'day_summary_status.dart';
 class DaySummary {
   const DaySummary({
     this.date,
-    this.entryCount,
+    required this.entryCount,
     this.kcal,
     this.status,
     this.additionalProperties = const {},
@@ -13,9 +13,7 @@ class DaySummary {
 
   factory DaySummary.fromJson(Map<String, Object?> json) => DaySummary(
     date: json.containsKey("date") ? json["date"] as String : null,
-    entryCount: json.containsKey("entryCount")
-        ? json["entryCount"] as int
-        : null,
+    entryCount: json["entryCount"] as int,
     kcal: json.containsKey("kcal") ? json["kcal"] as num : null,
     status: json.containsKey("status")
         ? DaySummaryStatus.fromJson(json["status"])
@@ -28,7 +26,7 @@ class DaySummary {
 
   final String? date;
 
-  final int? entryCount;
+  final int entryCount;
 
   final num? kcal;
 
@@ -42,7 +40,7 @@ class DaySummary {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.date != null) "date": this.date,
-    if (this.entryCount != null) "entryCount": this.entryCount,
+    "entryCount": this.entryCount,
     if (this.kcal != null) "kcal": this.kcal,
     if (this.status != null) "status": this.status?.toJson(),
   };

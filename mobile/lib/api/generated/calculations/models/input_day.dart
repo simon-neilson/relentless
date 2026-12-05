@@ -5,7 +5,7 @@ import 'input_day_status.dart';
 class InputDay {
   const InputDay({
     this.active,
-    this.counted,
+    required this.counted,
     this.date,
     this.intake,
     this.source,
@@ -13,13 +13,13 @@ class InputDay {
     this.trend,
     this.value,
     this.weighIn,
-    this.weight,
+    required this.weight,
     this.additionalProperties = const {},
   });
 
   factory InputDay.fromJson(Map<String, Object?> json) => InputDay(
     active: json.containsKey("active") ? json["active"] as num? : null,
-    counted: json.containsKey("counted") ? json["counted"] as bool : null,
+    counted: json["counted"] as bool,
     date: json.containsKey("date") ? json["date"] as String : null,
     intake: json.containsKey("intake") ? json["intake"] as num? : null,
     source: json.containsKey("source") ? json["source"] as String : null,
@@ -29,7 +29,7 @@ class InputDay {
     trend: json.containsKey("trend") ? json["trend"] as num? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
     weighIn: json.containsKey("weighIn") ? json["weighIn"] as num? : null,
-    weight: json.containsKey("weight") ? json["weight"] as num : null,
+    weight: json["weight"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -38,7 +38,7 @@ class InputDay {
 
   final num? active;
 
-  final bool? counted;
+  final bool counted;
 
   final String? date;
 
@@ -54,7 +54,7 @@ class InputDay {
 
   final num? weighIn;
 
-  final num? weight;
+  final num weight;
 
   static const _knownKeys = <String>{
     "active",
@@ -75,7 +75,7 @@ class InputDay {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.active != null) "active": this.active,
-    if (this.counted != null) "counted": this.counted,
+    "counted": this.counted,
     if (this.date != null) "date": this.date,
     if (this.intake != null) "intake": this.intake,
     if (this.source != null) "source": this.source,
@@ -83,6 +83,6 @@ class InputDay {
     if (this.trend != null) "trend": this.trend,
     if (this.value != null) "value": this.value,
     if (this.weighIn != null) "weighIn": this.weighIn,
-    if (this.weight != null) "weight": this.weight,
+    "weight": this.weight,
   };
 }

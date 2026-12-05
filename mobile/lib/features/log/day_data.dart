@@ -48,7 +48,7 @@ final deletedEntriesProvider = FutureProvider.autoDispose
           .entries
           .getEntries(from: date, to: date, includeDeleted: true);
       return [
-        for (final entry in response.entries ?? const <Entry>[])
+        for (final entry in response.entries)
           if (entry.deleted == true) entry,
       ];
     }, retry: (_, _) => null);
@@ -61,5 +61,5 @@ final dayHistoryProvider = FutureProvider.autoDispose
           .watch(apiProvider)
           .history
           .getHistory(from: date, to: date);
-      return response.changesets ?? const [];
+      return response.changesets;
     }, retry: (_, _) => null);

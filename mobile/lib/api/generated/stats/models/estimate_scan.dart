@@ -3,13 +3,13 @@
 class EstimateScan {
   const EstimateScan({
     this.date,
-    this.value,
+    required this.value,
     this.additionalProperties = const {},
   });
 
   factory EstimateScan.fromJson(Map<String, Object?> json) => EstimateScan(
     date: json.containsKey("date") ? json["date"] as String : null,
-    value: json.containsKey("value") ? json["value"] as num : null,
+    value: json["value"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -18,7 +18,7 @@ class EstimateScan {
 
   final String? date;
 
-  final num? value;
+  final num value;
 
   static const _knownKeys = <String>{"date", "value"};
 
@@ -28,6 +28,6 @@ class EstimateScan {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.date != null) "date": this.date,
-    if (this.value != null) "value": this.value,
+    "value": this.value,
   };
 }

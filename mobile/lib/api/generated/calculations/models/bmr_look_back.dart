@@ -3,12 +3,12 @@
 class BmrLookBack {
   const BmrLookBack({
     this.confidenceLabel,
-    this.days,
+    required this.days,
     this.estimate,
     this.plusMinus,
     this.sum,
     this.sumPlusMinus,
-    this.yours,
+    required this.yours,
     this.additionalProperties = const {},
   });
 
@@ -16,14 +16,14 @@ class BmrLookBack {
     confidenceLabel: json.containsKey("confidenceLabel")
         ? json["confidenceLabel"] as String?
         : null,
-    days: json.containsKey("days") ? json["days"] as int : null,
+    days: json["days"] as int,
     estimate: json.containsKey("estimate") ? json["estimate"] as num? : null,
     plusMinus: json.containsKey("plusMinus") ? json["plusMinus"] as num? : null,
     sum: json.containsKey("sum") ? json["sum"] as num? : null,
     sumPlusMinus: json.containsKey("sumPlusMinus")
         ? json["sumPlusMinus"] as num?
         : null,
-    yours: json.containsKey("yours") ? json["yours"] as bool : null,
+    yours: json["yours"] as bool,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -32,7 +32,7 @@ class BmrLookBack {
 
   final String? confidenceLabel;
 
-  final int? days;
+  final int days;
 
   final num? estimate;
 
@@ -42,7 +42,7 @@ class BmrLookBack {
 
   final num? sumPlusMinus;
 
-  final bool? yours;
+  final bool yours;
 
   static const _knownKeys = <String>{
     "confidenceLabel",
@@ -60,11 +60,11 @@ class BmrLookBack {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.confidenceLabel != null) "confidenceLabel": this.confidenceLabel,
-    if (this.days != null) "days": this.days,
+    "days": this.days,
     if (this.estimate != null) "estimate": this.estimate,
     if (this.plusMinus != null) "plusMinus": this.plusMinus,
     if (this.sum != null) "sum": this.sum,
     if (this.sumPlusMinus != null) "sumPlusMinus": this.sumPlusMinus,
-    if (this.yours != null) "yours": this.yours,
+    "yours": this.yours,
   };
 }

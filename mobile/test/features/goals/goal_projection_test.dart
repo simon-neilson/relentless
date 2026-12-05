@@ -18,6 +18,15 @@ List<ChartPoint> _days(int count, {DateTime? end}) {
 
 GoalProgress _goal({String? due = '2027-01-04', bool byDate = true}) =>
     GoalProgress(
+      actions: const [],
+      canBreakDown: false,
+      history: const [],
+      onDeficit: false,
+      parts: const [],
+      progress: 0,
+      severity: 0,
+      showOnToday: false,
+      streak: 0,
       cadence: byDate
           ? GoalProgressCadence.byDate
           : GoalProgressCadence.ongoing,

@@ -3,22 +3,23 @@
 import 'entry.dart';
 
 class EntriesResponse {
-  const EntriesResponse({this.entries, this.additionalProperties = const {}});
+  const EntriesResponse({
+    required this.entries,
+    this.additionalProperties = const {},
+  });
 
   factory EntriesResponse.fromJson(Map<String, Object?> json) =>
       EntriesResponse(
-        entries: json.containsKey("entries")
-            ? (json["entries"] as List<Object?>)
-                  .map((item) => Entry.fromJson(item as Map<String, Object?>))
-                  .toList()
-            : null,
+        entries: (json["entries"] as List<Object?>)
+            .map((item) => Entry.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<Entry>? entries;
+  final List<Entry> entries;
 
   static const _knownKeys = <String>{"entries"};
 
@@ -27,7 +28,6 @@ class EntriesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.entries != null)
-      "entries": this.entries?.map((item) => item.toJson()).toList(),
+    "entries": this.entries.map((item) => item.toJson()).toList(),
   };
 }

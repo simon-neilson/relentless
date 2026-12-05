@@ -57,8 +57,7 @@ class AppLockSettingsController extends Notifier<AppLockSettings> {
 
   Future<void> _save(SettingsResponse response) async {
     final values = {
-      for (final setting in response.settings ?? const <SettingValue>[])
-        setting.key: setting.value,
+      for (final setting in response.settings) setting.key: setting.value,
     };
     final settings = AppLockSettings(
       enabled: values[_enabledKey] as bool? ?? state.enabled,

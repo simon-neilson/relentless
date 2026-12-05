@@ -714,7 +714,7 @@ function exerciseColumns(summaries: Map<string, ExerciseSummary> | undefined): C
 }
 
 function ExerciseEditor({ draft, set, problems, row }: EditorProps<ExerciseDraft> & { row?: Exercise }) {
-  const { primary, secondary } = musclesLabel(row ?? {});
+  const { primary, secondary } = musclesLabel(row ?? { muscles: [] });
   const weighted = (row?.records ?? ['WEIGHT']).includes('WEIGHT');
   return (
     <>

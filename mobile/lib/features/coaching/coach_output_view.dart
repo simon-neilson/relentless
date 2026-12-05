@@ -32,12 +32,12 @@ class CoachOutputView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final stats = output.stats ?? const <StatRef>[];
-    final uncited = output.uncitedFigures ?? const <String>[];
+    final stats = output.stats;
+    final uncited = output.uncitedFigures;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final alert in output.alerts ?? const <MedicalAlert>[]) ...[
+        for (final alert in output.alerts) ...[
           MedicalAlertCard(alert: alert),
           const SizedBox(height: TokenSpace.s12),
         ],
@@ -46,7 +46,7 @@ class CoachOutputView extends StatelessWidget {
           chartBuilder: (chart) => ChartEmbed(chart: chart),
           previewBuilder: previewBuilder,
         ),
-        if ((output.proposals ?? const []).isNotEmpty) ...[
+        if ((output.proposals).isNotEmpty) ...[
           const SizedBox(height: TokenSpace.s8),
           Align(
             alignment: Alignment.centerLeft,

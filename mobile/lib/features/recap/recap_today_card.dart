@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
@@ -22,17 +21,15 @@ class RecapTodayCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final recap = ref.watch(weekRecapProvider('')).value;
-    if (recap == null ||
-        !(recap.onToday ?? false) ||
-        !(recap.hasStory ?? false)) {
+    if (recap == null || !(recap.onToday) || !(recap.hasStory)) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context);
-    final total = recap.goalsTotal ?? 0;
+    final total = recap.goalsTotal;
     final verdict = total == 0
-        ? l10n.recapDaysRecorded(recap.daysWithData ?? 0)
-        : l10n.recapGoalsOnTrack(recap.goalsOnTrack ?? 0, total);
-    final moment = recap.moments?.firstOrNull;
+        ? l10n.recapDaysRecorded(recap.daysWithData)
+        : l10n.recapGoalsOnTrack(recap.goalsOnTrack, total);
+    final moment = recap.moments.firstOrNull;
     return Semantics(
       button: true,
       label: l10n.recapTodayOpen,
@@ -47,10 +44,7 @@ class RecapTodayCard extends ConsumerWidget {
             child: Row(
               children: [
                 RecapRing(
-                  statuses: [
-                    for (final g in recap.goals ?? const <RecapGoal>[])
-                      g.status,
-                  ],
+                  statuses: [for (final g in recap.goals) g.status],
                   size: 64,
                   stroke: 8,
                   play: false,

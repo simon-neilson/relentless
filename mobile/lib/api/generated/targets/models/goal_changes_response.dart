@@ -2,24 +2,24 @@
 
 class GoalChangesResponse {
   const GoalChangesResponse({
-    this.checked,
-    this.waiting,
+    required this.checked,
+    required this.waiting,
     this.additionalProperties = const {},
   });
 
   factory GoalChangesResponse.fromJson(Map<String, Object?> json) =>
       GoalChangesResponse(
-        checked: json.containsKey("checked") ? json["checked"] as bool : null,
-        waiting: json.containsKey("waiting") ? json["waiting"] as int : null,
+        checked: json["checked"] as bool,
+        waiting: json["waiting"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final bool? checked;
+  final bool checked;
 
-  final int? waiting;
+  final int waiting;
 
   static const _knownKeys = <String>{"checked", "waiting"};
 
@@ -28,7 +28,7 @@ class GoalChangesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.checked != null) "checked": this.checked,
-    if (this.waiting != null) "waiting": this.waiting,
+    "checked": this.checked,
+    "waiting": this.waiting,
   };
 }

@@ -3,23 +3,22 @@
 import 'draft_summary.dart';
 
 class DraftsResponse {
-  const DraftsResponse({this.drafts, this.additionalProperties = const {}});
+  const DraftsResponse({
+    required this.drafts,
+    this.additionalProperties = const {},
+  });
 
   factory DraftsResponse.fromJson(Map<String, Object?> json) => DraftsResponse(
-    drafts: json.containsKey("drafts")
-        ? (json["drafts"] as List<Object?>)
-              .map(
-                (item) => DraftSummary.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    drafts: (json["drafts"] as List<Object?>)
+        .map((item) => DraftSummary.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<DraftSummary>? drafts;
+  final List<DraftSummary> drafts;
 
   static const _knownKeys = <String>{"drafts"};
 
@@ -28,7 +27,6 @@ class DraftsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.drafts != null)
-      "drafts": this.drafts?.map((item) => item.toJson()).toList(),
+    "drafts": this.drafts.map((item) => item.toJson()).toList(),
   };
 }

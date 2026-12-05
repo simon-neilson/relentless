@@ -24,6 +24,9 @@ Entry _food(
   EntryProvenance provenance = EntryProvenance.estimated,
   EntrySource source = EntrySource.chat,
 }) => Entry(
+  assumptions: const [],
+  deleted: false,
+  excluded: false,
   id: description,
   kind: EntryKind.food,
   description: description,
@@ -65,6 +68,9 @@ Entry _activity(
   EntryProvenance provenance = EntryProvenance.precise,
   EntrySource source = EntrySource.chat,
 }) => Entry(
+  assumptions: const [],
+  deleted: false,
+  excluded: false,
   id: description,
   kind: EntryKind.activity,
   description: description,
@@ -86,11 +92,15 @@ Entry _measurement(
   num? value,
   String? text,
 }) => Entry(
+  assumptions: const [],
+  deleted: false,
+  excluded: false,
   id: description,
   kind: EntryKind.measurement,
   description: description,
   source: EntrySource.chat,
   measurement: EntryMeasurement(
+    definitionVersion: 0,
     typeKey: type,
     value: value,
     text: text,

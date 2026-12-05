@@ -325,11 +325,11 @@ class _DayPage extends ConsumerWidget {
           const SizedBox(height: TokenLayout.cardGap),
           SectionLabel(l10n.dayTimeline),
           const SizedBox(height: TokenSpace.s8),
-          if ((value.entries ?? const []).isEmpty)
+          if ((value.entries).isEmpty)
             Text(l10n.dayNothingLogged, style: muted)
           else
             DayTimeline(
-              entries: _byTime(value.entries!),
+              entries: _byTime(value.entries),
               onEdit: (entry) => _edit(context, ref, entry),
             ),
           if (LogFeatures.bodyPhotos)

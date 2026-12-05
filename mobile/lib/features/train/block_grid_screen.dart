@@ -76,7 +76,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
   Widget _table(BuildContext context, BlockGrid grid) {
     final l10n = AppLocalizations.of(context);
     final unit = _unit;
-    final sessions = grid.sessions ?? const <BlockGridSession>[];
+    final sessions = grid.sessions;
     if (_first && sessions.isNotEmpty) {
       _open.add(sessions.first.sessionTemplateId ?? '');
       _first = false;
@@ -159,7 +159,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
           ),
         _NameCell.total(
           l10n.trainBlockTotal,
-          '${grid.sessionsDone ?? 0} / ${grid.sessionsPlanned ?? 0}',
+          '${grid.sessionsDone} / ${grid.sessionsPlanned}',
         ),
       ],
     ),
@@ -173,7 +173,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
     List<_Row> rows,
     WeightUnit unit,
   ) {
-    final weeks = grid.weeks ?? 0;
+    final weeks = grid.weeks;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Column(
@@ -196,14 +196,14 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
             ),
           Row(
             children: [
-              for (final week in grid.weekTotals ?? const <GridWeek>[])
+              for (final week in grid.weekTotals)
                 _ValueCell(
                   volume: week.volume,
                   unit: unit,
                   percent: week.percentChange,
                   note: l10n.trainSessionsOf(
-                    week.sessionsDone ?? 0,
-                    week.sessionsPlanned ?? 0,
+                    week.sessionsDone,
+                    week.sessionsPlanned,
                   ),
                   bold: true,
                 ),
@@ -240,9 +240,7 @@ class _BlockGridScreenState extends ConsumerState<BlockGridScreen> {
   }
 
   Widget _exerciseCell(BuildContext context, GridExercise e, int week) {
-    final cell = (e.cells ?? const <GridExerciseCell>[])
-        .where((c) => c.week == week)
-        .firstOrNull;
+    final cell = (e.cells).where((c) => c.week == week).firstOrNull;
     final l10n = AppLocalizations.of(context);
     final unit = _unit;
     // Each set as typed, with its unit when that isn't the default's.

@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { describe, expect, it } from 'vitest';
 import {
   bulkChanges,
@@ -22,10 +23,10 @@ const food = (id: string, kcal: number, status: DraftItem['status'] = 'INCLUDED'
   },
 });
 
-const draft: DraftView = {
+const draft: DraftView = fixture({
   days: [
-    { date: '2025-03-03', items: [food('a', 500), food('b', 300, 'EXCLUDED')] },
-    {
+    fixture({ date: '2025-03-03', items: [food('a', 500), food('b', 300, 'EXCLUDED')] }),
+    fixture({
       date: '2025-03-04',
       items: [
         food('c', 200, 'COMMITTED'),
@@ -35,9 +36,9 @@ const draft: DraftView = {
           entry: { kind: 'MEASUREMENT', measurement: { typeKey: 'weight', value: 80, unit: 'kg' } },
         },
       ],
-    },
+    }),
   ],
-};
+});
 
 describe('draft review', () => {
   it('names a day with its year when it isn’t this one', () => {

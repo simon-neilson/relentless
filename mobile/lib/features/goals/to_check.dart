@@ -153,7 +153,7 @@ class _Item extends ConsumerWidget {
     GoalProgress? goal,
   ) => [
     if (goal != null)
-      for (final action in item.actions ?? const <TodayCheckActionsItem>[])
+      for (final action in item.actions)
         _goalButton(context, ref, l10n, goal, action),
     if (item.draftId case final id?)
       TextButton(
@@ -168,7 +168,7 @@ class _Item extends ConsumerWidget {
       ])
         TextButton(
           key: ValueKey('toCheck-${item.key}-${answer.value}'),
-          onPressed: () => _decide(context, ref, id, version ?? 1, answer),
+          onPressed: () => _decide(context, ref, id, version, answer),
           child: Text(label),
         ),
     if (item.kind == TodayCheckKind.coachQuestion && item.day != null)

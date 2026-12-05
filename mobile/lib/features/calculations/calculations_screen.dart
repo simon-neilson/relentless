@@ -193,7 +193,7 @@ class _CalculationsScreenState extends ConsumerState<CalculationsScreen> {
     AppLocalizations l10n,
     ProfilesResponse response,
   ) {
-    final settings = response.settings ?? const <SettingValue>[];
+    final settings = response.settings;
     final groups = <String, List<SettingValue>>{};
     for (final setting in settings) {
       groups.putIfAbsent(_group(l10n, setting.key!), () => []).add(setting);
@@ -384,7 +384,7 @@ class _EditDialogState extends State<_EditDialog> {
       return;
     }
     final text = _text.text.trim();
-    if (text.isEmpty && (s.nullable ?? false)) {
+    if (text.isEmpty && (s.nullable)) {
       Navigator.pop(context, const _Choice(null));
       return;
     }
@@ -425,7 +425,7 @@ class _EditDialogState extends State<_EditDialog> {
               onChanged: (value) => setState(() => _choice = value),
               child: Column(
                 children: [
-                  for (final choice in s.choices ?? const <String>[])
+                  for (final choice in s.choices)
                     RadioListTile<Object?>(value: choice, title: Text(choice)),
                 ],
               ),
@@ -443,7 +443,7 @@ class _EditDialogState extends State<_EditDialog> {
                 helperText: [
                   if (s.min != null && s.max != null)
                     l10n.calcRange('${s.min}', '${s.max}'),
-                  if (s.nullable ?? false) l10n.calcLeaveEmpty,
+                  if (s.nullable) l10n.calcLeaveEmpty,
                 ].join(' · '),
                 errorText: _problem,
               ),
@@ -617,7 +617,7 @@ class _History extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final history = response.history ?? const <Profile>[];
+    final history = response.history;
     final dates = DateFormat('d MMM yyyy, h:mm a', 'en_AU');
     if (history.isEmpty) {
       return Text(
@@ -646,7 +646,7 @@ class _History extends StatelessWidget {
                       ),
                 style: TokenText.caption.copyWith(color: TokenColors.textMuted),
               ),
-              trailing: (profile.active ?? false)
+              trailing: (profile.active)
                   ? Text(
                       l10n.calcInEffect,
                       style: TokenText.caption.copyWith(

@@ -236,7 +236,7 @@ class TodayScreen extends ConsumerWidget {
   List<Widget> _comingUpCards(WidgetRef ref) => [
     // Dates from your calendars, never sessions (FR-SRC-08). Only there
     // when something is coming up, so it adds no gap otherwise.
-    if (ref.watch(comingUpProvider).value?.items?.isNotEmpty ?? false)
+    if (ref.watch(comingUpProvider).value?.items.isNotEmpty ?? false)
       const ComingUpCard(),
   ];
 
@@ -267,7 +267,7 @@ class TodayScreen extends ConsumerWidget {
       'budget' => [
         BudgetCard(
           day: value,
-          partial: value.partial ?? false,
+          partial: value.partial,
           hero: heroFree,
           holding: holding,
         ),
@@ -303,14 +303,14 @@ class TodayScreen extends ConsumerWidget {
   }) {
     if (goals == null) return null;
     final list = [
-      for (final goal in goals.goals ?? const <GoalProgress>[])
+      for (final goal in goals.goals)
         // A goal a shown standard card already covers isn't shown twice.
-        if ((goal.showOnToday ?? true) &&
+        if ((goal.showOnToday) &&
             !(goal.coveredBy != null && shown.contains(goal.coveredBy)))
           goal,
     ];
     // Every goal hidden or covered: nothing to add.
-    if (list.isEmpty && (goals.goals?.isNotEmpty ?? false)) return null;
+    if (list.isEmpty && (goals.goals.isNotEmpty)) return null;
     return GoalsCard(
       goals: list,
       date: date,

@@ -2,19 +2,17 @@
 
 class ImportSheetRow {
   const ImportSheetRow({
-    this.cells,
-    this.number,
+    required this.cells,
+    required this.number,
     this.sourceRef,
     this.additionalProperties = const {},
   });
 
   factory ImportSheetRow.fromJson(Map<String, Object?> json) => ImportSheetRow(
-    cells: json.containsKey("cells")
-        ? (json["cells"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    number: json.containsKey("number") ? json["number"] as int : null,
+    cells: (json["cells"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    number: json["number"] as int,
     sourceRef: json.containsKey("sourceRef")
         ? json["sourceRef"] as String?
         : null,
@@ -24,9 +22,9 @@ class ImportSheetRow {
     },
   );
 
-  final List<String>? cells;
+  final List<String> cells;
 
-  final int? number;
+  final int number;
 
   final String? sourceRef;
 
@@ -37,8 +35,8 @@ class ImportSheetRow {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.cells != null) "cells": this.cells?.map((item) => item).toList(),
-    if (this.number != null) "number": this.number,
+    "cells": this.cells.map((item) => item).toList(),
+    "number": this.number,
     if (this.sourceRef != null) "sourceRef": this.sourceRef,
   };
 }

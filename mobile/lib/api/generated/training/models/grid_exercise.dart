@@ -4,21 +4,16 @@ import 'grid_exercise_cell.dart';
 
 class GridExercise {
   const GridExercise({
-    this.cells,
+    required this.cells,
     this.exerciseId,
     this.name,
     this.additionalProperties = const {},
   });
 
   factory GridExercise.fromJson(Map<String, Object?> json) => GridExercise(
-    cells: json.containsKey("cells")
-        ? (json["cells"] as List<Object?>)
-              .map(
-                (item) =>
-                    GridExerciseCell.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    cells: (json["cells"] as List<Object?>)
+        .map((item) => GridExerciseCell.fromJson(item as Map<String, Object?>))
+        .toList(),
     exerciseId: json.containsKey("exerciseId")
         ? json["exerciseId"] as String
         : null,
@@ -29,7 +24,7 @@ class GridExercise {
     },
   );
 
-  final List<GridExerciseCell>? cells;
+  final List<GridExerciseCell> cells;
 
   final String? exerciseId;
 
@@ -42,8 +37,7 @@ class GridExercise {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.cells != null)
-      "cells": this.cells?.map((item) => item.toJson()).toList(),
+    "cells": this.cells.map((item) => item.toJson()).toList(),
     if (this.exerciseId != null) "exerciseId": this.exerciseId,
     if (this.name != null) "name": this.name,
   };

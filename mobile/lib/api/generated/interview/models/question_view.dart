@@ -4,14 +4,14 @@ import 'option_view.dart';
 
 class QuestionView {
   const QuestionView({
-    this.fields,
-    this.followUp,
+    required this.fields,
+    required this.followUp,
     this.id,
     this.itemKey,
     this.itemLabel,
     this.max,
     this.min,
-    this.options,
+    required this.options,
     this.prompt,
     this.type,
     this.unit,
@@ -20,12 +20,10 @@ class QuestionView {
   });
 
   factory QuestionView.fromJson(Map<String, Object?> json) => QuestionView(
-    fields: json.containsKey("fields")
-        ? (json["fields"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    followUp: json.containsKey("followUp") ? json["followUp"] as bool : null,
+    fields: (json["fields"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    followUp: json["followUp"] as bool,
     id: json.containsKey("id") ? json["id"] as String : null,
     itemKey: json.containsKey("itemKey") ? json["itemKey"] as String? : null,
     itemLabel: json.containsKey("itemLabel")
@@ -33,11 +31,9 @@ class QuestionView {
         : null,
     max: json.containsKey("max") ? json["max"] as num? : null,
     min: json.containsKey("min") ? json["min"] as num? : null,
-    options: json.containsKey("options")
-        ? (json["options"] as List<Object?>)
-              .map((item) => OptionView.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    options: (json["options"] as List<Object?>)
+        .map((item) => OptionView.fromJson(item as Map<String, Object?>))
+        .toList(),
     prompt: json.containsKey("prompt") ? json["prompt"] as String : null,
     type: json.containsKey("type") ? json["type"] as String : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
@@ -48,9 +44,9 @@ class QuestionView {
     },
   );
 
-  final List<String>? fields;
+  final List<String> fields;
 
-  final bool? followUp;
+  final bool followUp;
 
   final String? id;
 
@@ -62,7 +58,7 @@ class QuestionView {
 
   final num? min;
 
-  final List<OptionView>? options;
+  final List<OptionView> options;
 
   final String? prompt;
 
@@ -92,16 +88,14 @@ class QuestionView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.fields != null)
-      "fields": this.fields?.map((item) => item).toList(),
-    if (this.followUp != null) "followUp": this.followUp,
+    "fields": this.fields.map((item) => item).toList(),
+    "followUp": this.followUp,
     if (this.id != null) "id": this.id,
     if (this.itemKey != null) "itemKey": this.itemKey,
     if (this.itemLabel != null) "itemLabel": this.itemLabel,
     if (this.max != null) "max": this.max,
     if (this.min != null) "min": this.min,
-    if (this.options != null)
-      "options": this.options?.map((item) => item.toJson()).toList(),
+    "options": this.options.map((item) => item.toJson()).toList(),
     if (this.prompt != null) "prompt": this.prompt,
     if (this.type != null) "type": this.type,
     if (this.unit != null) "unit": this.unit,

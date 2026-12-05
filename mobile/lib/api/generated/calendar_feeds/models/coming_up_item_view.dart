@@ -9,7 +9,7 @@ class ComingUpItemView {
     this.day,
     this.feedId,
     this.feedName,
-    this.hidden,
+    required this.hidden,
     this.id,
     this.title,
     this.additionalProperties = const {},
@@ -30,7 +30,7 @@ class ComingUpItemView {
         feedName: json.containsKey("feedName")
             ? json["feedName"] as String
             : null,
-        hidden: json.containsKey("hidden") ? json["hidden"] as bool : null,
+        hidden: json["hidden"] as bool,
         id: json.containsKey("id") ? json["id"] as String : null,
         title: json.containsKey("title") ? json["title"] as String : null,
         additionalProperties: {
@@ -50,7 +50,7 @@ class ComingUpItemView {
 
   final String? feedName;
 
-  final bool? hidden;
+  final bool hidden;
 
   final String? id;
 
@@ -77,7 +77,7 @@ class ComingUpItemView {
     if (this.day != null) "day": this.day,
     if (this.feedId != null) "feedId": this.feedId,
     if (this.feedName != null) "feedName": this.feedName,
-    if (this.hidden != null) "hidden": this.hidden,
+    "hidden": this.hidden,
     if (this.id != null) "id": this.id,
     if (this.title != null) "title": this.title,
   };

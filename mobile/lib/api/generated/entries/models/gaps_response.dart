@@ -2,27 +2,25 @@
 
 class GapsResponse {
   const GapsResponse({
-    this.days,
-    this.windowDays,
+    required this.days,
+    required this.windowDays,
     this.additionalProperties = const {},
   });
 
   factory GapsResponse.fromJson(Map<String, Object?> json) => GapsResponse(
-    days: json.containsKey("days")
-        ? (json["days"] as List<Object?>).map((item) => item as String).toList()
-        : null,
-    windowDays: json.containsKey("windowDays")
-        ? json["windowDays"] as int
-        : null,
+    days: (json["days"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    windowDays: json["windowDays"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<String>? days;
+  final List<String> days;
 
-  final int? windowDays;
+  final int windowDays;
 
   static const _knownKeys = <String>{"days", "windowDays"};
 
@@ -31,7 +29,7 @@ class GapsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.days != null) "days": this.days?.map((item) => item).toList(),
-    if (this.windowDays != null) "windowDays": this.windowDays,
+    "days": this.days.map((item) => item).toList(),
+    "windowDays": this.windowDays,
   };
 }

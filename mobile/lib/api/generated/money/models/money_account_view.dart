@@ -2,12 +2,12 @@
 
 class MoneyAccountView {
   const MoneyAccountView({
-    this.archived,
+    required this.archived,
     this.balanceCents,
-    this.countsAsSavings,
+    required this.countsAsSavings,
     this.coveredTo,
     this.id,
-    this.keptByHand,
+    required this.keptByHand,
     this.kind,
     this.last4,
     this.name,
@@ -18,22 +18,16 @@ class MoneyAccountView {
 
   factory MoneyAccountView.fromJson(Map<String, Object?> json) =>
       MoneyAccountView(
-        archived: json.containsKey("archived")
-            ? json["archived"] as bool
-            : null,
+        archived: json["archived"] as bool,
         balanceCents: json.containsKey("balanceCents")
             ? json["balanceCents"] as int?
             : null,
-        countsAsSavings: json.containsKey("countsAsSavings")
-            ? json["countsAsSavings"] as bool
-            : null,
+        countsAsSavings: json["countsAsSavings"] as bool,
         coveredTo: json.containsKey("coveredTo")
             ? json["coveredTo"] as String?
             : null,
         id: json.containsKey("id") ? json["id"] as String : null,
-        keptByHand: json.containsKey("keptByHand")
-            ? json["keptByHand"] as bool
-            : null,
+        keptByHand: json["keptByHand"] as bool,
         kind: json.containsKey("kind") ? json["kind"] as String : null,
         last4: json.containsKey("last4") ? json["last4"] as String? : null,
         name: json.containsKey("name") ? json["name"] as String : null,
@@ -49,17 +43,17 @@ class MoneyAccountView {
         },
       );
 
-  final bool? archived;
+  final bool archived;
 
   final int? balanceCents;
 
-  final bool? countsAsSavings;
+  final bool countsAsSavings;
 
   final String? coveredTo;
 
   final String? id;
 
-  final bool? keptByHand;
+  final bool keptByHand;
 
   final String? kind;
 
@@ -90,12 +84,12 @@ class MoneyAccountView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.archived != null) "archived": this.archived,
+    "archived": this.archived,
     if (this.balanceCents != null) "balanceCents": this.balanceCents,
-    if (this.countsAsSavings != null) "countsAsSavings": this.countsAsSavings,
+    "countsAsSavings": this.countsAsSavings,
     if (this.coveredTo != null) "coveredTo": this.coveredTo,
     if (this.id != null) "id": this.id,
-    if (this.keptByHand != null) "keptByHand": this.keptByHand,
+    "keptByHand": this.keptByHand,
     if (this.kind != null) "kind": this.kind,
     if (this.last4 != null) "last4": this.last4,
     if (this.name != null) "name": this.name,

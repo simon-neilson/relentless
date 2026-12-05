@@ -82,8 +82,8 @@ class EstimateScreen extends ConsumerWidget {
   ) {
     final equation = e.equation!;
     final latest = e.latest;
-    final decimals = (equation.decimals ?? 0).toInt();
-    final points = e.points ?? const <EstimatePoint>[];
+    final decimals = (equation.decimals).toInt();
+    final points = e.points;
     return [
       const _EstimatedBadge(),
       const SizedBox(height: TokenSpace.s8),
@@ -115,12 +115,11 @@ class EstimateScreen extends ConsumerWidget {
   ) {
     final latest = e.latest;
     return [
-      if (e.mayBeMuscle ?? false) ...[
+      if (e.mayBeMuscle) ...[
         _MuscleCard(equation: equation, change: e.change),
         const SizedBox(height: TokenLayout.cardGap),
       ],
-      if (e.change case final change?
-          when (change.drivers ?? []).isNotEmpty) ...[
+      if (e.change case final change? when (change.drivers).isNotEmpty) ...[
         _Drivers(change: change, decimals: decimals),
         const SizedBox(height: TokenLayout.cardGap),
       ],
@@ -175,7 +174,7 @@ class EstimateScreen extends ConsumerWidget {
     num value,
   ) {
     final unit = equation.unit ?? '';
-    final decimals = (equation.decimals ?? 0).toInt();
+    final decimals = (equation.decimals).toInt();
     String fmt(num? v) => v == null ? '–' : _number(v, decimals);
     return [
       Text.rich(
@@ -197,13 +196,10 @@ class EstimateScreen extends ConsumerWidget {
       ),
       const SizedBox(height: TokenSpace.s4),
       Text(
-        l10n.estimateFrom(
-          _inputNames(latest.terms ?? const []),
-          _date(latest.date),
-        ),
+        l10n.estimateFrom(_inputNames(latest.terms), _date(latest.date)),
         style: TokenText.caption.copyWith(color: TokenColors.textMuted),
       ),
-      for (final caution in latest.cautions ?? const <String>[])
+      for (final caution in latest.cautions)
         _Warning(text: _caution(l10n, caution)),
       Align(
         alignment: Alignment.centerLeft,
@@ -248,8 +244,8 @@ class EstimateScreen extends ConsumerWidget {
                 size: Size.infinite,
                 painter: EstimateChartPainter(
                   points: points,
-                  scans: e.scans ?? const [],
-                  lines: equation.lines ?? const [],
+                  scans: e.scans,
+                  lines: equation.lines,
                   decimals: decimals,
                 ),
               ),
@@ -277,7 +273,7 @@ class EstimateScreen extends ConsumerWidget {
                   ),
                   label: l10n.estimateLegendRange,
                 ),
-              if ((e.scans ?? const []).isNotEmpty)
+              if ((e.scans).isNotEmpty)
                 _Legend(
                   sample: Transform.rotate(
                     angle: math.pi / 4,
@@ -311,26 +307,22 @@ class EstimateScreen extends ConsumerWidget {
           Expanded(
             child: MetricTile(
               label: l10n.estimateSince(_date(change.from)),
-              value: _signed(change.change ?? 0, decimals),
+              value: _signed(change.change, decimals),
               unit: _unit(unit),
               note: _mostly(l10n, change),
             ),
           ),
         if (e.change != null && e.companion?.latest != null)
           const SizedBox(width: TokenSpace.s10),
-        if (e.companion case EstimateResponseCompanion(:final latest?)
-            when latest.value != null)
+        if (e.companion case EstimateResponseCompanion(:final latest?))
           Expanded(
             child: MetricTile(
               label: e.companion!.label ?? '',
-              value: _number(
-                latest.value!,
-                (e.companion!.decimals ?? 2).toInt(),
-              ),
-              note: (e.companion!.lines ?? const []).isEmpty
+              value: _number(latest.value, (e.companion!.decimals).toInt()),
+              note: (e.companion!.lines).isEmpty
                   ? null
                   : l10n.estimateLineAt(
-                      _number(e.companion!.lines!.first.value ?? 0, 1),
+                      _number(e.companion!.lines.first.value, 1),
                     ),
             ),
           ),
@@ -339,16 +331,14 @@ class EstimateScreen extends ConsumerWidget {
   }
 
   String _mostly(AppLocalizations l10n, EstimateResponseChange change) {
-    final drivers = [...?change.drivers]
-      ..sort(
-        (a, b) =>
-            (b.contribution ?? 0).abs().compareTo((a.contribution ?? 0).abs()),
-      );
+    final drivers = [
+      ...change.drivers,
+    ]..sort((a, b) => (b.contribution).abs().compareTo((a.contribution).abs()));
     if (drivers.isEmpty) return '';
     final top = drivers.first;
     return l10n.estimateMostly(
       (top.label ?? '').toLowerCase(),
-      '${_signed(top.inputChange ?? 0, 1)} ${top.unit ?? ''}'.trim(),
+      '${_signed(top.inputChange, 1)} ${top.unit ?? ''}'.trim(),
     );
   }
 }

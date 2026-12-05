@@ -39,7 +39,7 @@ class SharingScreen extends ConsumerWidget {
     final room =
         value != null &&
         value.available == true &&
-        (value.shares?.length ?? 0) < (value.maxManagers ?? 0);
+        (value.shares.length) < (value.maxManagers);
 
     return ScreenBackground(
       child: Scaffold(
@@ -104,22 +104,19 @@ class SharingScreen extends ConsumerWidget {
       Text(response.unavailableReason!, style: TokenText.bodyS),
       const SizedBox(height: TokenLayout.cardGap),
     ],
-    for (final share in response.shares ?? const <SharingEntry>[])
+    for (final share in response.shares)
       Padding(
         padding: const EdgeInsets.only(bottom: TokenLayout.cardGap),
-        child: _ShareCard(
-          share: share,
-          categories: response.categories ?? const [],
-        ),
+        child: _ShareCard(share: share, categories: response.categories),
       ),
-    if ((response.shares ?? const []).isEmpty)
+    if ((response.shares).isEmpty)
       Text(
         l10n.sharingNoOne,
         style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
       ),
     if (response.available == true && !room)
       Text(
-        l10n.sharingFull(response.maxManagers ?? 0),
+        l10n.sharingFull(response.maxManagers),
         style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
       ),
   ];
@@ -265,10 +262,8 @@ class _ChangeSheet extends ConsumerStatefulWidget {
 }
 
 class _ChangeSheetState extends ConsumerState<_ChangeSheet> {
-  late Set<String> _chosen = {
-    for (final c in widget.share.categories ?? const <SharingCategory>[]) ?c.id,
-  };
-  late bool _body = widget.share.body ?? false;
+  late Set<String> _chosen = {for (final c in widget.share.categories) ?c.id};
+  late bool _body = widget.share.body;
   bool _saving = false;
   String? _problem;
 

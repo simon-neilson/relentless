@@ -118,8 +118,7 @@ class _ItemInput extends StatelessWidget {
       spacing: TokenSpace.s8,
       runSpacing: TokenSpace.s8,
       children: [
-        for (final option
-            in answer.item.options ?? const <BlockInterviewOption>[])
+        for (final option in answer.item.options)
           if (answer.type == 'single_choice')
             ChoiceChip(
               label: Text(option.label ?? ''),

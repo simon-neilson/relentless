@@ -50,7 +50,7 @@ void main() {
     await api.consents.postMeConsents(
       body: RecordConsentsRequest(
         decisions: [
-          for (final consent in current.consents ?? const <ConsentStatus>[])
+          for (final consent in current.consents)
             if (wanted.contains(consent.kind?.toJson()))
               ConsentDecision(
                 kind: ConsentDecisionKind.fromJson(consent.kind!.toJson()),
@@ -279,10 +279,10 @@ void main() {
     final view = await api.training.getWorkoutsById(id: workoutId);
     expect(view.status?.toJson(), 'FINISHED');
     expect(view.notes, 'Felt strong');
-    final entry = view.exercises!.single;
+    final entry = view.exercises.single;
     expect(entry.id, entryId);
     expect(entry.warmupSets, 1);
-    final set = entry.sets!.firstWhere((s) => s.id == setId);
+    final set = entry.sets.firstWhere((s) => s.id == setId);
     expect(set.done, isTrue);
     expect(set.loadEntered, 62.5);
     expect(set.reps, 7);

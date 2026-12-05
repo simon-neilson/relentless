@@ -4,33 +4,26 @@ import 'consent_status.dart';
 
 class ConsentsResponse {
   const ConsentsResponse({
-    this.complete,
-    this.consents,
+    required this.complete,
+    required this.consents,
     this.additionalProperties = const {},
   });
 
   factory ConsentsResponse.fromJson(Map<String, Object?> json) =>
       ConsentsResponse(
-        complete: json.containsKey("complete")
-            ? json["complete"] as bool
-            : null,
-        consents: json.containsKey("consents")
-            ? (json["consents"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        ConsentStatus.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        complete: json["complete"] as bool,
+        consents: (json["consents"] as List<Object?>)
+            .map((item) => ConsentStatus.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final bool? complete;
+  final bool complete;
 
-  final List<ConsentStatus>? consents;
+  final List<ConsentStatus> consents;
 
   static const _knownKeys = <String>{"complete", "consents"};
 
@@ -39,8 +32,7 @@ class ConsentsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.complete != null) "complete": this.complete,
-    if (this.consents != null)
-      "consents": this.consents?.map((item) => item.toJson()).toList(),
+    "complete": this.complete,
+    "consents": this.consents.map((item) => item.toJson()).toList(),
   };
 }

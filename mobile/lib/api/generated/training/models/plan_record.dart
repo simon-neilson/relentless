@@ -8,8 +8,8 @@ class PlanRecord {
   const PlanRecord({
     this.name,
     this.plan,
-    this.planned,
-    this.sessions,
+    required this.planned,
+    required this.sessions,
     this.since,
     this.additionalProperties = const {},
   });
@@ -19,19 +19,14 @@ class PlanRecord {
     plan: json.containsKey("plan")
         ? ClinicianPlan.fromJson(json["plan"] as Map<String, Object?>)
         : null,
-    planned: json.containsKey("planned")
-        ? (json["planned"] as List<Object?>)
-              .map(
-                (item) =>
-                    TemplateExerciseItem.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    sessions: json.containsKey("sessions")
-        ? (json["sessions"] as List<Object?>)
-              .map((item) => WorkoutView.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    planned: (json["planned"] as List<Object?>)
+        .map(
+          (item) => TemplateExerciseItem.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
+    sessions: (json["sessions"] as List<Object?>)
+        .map((item) => WorkoutView.fromJson(item as Map<String, Object?>))
+        .toList(),
     since: json.containsKey("since") ? json["since"] as String? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -43,9 +38,9 @@ class PlanRecord {
 
   final ClinicianPlan? plan;
 
-  final List<TemplateExerciseItem>? planned;
+  final List<TemplateExerciseItem> planned;
 
-  final List<WorkoutView>? sessions;
+  final List<WorkoutView> sessions;
 
   final String? since;
 
@@ -64,10 +59,8 @@ class PlanRecord {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.name != null) "name": this.name,
     if (this.plan != null) "plan": this.plan?.toJson(),
-    if (this.planned != null)
-      "planned": this.planned?.map((item) => item.toJson()).toList(),
-    if (this.sessions != null)
-      "sessions": this.sessions?.map((item) => item.toJson()).toList(),
+    "planned": this.planned.map((item) => item.toJson()).toList(),
+    "sessions": this.sessions.map((item) => item.toJson()).toList(),
     if (this.since != null) "since": this.since,
   };
 }

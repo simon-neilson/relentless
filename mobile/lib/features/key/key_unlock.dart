@@ -94,7 +94,7 @@ class KeyUnlocker {
   Future<void> unlockWithRecoveryCode(String code) async {
     final status = await _api.getMeKey();
     final recovery = status.copies
-        ?.where((copy) => copy.kind == KeyCopyViewKind.recovery)
+        .where((copy) => copy.kind == KeyCopyViewKind.recovery)
         .firstOrNull;
     if (recovery?.id == null) throw const NoRecoveryCode();
     _store.useForNow('${recovery!.id}.${recoverySecret(code)}');
@@ -110,7 +110,7 @@ class KeyUnlocker {
   Future<List<KeyCopyView>> passkeyCopies() async {
     final status = await _api.getMeKey();
     return [
-      for (final copy in status.copies ?? const <KeyCopyView>[])
+      for (final copy in status.copies)
         if (copy.kind == KeyCopyViewKind.passkey &&
             copy.id != null &&
             copy.credentialId != null)

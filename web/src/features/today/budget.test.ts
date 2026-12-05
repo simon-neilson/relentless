@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { describe, expect, it } from 'vitest';
 import type { CalorieBudget, DayResponse, GoalProgress } from '../../api/types';
 import { energyBudget, holdsWeight, isHoldingSteady, levelInWords } from './budget';
@@ -27,6 +28,7 @@ const deficit500 = {
   comparator: 'atMost',
   value: -500,
   unit: 'kcal',
+  byDefault: false,
 };
 
 interface BudgetCase {
@@ -94,7 +96,9 @@ describe('holding steady', () => {
     expect(holdsWeight([hold])).toBe(true);
     expect(isHoldingSteady(day({}), [hold])).toBe(true);
     expect(isHoldingSteady(day({ targets: [deficit500], budget: sent(500) }), [hold])).toBe(false);
-    expect(isHoldingSteady(day({ targets: [{ ...deficit500, value: 0 }], budget: sent(0) }), [])).toBe(true);
+    expect(
+      isHoldingSteady(day({ targets: [fixture({ ...deficit500, value: 0 })], budget: sent(0) }), []),
+    ).toBe(true);
   });
 
   it('is not holding for a loss by a date that started above the range', () => {

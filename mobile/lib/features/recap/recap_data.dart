@@ -26,7 +26,7 @@ final weekRecapProvider = FutureProvider.autoDispose.family<WeekRecap, String>((
 /// loads or if it can't.
 final recapOnTodayProvider = Provider.autoDispose<bool>((ref) {
   final recap = ref.watch(weekRecapProvider('')).value;
-  return recap != null && (recap.onToday ?? false) && (recap.hasStory ?? false);
+  return recap != null && (recap.onToday) && (recap.hasStory);
 });
 
 /// The weeks with a story, newest first, for Earlier weeks.

@@ -16,7 +16,7 @@ class HistorySet {
     this.loadEntered,
     this.reps,
     this.rpe,
-    this.setNo,
+    required this.setNo,
     this.value,
     this.workoutExerciseId,
     this.additionalProperties = const {},
@@ -48,7 +48,7 @@ class HistorySet {
         : null,
     reps: json.containsKey("reps") ? json["reps"] as int? : null,
     rpe: json.containsKey("rpe") ? json["rpe"] as num? : null,
-    setNo: json.containsKey("setNo") ? json["setNo"] as int : null,
+    setNo: json["setNo"] as int,
     value: json.containsKey("value") ? json["value"] as num? : null,
     workoutExerciseId: json.containsKey("workoutExerciseId")
         ? json["workoutExerciseId"] as String
@@ -81,7 +81,7 @@ class HistorySet {
 
   final num? rpe;
 
-  final int? setNo;
+  final int setNo;
 
   final num? value;
 
@@ -120,7 +120,7 @@ class HistorySet {
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.reps != null) "reps": this.reps,
     if (this.rpe != null) "rpe": this.rpe,
-    if (this.setNo != null) "setNo": this.setNo,
+    "setNo": this.setNo,
     if (this.value != null) "value": this.value,
     if (this.workoutExerciseId != null)
       "workoutExerciseId": this.workoutExerciseId,

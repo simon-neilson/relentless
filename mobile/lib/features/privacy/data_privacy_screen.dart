@@ -450,8 +450,7 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
           padding: EdgeInsets.zero,
           child: Column(
             children: [
-              for (final (index, consent)
-                  in (response.consents ?? const []).indexed) ...[
+              for (final (index, consent) in (response.consents).indexed) ...[
                 if (index > 0) const Divider(height: 1),
                 _consentRow(l10n, consent),
               ],
@@ -480,9 +479,9 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
         leading: const Icon(LucideIcons.users),
         title: Text(l10n.sharingTitle),
         subtitle: Text(
-          (sharing.shares ?? const []).isEmpty
+          (sharing.shares).isEmpty
               ? l10n.sharingTileNoOne
-              : l10n.sharingTileCount(sharing.shares!.length),
+              : l10n.sharingTileCount(sharing.shares.length),
         ),
         trailing: const Icon(LucideIcons.chevronRight),
         onTap: () => context.push(AppRoutes.sharing),
@@ -585,7 +584,7 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
     final status = switch (consent) {
       ConsentStatus(current: true, :final grantedAt?) =>
         l10n.privacyConsentAgreed(
-          consent.grantedVersion ?? consent.currentVersion ?? 1,
+          consent.grantedVersion ?? consent.currentVersion,
           _shownDate.format(grantedAt.toLocal()),
         ),
       ConsentStatus(:final withdrawnAt?) => l10n.privacyConsentWithdrawn(

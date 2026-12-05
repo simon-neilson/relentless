@@ -3,19 +3,17 @@
 class Point {
   const Point({
     this.date,
-    this.partial,
-    this.reconstructed,
-    this.value,
+    required this.partial,
+    required this.reconstructed,
+    required this.value,
     this.additionalProperties = const {},
   });
 
   factory Point.fromJson(Map<String, Object?> json) => Point(
     date: json.containsKey("date") ? json["date"] as String : null,
-    partial: json.containsKey("partial") ? json["partial"] as bool : null,
-    reconstructed: json.containsKey("reconstructed")
-        ? json["reconstructed"] as bool
-        : null,
-    value: json.containsKey("value") ? json["value"] as num : null,
+    partial: json["partial"] as bool,
+    reconstructed: json["reconstructed"] as bool,
+    value: json["value"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -24,11 +22,11 @@ class Point {
 
   final String? date;
 
-  final bool? partial;
+  final bool partial;
 
-  final bool? reconstructed;
+  final bool reconstructed;
 
-  final num? value;
+  final num value;
 
   static const _knownKeys = <String>{
     "date",
@@ -43,8 +41,8 @@ class Point {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.date != null) "date": this.date,
-    if (this.partial != null) "partial": this.partial,
-    if (this.reconstructed != null) "reconstructed": this.reconstructed,
-    if (this.value != null) "value": this.value,
+    "partial": this.partial,
+    "reconstructed": this.reconstructed,
+    "value": this.value,
   };
 }

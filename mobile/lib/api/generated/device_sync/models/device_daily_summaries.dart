@@ -3,26 +3,26 @@
 import 'device_daily_summary.dart';
 
 class DeviceDailySummaries {
-  const DeviceDailySummaries({this.days, this.additionalProperties = const {}});
+  const DeviceDailySummaries({
+    required this.days,
+    this.additionalProperties = const {},
+  });
 
   factory DeviceDailySummaries.fromJson(Map<String, Object?> json) =>
       DeviceDailySummaries(
-        days: json.containsKey("days")
-            ? (json["days"] as List<Object?>)
-                  .map(
-                    (item) => DeviceDailySummary.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        days: (json["days"] as List<Object?>)
+            .map(
+              (item) =>
+                  DeviceDailySummary.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<DeviceDailySummary>? days;
+  final List<DeviceDailySummary> days;
 
   static const _knownKeys = <String>{"days"};
 
@@ -31,7 +31,6 @@ class DeviceDailySummaries {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
+    "days": this.days.map((item) => item.toJson()).toList(),
   };
 }

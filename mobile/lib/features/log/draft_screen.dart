@@ -248,8 +248,8 @@ class _DraftScreenState extends ConsumerState<DraftScreen> {
   }
 
   Widget _review(AppLocalizations l10n, DraftView draft) {
-    final days = draft.days ?? const <DraftDay>[];
-    final proposals = draft.proposals ?? const <DraftProposal>[];
+    final days = draft.days;
+    final proposals = draft.proposals;
     final open = draft.status == DraftViewStatus.open;
     final anyLeft = days.any((day) => day.committed != true);
     return Column(
@@ -392,7 +392,7 @@ class _DayCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: TokenSpace.s4),
-          for (final item in day.items ?? const <DraftItemView>[])
+          for (final item in day.items)
             _ItemRow(
               item: item,
               enabled: enabled && !committed,
@@ -425,7 +425,7 @@ class _ItemRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final input = item.entry;
-    final entry = input == null ? null : Entry.fromJson(input.toJson());
+    final entry = input == null ? null : entryOfDraft(input);
     final excluded = item.status == DraftItemViewStatus.excluded;
     final saved = item.status == DraftItemViewStatus.committed;
     final note = item.note;
@@ -631,4 +631,21 @@ class _DraftItemSheetState extends State<_DraftItemSheet> {
       ],
     );
   }
+}
+
+/// A drafted item as an entry, so it shows in the same row as a saved one.
+///
+/// It isn't saved yet, so the fields only a saved entry has are plain: not
+/// deleted or left out, no assumptions unless the draft has some, and a
+/// measurement on its type's first definition.
+Entry entryOfDraft(EntryInput input) {
+  final json = input.toJson();
+  return Entry.fromJson({
+    ...json,
+    'deleted': false,
+    'excluded': false,
+    'assumptions': json['assumptions'] ?? const <String>[],
+    if (json['measurement'] case final Map<String, Object?> measurement)
+      'measurement': {...measurement, 'definitionVersion': 1},
+  });
 }

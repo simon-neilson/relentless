@@ -20,7 +20,7 @@ class TargetVersion {
     this.validTo,
     this.value,
     this.valueHigh,
-    this.version,
+    required this.version,
     this.additionalProperties = const {},
   });
 
@@ -50,7 +50,7 @@ class TargetVersion {
     validTo: json.containsKey("validTo") ? json["validTo"] as String? : null,
     value: json.containsKey("value") ? json["value"] as num : null,
     valueHigh: json.containsKey("valueHigh") ? json["valueHigh"] as num? : null,
-    version: json.containsKey("version") ? json["version"] as int : null,
+    version: json["version"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -83,7 +83,7 @@ class TargetVersion {
 
   final num? valueHigh;
 
-  final int? version;
+  final int version;
 
   static const _knownKeys = <String>{
     "cadence",
@@ -121,6 +121,6 @@ class TargetVersion {
     if (this.validTo != null) "validTo": this.validTo,
     if (this.value != null) "value": this.value,
     if (this.valueHigh != null) "valueHigh": this.valueHigh,
-    if (this.version != null) "version": this.version,
+    "version": this.version,
   };
 }

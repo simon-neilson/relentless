@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import 'api_spec.dart';
 import 'fake_stats.dart';
 
 /// Stands in for the API: answers requests from canned handlers, in-process,
@@ -788,14 +789,52 @@ class FakeBackend implements HttpClientAdapter {
         request.authorization == null) {
       return ResponseBody.fromString('', 401);
     }
-    if (slowHandlers[request.key] case final slow?) return slow(request);
+    if (slowHandlers[request.key] case final slow?) {
+      return _complete(options, await slow(request));
+    }
     final handler =
         handlers[request.key] ??
         prefixHandlers.entries
             .where((entry) => request.key.startsWith(entry.key))
             .map((entry) => entry.value)
             .firstOrNull;
-    return handler == null ? problem(404, 'Not found.') : handler(request);
+    return handler == null
+        ? problem(404, 'Not found.')
+        : _complete(options, handler(request));
+  }
+
+  /// [response] with every field the API always sends, so a handler need only
+  /// give the fields its tests read (see [ApiSpec]).
+  static Future<ResponseBody> _complete(
+    RequestOptions options,
+    ResponseBody response,
+  ) async {
+    final type = response.headers[Headers.contentTypeHeader]?.firstOrNull;
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        type == null ||
+        !type.startsWith('application/json')) {
+      return response;
+    }
+    final bytes = await response.stream.expand((chunk) => chunk).toList();
+    if (bytes.isEmpty) {
+      return ResponseBody.fromBytes(
+        bytes,
+        response.statusCode,
+        headers: response.headers,
+      );
+    }
+    final body = ApiSpec.instance.completeResponse(
+      options.method,
+      Uri.parse(options.path).path,
+      response.statusCode,
+      jsonDecode(utf8.decode(bytes)),
+    );
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      response.statusCode,
+      headers: response.headers,
+    );
   }
 
   @override

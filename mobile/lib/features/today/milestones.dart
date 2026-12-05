@@ -34,7 +34,7 @@ GoalMilestone? nextMilestone(GoalProgress goal) {
   final m = goal.milestones;
   final next = m?.next;
   if (m == null || next == null) return null;
-  for (final item in m.items ?? const <GoalMilestone>[]) {
+  for (final item in m.items) {
     if (item.number == next) return item;
   }
   return null;
@@ -46,7 +46,7 @@ String? milestoneLead(AppLocalizations l10n, GoalProgress goal) {
   final next = nextMilestone(goal);
   if (m == null) return null;
   if (next == null) return l10n.milestoneAllReached;
-  return l10n.milestoneOf(next.number ?? 0, m.count ?? 0);
+  return l10n.milestoneOf(next.number, m.count);
 }
 
 /// The figure against the next milestone: "101.9 → 101.7 kg by 29 Jan".
@@ -210,10 +210,7 @@ class MilestoneDetail extends StatelessWidget {
           l10n.milestoneNeeded,
           l10n.goalPerWeek('${StatsFormat.change(needed)} $unit'.trim()),
         ),
-      (
-        l10n.milestonesLabel,
-        l10n.milestonesReached(m.reached ?? 0, m.count ?? 0),
-      ),
+      (l10n.milestonesLabel, l10n.milestonesReached(m.reached, m.count)),
     ];
   }
 
@@ -235,7 +232,7 @@ class MilestoneDetail extends StatelessWidget {
                 const SizedBox(width: TokenSpace.s8),
                 Expanded(
                   child: Text(
-                    item.last ?? false
+                    item.last
                         ? '${l10n.milestoneTheGoal} · ${_amount(item.value, unit)}'
                         : l10n.milestoneNextValue(
                             _amount(item.value, unit),
@@ -272,7 +269,7 @@ class MilestoneDetail extends StatelessWidget {
       ),
       GoalMilestoneState.passed => l10n.milestonePassed,
       GoalMilestoneState.next => l10n.milestoneIsNext,
-      _ => item.last ?? false ? _date(item.due) : l10n.milestoneToCome,
+      _ => item.last ? _date(item.due) : l10n.milestoneToCome,
     };
   }
 }
@@ -314,7 +311,7 @@ class GoalActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final actions = goal.actions ?? const <GoalProgressActionsItem>[];
+    final actions = goal.actions;
     if (actions.isEmpty) return const SizedBox.shrink();
     final prompt = switch (actions.first) {
       GoalProgressActionsItem.keep => l10n.goalReachedPrompt,

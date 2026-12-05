@@ -7,10 +7,10 @@ import 'setting_value_type.dart';
 
 class SettingValue {
   const SettingValue({
-    this.also,
+    required this.also,
     this.category,
-    this.choices,
-    this.clients,
+    required this.choices,
+    required this.clients,
 
     /// The default from settings/defaults.yml
     this.defaultValue,
@@ -22,8 +22,8 @@ class SettingValue {
     this.level,
     this.max,
     this.min,
-    this.nullable,
-    this.overridden,
+    required this.nullable,
+    required this.overridden,
     this.title,
     this.type,
 
@@ -33,22 +33,18 @@ class SettingValue {
   });
 
   factory SettingValue.fromJson(Map<String, Object?> json) => SettingValue(
-    also: json.containsKey("also")
-        ? (json["also"] as List<Object?>).map((item) => item as String).toList()
-        : null,
+    also: (json["also"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     category: json.containsKey("category")
         ? SettingValueCategory.fromJson(json["category"])
         : null,
-    choices: json.containsKey("choices")
-        ? (json["choices"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    clients: json.containsKey("clients")
-        ? (json["clients"] as List<Object?>)
-              .map((item) => SettingValueClientsItem.fromJson(item))
-              .toList()
-        : null,
+    choices: (json["choices"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    clients: (json["clients"] as List<Object?>)
+        .map((item) => SettingValueClientsItem.fromJson(item))
+        .toList(),
     defaultValue: json.containsKey("defaultValue")
         ? json["defaultValue"]
         : null,
@@ -62,10 +58,8 @@ class SettingValue {
         : null,
     max: json.containsKey("max") ? json["max"] as num? : null,
     min: json.containsKey("min") ? json["min"] as num? : null,
-    nullable: json.containsKey("nullable") ? json["nullable"] as bool : null,
-    overridden: json.containsKey("overridden")
-        ? json["overridden"] as bool
-        : null,
+    nullable: json["nullable"] as bool,
+    overridden: json["overridden"] as bool,
     title: json.containsKey("title") ? json["title"] as String : null,
     type: json.containsKey("type")
         ? SettingValueType.fromJson(json["type"])
@@ -77,13 +71,13 @@ class SettingValue {
     },
   );
 
-  final List<String>? also;
+  final List<String> also;
 
   final SettingValueCategory? category;
 
-  final List<String>? choices;
+  final List<String> choices;
 
-  final List<SettingValueClientsItem>? clients;
+  final List<SettingValueClientsItem> clients;
 
   /// The default from settings/defaults.yml
   final Object? defaultValue;
@@ -101,9 +95,9 @@ class SettingValue {
 
   final num? min;
 
-  final bool? nullable;
+  final bool nullable;
 
-  final bool? overridden;
+  final bool overridden;
 
   final String? title;
 
@@ -136,12 +130,10 @@ class SettingValue {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.also != null) "also": this.also?.map((item) => item).toList(),
+    "also": this.also.map((item) => item).toList(),
     if (this.category != null) "category": this.category?.toJson(),
-    if (this.choices != null)
-      "choices": this.choices?.map((item) => item).toList(),
-    if (this.clients != null)
-      "clients": this.clients?.map((item) => item.toJson()).toList(),
+    "choices": this.choices.map((item) => item).toList(),
+    "clients": this.clients.map((item) => item.toJson()).toList(),
     if (this.defaultValue != null) "defaultValue": this.defaultValue,
     if (this.description != null) "description": this.description,
     if (this.home != null) "home": this.home,
@@ -149,8 +141,8 @@ class SettingValue {
     if (this.level != null) "level": this.level?.toJson(),
     if (this.max != null) "max": this.max,
     if (this.min != null) "min": this.min,
-    if (this.nullable != null) "nullable": this.nullable,
-    if (this.overridden != null) "overridden": this.overridden,
+    "nullable": this.nullable,
+    "overridden": this.overridden,
     if (this.title != null) "title": this.title,
     if (this.type != null) "type": this.type?.toJson(),
     if (this.value != null) "value": this.value,

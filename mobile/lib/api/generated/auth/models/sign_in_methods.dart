@@ -2,31 +2,31 @@
 
 class SignInMethods {
   const SignInMethods({
-    this.apple,
-    this.google,
-    this.microsoft,
-    this.password,
+    required this.apple,
+    required this.google,
+    required this.microsoft,
+    required this.password,
     this.additionalProperties = const {},
   });
 
   factory SignInMethods.fromJson(Map<String, Object?> json) => SignInMethods(
-    apple: json.containsKey("apple") ? json["apple"] as bool : null,
-    google: json.containsKey("google") ? json["google"] as bool : null,
-    microsoft: json.containsKey("microsoft") ? json["microsoft"] as bool : null,
-    password: json.containsKey("password") ? json["password"] as bool : null,
+    apple: json["apple"] as bool,
+    google: json["google"] as bool,
+    microsoft: json["microsoft"] as bool,
+    password: json["password"] as bool,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? apple;
+  final bool apple;
 
-  final bool? google;
+  final bool google;
 
-  final bool? microsoft;
+  final bool microsoft;
 
-  final bool? password;
+  final bool password;
 
   static const _knownKeys = <String>{
     "apple",
@@ -40,9 +40,9 @@ class SignInMethods {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.apple != null) "apple": this.apple,
-    if (this.google != null) "google": this.google,
-    if (this.microsoft != null) "microsoft": this.microsoft,
-    if (this.password != null) "password": this.password,
+    "apple": this.apple,
+    "google": this.google,
+    "microsoft": this.microsoft,
+    "password": this.password,
   };
 }

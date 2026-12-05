@@ -95,7 +95,7 @@ class _YourKeyScreenState extends ConsumerState<YourKeyScreen> {
     String? thisCopy,
   ) {
     final private = status.custody == KeyStatusResponseCustody.private;
-    final copies = status.copies ?? const <KeyCopyView>[];
+    final copies = status.copies;
     return [
       _custody(l10n, private: private),
       const SizedBox(height: TokenSpace.s24),

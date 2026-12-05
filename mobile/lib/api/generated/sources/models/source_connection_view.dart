@@ -9,7 +9,7 @@ class SourceConnectionView {
     this.connectedAt,
     this.lastError,
     this.lastSyncedAt,
-    this.mapping,
+    required this.mapping,
     this.status,
     this.additionalProperties = const {},
   });
@@ -27,15 +27,12 @@ class SourceConnectionView {
                   ? null
                   : DateTime.parse(json["lastSyncedAt"] as String).toUtc()
             : null,
-        mapping: json.containsKey("mapping")
-            ? (json["mapping"] as List<Object?>)
-                  .map(
-                    (item) => SourceMappingItem.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        mapping: (json["mapping"] as List<Object?>)
+            .map(
+              (item) =>
+                  SourceMappingItem.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         status: json.containsKey("status")
             ? SourceConnectionViewStatus.fromJson(json["status"])
             : null,
@@ -51,7 +48,7 @@ class SourceConnectionView {
 
   final DateTime? lastSyncedAt;
 
-  final List<SourceMappingItem>? mapping;
+  final List<SourceMappingItem> mapping;
 
   final SourceConnectionViewStatus? status;
 
@@ -73,8 +70,7 @@ class SourceConnectionView {
     if (this.lastError != null) "lastError": this.lastError,
     if (this.lastSyncedAt != null)
       "lastSyncedAt": this.lastSyncedAt?.toUtc().toIso8601String(),
-    if (this.mapping != null)
-      "mapping": this.mapping?.map((item) => item.toJson()).toList(),
+    "mapping": this.mapping.map((item) => item.toJson()).toList(),
     if (this.status != null) "status": this.status?.toJson(),
   };
 }

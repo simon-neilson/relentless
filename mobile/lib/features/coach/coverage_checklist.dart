@@ -119,7 +119,7 @@ class CoverageChecklist extends ConsumerWidget {
         _ => const SizedBox.shrink(),
       };
     }
-    final items = section.items ?? const [];
+    final items = section.items;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -299,7 +299,7 @@ class _ItemSheetState extends State<_ItemSheet> {
               const SizedBox(height: TokenSpace.s8),
               Row(
                 children: [
-                  if (item.custom ?? false)
+                  if (item.custom)
                     TextButton(
                       onPressed: () => Navigator.pop<_ItemChoice>(context, (
                         status: _status,

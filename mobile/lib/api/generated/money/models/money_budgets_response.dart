@@ -4,27 +4,24 @@ import 'money_budget_view.dart';
 
 class MoneyBudgetsResponse {
   const MoneyBudgetsResponse({
-    this.budgets,
+    required this.budgets,
     this.additionalProperties = const {},
   });
 
   factory MoneyBudgetsResponse.fromJson(Map<String, Object?> json) =>
       MoneyBudgetsResponse(
-        budgets: json.containsKey("budgets")
-            ? (json["budgets"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        MoneyBudgetView.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        budgets: (json["budgets"] as List<Object?>)
+            .map(
+              (item) => MoneyBudgetView.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<MoneyBudgetView>? budgets;
+  final List<MoneyBudgetView> budgets;
 
   static const _knownKeys = <String>{"budgets"};
 
@@ -33,7 +30,6 @@ class MoneyBudgetsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.budgets != null)
-      "budgets": this.budgets?.map((item) => item.toJson()).toList(),
+    "budgets": this.budgets.map((item) => item.toJson()).toList(),
   };
 }

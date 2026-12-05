@@ -340,55 +340,56 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
   }
 
   /// The past days with the change and without.
-  Widget _pastDaysCard(
-    AppLocalizations l10n,
-    PreviewResponseFigure f,
-  ) => GlassCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionLabel(l10n.workingPreviewPastDays),
-        const SizedBox(height: TokenSpace.s4),
-        Text(
-          l10n.workingPreviewPastDaysCaption,
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-        ),
-        const SizedBox(height: TokenSpace.s10),
-        Segmented<PreviewRange>(
-          semanticLabel: l10n.workingPreviewPastDays,
-          segments: [
-            (PreviewRange.weeks4, l10n.workingRange4Weeks),
-            (PreviewRange.months3, l10n.workingRange3Months),
-            (PreviewRange.year1, l10n.workingRange1Year),
-            (PreviewRange.all, l10n.workingRangeAll),
-          ],
-          selected: _range,
-          onSelected: (r) => setState(() => _range = r),
-        ),
-        const SizedBox(height: TokenSpace.s12),
-        Semantics(
-          label: l10n.workingPreviewChartLabel,
-          child: SizedBox(
-            height: 170,
-            width: double.infinity,
-            child: CustomPaint(painter: _PastDaysPainter(f.days ?? const [])),
-          ),
-        ),
-        const SizedBox(height: TokenSpace.s8),
-        Wrap(
-          spacing: TokenSpace.s14,
+  Widget _pastDaysCard(AppLocalizations l10n, PreviewResponseFigure f) =>
+      GlassCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Key(colour: TokenColors.chartBmr, label: l10n.workingPreviewNow),
-            _Key(
-              colour: TokenColors.accentLight,
-              label: l10n.workingPreviewWith,
-              dashed: true,
+            SectionLabel(l10n.workingPreviewPastDays),
+            const SizedBox(height: TokenSpace.s4),
+            Text(
+              l10n.workingPreviewPastDaysCaption,
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+            const SizedBox(height: TokenSpace.s10),
+            Segmented<PreviewRange>(
+              semanticLabel: l10n.workingPreviewPastDays,
+              segments: [
+                (PreviewRange.weeks4, l10n.workingRange4Weeks),
+                (PreviewRange.months3, l10n.workingRange3Months),
+                (PreviewRange.year1, l10n.workingRange1Year),
+                (PreviewRange.all, l10n.workingRangeAll),
+              ],
+              selected: _range,
+              onSelected: (r) => setState(() => _range = r),
+            ),
+            const SizedBox(height: TokenSpace.s12),
+            Semantics(
+              label: l10n.workingPreviewChartLabel,
+              child: SizedBox(
+                height: 170,
+                width: double.infinity,
+                child: CustomPaint(painter: _PastDaysPainter(f.days)),
+              ),
+            ),
+            const SizedBox(height: TokenSpace.s8),
+            Wrap(
+              spacing: TokenSpace.s14,
+              children: [
+                _Key(
+                  colour: TokenColors.chartBmr,
+                  label: l10n.workingPreviewNow,
+                ),
+                _Key(
+                  colour: TokenColors.accentLight,
+                  label: l10n.workingPreviewWith,
+                  dashed: true,
+                ),
+              ],
             ),
           ],
         ),
-      ],
-    ),
-  );
+      );
 
   /// The settings that move, from now to with the change.
   Widget _movesCard(AppLocalizations l10n, PreviewResponseFigure f) =>
@@ -398,7 +399,7 @@ class _WorkingPreviewScreenState extends ConsumerState<WorkingPreviewScreen> {
           children: [
             SectionLabel(l10n.workingPreviewMoves),
             const SizedBox(height: TokenSpace.s8),
-            for (final m in f.moves ?? const <PreviewMove>[])
+            for (final m in f.moves)
               if (_moveLabel(l10n, m.key) != null)
                 _MoveRow(
                   label: _moveLabel(l10n, m.key)!,
@@ -699,7 +700,7 @@ class _PastDaysPainter extends CustomPainter {
     double Function(DateTime) x,
   ) {
     for (final d in points) {
-      if (d.flaggedProposed ?? false) {
+      if (d.flaggedProposed) {
         final at = x(ApiDate.parse(d.date!));
         canvas.drawCircle(
           Offset(at, dotY),

@@ -3,9 +3,9 @@
 class TokenResponse {
   const TokenResponse({
     this.accessToken,
-    this.expiresIn,
+    required this.expiresIn,
     this.refreshToken,
-    this.refreshTokenExpiresIn,
+    required this.refreshTokenExpiresIn,
     this.tokenType,
     this.additionalProperties = const {},
   });
@@ -14,13 +14,11 @@ class TokenResponse {
     accessToken: json.containsKey("accessToken")
         ? json["accessToken"] as String
         : null,
-    expiresIn: json.containsKey("expiresIn") ? json["expiresIn"] as int : null,
+    expiresIn: json["expiresIn"] as int,
     refreshToken: json.containsKey("refreshToken")
         ? json["refreshToken"] as String
         : null,
-    refreshTokenExpiresIn: json.containsKey("refreshTokenExpiresIn")
-        ? json["refreshTokenExpiresIn"] as int
-        : null,
+    refreshTokenExpiresIn: json["refreshTokenExpiresIn"] as int,
     tokenType: json.containsKey("tokenType")
         ? json["tokenType"] as String
         : null,
@@ -32,11 +30,11 @@ class TokenResponse {
 
   final String? accessToken;
 
-  final int? expiresIn;
+  final int expiresIn;
 
   final String? refreshToken;
 
-  final int? refreshTokenExpiresIn;
+  final int refreshTokenExpiresIn;
 
   final String? tokenType;
 
@@ -54,10 +52,9 @@ class TokenResponse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.accessToken != null) "accessToken": this.accessToken,
-    if (this.expiresIn != null) "expiresIn": this.expiresIn,
+    "expiresIn": this.expiresIn,
     if (this.refreshToken != null) "refreshToken": this.refreshToken,
-    if (this.refreshTokenExpiresIn != null)
-      "refreshTokenExpiresIn": this.refreshTokenExpiresIn,
+    "refreshTokenExpiresIn": this.refreshTokenExpiresIn,
     if (this.tokenType != null) "tokenType": this.tokenType,
   };
 }

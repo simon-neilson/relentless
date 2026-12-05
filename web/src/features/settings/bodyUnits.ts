@@ -73,6 +73,16 @@ export function convertKg<T extends object>(json: T, body: WeightUnit, spec: Fie
 
 /** Items as the API gives them, each with its own `unit`: those in kg get [fields] converted. */
 export function itemsIn<T extends { unit?: string | null }>(
+  items: T[],
+  body: WeightUnit,
+  fields: string[],
+): T[];
+export function itemsIn<T extends { unit?: string | null }>(
+  items: T[] | undefined,
+  body: WeightUnit,
+  fields: string[],
+): T[] | undefined;
+export function itemsIn<T extends { unit?: string | null }>(
   items: T[] | undefined,
   body: WeightUnit,
   fields: string[],

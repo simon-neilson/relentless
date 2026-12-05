@@ -85,7 +85,7 @@ ExerciseItem? matching(List<ExerciseItem> all, String? wanted) {
   }
   for (final exercise in all) {
     if (exercise.name?.toLowerCase() == key ||
-        (exercise.aliases ?? const []).any((a) => a.toLowerCase() == key)) {
+        (exercise.aliases).any((a) => a.toLowerCase() == key)) {
       return exercise;
     }
   }
@@ -180,10 +180,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen> {
     final key = (item.id!, _period);
     final report = ref.watch(_reportProvider(key));
     final rule = WeightRule.parse(item.weightRule?.value);
-    final quantities = quantitiesNamed([
-      for (final r in item.records ?? const <ExerciseItemRecordsItem>[])
-        r.value,
-    ]);
+    final quantities = quantitiesNamed([for (final r in item.records) r.value]);
     final weights = isWeightAndReps(quantities);
     final unit = WeightUnit.from(item.weightUnit) ?? WeightUnit.kg;
     return RefreshIndicator(
@@ -383,7 +380,7 @@ class _SessionBlock extends ConsumerWidget {
             spacing: TokenSpace.s8,
             runSpacing: TokenSpace.s8,
             children: [
-              for (final set in session.sets ?? const <HistorySet>[])
+              for (final set in session.sets)
                 _SetButton(
                   set: set,
                   exercise: exercise,
@@ -528,7 +525,7 @@ class _SetButton extends StatelessWidget {
     return Semantics(
       button: true,
       excludeSemantics: true,
-      label: l10n.trainEditSetSemantics(set.setNo ?? 0, exercise, text),
+      label: l10n.trainEditSetSemantics(set.setNo, exercise, text),
       child: Material(
         color: TokenColors.surfacePill,
         shape: RoundedRectangleBorder(
@@ -552,7 +549,7 @@ class _SetButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    warmUp ? 'W' : '${set.setNo ?? ''}',
+                    warmUp ? 'W' : '${set.setNo}',
                     style: TokenText.caption.copyWith(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,

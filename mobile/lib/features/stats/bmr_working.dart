@@ -52,7 +52,7 @@ class BmrWorkingView extends StatelessWidget {
           const SizedBox(height: TokenSpace.s10),
           BmrConfidenceLine(b: b),
         ],
-        for (final line in b.why ?? const <String>[]) ...[
+        for (final line in b.why) ...[
           const SizedBox(height: TokenSpace.s10),
           Text(line, style: workingProse(TokenText.body)),
         ],
@@ -60,7 +60,7 @@ class BmrWorkingView extends StatelessWidget {
           const SizedBox(height: TokenSpace.s14),
           _Next(next),
         ],
-        for (final (i, note) in (b.notes ?? const <String>[]).indexed) ...[
+        for (final (i, note) in (b.notes).indexed) ...[
           SizedBox(height: i == 0 ? TokenSpace.s14 : TokenSpace.s10),
           WorkingNote(note),
         ],
@@ -83,14 +83,11 @@ class BmrPictures extends StatelessWidget {
     final b = explanation.bmr!;
     final cards = <Widget>[
       if (b.equation != null) _EquationCard(b: b),
-      if (b.daysTitle != null && (b.days ?? const <BmrDay>[]).isNotEmpty)
-        _DaysCard(b: b),
+      if (b.daysTitle != null && (b.days).isNotEmpty) _DaysCard(b: b),
       if (_WeighIns.of(explanation).worthDrawing)
         _WeighInsCard(explanation: explanation),
-      if ((b.scale ?? const <BmrScaleRow>[]).isNotEmpty) _ScaleCard(b: b),
-      if (b.historyTitle != null &&
-          (b.history ?? const <BmrHistoryDay>[]).length > 1)
-        _HistoryCard(b: b),
+      if ((b.scale).isNotEmpty) _ScaleCard(b: b),
+      if (b.historyTitle != null && (b.history).length > 1) _HistoryCard(b: b),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -121,7 +118,7 @@ int _dayNumber(DateTime d) =>
 
 /// Whether what these days say is marked as doubtful: too far from the figure
 /// to be taken at its word, or a figure that looks too low or too high.
-bool _doubted(ExplanationBmr b) => (b.held ?? false) || b.flag != null;
+bool _doubted(ExplanationBmr b) => (b.held) || b.flag != null;
 
 /// A style for a sentence. The app's text styles draw every figure the same
 /// width, which is right for a column of numbers and wrong in prose, where it
