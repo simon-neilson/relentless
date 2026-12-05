@@ -15,8 +15,9 @@ import '../../ui/gradient_button.dart';
 import 'day_data.dart';
 import 'log_chat.dart';
 import 'log_date.dart';
+import 'measurement_value_sheet.dart';
 
-enum FavouriteKind { meal, food, activity }
+enum FavouriteKind { meal, food, activity, measurement }
 
 /// How a library food is measured, which says whether a tap can log it as
 /// it is: one piece or serving can, a weight or a volume needs an amount.
@@ -46,7 +47,9 @@ enum FoodMeasure {
 
 /// A library item shown as a one-tap chip (FR-FOOD-05, FR-ACT-04). A food
 /// can carry an [amount], in serves or in its [measure]'s unit, when one was
-/// chosen.
+/// chosen. A measurement logged often gets one too: its [id] is the type's
+/// key, and a tap asks for the number, in its [unit], with the [last] one
+/// filled in.
 class Favourite {
   const Favourite(
     this.kind,
@@ -57,6 +60,8 @@ class Favourite {
     this.serveSize,
     this.serveNote,
     this.inServes = false,
+    this.unit,
+    this.last,
   });
 
   final FavouriteKind kind;
@@ -82,6 +87,12 @@ class Favourite {
   /// food's unit.
   final bool inServes;
 
+  /// A measurement's unit, which its [amount] is in.
+  final String? unit;
+
+  /// A measurement's latest value, to start from.
+  final num? last;
+
   /// Whether a food has a standard serve, so a tap asks how many (D76): one
   /// piece or serving of a food counted that way, or a set size of one
   /// measured by weight or volume.
@@ -94,10 +105,11 @@ class Favourite {
   /// Whether a tap needs an amount before it can log: a food measured by
   /// weight or volume with no serve yet, whose first amount becomes its serve.
   bool get needsAmount =>
+      (kind == FavouriteKind.measurement && amount == null) ||
       kind == FavouriteKind.food &&
-      amount == null &&
-      !hasServe &&
-      (measure?.needsAmount ?? false);
+          amount == null &&
+          !hasServe &&
+          (measure?.needsAmount ?? false);
 
   /// What one serve is, in words: "1 cup, 250 ml", "250 ml", "1 large".
   String get serveInWords {
@@ -119,6 +131,8 @@ class Favourite {
     serveSize: serveSize,
     serveNote: serveNote,
     inServes: inServes,
+    unit: unit,
+    last: last,
   );
 
   /// What its card says it logged: "2 × latte", "250 ml latte", or its name.
@@ -126,9 +140,12 @@ class Favourite {
     final how = amount;
     if (how == null) return name;
     final figure = _figure(how);
-    final unit = inServes ? null : measure?.unit;
-    if (unit == null) return how == 1 ? name : '$figure × $name';
-    return '$figure $unit $name';
+    if (kind == FavouriteKind.measurement) {
+      return '$figure ${unit ?? ''} $name';
+    }
+    final inUnit = inServes ? null : measure?.unit;
+    if (inUnit == null) return how == 1 ? name : '$figure × $name';
+    return '$figure $inUnit $name';
   }
 
   static String _figure(num n) =>
@@ -138,6 +155,7 @@ class Favourite {
     FavouriteKind.meal => LucideIcons.utensils,
     FavouriteKind.food => LucideIcons.star,
     FavouriteKind.activity => LucideIcons.activity,
+    FavouriteKind.measurement => LucideIcons.ruler,
   };
 
   /// Logs it on [day] directly, with no AI call (FR-FOOD-09). One tapped
@@ -182,12 +200,31 @@ class Favourite {
         idempotencyKey: idempotencyKey,
         body: LogActivityRequest(occurredOn: on, time: time),
       ),
+      FavouriteKind.measurement => api.entries.postEntries(
+        idempotencyKey: idempotencyKey,
+        body: LogEntriesRequest(
+          entries: [
+            EntryInput(
+              kind: EntryInputKind.measurement,
+              occurredOn: on,
+              time: time,
+              provenance: EntryInputProvenance.precise,
+              measurement: EntryInputMeasurement(
+                typeKey: id,
+                value: amount,
+                unit: unit,
+              ),
+            ),
+          ],
+        ),
+      ),
     };
   }
 }
 
 /// The favourites, in the order the library ranks them (how often and when
-/// you have them): meals first, then foods, then activities. Empty if they
+/// you have them): measurements you log often first, then meals, foods and
+/// activities. Empty if they
 /// can't be loaded; the composer works without them.
 final favouritesProvider = FutureProvider<List<Favourite>>((ref) async {
   final store = ref.read(deviceStoreProvider);
@@ -203,7 +240,11 @@ final favouritesProvider = FutureProvider<List<Favourite>>((ref) async {
     if (kept == null) return const [];
     try {
       return _favourites(
-        ChipsResponse.fromJson((jsonDecode(kept) as Map).cast()),
+        // Kept before measurements had chips, it has none.
+        ChipsResponse.fromJson({
+          'measurements': const <Object?>[],
+          ...(jsonDecode(kept) as Map).cast<String, Object?>(),
+        }),
       );
     } on Object {
       return const [];
@@ -231,6 +272,15 @@ final foodsOnDayProvider =
     });
 
 List<Favourite> _favourites(ChipsResponse chips) => [
+  for (final measure in chips.measurements)
+    if (measure.typeKey != null)
+      Favourite(
+        FavouriteKind.measurement,
+        measure.typeKey!,
+        measure.label ?? '',
+        unit: measure.unit,
+        last: measure.last,
+      ),
   for (final meal in chips.meals)
     if (meal.id != null)
       Favourite(FavouriteKind.meal, meal.id!, meal.name ?? ''),
@@ -353,6 +403,11 @@ class _FavouritesRowState extends ConsumerState<FavouritesRow> {
     Favourite favourite,
     FoodOnDay? entry,
   ) async {
+    if (favourite.kind == FavouriteKind.measurement) {
+      final value = await askMeasurementValue(context, favourite);
+      if (value != null) onTap(favourite.withAmount(value));
+      return;
+    }
     final deleted = AppLocalizations.of(context).logFoodDeleted(favourite.name);
     final choice = await askFoodAmount(context, favourite, entry: entry);
     switch (choice) {

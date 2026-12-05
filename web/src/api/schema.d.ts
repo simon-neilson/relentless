@@ -7759,6 +7759,7 @@ export interface components {
             activities: components["schemas"]["ActivityItemView"][];
             foods: components["schemas"]["FoodItemView"][];
             meals: components["schemas"]["MealTemplateView"][];
+            measurements: components["schemas"]["MeasurementChip"][];
         };
         ClinicianPlan: {
             /** Format: date */
@@ -9801,6 +9802,14 @@ export interface components {
             unit?: string | null;
             /** Format: double */
             value?: number | null;
+        };
+        MeasurementChip: {
+            label?: string;
+            last?: number | null;
+            /** Format: int32 */
+            times: number;
+            typeKey?: string;
+            unit?: string;
         };
         MeasurementColumn: {
             column: string;

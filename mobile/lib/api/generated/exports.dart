@@ -494,6 +494,7 @@ export 'library/models/meal_template_input_meal_slot.dart';
 export 'library/models/meal_template_view.dart';
 export 'library/models/meal_template_view_meal_slot.dart';
 export 'library/models/meals_response.dart';
+export 'library/models/measurement_chip.dart';
 export 'library/models/suggestions_response.dart';
 export 'me/me_client.dart';
 export 'me/models/profile_response.dart';

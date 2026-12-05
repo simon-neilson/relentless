@@ -506,6 +506,38 @@ void main() {
       );
     });
 
+    testWidgets('a measurement logged often has a chip that asks for the '
+        'number, starting from the last, and logs it with no AI call', (
+      tester,
+    ) async {
+      final log = await openLog(
+        tester,
+        prepare: (log) => log.addMeasurementChip('waist', 'Waist', 'cm', 90.5),
+      );
+
+      await tester.tap(find.text('Waist'));
+      await tester.settle();
+      final field = find.byKey(const ValueKey('measurementValue'));
+      expect(tester.widget<TextField>(field).controller!.text, '90.5');
+
+      await tester.enterText(field, '90.1');
+      await tester.tap(find.text('Save'));
+      await tester.settle();
+
+      final sent =
+          log.backend.requests
+                  .where((request) => request.key == 'POST /api/v1/entries')
+                  .single
+                  .body!
+              as Json;
+      final entry = (sent['entries']! as List).single as Json;
+      expect(entry['kind'], 'MEASUREMENT');
+      expect(entry['measurement'], containsPair('typeKey', 'waist'));
+      expect(entry['measurement'], containsPair('value', 90.1));
+      expect(entry['measurement'], containsPair('unit', 'cm'));
+      expect(log.backend.sentTo(messages), isEmpty);
+    });
+
     testWidgets('a tap on a food logs one serve with no question and no AI '
         'call, and each tap adds one more (D76)', (tester) async {
       final log = await openLog(

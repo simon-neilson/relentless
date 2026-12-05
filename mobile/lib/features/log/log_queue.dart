@@ -53,6 +53,7 @@ class QueuedLog {
           serveSize: fav['serveSize'] as num?,
           serveNote: fav['serveNote'] as String?,
           inServes: fav['inServes'] as bool? ?? false,
+          unit: fav['unit'] as String?,
         ),
       _ => null,
     },
@@ -95,6 +96,7 @@ class QueuedLog {
         'serveSize': ?favourite.serveSize,
         'serveNote': ?favourite.serveNote,
         if (favourite.inServes) 'inServes': true,
+        'unit': ?favourite.unit,
       },
     'screen': ?screen,
   };

@@ -221,6 +221,12 @@ public class EntryService {
         return reads.measurements(userId, typeKey, from, to);
     }
 
+    /** {@link EntryReads#regularMeasurements}, for callers bound to the user. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<RegularMeasurement> regularMeasurementsBound(UUID userId, LocalDate from, LocalDate to, int minTimes) {
+        return reads.regularMeasurements(userId, from, to, minTimes);
+    }
+
     /**
      * The day the user started using the app: when they first recorded an entry, of any kind and
      * deleted or not, on the day clock (SPEC §5.1). It goes by when the entry was made, not the day

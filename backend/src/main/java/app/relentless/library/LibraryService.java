@@ -53,6 +53,10 @@ public class LibraryService {
     private static final int MAX_ITEMS = 1000;
     private static final int SUGGEST_AFTER = 3;
     private static final int SUGGEST_DAYS = 60;
+    /** A measurement logged this many times in the last {@link #MEASURE_CHIP_DAYS} days gets a chip. */
+    private static final int MEASURE_CHIP_AFTER = 3;
+
+    private static final int MEASURE_CHIP_DAYS = 14;
     /** How far back earlier entries of a food just saved are linked to it. */
     private static final int LINK_DAYS = 365;
 
@@ -681,7 +685,22 @@ public class LibraryService {
         return new LibraryApi.ChipsResponse(
                 foods.listed(userId).stream().limit(20).map(this::view).toList(),
                 mealViews,
-                activities.listed(userId).stream().limit(12).map(this::view).toList());
+                activities.listed(userId).stream().limit(12).map(this::view).toList(),
+                measurementChips(userId));
+    }
+
+    /** Measurements logged often enough lately to earn a chip, most often first. */
+    private List<LibraryApi.MeasurementChip> measurementChips(UUID userId) {
+        LocalDate today = entries.currentDay(userId);
+        return entries
+                .regularMeasurementsBound(userId, today.minusDays(MEASURE_CHIP_DAYS - 1), today, MEASURE_CHIP_AFTER)
+                .stream()
+                .limit(6)
+                .map(regular -> {
+                    EntriesApi.MeasurementView m = regular.latest().measurement();
+                    return new LibraryApi.MeasurementChip(m.typeKey(), m.label(), m.unit(), m.value(), regular.times());
+                })
+                .toList();
     }
 
     /**

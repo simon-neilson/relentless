@@ -160,6 +160,7 @@ class FakeLogBackend {
         'foods': chipFoods,
         'meals': chipMeals,
         'activities': chipActivities,
+        'measurements': chipMeasurements,
       }),
     });
   }
@@ -238,6 +239,7 @@ class FakeLogBackend {
   final chipFoods = <Json>[];
   final chipMeals = <Json>[];
   final chipActivities = <Json>[];
+  final chipMeasurements = <Json>[];
 
   /// Every entry by id, deleted ones included.
   final entries = <String, Json>{};
@@ -734,6 +736,32 @@ class FakeLogBackend {
           as Json;
 
   // --- The library ---
+
+  /// A chip for a measurement logged often; a tap asks for the number, which
+  /// goes to `POST /entries` and comes back as a measurement entry.
+  void addMeasurementChip(String typeKey, String label, String unit, num last) {
+    chipMeasurements.add({
+      'typeKey': typeKey,
+      'label': label,
+      'unit': unit,
+      'last': last,
+      'times': 3,
+    });
+    backend.handlers['POST /api/v1/entries'] = (request) {
+      final input =
+          ((request.body! as Json)['entries']! as List).single as Json;
+      final sent = input['measurement']! as Json;
+      return _changed([
+        measurement(
+          sent['typeKey']! as String,
+          label,
+          sent['value']! as num,
+          sent['unit']! as String,
+          on: input['occurredOn'] as String? ?? '2026-11-29',
+        ),
+      ], status: 201);
+    };
+  }
 
   /// A food chip, which logs one entry when tapped.
   void addFoodChip(

@@ -48,6 +48,38 @@ void main() {
     );
   });
 
+  test('no action bar scrolls away under the keyboard', () {
+    // A BottomActionBar inside a scroll view sits at the end of the content,
+    // so with the keyboard up it scrolls out of sight. Pin it under a
+    // Flexible scroll view instead.
+    final scroll = RegExp(
+      r'\b(SingleChildScrollView|ListView|CustomScrollView)(\.builder)?\(',
+    );
+    bool nested(String text) {
+      for (final match in scroll.allMatches(text)) {
+        var depth = 1;
+        var i = match.end;
+        while (depth > 0 && i < text.length) {
+          final c = text[i++];
+          if (c == '(') depth++;
+          if (c == ')') depth--;
+        }
+        if (text.substring(match.end, i).contains('BottomActionBar(')) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    expect(
+      offenders(nested),
+      isEmpty,
+      reason:
+          'Put the scroll view in a Flexible and the BottomActionBar after '
+          'it, so the action stays above the keyboard.',
+    );
+  });
+
   test('every full screen keeps its content clear of the navigation bar', () {
     // A screen drawn on the app's background is a full screen, unless it is
     // the shell, whose bottom bar does this for the tabs.

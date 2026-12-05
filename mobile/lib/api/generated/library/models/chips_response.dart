@@ -3,12 +3,14 @@
 import 'activity_item_view.dart';
 import 'food_item_view.dart';
 import 'meal_template_view.dart';
+import 'measurement_chip.dart';
 
 class ChipsResponse {
   const ChipsResponse({
     required this.activities,
     required this.foods,
     required this.meals,
+    required this.measurements,
     this.additionalProperties = const {},
   });
 
@@ -22,6 +24,9 @@ class ChipsResponse {
     meals: (json["meals"] as List<Object?>)
         .map((item) => MealTemplateView.fromJson(item as Map<String, Object?>))
         .toList(),
+    measurements: (json["measurements"] as List<Object?>)
+        .map((item) => MeasurementChip.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -34,7 +39,14 @@ class ChipsResponse {
 
   final List<MealTemplateView> meals;
 
-  static const _knownKeys = <String>{"activities", "foods", "meals"};
+  final List<MeasurementChip> measurements;
+
+  static const _knownKeys = <String>{
+    "activities",
+    "foods",
+    "meals",
+    "measurements",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -44,5 +56,6 @@ class ChipsResponse {
     "activities": this.activities.map((item) => item.toJson()).toList(),
     "foods": this.foods.map((item) => item.toJson()).toList(),
     "meals": this.meals.map((item) => item.toJson()).toList(),
+    "measurements": this.measurements.map((item) => item.toJson()).toList(),
   };
 }

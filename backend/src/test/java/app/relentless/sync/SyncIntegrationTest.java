@@ -17,6 +17,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -80,6 +83,27 @@ class SyncIntegrationTest extends IntegrationTest {
                         assertThat(entry.get("provenance").stringValue()).isEqualTo("PRECISE"));
         assertThat(count("sleep_session", user)).isEqualTo(1);
         assertThat(count("external_ref", user)).isEqualTo(3);
+    }
+
+    @Test
+    void twoBatchesAtOnceBothLandAndStoreEachRecordOnce() throws Exception {
+        // A background sync and one on opening the app can send the same new records together.
+        TestUser user = consentedUser();
+        Map<String, Object> batch = batch(
+                "measurements", List.of(weight("w-1", "v1", now.minus(Duration.ofHours(2)), 101.4)),
+                "exercises",
+                        List.of(exercise("e-1", "v1", now.minus(Duration.ofHours(5)), now.minus(Duration.ofHours(4)))));
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            List<Future<JsonNode>> runs = pool.invokeAll(List.of(() -> sync(user, batch), () -> sync(user, batch)));
+            int created = 0;
+            for (Future<JsonNode> run : runs) {
+                created += run.get().get("created").intValue();
+            }
+            assertThat(created).isEqualTo(2);
+        }
+        assertThat(entries(user)).hasSize(2);
+        assertThat(count("external_ref", user)).isEqualTo(2);
     }
 
     @Test

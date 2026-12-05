@@ -5,6 +5,7 @@ import { addDays, dayShareAt, formatDay, isoDate, parseIsoDate, today as todayOf
 import { isTyping } from '../../shell/useShortcuts';
 import { IconButton } from '../../ui/IconButton';
 import { Page } from '../../ui/Page';
+import { SlowLoadNote } from '../../ui/SlowLoadNote';
 import { useTodaysBriefing } from '../coach/data';
 import { isHoldingSteady } from './budget';
 import { GoalsToConfirmCard } from './GoalsToConfirmCard';
@@ -106,11 +107,7 @@ export default function TodayPage() {
     <Page title={formatDay(day)} context={context}>
       <div className={styles.today}>
         <div className={styles.cards}>
-          {stats.isError && !value && (
-            <p className="muted">
-              The day’s figures couldn’t be loaded. They’ll show once Relentless is reachable.
-            </p>
-          )}
+          {!value && <DayNotLoaded pending={stats.isPending} failed={stats.isError} />}
           {showGoals && (
             <GoalsCard key={date} goals={goalsShown} date={date} line={goals.data?.line} isToday={isToday} />
           )}
@@ -159,5 +156,17 @@ export default function TodayPage() {
         </div>
       </div>
     </Page>
+  );
+}
+
+/**
+ * While the day's figures aren't there: after a quiet spell the server wakes first, so say so
+ * rather than show nothing; and say when they couldn't be loaded.
+ */
+function DayNotLoaded({ pending, failed }: { pending: boolean; failed: boolean }) {
+  if (pending) return <SlowLoadNote />;
+  if (!failed) return null;
+  return (
+    <p className="muted">The day’s figures couldn’t be loaded. They’ll show once Relentless is reachable.</p>
   );
 }
