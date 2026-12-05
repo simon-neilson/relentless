@@ -32,8 +32,17 @@ const goals = [
     progress: 0.8,
     status: 'TO_GO',
     streak: 12,
+    showsCount: true,
   }),
-  goal('g2', { name: 'Sleep 7 hours', value: 6.7, target: 7, unit: 'h', progress: 0.95, status: 'BEHIND' }),
+  goal('g2', {
+    name: 'Sleep 7 hours',
+    value: 6.7,
+    target: 7,
+    unit: 'h',
+    progress: 0.95,
+    status: 'BEHIND',
+    showsCount: true,
+  }),
   goal('g3', {
     name: 'Weight to 82 kg',
     cadence: 'BY_DATE',
@@ -42,6 +51,8 @@ const goals = [
     unit: 'kg',
     start: 92.9,
     expected: 87,
+    // As the server works it out: (87 - 92.9) / (82 - 92.9).
+    paceShare: 5.9 / 10.9,
     progress: 0.62,
   }),
   goal('g4', { name: 'Stretch', kind: 'HABIT', progress: 1, status: 'DONE', ticked: true }),
