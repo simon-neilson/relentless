@@ -14,219 +14,15 @@ import 'session_burns.dart';
 import 'set_flow.dart';
 import 'set_plans.dart';
 import 'session_prompts.dart';
-import 'set_quantities.dart';
 import 'training_ids.dart';
 import 'training_op.dart';
 import 'training_outbox.dart';
+import 'live_changes.dart';
 import 'live_draft.dart';
+import 'live_state.dart';
 import 'training_providers.dart';
-import 'weight_rules.dart';
-import 'weight_units.dart';
 
-/// The session under way, as the live screen shows it.
-class LiveSessionState {
-  const LiveSessionState({
-    this.view,
-    this.pending = 0,
-    this.offline = false,
-    this.error,
-    this.exerciseIndex = 0,
-    this.currentSets = const {},
-    this.draftLoad,
-    this.draftReps,
-    this.draftSeconds,
-    this.draftMeters,
-    this.draftCount,
-    this.draftValue,
-    this.draftRest,
-    this.draftRestOff = false,
-    this.restTouched = false,
-    this.touched = false,
-    this.draftKind = 'WORKING',
-    this.draftRpe,
-    this.busy = false,
-    this.syncing = false,
-    this.upNext,
-    this.plans = const SetPlans(),
-  });
-
-  /// The overview, as the API's `WorkoutView` JSON with any local changes.
-  final Map<String, Object?>? view;
-
-  /// Changes waiting to be sent.
-  final int pending;
-
-  /// The last attempt to send them found no connection.
-  final bool offline;
-
-  /// What went wrong last, ready to show.
-  final ApiProblem? error;
-
-  /// The exercise card on screen.
-  final int exerciseIndex;
-
-  /// The expanded set of each exercise entry, by entry id.
-  final Map<String, int> currentSets;
-
-  /// The current set's weight and reps: the suggestion until touched.
-  final num? draftLoad;
-  final int? draftReps;
-
-  /// The current set's other quantities (FR-TRN-40), where its exercise
-  /// records them: a time, a distance, a count or a number.
-  final int? draftSeconds;
-  final num? draftMeters;
-  final int? draftCount;
-  final num? draftValue;
-
-  /// The rest after the current set, in seconds (FR-TRN-27): what was used
-  /// after that set last time until changed.
-  final int? draftRest;
-
-  /// The open set's Rest tick is off: no timer after it, and no rest
-  /// recorded (FR-TRN-10). From its row until changed.
-  final bool draftRestOff;
-
-  /// The rest was changed by hand, so a refresh from the server keeps it.
-  final bool restTouched;
-  final bool touched;
-  final String draftKind;
-
-  /// How hard the open set was, as RPE (FR-TRN-12); null when not given.
-  final num? draftRpe;
-  final bool busy;
-
-  /// Changes are on their way to the server now.
-  final bool syncing;
-
-  /// The last set still to do that was open: where to go back to after
-  /// correcting a set already logged.
-  final SetPlace? upNext;
-
-  /// Sets still to do whose figures were changed by hand (FR-TRN-08): kept
-  /// as you move between sets and exercises.
-  final SetPlans plans;
-
-  /// The session as shown: the server's, with the sets still to do as
-  /// planned.
-  WorkoutView? get workout =>
-      view == null ? null : WorkoutView.fromJson(plans.apply(view!));
-
-  ExerciseView? get exercise {
-    final exercises = workout?.exercises ?? const [];
-    if (exercises.isEmpty) return null;
-    return exercises[exerciseIndex.clamp(0, exercises.length - 1)];
-  }
-
-  /// The expanded set's number in the exercise on screen.
-  int? get currentSetNo {
-    final e = exercise;
-    if (e == null) return null;
-    return currentSets[e.id] ?? firstPending(e);
-  }
-
-  static int? firstPending(ExerciseView e) => SetFlow.firstPending(e);
-
-  /// The open set's row, if one is open.
-  SetView? get currentSet {
-    final setNo = currentSetNo;
-    return exercise?.sets?.where((s) => s.setNo == setNo).firstOrNull;
-  }
-
-  /// The open set is one already logged, being corrected.
-  bool get editingDone => currentSet?.done == true;
-
-  LiveSessionState copyWith({
-    Map<String, Object?>? view,
-    int? pending,
-    bool? offline,
-    ApiProblem? error,
-    bool clearError = false,
-    int? exerciseIndex,
-    Map<String, int>? currentSets,
-    num? draftLoad,
-    int? draftReps,
-    int? draftSeconds,
-    num? draftMeters,
-    int? draftCount,
-    num? draftValue,
-    int? draftRest,
-    bool? draftRestOff,
-    bool? restTouched,
-    bool? touched,
-    String? draftKind,
-    num? draftRpe,
-
-    /// Takes the open set's effort off.
-    bool clearRpe = false,
-    bool? busy,
-    bool? syncing,
-    SetPlace? upNext,
-    SetPlans? plans,
-    bool clearDraft = false,
-
-    /// The quantities given replace the draft's, and the others are cleared,
-    /// so one set's time or distance doesn't carry into another's.
-    bool newQuantities = false,
-  }) => LiveSessionState(
-    view: view ?? this.view,
-    pending: pending ?? this.pending,
-    offline: offline ?? this.offline,
-    error: clearError ? null : error ?? this.error,
-    exerciseIndex: exerciseIndex ?? this.exerciseIndex,
-    currentSets: currentSets ?? this.currentSets,
-    draftLoad: clearDraft ? null : draftLoad ?? this.draftLoad,
-    draftReps: clearDraft ? null : draftReps ?? this.draftReps,
-    draftSeconds: clearDraft
-        ? null
-        : draftSeconds ?? (newQuantities ? null : this.draftSeconds),
-    draftMeters: clearDraft
-        ? null
-        : draftMeters ?? (newQuantities ? null : this.draftMeters),
-    draftCount: clearDraft
-        ? null
-        : draftCount ?? (newQuantities ? null : this.draftCount),
-    draftValue: clearDraft
-        ? null
-        : draftValue ?? (newQuantities ? null : this.draftValue),
-    draftRest: clearDraft ? null : draftRest ?? this.draftRest,
-    draftRestOff: draftRestOff ?? this.draftRestOff,
-    restTouched: restTouched ?? this.restTouched,
-    touched: touched ?? this.touched,
-    draftKind: draftKind ?? this.draftKind,
-    draftRpe: clearRpe || clearDraft ? null : draftRpe ?? this.draftRpe,
-    busy: busy ?? this.busy,
-    syncing: syncing ?? this.syncing,
-    upNext: upNext ?? this.upNext,
-    plans: plans ?? this.plans,
-  );
-}
-
-/// What to rest for after a set, and what comes next.
-class RestCue {
-  const RestCue({
-    required this.seconds,
-    required this.nextLabel,
-    required this.exerciseName,
-    this.setId,
-    this.nextSetNo,
-    this.nextFigures,
-  });
-
-  final int seconds;
-
-  /// The number of the set now open, and its target as "78.2 × 6" for a
-  /// set of weight and reps, for "Rest over" (FR-TRN-10).
-  final int? nextSetNo;
-  final String? nextFigures;
-
-  /// The set just done, whose rest this is: changing the timer changes it.
-  final String? setId;
-
-  /// "Set 3 · 78.2 kg × 6", or null when the session is done.
-  final String? nextLabel;
-  final String exerciseName;
-}
+export 'live_state.dart';
 
 final liveSessionProvider =
     NotifierProvider<LiveSessionController, LiveSessionState>(
@@ -333,15 +129,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       }
     }
     final startedAt = ref.read(clockProvider)().toUtc();
-    final view = (jsonDecode(jsonEncode(preview)) as Map)
-        .cast<String, Object?>();
-    view['id'] = id;
-    view['startedAt'] = startedAt.toIso8601String();
-    view['status'] = 'ACTIVE';
-    final exercises = (view['exercises']! as List).cast<Map<String, Object?>>();
-    for (var i = 0; i < exercises.length; i++) {
-      exercises[i]['id'] = exerciseIds![i];
-    }
+    final view = LiveChanges.startedFrom(
+      preview,
+      id: id,
+      startedAt: startedAt,
+      exerciseIds: exerciseIds!,
+    );
     _enqueue(
       TrainingOp.start(
         StartWorkoutRequest(
@@ -385,85 +178,20 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   /// Adds [item] to this session only, at the end, and shows it
   /// (FR-TRN-28). It shows at once; the server's view, with suggestions and
   /// the sets it has learned for the exercise, replaces it once it's there.
-  void addExercise(ExerciseItem item) {
-    final view = state.view;
-    final exerciseId = item.id;
-    if (view == null || exerciseId == null) return;
-    final copy = jsonDecode(jsonEncode(view)) as Map<String, Object?>;
-    final exercises = (copy['exercises'] as List?) ?? <Object?>[];
-    if (exercises.length >= 50) return;
-    final entryId = TrainingIds.next();
-    const sets = 3;
-    exercises.add({
-      'id': entryId,
-      'exerciseId': exerciseId,
-      'name': item.name ?? '',
-      'ord': exercises.length,
-      'plannedSets': sets,
-      'setsDone': 0,
-      'repMin': 8,
-      'repMax': 12,
-      'restSeconds': item.defaultRestSeconds ?? 90,
-      'unplanned': true,
-      // What its sets record, so it shows the right controls at once.
-      if (item.records case final records? when records.isNotEmpty)
-        'records': [for (final r in records) r.value],
-      'unit': ?item.unit,
-      'sets': [
-        for (var n = 1; n <= sets; n++)
-          {'setNo': n, 'done': false, 'notes': ''},
-      ],
-    });
-    copy['exercises'] = exercises;
-    copy['setsPlanned'] = (copy['setsPlanned'] as int? ?? 0) + sets;
-    _enqueue(
-      TrainingOp.addExercise(
-        view['id']! as String,
-        AddWorkoutExerciseRequest(id: entryId, exerciseId: exerciseId),
-      ),
-    );
-    state = withDraft(
-      state.copyWith(view: copy, exerciseIndex: exercises.length - 1),
-    );
-    _cache();
-    unawaited(sync());
-  }
+  void addExercise(ExerciseItem item) =>
+      _apply(LiveChanges.addExercise(state, item, TrainingIds.next()));
 
-  void selectExercise(int index) {
-    state = withDraft(state.copyWith(exerciseIndex: index));
-  }
+  void selectExercise(int index) =>
+      state = LiveChanges.selectExercise(state, index);
 
-  void selectSet(int setNo) {
-    final e = state.exercise;
-    if (e == null) return;
-    state = withDraft(
-      state.copyWith(currentSets: {...state.currentSets, e.id!: setNo}),
-    );
-  }
+  void selectSet(int setNo) => state = LiveChanges.selectSet(state, setNo);
 
   /// Opens set [place] (FR-TRN-08).
-  void goTo(SetPlace place) {
-    final exercises = state.workout?.exercises ?? const <ExerciseView>[];
-    if (place.exercise < 0 || place.exercise >= exercises.length) return;
-    state = withDraft(
-      state.copyWith(
-        exerciseIndex: place.exercise,
-        currentSets: {
-          ...state.currentSets,
-          exercises[place.exercise].id!: place.setNo,
-        },
-      ),
-    );
-  }
+  void goTo(SetPlace place) => state = LiveChanges.goTo(state, place);
 
   /// Where Previous ([by] −1) or Next ([by] 1) goes: every set in turn,
   /// crossing into the exercise before or after. Null at either end.
-  SetPlace? stepTarget(int by) {
-    final exercises = state.workout?.exercises ?? const <ExerciseView>[];
-    if (exercises.isEmpty) return null;
-    final index = state.exerciseIndex.clamp(0, exercises.length - 1);
-    return SetFlow.step(exercises, index, state.currentSetNo, by);
-  }
+  SetPlace? stepTarget(int by) => LiveChanges.stepTarget(state, by);
 
   /// The previous or next set, crossing into the neighbouring exercise.
   void moveSet(int by) {
@@ -471,65 +199,44 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   }
 
   /// With this exercise done, the next set left in the session, if any.
-  SetPlace? get nextLeft {
-    final exercises = state.workout?.exercises ?? const <ExerciseView>[];
-    if (exercises.isEmpty) return null;
-    return SetFlow.pendingFrom(
-      exercises,
-      state.exerciseIndex.clamp(0, exercises.length - 1),
-    );
-  }
+  SetPlace? get nextLeft => LiveChanges.nextLeft(state);
 
   void setLoad(num load) {
     final next = load < 0 ? 0 : load;
-    state = state.copyWith(
-      draftLoad: next,
-      touched: true,
-      plans: _planned(load: next),
-    );
+    _touch(state.draft.copyWith(load: next), _planned(load: next));
   }
 
   void setReps(int reps) {
     final next = reps < 0 ? 0 : reps;
-    state = state.copyWith(
-      draftReps: next,
-      touched: true,
-      plans: _planned(reps: next),
-    );
+    _touch(state.draft.copyWith(reps: next), _planned(reps: next));
   }
 
-  void setSeconds(int seconds) => state = state.copyWith(
-    draftSeconds: seconds.clamp(0, 86400),
-    touched: true,
-  );
+  void setSeconds(int seconds) =>
+      _touch(state.draft.copyWith(seconds: seconds.clamp(0, 86400)), null);
 
   void setMeters(num meters) {
     final next = meters.clamp(0, 1000000);
-    state = state.copyWith(
-      draftMeters: next,
-      touched: true,
-      plans: _planned(meters: next),
-    );
+    _touch(state.draft.copyWith(meters: next), _planned(meters: next));
   }
 
   void setCount(int count) {
     final next = count.clamp(0, 100000);
-    state = state.copyWith(
-      draftCount: next,
-      touched: true,
-      plans: _planned(count: next),
-    );
+    _touch(state.draft.copyWith(count: next), _planned(count: next));
   }
 
-  void setValue(num value) => state = state.copyWith(
-    draftValue: value,
-    touched: true,
-    plans: _planned(value: value),
+  void setValue(num value) =>
+      _touch(state.draft.copyWith(value: value), _planned(value: value));
+
+  /// [draft] changed by hand, with the open set's plans as [plans] when
+  /// they changed.
+  void _touch(SetDraft draft, SetPlans? plans) => state = state.copyWith(
+    draft: draft.copyWith(touched: true),
+    plans: plans,
   );
 
   /// With the open set, while it's still to do, planned at the figure given
-  /// (FR-TRN-08): it keeps it as you move about the session, and the sets
-  /// after it follow. Null, changing nothing, on a set already done.
+  /// (FR-TRN-08), kept on the phone. Null, changing nothing, on a set
+  /// already done.
   SetPlans? _planned({
     num? load,
     int? reps,
@@ -538,12 +245,8 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     num? value,
     int? rest,
   }) {
-    final e = state.exercise;
-    final setNo = state.currentSetNo;
-    if (e?.id == null || setNo == null || state.editingDone) return null;
-    final plans = state.plans.change(
-      e!.id!,
-      setNo,
+    final plans = LiveChanges.planned(
+      state,
       load: load,
       reps: reps,
       meters: meters,
@@ -551,42 +254,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       value: value,
       rest: rest,
     );
-    _savePlans(plans);
+    if (plans != null) _savePlans(plans);
     return plans;
   }
 
-  /// The open set's figures, ready to log: null while one its exercise
-  /// records is missing (FR-TRN-40). Only what it records is sent.
-  Map<String, Object?>? _figures(ExerciseView e) {
-    final q = quantitiesOf(e);
-    final s = state;
-    final missing =
-        (q.contains(SetQuantity.weight) && s.draftLoad == null) ||
-        (q.contains(SetQuantity.reps) && s.draftReps == null) ||
-        (q.contains(SetQuantity.time) && (s.draftSeconds ?? 0) == 0) ||
-        (q.contains(SetQuantity.distance) && s.draftMeters == null) ||
-        (q.contains(SetQuantity.count) && s.draftCount == null) ||
-        (q.contains(SetQuantity.number) && s.draftValue == null);
-    if (missing) return null;
-    return {
-      // The weight in the exercise's unit, kept as typed (FR-TRN-49).
-      if (q.contains(SetQuantity.weight)) ...{
-        'loadEntered': s.draftLoad,
-        'unit': unitOf(e).json,
-      },
-      if (q.contains(SetQuantity.reps)) 'reps': s.draftReps,
-      if (q.contains(SetQuantity.time)) 'durationSeconds': s.draftSeconds,
-      if (q.contains(SetQuantity.distance)) 'distanceMeters': s.draftMeters,
-      if (q.contains(SetQuantity.count)) 'count': s.draftCount,
-      if (q.contains(SetQuantity.number)) 'value': s.draftValue,
-    };
-  }
-
   /// Whether the open set has every figure its exercise records.
-  bool get ready {
-    final e = state.exercise;
-    return e != null && _figures(e) != null;
-  }
+  bool get ready => LiveChanges.openFigures(state) != null;
 
   /// Moves the weight by the exercise's step, or the reps by one (FR-TRN-08).
   void stepLoad(int direction) {
@@ -598,113 +271,48 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   void stepReps(int direction) => setReps((state.draftReps ?? 0) + direction);
 
   /// The rest after the current set moves by 15 s (FR-TRN-27).
-  void stepRest(int direction) {
-    final next = ((state.draftRest ?? 0) + direction * restStep).clamp(
-      0,
-      maxRest,
-    );
-    state = state.copyWith(
-      draftRest: next,
-      restTouched: true,
-      plans: _planned(rest: next),
-    );
-  }
+  void stepRest(int direction) =>
+      setRest((state.draftRest ?? 0) + direction * restStep);
 
   /// The open set's rest, in seconds, as the watch sets it (FR-WATCH-05).
   void setRest(int seconds) {
     final next = seconds.clamp(0, maxRest);
     state = state.copyWith(
-      draftRest: next,
-      restTouched: true,
+      draft: state.draft.copyWith(rest: next, restTouched: true),
       plans: _planned(rest: next),
     );
   }
 
   /// The open set's Rest tick (FR-TRN-10): off, the set goes straight on
   /// to the next with no timer. Logging it carries it on to the sets after.
-  void setRestOff(bool off) {
-    state = state.copyWith(draftRestOff: off, restTouched: true);
-  }
+  void setRestOff(bool off) => state = state.copyWith(
+    draft: state.draft.copyWith(restOff: off, restTouched: true),
+  );
 
-  static const restStep = 15;
-  static const maxRest = 900;
+  static const restStep = LiveChanges.restStep;
+  static const maxRest = LiveChanges.maxRest;
 
   /// How hard a logged set was, as RPE (FR-TRN-12), given after it: the
   /// watch asks over the rest that follows it (FR-WATCH-06).
-  void recordEffort(String setId, num rpe) {
-    final view = state.view;
-    if (view == null) return;
-    final copy = jsonDecode(jsonEncode(view)) as Map<String, Object?>;
-    Map<String, Object?>? row;
-    for (final e in (copy['exercises']! as List).cast<Map<String, Object?>>()) {
-      for (final s in (e['sets']! as List).cast<Map<String, Object?>>()) {
-        if (s['id'] == setId) row = s;
-      }
-    }
-    if (row == null || row['done'] != true) return;
-    row['rpe'] = rpe;
-    _enqueue(TrainingOp.updateSet(setId, UpdateSetRequest(rpe: rpe)));
-    state = state.copyWith(view: copy);
-    _cache();
-    unawaited(sync());
-  }
+  void recordEffort(String setId, num rpe) =>
+      _apply(LiveChanges.recordEffort(state, setId, rpe));
 
   /// The rest timer after a set was changed (−15 s, +15 s): that set's rest
   /// becomes the new length, so next time starts from it (FR-TRN-27).
-  void recordRest(String setId, int seconds) {
-    final view = state.view;
-    if (view == null) return;
-    final rest = seconds.clamp(0, maxRest);
-    final copy = jsonDecode(jsonEncode(view)) as Map<String, Object?>;
-    Map<String, Object?>? row;
-    Map<String, Object?>? exercise;
-    for (final e in (copy['exercises']! as List).cast<Map<String, Object?>>()) {
-      for (final s in (e['sets']! as List).cast<Map<String, Object?>>()) {
-        if (s['id'] == setId) (row, exercise) = (s, e);
-      }
-    }
-    if (row == null || exercise == null || row['done'] != true) return;
-    row['restSeconds'] = rest;
-    // The sets after it follow it (FR-TRN-27).
-    OverviewMath.cascadeRests(exercise);
-    // Taps in a row make one change, not one each.
-    _replaceOrEnqueue(
-      TrainingOp.updateSet(setId, UpdateSetRequest(restSecondsActual: rest)),
-    );
-    var next = state.copyWith(view: copy);
-    // The open set's rest follows, unless it was changed by hand.
-    if (!next.restTouched) {
-      if (next.currentSet?.restSeconds case final seconds?) {
-        next = next.copyWith(draftRest: seconds);
-      }
-    }
-    state = next;
-    _cache();
-    unawaited(sync());
-  }
+  void recordRest(String setId, int seconds) =>
+      _apply(LiveChanges.recordRest(state, setId, seconds));
 
-  void setKind(String kind) => state = state.copyWith(draftKind: kind);
+  void setKind(String kind) =>
+      state = state.copyWith(draft: state.draft.copyWith(kind: kind));
 
   /// The open set's effort, as RPE, or null to take it off (FR-TRN-12).
   void setRpe(num? rpe) =>
-      state = state.copyWith(draftRpe: rpe, clearRpe: rpe == null);
+      state = state.copyWith(draft: state.draft.withRpe(rpe));
 
   /// The session's notes: what it was spent on, or anything to remember.
   /// Kept at once, and sent with the session's other changes; a change to
   /// them still waiting to go is replaced, not added to.
-  void setNotes(String notes) {
-    final view = state.view;
-    if (view == null || (view['notes'] ?? '') == notes) return;
-    _replaceOrEnqueue(
-      TrainingOp.updateWorkout(
-        view['id']! as String,
-        UpdateWorkoutRequest(notes: notes),
-      ),
-    );
-    state = state.copyWith(view: {...view, 'notes': notes});
-    _cache();
-    unawaited(sync());
-  }
+  void setNotes(String notes) => _apply(LiveChanges.setNotes(state, notes));
 
   /// Logs the current set and moves to the next. Returns what to rest for.
   /// A set logged on the watch brings its own [setId] and time [at], so
@@ -716,470 +324,100 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     DateTime? at,
     int? heartRateAvg,
     int? heartRateMax,
-  }) {
-    final view = state.view;
-    final e = state.exercise;
-    final setNo = state.currentSetNo;
-    final rest = state.draftRest ?? e?.restSeconds ?? 90;
-    final restOff = state.draftRestOff;
-    final figures = e == null ? null : _figures(e);
-    if (view == null ||
-        e == null ||
-        setNo == null ||
-        figures == null ||
-        state.editingDone) {
-      return null;
-    }
-    final id =
-        e.sets?.where((s) => s.setNo == setNo).firstOrNull?.id ??
-        setId ??
-        TrainingIds.next();
-    final known = bodyweight ?? _lastBodyweight();
-    final when = at ?? ref.read(clockProvider)();
-    final updated = OverviewMath.logSet(
-      view,
-      entryId: e.id!,
-      setNo: setNo,
-      setId: id,
-      entered: figures['loadEntered'] as num?,
-      unit: unitOf(e),
-      reps: figures['reps'] as int?,
-      seconds: figures['durationSeconds'] as int?,
-      meters: figures['distanceMeters'] as num?,
-      count: figures['count'] as int?,
-      value: figures['value'] as num?,
-      kind: state.draftKind,
-      rpe: state.draftRpe,
-      bodyweight: known,
-      // Off keeps the length for when it's back on, and records no rest.
-      rest: restOff ? null : rest,
-      restOff: restOff,
-      at: when,
-    );
-    _enqueue(
-      TrainingOp.logSet(
-        view['id']! as String,
-        LogSetRequest(
-          id: id,
-          workoutExerciseId: e.id!,
-          setNo: setNo,
-          kind: LogSetRequestKind.fromJson(state.draftKind),
-          loadEntered: figures['loadEntered'] as num?,
-          unit: figures['unit'] == null
-              ? null
-              : LogSetRequestUnit.fromJson(figures['unit']),
-          reps: figures['reps'] as int?,
-          durationSeconds: figures['durationSeconds'] as int?,
-          distanceMeters: figures['distanceMeters'] as num?,
-          count: figures['count'] as int?,
-          value: figures['value'] as num?,
-          rpe: state.draftRpe,
-          completedAt: when.toUtc(),
-          restOff: restOff ? true : null,
-          restSecondsActual: restOff ? null : rest,
-          bodyweightKg:
-              known != null &&
-                  WeightRule.parse(e.weightRule?.value).needsBodyweight
-              ? known
-              : null,
-          heartRateAvg: heartRateAvg,
-          heartRateMax: heartRateMax,
-        ),
-      ),
-    );
-    // Move on: the next set left here, the other exercise of a superset in
-    // turn, else the next exercise with a set left (FR-TRN-08).
-    final plans = state.plans.without(e.id!, setNo);
-    _savePlans(plans);
-    final next = _moveOn(
-      state.copyWith(
-        view: updated,
-        draftKind: 'WORKING',
-        clearRpe: true,
-        plans: plans,
-      ),
-      from: e.id!,
-      place: SetFlow.afterLogging(
-        WorkoutView.fromJson(updated).exercises ?? const [],
-        state.exerciseIndex,
-        setNo,
-      ),
-    );
-    state = next;
-    _cache();
-    unawaited(sync());
+  }) => _logged(
+    LiveChanges.logSet(
+      state,
+      newId: () => setId ?? TrainingIds.next(),
+      at: at ?? ref.read(clockProvider)(),
+      bodyweight: bodyweight,
+      heartRateAvg: heartRateAvg,
+      heartRateMax: heartRateMax,
+    ),
+  );
 
-    // No rest after the last set of the last exercise, or when nothing's
-    // left: the session is done.
-    final lastOfSession =
-        e.id == state.workout?.exercises?.lastOrNull?.id &&
-        setNo >= (e.sets?.length ?? 0);
-    return _cue(
-      // The Rest tick off: no timer (FR-TRN-10).
-      rest: restOff ? 0 : rest,
-      setId: id,
-      fallbackName: e.name ?? '',
-      done: lastOfSession,
-    );
+  /// Carries out a set logged, and gives what to rest for.
+  RestCue? _logged(LoggedSet? logged) {
+    if (logged == null) return null;
+    _apply(logged.change);
+    return logged.cue;
   }
 
-  /// What to rest for after set [setId], naming the set now open.
-  RestCue _cue({
-    required int rest,
-    required String setId,
-    required String fallbackName,
-    required bool done,
-  }) {
-    final nextExercise = state.exercise;
-    final nextSet = state.currentSetNo;
-    final nextRow = nextExercise?.sets
-        ?.where((s) => s.setNo == nextSet)
-        .firstOrNull;
-    final open = !done && nextRow != null && nextSet != null;
-    final figures = open && isWeightAndReps(quantitiesOf(nextExercise))
-        ? '${_label(suggestedLoad(nextRow, unitOf(nextExercise)))} × '
-              '${nextRow.suggestion?.reps ?? '–'}'
-        : null;
-    return RestCue(
-      seconds: rest,
-      setId: setId,
-      exerciseName: nextExercise?.name ?? fallbackName,
-      nextSetNo: open ? nextSet : null,
-      nextFigures: figures,
-      nextLabel: !open
-          ? null
-          : figures != null
-          ? '$nextSet · ${_label(suggestedLoad(nextRow, unitOf(nextExercise)))} '
-                '${unitOf(nextExercise).json.toLowerCase()} × '
-                '${nextRow.suggestion?.reps ?? '–'}'
-          : '$nextSet',
-    );
-  }
-
-  /// Whether set [setNo] of the exercise on screen can be logged from its
-  /// row's tick (FR-TRN-08): a set still to do, of an exercise measured in
-  /// weight and reps, with a target to log.
+  /// Whether set [row] of [exercise] can be logged from its row's tick
+  /// (FR-TRN-08): a set still to do, of an exercise measured in weight and
+  /// reps, with a target to log.
   bool canTick(ExerciseView exercise, SetView row) =>
-      row.done != true &&
-      isWeightAndReps(quantitiesOf(exercise)) &&
-      row.suggestion?.load != null &&
-      row.suggestion?.reps != null;
+      LiveChanges.canTick(exercise, row);
 
   /// Logs set [setNo] of the exercise on screen as its row shows it, from
   /// its tick (FR-TRN-08), as Complete set would. When it wasn't the set
   /// open, the screen goes back to the set you were up to while that's
   /// still to do, and the rest names it.
-  RestCue? tickSet(int setNo, {num? bodyweight}) {
-    final e = state.exercise;
-    final row = e?.sets?.where((s) => s.setNo == setNo).firstOrNull;
-    if (e == null || row == null || !canTick(e, row)) return null;
-    final open = state.currentSetNo;
-    if (open == setNo) return completeSet(bodyweight: bodyweight);
-    final back = open == null
-        ? null
-        : (exercise: state.exerciseIndex, setNo: open);
-    final before = state;
-    selectSet(setNo);
-    if (!ready || state.editingDone) {
-      state = before;
-      return null;
-    }
-    final cue = completeSet(bodyweight: bodyweight);
-    if (cue == null) {
-      state = before;
-      return null;
-    }
-    final exercises = state.workout?.exercises ?? const <ExerciseView>[];
-    final stillToDo =
-        back != null &&
-        back.exercise < exercises.length &&
-        exercises[back.exercise].sets?.any(
-              (s) => s.setNo == back.setNo && s.done != true,
-            ) ==
-            true;
-    if (!stillToDo) return cue;
-    goTo(back);
-    return _cue(
-      rest: cue.seconds,
-      setId: cue.setId!,
-      fallbackName: e.name ?? '',
-      done: cue.nextLabel == null,
-    );
-  }
+  RestCue? tickSet(int setNo, {num? bodyweight}) => _logged(
+    LiveChanges.tickSet(
+      state,
+      setNo,
+      newId: TrainingIds.next,
+      at: ref.read(clockProvider)(),
+      bodyweight: bodyweight,
+    ),
+  );
 
   /// Changes an exercise's own note (FR-TRN-08): the library's, so it
   /// carries to every session and the exercise's page. Queued like a set,
   /// so it works offline.
-  void setExerciseNote(String exerciseId, String note) {
-    final view = state.view;
-    if (view == null) return;
-    final text = note.trim();
-    final copy = Map<String, Object?>.from(view);
-    copy['exercises'] = [
-      for (final x
-          in (view['exercises'] as List? ?? const [])
-              .cast<Map<String, Object?>>())
-        x['exerciseId'] == exerciseId ? {...x, 'notes': text} : x,
-    ];
-    _enqueue(
-      TrainingOp.updateLibraryExercise(
-        exerciseId,
-        UpdateExerciseRequest(notes: text),
-      ),
-    );
-    state = state.copyWith(view: copy);
-    _cache();
-    unawaited(sync());
-  }
+  void setExerciseNote(String exerciseId, String note) =>
+      _apply(LiveChanges.setExerciseNote(state, exerciseId, note));
 
   /// Sets the bar exercise [exerciseId] is loaded on, for the plate
   /// calculator (FR-TRN-20), in the exercise's unit. Queued like a set.
-  void setBarLoad(String exerciseId, num bar) {
-    final view = state.view;
-    if (view == null) return;
-    final copy = Map<String, Object?>.from(view);
-    copy['exercises'] = [
-      for (final x
-          in (view['exercises'] as List? ?? const [])
-              .cast<Map<String, Object?>>())
-        x['exerciseId'] == exerciseId ? {...x, 'barLoad': bar} : x,
-    ];
-    _enqueue(
-      TrainingOp.updateLibraryExercise(
-        exerciseId,
-        UpdateExerciseRequest(barLoad: bar),
-      ),
-    );
-    state = state.copyWith(view: copy);
-    _cache();
-    unawaited(sync());
-  }
+  void setBarLoad(String exerciseId, num bar) =>
+      _apply(LiveChanges.setBarLoad(state, exerciseId, bar));
 
   /// Whether warm-ups can be added before the working sets of [exercise]
   /// (FR-TRN-20): none of its sets is done yet, it has none planned, and
   /// there's room for [count] more sets.
   bool canAddWarmups(ExerciseView exercise, int count) =>
-      count > 0 &&
-      isWeightAndReps(quantitiesOf(exercise)) &&
-      (exercise.warmupSets ?? 0) == 0 &&
-      !(exercise.sets ?? const <SetView>[]).any((s) => s.done == true) &&
-      (exercise.sets?.length ?? 0) + count <= 12;
+      LiveChanges.canAddWarmups(exercise, count);
 
   /// Adds [sets] as warm-ups before the working sets of the exercise on
   /// screen (FR-TRN-20), each planned at its weight and reps, and opens the
   /// first. The working sets keep their plans and stay lined up with last
   /// time's.
-  bool addWarmups(List<({num load, int reps})> sets) {
-    final view = state.view;
-    final e = state.exercise;
-    final entryId = e?.id;
-    if (view == null || e == null || entryId == null) return false;
-    if (!canAddWarmups(e, sets.length)) return false;
-    final n = sets.length;
-    final copy = jsonDecode(jsonEncode(view)) as Map<String, Object?>;
-    final exercise = (copy['exercises']! as List)
-        .cast<Map<String, Object?>>()
-        .firstWhere((x) => x['id'] == entryId);
-    final planned = (exercise['plannedSets'] as int? ?? 0) + n;
-    final working = (exercise['sets']! as List).cast<Map<String, Object?>>();
-    exercise['sets'] = [
-      for (var i = 1; i <= n; i++)
-        {'setNo': i, 'done': false, 'kind': 'WARMUP', 'notes': ''},
-      for (final row in working) {...row, 'setNo': (row['setNo'] as int) + n},
-    ];
-    exercise['plannedSets'] = planned;
-    exercise['warmupSets'] = n;
-    OverviewMath.cascadeRests(exercise);
-    _enqueue(
-      TrainingOp.updateExercise(
-        view['id']! as String,
-        entryId,
-        UpdateWorkoutExerciseRequest(plannedSets: planned, warmupSets: n),
-      ),
-    );
-    var plans = state.plans.shifted(entryId, n);
-    for (var i = 0; i < n; i++) {
-      plans = plans.change(
-        entryId,
-        i + 1,
-        load: sets[i].load,
-        reps: sets[i].reps,
-      );
-    }
-    _savePlans(plans);
-    state = withDraft(
-      state.copyWith(
-        view: copy,
-        plans: plans,
-        currentSets: {...state.currentSets, entryId: 1},
-      ),
-    );
-    _cache();
-    unawaited(sync());
-    return true;
-  }
+  bool addWarmups(List<({num load, int reps})> sets) =>
+      _apply(LiveChanges.addWarmups(state, sets));
 
   /// Saves changes to the open set when it was already logged (FR-TRN-08):
   /// its weight, reps, kind and rest. Its time stays, no rest timer starts,
   /// and the screen goes back to the set you were up to.
-  bool saveSet({num? bodyweight}) {
-    final view = state.view;
-    final e = state.exercise;
-    final row = state.currentSet;
-    final setNo = state.currentSetNo;
-    final setId = row?.id;
-    final figures = e == null ? null : _figures(e);
-    if (view == null ||
-        e == null ||
-        row == null ||
-        setNo == null ||
-        setId == null ||
-        row.done != true ||
-        figures == null) {
-      return false;
-    }
-    final known = row.bodyweightUsed ?? bodyweight ?? _lastBodyweight();
-    final rest = state.restTouched ? state.draftRest : null;
-    final updated = OverviewMath.logSet(
-      view,
-      entryId: e.id!,
-      setNo: setNo,
-      setId: setId,
-      entered: figures['loadEntered'] as num?,
-      unit: unitOf(e),
-      reps: figures['reps'] as int?,
-      seconds: figures['durationSeconds'] as int?,
-      meters: figures['distanceMeters'] as num?,
-      count: figures['count'] as int?,
-      value: figures['value'] as num?,
-      kind: state.draftKind,
-      rpe: state.draftRpe,
-      bodyweight: known,
-      rest: rest ?? row.restSeconds,
-      at: row.completedAt ?? ref.read(clockProvider)(),
-    );
-    _enqueue(
-      TrainingOp.updateSet(
-        setId,
-        UpdateSetRequest(
-          kind: UpdateSetRequestKind.fromJson(state.draftKind),
-          loadEntered: figures['loadEntered'] as num?,
-          unit: figures['unit'] == null
-              ? null
-              : UpdateSetRequestUnit.fromJson(figures['unit']),
-          reps: figures['reps'] as int?,
-          durationSeconds: figures['durationSeconds'] as int?,
-          distanceMeters: figures['distanceMeters'] as num?,
-          count: figures['count'] as int?,
-          value: figures['value'] as num?,
-          rpe: state.draftRpe,
-          clearRpe: state.draftRpe == null ? true : null,
-          restSecondsActual: rest,
-        ),
-      ),
-    );
-    final exercises = WorkoutView.fromJson(updated).exercises ?? const [];
-    final index = state.exerciseIndex.clamp(0, exercises.length - 1);
-    final up = state.upNext;
-    final back =
-        up != null &&
-            up.exercise < exercises.length &&
-            exercises[up.exercise].sets?.any(
-                  (s) => s.setNo == up.setNo && s.done != true,
-                ) ==
-                true
-        ? up
-        : SetFlow.pendingFrom(exercises, index);
-    state = _moveOn(
-      state.copyWith(view: updated, draftKind: 'WORKING', clearRpe: true),
-      from: e.id!,
-      place: back,
-    );
-    _cache();
-    unawaited(sync());
-    return true;
-  }
+  bool saveSet({num? bodyweight}) => _apply(
+    LiveChanges.saveSet(
+      state,
+      now: ref.read(clockProvider)(),
+      bodyweight: bodyweight,
+    ),
+  );
 
   /// "Do again" (FR-TRN-12): a new set at the end of the exercise with the
   /// open set's weight, reps and kind, opened ready to log.
-  void repeatSet() {
-    final row = state.currentSet;
-    final before = state;
-    final e = state.exercise;
-    if (row == null || e == null || _figures(e) == null) return;
-    if (!addSet()) return;
-    state = state.copyWith(
-      draftLoad: before.draftLoad,
-      draftReps: before.draftReps,
-      draftSeconds: before.draftSeconds,
-      draftMeters: before.draftMeters,
-      draftCount: before.draftCount,
-      draftValue: before.draftValue,
-      draftKind: before.draftKind,
-      touched: true,
-    );
-    // The new set keeps those figures as you move about (FR-TRN-08).
-    state = state.copyWith(
-      plans: _planned(
-        load: before.draftLoad,
-        reps: before.draftReps,
-        meters: before.draftMeters,
-        count: before.draftCount,
-        value: before.draftValue,
-      ),
-    );
-  }
-
-  /// Leaves exercise [from] and opens [place], or no set when it's null.
-  LiveSessionState _moveOn(
-    LiveSessionState s, {
-    required String from,
-    required SetPlace? place,
-  }) {
-    final exercises = s.workout?.exercises ?? const <ExerciseView>[];
-    final currentSets = Map<String, int>.from(s.currentSets)..remove(from);
-    if (place == null || place.exercise >= exercises.length) {
-      return withDraft(s.copyWith(currentSets: currentSets));
-    }
-    currentSets[exercises[place.exercise].id!] = place.setNo;
-    return withDraft(
-      s.copyWith(exerciseIndex: place.exercise, currentSets: currentSets),
-    );
-  }
+  void repeatSet() => _apply(LiveChanges.repeatSet(state));
 
   /// Adds a set to the exercise on screen and opens it (FR-TRN-12). False
   /// when it has the most sets already.
-  bool addSet() {
-    final view = state.view;
-    final e = state.exercise;
-    if (view == null || e == null) return false;
-    final planned = (e.sets?.length ?? 0) + 1;
-    if (planned > 12) return false;
-    final copy = jsonDecode(jsonEncode(view)) as Map<String, Object?>;
-    final exercise = (copy['exercises']! as List)
-        .cast<Map<String, Object?>>()
-        .firstWhere((x) => x['id'] == e.id);
-    exercise['plannedSets'] = planned;
-    (exercise['sets']! as List).add({
-      'setNo': planned,
-      'done': false,
-      'notes': '',
-    });
-    OverviewMath.cascadeRests(exercise);
-    copy['setsPlanned'] = (copy['setsPlanned'] as int? ?? 0) + 1;
-    _enqueue(
-      TrainingOp.updateExercise(
-        view['id']! as String,
-        e.id!,
-        UpdateWorkoutExerciseRequest(plannedSets: planned),
-      ),
-    );
-    state = withDraft(
-      state.copyWith(
-        view: copy,
-        currentSets: {...state.currentSets, e.id!: planned},
-      ),
-    );
+  bool addSet() => _apply(LiveChanges.addSet(state));
+
+  /// Carries out [change]: queues what it sends, keeps its plans and the
+  /// session on the phone, shows it and sends it. False when there's no
+  /// change to make.
+  bool _apply(LiveChange? change) {
+    if (change == null) return false;
+    var pending = state.pending;
+    for (final op in change.ops) {
+      pending = change.replace
+          ? _box.replaceOrAdd(op, sending: _flushing != null)
+          : _box.add(op);
+    }
+    if (change.keepPlans) _savePlans(change.state.plans);
+    state = change.state.copyWith(pending: pending);
     _cache();
     unawaited(sync());
     return true;
@@ -1388,31 +626,13 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     _cache();
   }
 
-  /// Fills the current set's weight and reps from its suggestion, or from
-  /// what was logged, unless the user has already changed them.
   /// After the open exercise's unit changed: the session from the server
   /// again, with the open set's figures in the new unit.
   Future<void> reloadForUnit() async {
     final id = state.view?['id'] as String?;
     if (id == null) return;
-    state = state.copyWith(touched: false);
+    state = state.copyWith(draft: state.draft.copyWith(touched: false));
     await open(id);
-  }
-
-  num? _lastBodyweight() {
-    for (final e in state.workout?.exercises ?? const <ExerciseView>[]) {
-      for (final s in e.sets ?? const <SetView>[]) {
-        if (s.bodyweightUsed != null) return s.bodyweightUsed;
-      }
-    }
-    return null;
-  }
-
-  static String _label(num? load) {
-    if (load == null) return '–';
-    return load == load.roundToDouble()
-        ? load.round().toString()
-        : load.toString();
   }
 
   /// The plans kept on the phone for session [workoutId], if any.
@@ -1447,12 +667,6 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   List<TrainingOp> _outbox() => _box.read();
 
   void _saveOutbox(List<TrainingOp> outbox) => _box.save(outbox);
-
-  /// Queues [op], in place of the last change still waiting if it changes
-  /// the same thing the same way, unless that one is already on its way.
-  void _replaceOrEnqueue(TrainingOp op) => state = state.copyWith(
-    pending: _box.replaceOrAdd(op, sending: _flushing != null),
-  );
 
   void _enqueue(TrainingOp op) => state = state.copyWith(pending: _box.add(op));
 
@@ -1516,7 +730,3 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     );
   }
 }
-
-/// What the watch app measured over a session (FR-WATCH-08); each null when
-/// it measured none.
-typedef WornMeasure = ({int? kcal, int? heartRateAvg, int? heartRateMax});

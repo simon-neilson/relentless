@@ -727,7 +727,7 @@ class SyncIntegrationTest extends IntegrationTest {
         JsonNode fresh = status(user);
         assertThat(fresh.get("lastSyncedAt").isNull()).isTrue();
         assertThat(fresh.get("historyDays").intValue()).isEqualTo(365);
-        assertThat(fresh.get("backgroundIntervalMinutes").intValue()).isEqualTo(60);
+        assertThat(fresh.get("backgroundIntervalMinutes").intValue()).isEqualTo(180);
         assertThat(type(fresh, "steps").get("health").stringValue()).isEqualTo("NO_DATA");
         assertThat(type(fresh, "activeCalories").get("health").stringValue()).isEqualTo("WAITING");
         assertThat(type(fresh, "respiratoryRate").get("health").stringValue()).isEqualTo("OFF");
