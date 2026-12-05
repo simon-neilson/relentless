@@ -4000,6 +4000,7 @@
   "settingsRestVibrateBody": "Also when the phone is locked or the app is in the background",
   "settingsRestBuzz": "Buzz pattern",
   "settingsRestBuzzHint": "Tap one to feel it",
+  "settingsRestBuzzHintIphone": "Tap one to feel it. With your phone locked, iOS plays its own vibration instead.",
   "restBuzzName": "{pattern, select, twin{Double} long{Long} triple{Triple} heartbeat{Heartbeat} rising{Build-up} other{Double}}",
   "@restBuzzName": {
     "description": "A rest timer vibration pattern (FR-TRN-10).",
@@ -4041,6 +4042,8 @@
   "setupCoachLater": "I'll do it later",
   "syncTitle": "Health Connect",
   "syncIntro": "Relentless reads your watch and phone data from Health Connect, so most activity and vitals need no typing. It only reads, never writes, and you choose the types.",
+  "syncTitleApple": "Apple Health",
+  "syncAppleUnavailable": "Apple Health isn't available on this device.",
   "syncWhatAndWhy": "What it reads, and why",
   "syncConnect": "Connect Health Connect",
   "syncConnectDeclined": "Health Connect didn't give access. You can allow it in Health Connect's own settings.",
@@ -4721,6 +4724,9 @@
     }
   },
   "healthSyncNeedsHc": "Starts once Health Connect is connected.",
+  "healthSyncNeedsAppleHealth": "Starts once Apple Health is connected.",
+  "healthAppleOk": "Connected. iOS decides when data comes in the background; it always comes in when you open the app.",
+  "healthAppleNotConnected": "Not connected. Connect it to bring in steps, sleep, heart rate and workouts from your iPhone and watch.",
   "healthSyncNever": "Health Connect is connected, but nothing has reached the server yet.",
   "healthSyncLate": "The last sync reached the server {when}. Android may be holding background sync back to save battery.",
   "@healthSyncLate": {
@@ -4800,6 +4806,7 @@
   "bodyPhotoConsentOriginal": "Your original photo is processed in memory on our server and discarded straight away. It's never stored, and never sent to anyone else.",
   "bodyPhotoConsentClaude": "Claude checks the processed photo, never the original, for things that make photos hard to compare, like loose clothing. Your coach can look at processed photos while you allow it in Settings.",
   "bodyPhotoConsentStored": "Processed photos and their figures are encrypted. They're hidden from screenshots and never saved to your phone.",
+  "bodyPhotoConsentStoredIphone": "Processed photos and their figures are encrypted, and never saved to your phone. iPhones don't let apps block screenshots, so these screens are covered in the app switcher and while your screen is recorded or shared, but a screenshot can still be taken.",
   "bodyPhotoConsentTattoos": "Heavily inked tattoos can still show faintly as shading.",
   "bodyPhotoConsentWithdraw": "You can stop at any time from Body photos. That erases every photo for good.",
   "bodyPhotoConsentAgree": "Agree and continue",

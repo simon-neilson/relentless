@@ -10,6 +10,8 @@ Problem reports start an investigation by themselves (SPEC FR-ADM-19, D70). This
 4. The session reads `GET /api/v1/investigator/problems` (and a note's screenshot at `GET /api/v1/investigator/problems/screenshots/{ref}`): the console's Problems page, read-only, audited as the investigator's (`InvestigatorController`, `InvestigatorSecurity`).
 5. It finds the cause. For a report from an admin or someone given the permission (`actionable`, D71), it opens a pull request when the fault is clear and the fix is small. Anyone else's report is reviewed only, and its fix waits for the owner's yes in the run's thread. The summary reaches the owner as a push notification.
 
+**Is it getting through?** `GET /api/v1/investigator/poke` (same key, same environment) says when the server last tried to poke, when one last got through, the HTTP status and the API's error for the last try, and what's waiting. If the task refuses a poke's text, the server fires it again without any, and that run sweeps the last day. A run that finds `lastOkAt` older than `lastAt` says so in its summary, with the status and error.
+
 Each part is off on its own: no pokes without the fire URL and token, and no investigator routes (404) without the key. To stop it, delete the task's API token at claude.ai/code/routines, or remove the `INVESTIGATOR_KEY` secret from Cloud Run.
 
 ## What never leaves

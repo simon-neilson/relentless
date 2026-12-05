@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -95,7 +96,11 @@ class RestBuzzSection extends ConsumerWidget {
                   TokenSpace.s8,
                 ),
                 child: Text(
-                  l10n.settingsRestBuzzHint,
+                  // With the phone locked, iOS plays its own vibration
+                  // (FR-IOS-05).
+                  defaultTargetPlatform == TargetPlatform.iOS
+                      ? l10n.settingsRestBuzzHintIphone
+                      : l10n.settingsRestBuzzHint,
                   style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
                 ),
               ),

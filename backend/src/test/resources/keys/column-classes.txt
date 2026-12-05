@@ -1430,6 +1430,9 @@ investigation_poke.last_at READABLE
 investigation_poke.window_from READABLE
 investigation_poke.note_pending READABLE
 investigation_poke.problem_pending READABLE
+investigation_poke.last_ok_at READABLE
+investigation_poke.last_status READABLE
+investigation_poke.last_error READABLE
 
 # feedback_actioner (FR-ADM-19): who, and when the operator said so
 feedback_actioner.user_id READABLE

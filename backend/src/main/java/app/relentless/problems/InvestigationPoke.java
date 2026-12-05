@@ -1,18 +1,14 @@
 package app.relentless.problems;
 
+import app.relentless.problems.RoutineFire.Outcome;
 import jakarta.annotation.PreDestroy;
 import jakarta.persistence.EntityManager;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Executors;
@@ -45,17 +41,13 @@ public class InvestigationPoke {
 
     private static final Logger log = LoggerFactory.getLogger(InvestigationPoke.class);
 
-    private static final Duration TIMEOUT = Duration.ofSeconds(10);
-
     private final EntityManager entityManager;
     private final TransactionTemplate transactions;
-    private final JsonMapper json;
     private final String fireUrl;
     private final String fireToken;
-    private final String betaHeader;
     private final Duration noteGap;
     private final Duration problemGap;
-    private final @Nullable HttpClient http;
+    private final @Nullable RoutineFire fire;
     private final @Nullable ScheduledExecutorService executor;
 
     InvestigationPoke(
@@ -70,14 +62,12 @@ public class InvestigationPoke {
         this.entityManager = entityManager;
         this.transactions = new TransactionTemplate(transactionManager);
         this.transactions.setPropagationBehavior(TransactionTemplate.PROPAGATION_REQUIRES_NEW);
-        this.json = json;
         this.fireUrl = fireUrl.strip();
         this.fireToken = fireToken.strip();
-        this.betaHeader = betaHeader;
         this.noteGap = noteGap;
         this.problemGap = problemGap;
         if (enabled()) {
-            this.http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+            this.fire = new RoutineFire(RoutineFire.client(), json, this.fireUrl, this.fireToken, betaHeader);
             ScheduledExecutorService pokes = Executors.newSingleThreadScheduledExecutor(
                     Thread.ofVirtual().name("investigation-poke").factory());
             this.executor = pokes;
@@ -85,7 +75,7 @@ public class InvestigationPoke {
             pokes.scheduleWithFixedDelay(() -> poke(false, false), 1, 1, TimeUnit.MINUTES);
             log.info("Investigations start themselves: on");
         } else {
-            this.http = null;
+            this.fire = null;
             this.executor = null;
         }
     }
@@ -134,16 +124,23 @@ public class InvestigationPoke {
                 return;
             }
             Claim c = claim.get();
-            int status = send(c);
-            if (status / 100 == 2) {
+            Outcome outcome;
+            try {
+                outcome = Objects.requireNonNull(fire).fire(text(c));
+            } catch (java.io.IOException | RuntimeException e) {
+                // No answer: keep the window for the next try, and say why where the investigator can see it.
+                outcome = new Outcome(0, e.getClass().getSimpleName());
+            }
+            outcome(outcome);
+            if (outcome.ok()) {
                 log.info("Investigation poked ({})", c.reason());
             } else {
-                log.warn("Investigation poke refused: HTTP {}", status);
+                log.warn("Investigation poke refused: HTTP {} {}", outcome.status(), outcome.error());
                 failed(c);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-        } catch (RuntimeException | java.io.IOException e) {
+        } catch (RuntimeException e) {
             log.warn("Investigation poke failed: {}", e.getClass().getSimpleName());
         }
     }
@@ -179,18 +176,17 @@ public class InvestigationPoke {
         }
     }
 
-    private int send(Claim claim) throws java.io.IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(fireUrl))
-                .timeout(TIMEOUT)
-                .header("Authorization", "Bearer " + fireToken)
-                .header("anthropic-beta", betaHeader)
-                .header("anthropic-version", "2023-06-01")
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("text", text(claim)))))
-                .build();
-        return Objects.requireNonNull(http)
-                .send(request, HttpResponse.BodyHandlers.discarding())
-                .statusCode();
+    /** Keeps what the last send got back, for the investigator's poke route. */
+    private void outcome(Outcome outcome) {
+        try {
+            transactions.executeWithoutResult(status -> entityManager
+                    .createNativeQuery("select investigation_poke_outcome(:status, :error)")
+                    .setParameter("status", outcome.status())
+                    .setParameter("error", Objects.requireNonNullElse(outcome.error(), ""))
+                    .getSingleResult());
+        } catch (RuntimeException e) {
+            log.warn("Couldn't keep the poke's outcome: {}", e.getClass().getSimpleName());
+        }
     }
 
     /** What the task is told: the window and what started it, and nothing from any report. */
