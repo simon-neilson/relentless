@@ -230,7 +230,28 @@ public final class LibraryApi {
 
     /** The one-tap chips, most used first (FR-FOOD-05). */
     public record ChipsResponse(
-            List<FoodItemView> foods, List<MealTemplateView> meals, List<ActivityItemView> activities) {}
+            List<FoodItemView> foods,
+            List<MealTemplateView> meals,
+            List<ActivityItemView> activities,
+            List<MeasurementChip> measurements) {}
+
+    /**
+     * A measurement the user logs often, as a quick-entry chip on Log: logged by them at least
+     * three times in the last 14 days, one number each time. A tap asks for today's number, with
+     * the last one filled in.
+     *
+     * @param typeKey the measurement type, to log against
+     * @param label its name, such as the type's own label
+     * @param unit the unit it's stored in, and logged in
+     * @param last the latest value, in {@code unit}
+     * @param times how often it was logged in the window, for the order
+     */
+    public record MeasurementChip(
+            String typeKey,
+            String label,
+            String unit,
+            @Schema(nullable = true) BigDecimal last,
+            int times) {}
 
     /**
      * Something logged often that isn't in the library yet, offered for saving (FR-FOOD-05).

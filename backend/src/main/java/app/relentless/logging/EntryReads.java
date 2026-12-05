@@ -109,6 +109,33 @@ class EntryReads {
     }
 
     /**
+     * The one-number measurements the user logged themselves at least {@code minTimes} times in a
+     * range, most often first, each with its latest entry (for a quick-entry chip). Sensitive and
+     * archived types are left out. For callers bound to the user.
+     */
+    List<RegularMeasurement> regularMeasurements(UUID userId, LocalDate from, LocalDate to, int minTimes) {
+        List<EntrySource> byUser = EnumSet.allOf(EntrySource.class).stream()
+                .filter(EntrySource::isLoggedByUser)
+                .toList();
+        List<RegularMeasurement> regular = new ArrayList<>();
+        for (Object[] row : measurements.countByTypeInRange(userId, from, to, byUser)) {
+            int times = ((Number) row[1]).intValue();
+            if (times < minTimes) {
+                continue;
+            }
+            typeRepository
+                    .findById((UUID) row[0])
+                    .filter(type -> type.getValueKind() == ValueKind.NUMBER)
+                    .filter(type -> !type.isSensitive() && type.getArchivedAt() == null)
+                    .flatMap(type -> measurements(userId, type.getKey(), from, to).stream()
+                            .reduce((first, second) -> second))
+                    .ifPresent(latest -> regular.add(new RegularMeasurement(latest, times)));
+        }
+        regular.sort(Comparator.comparingInt(RegularMeasurement::times).reversed());
+        return regular;
+    }
+
+    /**
      * Gives an activity entry its session type, as Train does with its session's (FR-TRN-39). Null
      * leaves it to be found from the entry's word. For callers bound to the user.
      */

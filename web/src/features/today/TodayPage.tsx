@@ -5,6 +5,7 @@ import { addDays, dayShareAt, formatDay, isoDate, parseIsoDate, today as todayOf
 import { isTyping } from '../../shell/useShortcuts';
 import { IconButton } from '../../ui/IconButton';
 import { Page } from '../../ui/Page';
+import { SlowLoadNote } from '../../ui/SlowLoadNote';
 import { useTodaysBriefing } from '../coach/data';
 import { isHoldingSteady } from './budget';
 import { GoalsToConfirmCard } from './GoalsToConfirmCard';
@@ -106,6 +107,8 @@ export default function TodayPage() {
     <Page title={formatDay(day)} context={context}>
       <div className={styles.today}>
         <div className={styles.cards}>
+          {/* After a quiet spell the server wakes first: say so rather than show nothing. */}
+          {stats.isPending && !value && <SlowLoadNote />}
           {stats.isError && !value && (
             <p className="muted">
               The day’s figures couldn’t be loaded. They’ll show once Relentless is reachable.

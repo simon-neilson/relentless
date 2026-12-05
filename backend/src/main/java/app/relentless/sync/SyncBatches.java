@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /** Opens a sync batch for a user and hub, and finishes it: its entries written, where each type got to. */
@@ -24,6 +25,7 @@ class SyncBatches {
     private final ConsentService consents;
     private final ProfileService profiles;
     private final Clock clock;
+    private final JdbcTemplate jdbc;
 
     SyncBatches(
             HealthConnectTypes types,
@@ -32,7 +34,8 @@ class SyncBatches {
             LoggedEntries entries,
             ConsentService consents,
             ProfileService profiles,
-            Clock clock) {
+            Clock clock,
+            JdbcTemplate jdbc) {
         this.types = types;
         this.refs = refs;
         this.states = states;
@@ -40,6 +43,7 @@ class SyncBatches {
         this.consents = consents;
         this.profiles = profiles;
         this.clock = clock;
+        this.jdbc = jdbc;
     }
 
     /** A batch for what a hub sent, once the user has agreed to storing their health information. */
@@ -47,6 +51,7 @@ class SyncBatches {
         if (!consents.isCurrent(userId, ConsentKind.HEALTH_DATA)) {
             throw SyncBatch.problem(HttpStatus.FORBIDDEN, "Agree to storing your health information first.");
         }
+        waitForOtherBatches(userId);
         return new SyncBatch(
                 userId,
                 hub,
@@ -55,6 +60,16 @@ class SyncBatches {
                 clock.instant(),
                 types,
                 refs);
+    }
+
+    /**
+     * Holds the user's other sync batches off until this one's transaction ends. Two at once (a background
+     * sync and one on opening the app, or a retry after a timeout while the first still runs) would both
+     * insert the same new records and the second would fail on a unique key. One after the other, the
+     * second finds the first's records and leaves them as they are.
+     */
+    private void waitForOtherBatches(UUID userId) {
+        jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> {}, "health-sync:" + userId);
     }
 
     /** A batch for what a hub's disconnect does to the other hub's records: no types switched on. */

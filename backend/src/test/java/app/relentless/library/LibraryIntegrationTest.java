@@ -168,6 +168,46 @@ class LibraryIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aMeasurementLoggedThreeTimesInTwoWeeksGetsAChipWithItsLastValue() {
+        TestUser user = Consents.consentedUser(api);
+        String today = java.time.LocalDateTime.now(java.time.ZoneId.of("Australia/Sydney"))
+                .minusHours(3)
+                .toLocalDate()
+                .toString();
+        for (String kg : List.of("80.4", "80.1")) {
+            logWeight(user, today, kg);
+        }
+        JsonNode twice = api.body(api.get("/api/v1/library/chips", user.accessToken()));
+        assertThat(twice.get("measurements")).isEmpty();
+
+        logWeight(user, today, "79.9");
+
+        JsonNode chips = api.body(api.get("/api/v1/library/chips", user.accessToken()));
+        assertThat(chips.get("measurements")).singleElement().satisfies(chip -> {
+            assertThat(chip.get("typeKey").stringValue()).isEqualTo("weight");
+            assertThat(chip.get("unit").stringValue()).isEqualTo("kg");
+            assertThat(chip.get("last").decimalValue()).isEqualByComparingTo("79.9");
+            assertThat(chip.get("times").intValue()).isEqualTo(3);
+        });
+    }
+
+    private void logWeight(TestUser user, String on, String kg) {
+        assertThat(api.post(
+                        "/api/v1/entries",
+                        user.accessToken(),
+                        Map.of(
+                                "entries",
+                                List.of(Map.of(
+                                        "kind",
+                                        "MEASUREMENT",
+                                        "occurredOn",
+                                        on,
+                                        "measurement",
+                                        Map.of("typeKey", "weight", "value", new BigDecimal(kg), "unit", "kg"))))))
+                .hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
     void chipsPutTheMostUsedFirstAndRepeatsAreOfferedForSaving() {
         TestUser user = Consents.consentedUser(api);
         String rare = createFood(user, Map.of("name", "Muesli bar", "basis", "PER_PIECE", "kcal", 180));

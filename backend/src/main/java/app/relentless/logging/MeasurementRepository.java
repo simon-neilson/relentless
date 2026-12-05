@@ -35,6 +35,21 @@ interface MeasurementRepository extends JpaRepository<Measurement, UUID> {
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
 
+    /**
+     * How many live measurements of each type the user logged themselves in a range, from the
+     * sources given: {@code [typeId, count]} rows. Reads no values, so it stays small.
+     */
+    @Query("""
+            select e.typeId, count(e) from Measurement e where e.userId = :userId
+            and e.occurredOn between :from and :to and e.deletedAt is null and e.source in :sources
+            group by e.typeId
+            """)
+    List<Object[]> countByTypeInRange(
+            @Param("userId") UUID userId,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to,
+            @Param("sources") Collection<EntrySource> sources);
+
     List<Measurement> findByUserIdAndIdIn(UUID userId, Collection<UUID> ids);
 
     List<Measurement> findByUserId(UUID userId);

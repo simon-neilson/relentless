@@ -20,6 +20,7 @@ import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/motion.dart';
 import '../../ui/section_label.dart';
+import '../../ui/slow_load_note.dart';
 import '../../routing/app_routes.dart';
 import '../health_connect/sync/health_connect_screen.dart';
 import '../health_connect/sync/health_sync.dart';
@@ -558,7 +559,8 @@ class _RoundButton extends StatelessWidget {
   }
 }
 
-/// Shown while the day loads (NFR-UX-04): the cards' shapes, without numbers.
+/// Shown while the day loads (NFR-UX-04): the cards' shapes, without numbers,
+/// and a word on what's happening when it's slow.
 class _Skeleton extends StatelessWidget {
   const _Skeleton();
 
@@ -576,6 +578,7 @@ class _Skeleton extends StatelessWidget {
         block(186),
         const SizedBox(height: TokenLayout.cardGap),
         block(132),
+        const SlowLoadNote(),
       ],
     );
   }

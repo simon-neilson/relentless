@@ -131,82 +131,90 @@ class _SomethingOffSheetState extends ConsumerState<SomethingOffSheet> {
     final l10n = AppLocalizations.of(context);
     final error = _error;
     // showAppSheet keeps it clear of the keyboard and the navigation bar.
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              TokenLayout.screenPaddingX,
-              TokenSpace.s20,
-              TokenLayout.screenPaddingX,
-              0,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.somethingOffTitle, style: TokenText.title),
-                const SizedBox(height: TokenSpace.s8),
-                Text(
-                  _screenshot == null
-                      ? l10n.somethingOffBody
-                      : l10n.somethingOffBodyWithScreenshot,
-                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-                ),
-                if (widget.screenshot case final png?) ...[
-                  const SizedBox(height: TokenSpace.s12),
-                  _keepScreenshot
-                      ? _ScreenshotPreview(
-                          png: png,
-                          onRemove: () =>
-                              setState(() => _keepScreenshot = false),
-                        )
-                      : Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                l10n.somethingOffScreenshotRemoved,
-                                style: TokenText.bodyS.copyWith(
-                                  color: TokenColors.textMuted,
+    // The form scrolls and Send stays pinned under it, so the keyboard can't
+    // push Send out of sight.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                TokenLayout.screenPaddingX,
+                TokenSpace.s20,
+                TokenLayout.screenPaddingX,
+                0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.somethingOffTitle, style: TokenText.title),
+                  const SizedBox(height: TokenSpace.s8),
+                  Text(
+                    _screenshot == null
+                        ? l10n.somethingOffBody
+                        : l10n.somethingOffBodyWithScreenshot,
+                    style: TokenText.bodyS.copyWith(
+                      color: TokenColors.textMuted,
+                    ),
+                  ),
+                  if (widget.screenshot case final png?) ...[
+                    const SizedBox(height: TokenSpace.s12),
+                    _keepScreenshot
+                        ? _ScreenshotPreview(
+                            png: png,
+                            onRemove: () =>
+                                setState(() => _keepScreenshot = false),
+                          )
+                        : Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  l10n.somethingOffScreenshotRemoved,
+                                  style: TokenText.bodyS.copyWith(
+                                    color: TokenColors.textMuted,
+                                  ),
                                 ),
                               ),
-                            ),
-                            TextButton(
-                              onPressed: () =>
-                                  setState(() => _keepScreenshot = true),
-                              child: Text(l10n.somethingOffScreenshotPutBack),
-                            ),
-                          ],
-                        ),
+                              TextButton(
+                                onPressed: () =>
+                                    setState(() => _keepScreenshot = true),
+                                child: Text(l10n.somethingOffScreenshotPutBack),
+                              ),
+                            ],
+                          ),
+                  ],
+                  const SizedBox(height: TokenSpace.s16),
+                  TextField(
+                    controller: _words,
+                    // With a picture to check first, the keyboard waits.
+                    autofocus: widget.screenshot == null,
+                    minLines: 3,
+                    maxLines: 6,
+                    maxLength: 2000,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      hintText: l10n.somethingOffHint,
+                    ),
+                  ),
+                  if (error != null) ...[
+                    const SizedBox(height: TokenSpace.s8),
+                    ErrorMessage(error),
+                  ],
                 ],
-                const SizedBox(height: TokenSpace.s16),
-                TextField(
-                  controller: _words,
-                  // With a picture to check first, the keyboard waits.
-                  autofocus: widget.screenshot == null,
-                  minLines: 3,
-                  maxLines: 6,
-                  maxLength: 2000,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(hintText: l10n.somethingOffHint),
-                ),
-                if (error != null) ...[
-                  const SizedBox(height: TokenSpace.s8),
-                  ErrorMessage(error),
-                ],
-              ],
+              ),
             ),
           ),
-          BottomActionBar(
-            child: GradientButton(
-              label: l10n.somethingOffSend,
-              busy: _sending,
-              onPressed: _sending ? null : () => unawaited(_send()),
-            ),
+        ),
+        BottomActionBar(
+          child: GradientButton(
+            label: l10n.somethingOffSend,
+            busy: _sending,
+            onPressed: _sending ? null : () => unawaited(_send()),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

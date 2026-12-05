@@ -5186,12 +5186,19 @@
               "$ref": "#/components/schemas/MealTemplateView"
             },
             "type": "array"
+          },
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/MeasurementChip"
+            },
+            "type": "array"
           }
         },
         "required": [
           "activities",
           "foods",
-          "meals"
+          "meals",
+          "measurements"
         ],
         "type": "object"
       },
@@ -13107,6 +13114,33 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "MeasurementChip": {
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "last": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "times": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "typeKey": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "times"
+        ],
         "type": "object"
       },
       "MeasurementColumn": {
