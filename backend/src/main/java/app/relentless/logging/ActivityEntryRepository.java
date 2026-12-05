@@ -25,11 +25,12 @@ interface ActivityEntryRepository extends JpaRepository<ActivityEntry, UUID> {
 
     /**
      * The figures a day's effective steps and active calories need, for each live activity in a
-     * range: id, day, source, steps and active calories, in that order. Far less to read than the
+     * range: id, day, source, steps, active calories, session type id and type, in that order. Far less to read than the
      * entries themselves, and the engine asks for the whole history on most screens.
      */
     @Query("""
-            select e.id, e.occurredOn, e.source, e.steps, e.activeKcal from ActivityEntry e
+            select e.id, e.occurredOn, e.source, e.steps, e.activeKcal, e.sessionTypeId, e.type
+            from ActivityEntry e
             where e.userId = :userId and e.occurredOn between :from and :to and e.deletedAt is null
             """)
     List<Object[]> figuresInRange(

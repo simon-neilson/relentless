@@ -400,12 +400,32 @@ public class EntryService {
     public record ActivityFigures(
             UUID id, LocalDate occurredOn, EntrySource source, Integer steps, BigDecimal activeKcal) {}
 
-    /** {@link ActivityFigures} for each live activity in a range, for callers bound to the user. */
+    /**
+     * {@link ActivityFigures} for each live activity in a range, for callers bound to the user. As
+     * the day shows them: a session whose type burns no energy has no active calories.
+     */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public List<ActivityFigures> activityFiguresBound(UUID userId, LocalDate from, LocalDate to) {
-        return activities.figuresInRange(userId, from, to).stream()
-                .map(row -> new ActivityFigures(
-                        (UUID) row[0], (LocalDate) row[1], (EntrySource) row[2], (Integer) row[3], (BigDecimal) row[4]))
+        List<Object[]> rows = activities.figuresInRange(userId, from, to);
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        SessionRegistry registry = sessionTypes.registry(userId);
+        return rows.stream()
+                .map(row -> {
+                    EntrySource source = (EntrySource) row[2];
+                    String type = (String) row[6];
+                    boolean burns = DEVICE_DAY.equals(type)
+                            || registry.resolve((UUID) row[5], type, source.isDevice(), source == EntrySource.WORKOUT)
+                                    .map(SessionRegistry.Type::burns)
+                                    .orElse(true);
+                    return new ActivityFigures(
+                            (UUID) row[0],
+                            (LocalDate) row[1],
+                            source,
+                            (Integer) row[3],
+                            burns ? (BigDecimal) row[4] : null);
+                })
                 .toList();
     }
 
