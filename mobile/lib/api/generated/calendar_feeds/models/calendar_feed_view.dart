@@ -13,23 +13,23 @@ class CalendarFeedView {
     this.id,
 
     /// How many of its items are coming up
-    this.itemCount,
+    required this.itemCount,
 
     /// Why the last read failed: BAD_LINK, PRIVATE_ADDRESS, UNREACHABLE, TIMEOUT, NOT_FOUND, REFUSED, TOO_BIG or NOT_A_CALENDAR
     this.lastError,
     this.lastReadAt,
 
     /// Whether items that repeat, such as a timetable's classes, are left out
-    this.leaveOutRepeats,
+    required this.leaveOutRepeats,
 
     /// Items whose title has one of these words are left out
-    this.leaveOutWords,
+    required this.leaveOutWords,
 
     /// The name you gave it
     this.name,
 
     /// Only items whose title has one of these words; empty for all
-    this.onlyWords,
+    required this.onlyWords,
     this.status,
     this.additionalProperties = const {},
   });
@@ -41,9 +41,7 @@ class CalendarFeedView {
             : null,
         host: json.containsKey("host") ? json["host"] as String : null,
         id: json.containsKey("id") ? json["id"] as String : null,
-        itemCount: json.containsKey("itemCount")
-            ? json["itemCount"] as int
-            : null,
+        itemCount: json["itemCount"] as int,
         lastError: json.containsKey("lastError")
             ? json["lastError"] as String?
             : null,
@@ -52,20 +50,14 @@ class CalendarFeedView {
                   ? null
                   : DateTime.parse(json["lastReadAt"] as String).toUtc()
             : null,
-        leaveOutRepeats: json.containsKey("leaveOutRepeats")
-            ? json["leaveOutRepeats"] as bool
-            : null,
-        leaveOutWords: json.containsKey("leaveOutWords")
-            ? (json["leaveOutWords"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
+        leaveOutRepeats: json["leaveOutRepeats"] as bool,
+        leaveOutWords: (json["leaveOutWords"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
         name: json.containsKey("name") ? json["name"] as String : null,
-        onlyWords: json.containsKey("onlyWords")
-            ? (json["onlyWords"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
+        onlyWords: (json["onlyWords"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
         status: json.containsKey("status")
             ? CalendarFeedViewStatus.fromJson(json["status"])
             : null,
@@ -84,7 +76,7 @@ class CalendarFeedView {
   final String? id;
 
   /// How many of its items are coming up
-  final int? itemCount;
+  final int itemCount;
 
   /// Why the last read failed: BAD_LINK, PRIVATE_ADDRESS, UNREACHABLE, TIMEOUT, NOT_FOUND, REFUSED, TOO_BIG or NOT_A_CALENDAR
   final String? lastError;
@@ -92,16 +84,16 @@ class CalendarFeedView {
   final DateTime? lastReadAt;
 
   /// Whether items that repeat, such as a timetable's classes, are left out
-  final bool? leaveOutRepeats;
+  final bool leaveOutRepeats;
 
   /// Items whose title has one of these words are left out
-  final List<String>? leaveOutWords;
+  final List<String> leaveOutWords;
 
   /// The name you gave it
   final String? name;
 
   /// Only items whose title has one of these words; empty for all
-  final List<String>? onlyWords;
+  final List<String> onlyWords;
 
   final CalendarFeedViewStatus? status;
 
@@ -127,16 +119,14 @@ class CalendarFeedView {
     if (this.categoryId != null) "categoryId": this.categoryId,
     if (this.host != null) "host": this.host,
     if (this.id != null) "id": this.id,
-    if (this.itemCount != null) "itemCount": this.itemCount,
+    "itemCount": this.itemCount,
     if (this.lastError != null) "lastError": this.lastError,
     if (this.lastReadAt != null)
       "lastReadAt": this.lastReadAt?.toUtc().toIso8601String(),
-    if (this.leaveOutRepeats != null) "leaveOutRepeats": this.leaveOutRepeats,
-    if (this.leaveOutWords != null)
-      "leaveOutWords": this.leaveOutWords?.map((item) => item).toList(),
+    "leaveOutRepeats": this.leaveOutRepeats,
+    "leaveOutWords": this.leaveOutWords.map((item) => item).toList(),
     if (this.name != null) "name": this.name,
-    if (this.onlyWords != null)
-      "onlyWords": this.onlyWords?.map((item) => item).toList(),
+    "onlyWords": this.onlyWords.map((item) => item).toList(),
     if (this.status != null) "status": this.status?.toJson(),
   };
 }

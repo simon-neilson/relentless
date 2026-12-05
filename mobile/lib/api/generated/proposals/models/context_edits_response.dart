@@ -4,27 +4,22 @@ import 'context_edit.dart';
 
 class ContextEditsResponse {
   const ContextEditsResponse({
-    this.proposals,
+    required this.proposals,
     this.additionalProperties = const {},
   });
 
   factory ContextEditsResponse.fromJson(Map<String, Object?> json) =>
       ContextEditsResponse(
-        proposals: json.containsKey("proposals")
-            ? (json["proposals"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        ContextEdit.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        proposals: (json["proposals"] as List<Object?>)
+            .map((item) => ContextEdit.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<ContextEdit>? proposals;
+  final List<ContextEdit> proposals;
 
   static const _knownKeys = <String>{"proposals"};
 
@@ -33,7 +28,6 @@ class ContextEditsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.proposals != null)
-      "proposals": this.proposals?.map((item) => item.toJson()).toList(),
+    "proposals": this.proposals.map((item) => item.toJson()).toList(),
   };
 }

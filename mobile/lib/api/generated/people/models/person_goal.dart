@@ -12,7 +12,7 @@ class PersonGoal {
     this.comparator,
     this.due,
     this.expected,
-    this.history,
+    required this.history,
     this.id,
     this.metric,
     this.milestones,
@@ -20,8 +20,8 @@ class PersonGoal {
     this.neededPerWeek,
     this.periodFrom,
     this.periodTo,
-    this.progress,
-    this.severity,
+    required this.progress,
+    required this.severity,
     this.start,
     this.startedOn,
     this.status,
@@ -41,11 +41,9 @@ class PersonGoal {
         : null,
     due: json.containsKey("due") ? json["due"] as String? : null,
     expected: json.containsKey("expected") ? json["expected"] as num? : null,
-    history: json.containsKey("history")
-        ? (json["history"] as List<Object?>)
-              .map((item) => PersonGoalHistoryItem.fromJson(item))
-              .toList()
-        : null,
+    history: (json["history"] as List<Object?>)
+        .map((item) => PersonGoalHistoryItem.fromJson(item))
+        .toList(),
     id: json.containsKey("id") ? json["id"] as String : null,
     metric: json.containsKey("metric") ? json["metric"] as String : null,
     milestones: json.containsKey("milestones")
@@ -63,8 +61,8 @@ class PersonGoal {
         ? json["periodFrom"] as String
         : null,
     periodTo: json.containsKey("periodTo") ? json["periodTo"] as String : null,
-    progress: json.containsKey("progress") ? json["progress"] as num : null,
-    severity: json.containsKey("severity") ? json["severity"] as num : null,
+    progress: json["progress"] as num,
+    severity: json["severity"] as num,
     start: json.containsKey("start") ? json["start"] as num? : null,
     startedOn: json.containsKey("startedOn")
         ? json["startedOn"] as String?
@@ -92,7 +90,7 @@ class PersonGoal {
 
   final num? expected;
 
-  final List<PersonGoalHistoryItem>? history;
+  final List<PersonGoalHistoryItem> history;
 
   final String? id;
 
@@ -108,9 +106,9 @@ class PersonGoal {
 
   final String? periodTo;
 
-  final num? progress;
+  final num progress;
 
-  final num? severity;
+  final num severity;
 
   final num? start;
 
@@ -159,8 +157,7 @@ class PersonGoal {
     if (this.comparator != null) "comparator": this.comparator?.toJson(),
     if (this.due != null) "due": this.due,
     if (this.expected != null) "expected": this.expected,
-    if (this.history != null)
-      "history": this.history?.map((item) => item.toJson()).toList(),
+    "history": this.history.map((item) => item.toJson()).toList(),
     if (this.id != null) "id": this.id,
     if (this.metric != null) "metric": this.metric,
     if (this.milestones != null) "milestones": this.milestones?.toJson(),
@@ -168,8 +165,8 @@ class PersonGoal {
     if (this.neededPerWeek != null) "neededPerWeek": this.neededPerWeek,
     if (this.periodFrom != null) "periodFrom": this.periodFrom,
     if (this.periodTo != null) "periodTo": this.periodTo,
-    if (this.progress != null) "progress": this.progress,
-    if (this.severity != null) "severity": this.severity,
+    "progress": this.progress,
+    "severity": this.severity,
     if (this.start != null) "start": this.start,
     if (this.startedOn != null) "startedOn": this.startedOn,
     if (this.status != null) "status": this.status?.toJson(),

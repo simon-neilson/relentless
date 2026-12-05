@@ -4,43 +4,36 @@ import 'recap_category.dart';
 
 class WeekRecapSessions {
   const WeekRecapSessions({
-    this.categories,
-    this.count,
-    this.days,
-    this.minutes,
+    required this.categories,
+    required this.count,
+    required this.days,
+    required this.minutes,
     this.additionalProperties = const {},
   });
 
   factory WeekRecapSessions.fromJson(Map<String, Object?> json) =>
       WeekRecapSessions(
-        categories: json.containsKey("categories")
-            ? (json["categories"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        RecapCategory.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        count: json.containsKey("count") ? json["count"] as int : null,
-        days: json.containsKey("days")
-            ? (json["days"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
-        minutes: json.containsKey("minutes") ? json["minutes"] as num : null,
+        categories: (json["categories"] as List<Object?>)
+            .map((item) => RecapCategory.fromJson(item as Map<String, Object?>))
+            .toList(),
+        count: json["count"] as int,
+        days: (json["days"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
+        minutes: json["minutes"] as num,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<RecapCategory>? categories;
+  final List<RecapCategory> categories;
 
-  final int? count;
+  final int count;
 
-  final List<String>? days;
+  final List<String> days;
 
-  final num? minutes;
+  final num minutes;
 
   static const _knownKeys = <String>{"categories", "count", "days", "minutes"};
 
@@ -49,10 +42,9 @@ class WeekRecapSessions {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.categories != null)
-      "categories": this.categories?.map((item) => item.toJson()).toList(),
-    if (this.count != null) "count": this.count,
-    if (this.days != null) "days": this.days?.map((item) => item).toList(),
-    if (this.minutes != null) "minutes": this.minutes,
+    "categories": this.categories.map((item) => item.toJson()).toList(),
+    "count": this.count,
+    "days": this.days.map((item) => item).toList(),
+    "minutes": this.minutes,
   };
 }

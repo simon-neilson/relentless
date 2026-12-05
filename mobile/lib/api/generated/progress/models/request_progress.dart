@@ -5,28 +5,26 @@ import 'request_progress_stage.dart';
 class RequestProgress {
   const RequestProgress({
     this.detail,
-    this.done,
-    this.finished,
+    required this.done,
+    required this.finished,
     this.stage,
-    this.step,
-    this.steps,
-    this.total,
+    required this.step,
+    required this.steps,
+    required this.total,
     this.additionalProperties = const {},
   });
 
   factory RequestProgress.fromJson(Map<String, Object?> json) =>
       RequestProgress(
         detail: json.containsKey("detail") ? json["detail"] as String? : null,
-        done: json.containsKey("done") ? json["done"] as int : null,
-        finished: json.containsKey("finished")
-            ? json["finished"] as bool
-            : null,
+        done: json["done"] as int,
+        finished: json["finished"] as bool,
         stage: json.containsKey("stage")
             ? RequestProgressStage.fromJson(json["stage"])
             : null,
-        step: json.containsKey("step") ? json["step"] as int : null,
-        steps: json.containsKey("steps") ? json["steps"] as int : null,
-        total: json.containsKey("total") ? json["total"] as int : null,
+        step: json["step"] as int,
+        steps: json["steps"] as int,
+        total: json["total"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -35,17 +33,17 @@ class RequestProgress {
 
   final String? detail;
 
-  final int? done;
+  final int done;
 
-  final bool? finished;
+  final bool finished;
 
   final RequestProgressStage? stage;
 
-  final int? step;
+  final int step;
 
-  final int? steps;
+  final int steps;
 
-  final int? total;
+  final int total;
 
   static const _knownKeys = <String>{
     "detail",
@@ -63,11 +61,11 @@ class RequestProgress {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.detail != null) "detail": this.detail,
-    if (this.done != null) "done": this.done,
-    if (this.finished != null) "finished": this.finished,
+    "done": this.done,
+    "finished": this.finished,
     if (this.stage != null) "stage": this.stage?.toJson(),
-    if (this.step != null) "step": this.step,
-    if (this.steps != null) "steps": this.steps,
-    if (this.total != null) "total": this.total,
+    "step": this.step,
+    "steps": this.steps,
+    "total": this.total,
   };
 }

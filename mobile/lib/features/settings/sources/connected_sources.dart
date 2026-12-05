@@ -23,8 +23,7 @@ import 'app_usage_screens.dart';
 
 /// Every source in the registry (SPEC §4.21, FR-SRC-01), from the server.
 final sourcesProvider = FutureProvider.autoDispose<List<SourceView>>(
-  (ref) async =>
-      (await ref.watch(apiProvider).sources.getSources()).sources ?? const [],
+  (ref) async => (await ref.watch(apiProvider).sources.getSources()).sources,
 );
 
 /// The routes this app can show a source for. A route that isn't here yet is
@@ -40,16 +39,14 @@ String get _platform =>
 
 /// The sources this phone can show: its platform's, on routes it supports,
 /// and the phone's record of app time when [appUsage] is switched on.
-List<SourceView> shownSources(
-  List<SourceView> all, {
-  bool appUsage = false,
-}) => [
-  for (final s in all)
-    if ((_shownRoutes.contains(s.route) ||
-            (appUsage && s.key == appUsageSource)) &&
-        ((s.platforms ?? const []).isEmpty || s.platforms!.contains(_platform)))
-      s,
-];
+List<SourceView> shownSources(List<SourceView> all, {bool appUsage = false}) =>
+    [
+      for (final s in all)
+        if ((_shownRoutes.contains(s.route) ||
+                (appUsage && s.key == appUsageSource)) &&
+            ((s.platforms).isEmpty || s.platforms.contains(_platform)))
+          s,
+    ];
 
 /// One line on where a source stands.
 String sourceStatus(
@@ -206,9 +203,7 @@ class SourceScreen extends ConsumerWidget {
           Text(_records(l10n, source), style: muted),
           const SizedBox(height: TokenSpace.s8),
           Text(
-            source.coachSees ?? false
-                ? l10n.sourceCoachSees
-                : l10n.sourceCoachDoesntSee,
+            source.coachSees ? l10n.sourceCoachSees : l10n.sourceCoachDoesntSee,
             style: muted,
           ),
           if (source.termsReadOn != null) ...[
@@ -235,7 +230,7 @@ class SourceScreen extends ConsumerWidget {
   }
 
   static String _records(AppLocalizations l10n, SourceView source) {
-    final records = source.records ?? const [];
+    final records = source.records;
     final sessions = records.contains('SESSIONS');
     final totals = records.contains('TOTALS');
     if (sessions && totals) return l10n.sourceRecordsBoth;

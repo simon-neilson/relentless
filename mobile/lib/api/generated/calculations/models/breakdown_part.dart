@@ -5,7 +5,7 @@ class BreakdownPart {
     this.counted,
     this.detail,
     this.label,
-    this.level,
+    required this.level,
     this.unit,
     this.value,
     this.additionalProperties = const {},
@@ -15,7 +15,7 @@ class BreakdownPart {
     counted: json.containsKey("counted") ? json["counted"] as bool? : null,
     detail: json.containsKey("detail") ? json["detail"] as String? : null,
     label: json.containsKey("label") ? json["label"] as String : null,
-    level: json.containsKey("level") ? json["level"] as int : null,
+    level: json["level"] as int,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
@@ -30,7 +30,7 @@ class BreakdownPart {
 
   final String? label;
 
-  final int? level;
+  final int level;
 
   final String? unit;
 
@@ -53,7 +53,7 @@ class BreakdownPart {
     if (this.counted != null) "counted": this.counted,
     if (this.detail != null) "detail": this.detail,
     if (this.label != null) "label": this.label,
-    if (this.level != null) "level": this.level,
+    "level": this.level,
     if (this.unit != null) "unit": this.unit,
     if (this.value != null) "value": this.value,
   };

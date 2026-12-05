@@ -1,4 +1,7 @@
 import 'dart:convert';
+
+import '../../helpers/api_spec.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +18,7 @@ import 'package:relentless/theme/tokens.g.dart';
 /// works the budget out (D74); the phone shows what it sends.
 void main() {
   const deficitTarget = TargetView(
+    byDefault: false,
     name: 'Daily deficit',
     metric: 'energy.balance',
     comparator: 'atMost',
@@ -51,23 +55,25 @@ void main() {
     num? eaten = 1500,
     List<TargetView> targets = const [deficitTarget],
     Map<String, Object?>? budget,
-  }) => DayResponse.fromJson({
-    'date': '2026-06-15',
-    'partial': true,
-    'out': out,
-    'intake': {'kcal': eaten},
-    'targets': [
-      for (final t in targets)
-        {
-          'name': t.name,
-          'metric': t.metric,
-          'comparator': t.comparator,
-          'value': t.value,
-          'unit': t.unit,
-        },
-    ],
-    'budget': budget,
-  });
+  }) => DayResponse.fromJson(
+    apiJson('DayResponse', {
+      'date': '2026-06-15',
+      'partial': true,
+      'out': out,
+      'intake': {'kcal': eaten},
+      'targets': [
+        for (final t in targets)
+          {
+            'name': t.name,
+            'metric': t.metric,
+            'comparator': t.comparator,
+            'value': t.value,
+            'unit': t.unit,
+          },
+      ],
+      'budget': budget,
+    }),
+  );
 
   group('EnergyBudget, against the cases the server runs too', () {
     final cases =
@@ -78,12 +84,14 @@ void main() {
       test(c['name']! as String, () {
         final expected = c['budget'] as Map<String, Object?>?;
         final budget = EnergyBudget.of(
-          DayResponse.fromJson({
-            'date': '2026-06-15',
-            'out': c['out'],
-            'intake': {'kcal': c['eaten']},
-            'budget': expected,
-          }),
+          DayResponse.fromJson(
+            apiJson('DayResponse', {
+              'date': '2026-06-15',
+              'out': c['out'],
+              'intake': {'kcal': c['eaten']},
+              'budget': expected,
+            }),
+          ),
         );
         if (expected == null) {
           expect(budget, isNull);
@@ -121,6 +129,7 @@ void main() {
   group('Holding steady (NFR-UX-12)', () {
     const zero = [
       TargetView(
+        byDefault: false,
         name: 'Daily deficit',
         metric: 'energy.balance',
         comparator: 'about',
@@ -134,16 +143,18 @@ void main() {
       num target = 80,
       num? targetHigh,
       num? start,
-    }) => GoalProgress.fromJson({
-      'id': 'g1',
-      'kind': 'MEASURED',
-      'metric': 'weight.trend',
-      'comparator': comparator,
-      'cadence': cadence,
-      'target': target,
-      'targetHigh': ?targetHigh,
-      'start': ?start,
-    });
+    }) => GoalProgress.fromJson(
+      apiJson('GoalProgress', {
+        'id': 'g1',
+        'kind': 'MEASURED',
+        'metric': 'weight.trend',
+        'comparator': comparator,
+        'cadence': cadence,
+        'target': target,
+        'targetHigh': ?targetHigh,
+        'start': ?start,
+      }),
+    );
 
     final zeroBudget = sent(targetDeficit: 0, eaten: 1500);
     final deficitBudget = sent(eaten: 1500);
@@ -246,6 +257,7 @@ void main() {
           eaten: 2800,
           targets: const [
             TargetView(
+              byDefault: false,
               name: 'Calories',
               metric: 'intake.kcal',
               comparator: 'atMost',

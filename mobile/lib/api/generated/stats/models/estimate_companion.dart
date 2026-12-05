@@ -5,18 +5,18 @@ import 'estimate_line.dart';
 
 class EstimateCompanion {
   const EstimateCompanion({
-    this.decimals,
+    required this.decimals,
     this.key,
     this.label,
     this.latest,
-    this.lines,
+    required this.lines,
     this.unit,
     this.additionalProperties = const {},
   });
 
   factory EstimateCompanion.fromJson(Map<String, Object?> json) =>
       EstimateCompanion(
-        decimals: json.containsKey("decimals") ? json["decimals"] as int : null,
+        decimals: json["decimals"] as int,
         key: json.containsKey("key") ? json["key"] as String : null,
         label: json.containsKey("label") ? json["label"] as String : null,
         latest: json.containsKey("latest")
@@ -26,14 +26,9 @@ class EstimateCompanion {
                       json["latest"] as Map<String, Object?>,
                     )
             : null,
-        lines: json.containsKey("lines")
-            ? (json["lines"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        EstimateLine.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        lines: (json["lines"] as List<Object?>)
+            .map((item) => EstimateLine.fromJson(item as Map<String, Object?>))
+            .toList(),
         unit: json.containsKey("unit") ? json["unit"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -41,7 +36,7 @@ class EstimateCompanion {
         },
       );
 
-  final int? decimals;
+  final int decimals;
 
   final String? key;
 
@@ -49,7 +44,7 @@ class EstimateCompanion {
 
   final EstimateCompanionLatest? latest;
 
-  final List<EstimateLine>? lines;
+  final List<EstimateLine> lines;
 
   final String? unit;
 
@@ -67,12 +62,11 @@ class EstimateCompanion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.decimals != null) "decimals": this.decimals,
+    "decimals": this.decimals,
     if (this.key != null) "key": this.key,
     if (this.label != null) "label": this.label,
     if (this.latest != null) "latest": this.latest?.toJson(),
-    if (this.lines != null)
-      "lines": this.lines?.map((item) => item.toJson()).toList(),
+    "lines": this.lines.map((item) => item.toJson()).toList(),
     if (this.unit != null) "unit": this.unit,
   };
 }

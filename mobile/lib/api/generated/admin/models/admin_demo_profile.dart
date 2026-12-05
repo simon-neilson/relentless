@@ -2,20 +2,20 @@
 
 class AdminDemoProfile {
   const AdminDemoProfile({
-    this.builtIn,
+    required this.builtIn,
     this.createdAt,
     this.fedBy,
     this.fedUntil,
     this.id,
     this.name,
-    this.opened,
+    required this.opened,
     this.summary,
     this.additionalProperties = const {},
   });
 
   factory AdminDemoProfile.fromJson(Map<String, Object?> json) =>
       AdminDemoProfile(
-        builtIn: json.containsKey("builtIn") ? json["builtIn"] as bool : null,
+        builtIn: json["builtIn"] as bool,
         createdAt: json.containsKey("createdAt")
             ? DateTime.parse(json["createdAt"] as String).toUtc()
             : null,
@@ -27,7 +27,7 @@ class AdminDemoProfile {
             : null,
         id: json.containsKey("id") ? json["id"] as String : null,
         name: json.containsKey("name") ? json["name"] as String : null,
-        opened: json.containsKey("opened") ? json["opened"] as bool : null,
+        opened: json["opened"] as bool,
         summary: json.containsKey("summary") ? json["summary"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -35,7 +35,7 @@ class AdminDemoProfile {
         },
       );
 
-  final bool? builtIn;
+  final bool builtIn;
 
   final DateTime? createdAt;
 
@@ -47,7 +47,7 @@ class AdminDemoProfile {
 
   final String? name;
 
-  final bool? opened;
+  final bool opened;
 
   final String? summary;
 
@@ -67,7 +67,7 @@ class AdminDemoProfile {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.builtIn != null) "builtIn": this.builtIn,
+    "builtIn": this.builtIn,
     if (this.createdAt != null)
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
     if (this.fedBy != null) "fedBy": this.fedBy,
@@ -75,7 +75,7 @@ class AdminDemoProfile {
       "fedUntil": this.fedUntil?.toUtc().toIso8601String(),
     if (this.id != null) "id": this.id,
     if (this.name != null) "name": this.name,
-    if (this.opened != null) "opened": this.opened,
+    "opened": this.opened,
     if (this.summary != null) "summary": this.summary,
   };
 }

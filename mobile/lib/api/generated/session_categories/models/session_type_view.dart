@@ -6,93 +6,72 @@ import 'session_type_total.dart';
 
 class SessionTypeView {
   const SessionTypeView({
-    this.aliases,
-    this.archived,
+    required this.aliases,
+    required this.archived,
     this.better,
-    this.burnsEnergy,
-    this.exercise,
+    required this.burnsEnergy,
+    required this.exercise,
     this.headlineTotal,
     this.icon,
     this.id,
     this.key,
-    this.metrics,
+    required this.metrics,
     this.name,
-    this.ownSwitches,
-    this.prompts,
-    this.setRecords,
-    this.totals,
+    required this.ownSwitches,
+    required this.prompts,
+    required this.setRecords,
+    required this.totals,
     this.additionalProperties = const {},
   });
 
   factory SessionTypeView.fromJson(
     Map<String, Object?> json,
   ) => SessionTypeView(
-    aliases: json.containsKey("aliases")
-        ? (json["aliases"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    archived: json.containsKey("archived") ? json["archived"] as bool : null,
+    aliases: (json["aliases"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    archived: json["archived"] as bool,
     better: json.containsKey("better") ? json["better"] as String : null,
-    burnsEnergy: json.containsKey("burnsEnergy")
-        ? json["burnsEnergy"] as bool
-        : null,
-    exercise: json.containsKey("exercise") ? json["exercise"] as bool : null,
+    burnsEnergy: json["burnsEnergy"] as bool,
+    exercise: json["exercise"] as bool,
     headlineTotal: json.containsKey("headlineTotal")
         ? json["headlineTotal"] as String?
         : null,
     icon: json.containsKey("icon") ? json["icon"] as String : null,
     id: json.containsKey("id") ? json["id"] as String? : null,
     key: json.containsKey("key") ? json["key"] as String : null,
-    metrics: json.containsKey("metrics")
-        ? (json["metrics"] as List<Object?>)
-              .map(
-                (item) =>
-                    SessionMetricView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    metrics: (json["metrics"] as List<Object?>)
+        .map((item) => SessionMetricView.fromJson(item as Map<String, Object?>))
+        .toList(),
     name: json.containsKey("name") ? json["name"] as String : null,
-    ownSwitches: json.containsKey("ownSwitches")
-        ? json["ownSwitches"] as bool
-        : null,
-    prompts: json.containsKey("prompts")
-        ? (json["prompts"] as List<Object?>)
-              .map(
-                (item) => SessionCategoryPrompt.fromJson(
-                  item as Map<String, Object?>,
-                ),
-              )
-              .toList()
-        : null,
-    setRecords: json.containsKey("setRecords")
-        ? (json["setRecords"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    totals: json.containsKey("totals")
-        ? (json["totals"] as List<Object?>)
-              .map(
-                (item) =>
-                    SessionTypeTotal.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    ownSwitches: json["ownSwitches"] as bool,
+    prompts: (json["prompts"] as List<Object?>)
+        .map(
+          (item) =>
+              SessionCategoryPrompt.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
+    setRecords: (json["setRecords"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    totals: (json["totals"] as List<Object?>)
+        .map((item) => SessionTypeTotal.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<String>? aliases;
+  final List<String> aliases;
 
-  final bool? archived;
+  final bool archived;
 
   final String? better;
 
-  final bool? burnsEnergy;
+  final bool burnsEnergy;
 
-  final bool? exercise;
+  final bool exercise;
 
   final String? headlineTotal;
 
@@ -102,17 +81,17 @@ class SessionTypeView {
 
   final String? key;
 
-  final List<SessionMetricView>? metrics;
+  final List<SessionMetricView> metrics;
 
   final String? name;
 
-  final bool? ownSwitches;
+  final bool ownSwitches;
 
-  final List<SessionCategoryPrompt>? prompts;
+  final List<SessionCategoryPrompt> prompts;
 
-  final List<String>? setRecords;
+  final List<String> setRecords;
 
-  final List<SessionTypeTotal>? totals;
+  final List<SessionTypeTotal> totals;
 
   static const _knownKeys = <String>{
     "aliases",
@@ -137,25 +116,20 @@ class SessionTypeView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.aliases != null)
-      "aliases": this.aliases?.map((item) => item).toList(),
-    if (this.archived != null) "archived": this.archived,
+    "aliases": this.aliases.map((item) => item).toList(),
+    "archived": this.archived,
     if (this.better != null) "better": this.better,
-    if (this.burnsEnergy != null) "burnsEnergy": this.burnsEnergy,
-    if (this.exercise != null) "exercise": this.exercise,
+    "burnsEnergy": this.burnsEnergy,
+    "exercise": this.exercise,
     if (this.headlineTotal != null) "headlineTotal": this.headlineTotal,
     if (this.icon != null) "icon": this.icon,
     if (this.id != null) "id": this.id,
     if (this.key != null) "key": this.key,
-    if (this.metrics != null)
-      "metrics": this.metrics?.map((item) => item.toJson()).toList(),
+    "metrics": this.metrics.map((item) => item.toJson()).toList(),
     if (this.name != null) "name": this.name,
-    if (this.ownSwitches != null) "ownSwitches": this.ownSwitches,
-    if (this.prompts != null)
-      "prompts": this.prompts?.map((item) => item.toJson()).toList(),
-    if (this.setRecords != null)
-      "setRecords": this.setRecords?.map((item) => item).toList(),
-    if (this.totals != null)
-      "totals": this.totals?.map((item) => item.toJson()).toList(),
+    "ownSwitches": this.ownSwitches,
+    "prompts": this.prompts.map((item) => item.toJson()).toList(),
+    "setRecords": this.setRecords.map((item) => item).toList(),
+    "totals": this.totals.map((item) => item.toJson()).toList(),
   };
 }

@@ -37,7 +37,7 @@ SessionTypeView? moneyCheckInType(WidgetRef ref, String? typeId) {
       in ref.watch(sessionCategoriesProvider).value ??
           const <SessionCategoryView>[]) {
     if (c.panel != moneyPanel) continue;
-    for (final t in c.types ?? const <SessionTypeView>[]) {
+    for (final t in c.types) {
       if (t.id == typeId) return t;
     }
   }
@@ -52,7 +52,7 @@ SessionTypeView? moneyCheckInStarter(WidgetRef ref) {
       in ref.watch(sessionCategoriesProvider).value ??
           const <SessionCategoryView>[]) {
     if (c.panel != moneyPanel || c.archived == true) continue;
-    for (final t in c.types ?? const <SessionTypeView>[]) {
+    for (final t in c.types) {
       if (t.archived != true && t.id != null) return t;
     }
   }
@@ -159,7 +159,7 @@ final checkInRecordsProvider =
             to: ApiDate.of(to.isAfter(today) ? today : to),
           );
       return [
-        for (final t in response.transactions ?? const <MoneyTransactionView>[])
+        for (final t in response.transactions)
           if (t.categoryConfirmed != true && t.transfer != true) t,
       ];
     });
@@ -183,18 +183,11 @@ class MoneyCheckIn extends ConsumerWidget {
     final today = isoDate(todayBy(ref.watch(clockProvider)));
     final goals = moneyGoalsOf(ref, today);
     final budget = moneyBudgetOf(goals);
-    final behind = [
-      for (final part in budget?.parts ?? const <GoalPart>[])
-        if (part.status == GoalPartStatus.behind ||
-            part.status == GoalPartStatus.offTrack)
-          part,
-    ];
     final saving = [
       for (final g in goals)
         if (g != budget && !(g.metric?.startsWith('money.budget.') ?? false)) g,
     ];
     const gap = SizedBox(height: TokenLayout.cardGap);
-    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     return ListView(
       key: const ValueKey('moneyCheckIn'),
       padding: const EdgeInsets.fromLTRB(
@@ -207,72 +200,11 @@ class MoneyCheckIn extends ConsumerWidget {
       children: [
         SectionLabel(l10n.moneyCheckInReview),
         const SizedBox(height: TokenSpace.s8),
-        switch (ref.watch(checkInRecordsProvider)) {
-          AsyncData(:final value) when value.isEmpty => GlassCard(
-            child: Text(l10n.moneyCheckInNothingToReview, style: muted),
-          ),
-          AsyncData(:final value) => GlassCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final (i, record) in value.indexed) ...[
-                  if (i > 0) const Divider(height: 1),
-                  _ReviewRow(
-                    workoutId: workoutId,
-                    record: record,
-                    done: done.reviewed.contains(record.id),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          AsyncError(:final error) => GlassCard(
-            child: Text(ApiProblem.from(error).message(l10n), style: muted),
-          ),
-          _ => const Center(child: CircularProgressIndicator()),
-        },
+        _records(l10n, ref.watch(checkInRecordsProvider), done),
         gap,
         SectionLabel(l10n.moneyCheckInBehind),
         const SizedBox(height: TokenSpace.s8),
-        GlassCard(
-          child: behind.isEmpty
-              ? Text(
-                  budget == null
-                      ? l10n.moneyCheckInNoBudget
-                      : l10n.moneyCheckInNothingBehind,
-                  style: muted,
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final part in behind)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: TokenSpace.s4,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                part.name ?? '',
-                                style: TokenText.body,
-                              ),
-                            ),
-                            Text(
-                              l10n.moneyCheckInOfLimit(
-                                moneyWhole((part.value ?? 0) * 100),
-                                moneyWhole((part.target ?? 0) * 100),
-                              ),
-                              style: TokenText.bodyS.copyWith(
-                                color: TokenColors.statusWarning,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-        ),
+        _behind(l10n, budget),
         if (saving.isNotEmpty) ...[
           gap,
           SectionLabel(l10n.moneyCheckInSaving),
@@ -281,23 +213,10 @@ class MoneyCheckIn extends ConsumerWidget {
             child: Column(
               children: [
                 for (final g in saving)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: TokenSpace.s4,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(g.name ?? '', style: TokenText.body),
-                        ),
-                        Text(
-                          goalStatusLabel(l10n, g.status),
-                          style: TokenText.bodyS.copyWith(
-                            color: goalStatusColour(g.status, g.severity),
-                          ),
-                        ),
-                      ],
-                    ),
+                  _line(
+                    g.name,
+                    goalStatusLabel(l10n, g.status),
+                    goalStatusColour(g.status, g.severity),
                   ),
               ],
             ),
@@ -325,6 +244,83 @@ class MoneyCheckIn extends ConsumerWidget {
       ],
     );
   }
+
+  static final _muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
+
+  /// The records to review, each ticked once confirmed.
+  Widget _records(
+    AppLocalizations l10n,
+    AsyncValue<List<MoneyTransactionView>> records,
+    CheckInTally done,
+  ) => switch (records) {
+    AsyncData(:final value) when value.isEmpty => GlassCard(
+      child: Text(l10n.moneyCheckInNothingToReview, style: _muted),
+    ),
+    AsyncData(:final value) => GlassCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (final (i, record) in value.indexed) ...[
+            if (i > 0) const Divider(height: 1),
+            _ReviewRow(
+              workoutId: workoutId,
+              record: record,
+              done: done.reviewed.contains(record.id),
+            ),
+          ],
+        ],
+      ),
+    ),
+    AsyncError(:final error) => GlassCard(
+      child: Text(ApiProblem.from(error).message(l10n), style: _muted),
+    ),
+    _ => const Center(child: CircularProgressIndicator()),
+  };
+
+  /// The budget's lines that are behind or off track, with what's spent of
+  /// each limit.
+  static Widget _behind(AppLocalizations l10n, GoalProgress? budget) {
+    final behind = [
+      for (final part in budget?.parts ?? const <GoalPart>[])
+        if (part.status == GoalPartStatus.behind ||
+            part.status == GoalPartStatus.offTrack)
+          part,
+    ];
+    return GlassCard(
+      child: behind.isEmpty
+          ? Text(
+              budget == null
+                  ? l10n.moneyCheckInNoBudget
+                  : l10n.moneyCheckInNothingBehind,
+              style: _muted,
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final part in behind)
+                  _line(
+                    part.name,
+                    l10n.moneyCheckInOfLimit(
+                      moneyWhole((part.value ?? 0) * 100),
+                      moneyWhole((part.target) * 100),
+                    ),
+                    TokenColors.statusWarning,
+                  ),
+              ],
+            ),
+    );
+  }
+
+  /// A name, with a figure in [colour] at the end.
+  static Widget _line(String? name, String figure, Color colour) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: TokenSpace.s4),
+    child: Row(
+      children: [
+        Expanded(child: Text(name ?? '', style: TokenText.body)),
+        Text(figure, style: TokenText.bodyS.copyWith(color: colour)),
+      ],
+    ),
+  );
 }
 
 /// One record to look at: its category to confirm or change.
@@ -379,20 +375,23 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
     }
   }
 
+  /// The categories this record can go in: spending for money out, income
+  /// for money in.
+  List<MoneyCategoryView> _categories({required bool out}) => [
+    for (final c
+        in ref.watch(moneyCategoriesProvider).value ??
+            const <MoneyCategoryView>[])
+      if (c.archived != true &&
+          c.id != null &&
+          c.kind == (out ? 'SPENDING' : 'INCOME'))
+        c,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final record = widget.record;
-    final out = (record.amountCents ?? 0) < 0;
-    final categories = [
-      for (final c
-          in ref.watch(moneyCategoriesProvider).value ??
-              const <MoneyCategoryView>[])
-        if (c.archived != true &&
-            c.id != null &&
-            c.kind == (out ? 'SPENDING' : 'INCOME'))
-          c,
-    ];
+    final categories = _categories(out: (record.amountCents) < 0);
     final day = DateTime.tryParse(record.occurredOn ?? '');
     return Padding(
       padding: const EdgeInsets.all(TokenSpace.s16),
@@ -420,30 +419,7 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
           const SizedBox(height: TokenSpace.s8),
           Row(
             children: [
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: categories.any((c) => c.id == _category)
-                      ? _category
-                      : null,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: l10n.moneyRecordCategory,
-                  ),
-                  items: [
-                    for (final c in categories)
-                      DropdownMenuItem(
-                        value: c.id,
-                        child: Text(
-                          c.name ?? '',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: widget.done
-                      ? null
-                      : (value) => setState(() => _category = value),
-                ),
-              ),
+              Expanded(child: _categoryField(l10n, categories)),
               const SizedBox(width: TokenSpace.s8),
               if (widget.done)
                 Icon(
@@ -462,4 +438,23 @@ class _ReviewRowState extends ConsumerState<_ReviewRow> {
       ),
     );
   }
+
+  Widget _categoryField(
+    AppLocalizations l10n,
+    List<MoneyCategoryView> categories,
+  ) => DropdownButtonFormField<String>(
+    initialValue: categories.any((c) => c.id == _category) ? _category : null,
+    isExpanded: true,
+    decoration: InputDecoration(labelText: l10n.moneyRecordCategory),
+    items: [
+      for (final c in categories)
+        DropdownMenuItem(
+          value: c.id,
+          child: Text(c.name ?? '', overflow: TextOverflow.ellipsis),
+        ),
+    ],
+    onChanged: widget.done
+        ? null
+        : (value) => setState(() => _category = value),
+  );
 }

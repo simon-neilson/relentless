@@ -1,0 +1,32 @@
+{
+  "about": "How many decimal places a figure shows in its unit, and which units are counts said without their unit (\"1 to go\", not \"1 sessions to go\"). The phone (StatsFormat.places, StatsFormat.isCount) and the web (places, isCount in web/src/lib/format.ts) both run these cases; docs/RULES.md lists them. Any unit not listed here shows one decimal place and is not a count.",
+  "cases": [
+    { "unit": "kcal", "places": 0, "count": false },
+    { "unit": "kcal/day", "places": 0, "count": false },
+    { "unit": "steps", "places": 0, "count": false },
+    { "unit": "g", "places": 0, "count": false },
+    { "unit": "min", "places": 0, "count": false },
+    { "unit": "bpm", "places": 0, "count": false },
+    { "unit": "ms", "places": 0, "count": false },
+    { "unit": "count", "places": 0, "count": false },
+    { "unit": "records", "places": 0, "count": false },
+    { "unit": "meals", "places": 0, "count": false },
+    { "unit": "runs", "places": 0, "count": false },
+    { "unit": "sessions", "places": 0, "count": true },
+    { "unit": "times", "places": 0, "count": true },
+    { "unit": "days", "places": 0, "count": true },
+    { "unit": "workouts", "places": 0, "count": true },
+    { "unit": "kg", "places": 1, "count": false },
+    { "unit": "lb", "places": 1, "count": false },
+    { "unit": "cm", "places": 1, "count": false },
+    { "unit": "km", "places": 1, "count": false },
+    { "unit": "hours", "places": 1, "count": false },
+    { "unit": "h", "places": 1, "count": false },
+    { "unit": "std drinks", "places": 1, "count": false },
+    { "unit": "L", "places": 1, "count": false },
+    { "unit": "%", "places": 1, "count": false },
+    { "unit": "mmol/L", "places": 1, "count": false },
+    { "unit": "", "places": 1, "count": false },
+    { "unit": null, "places": 1, "count": false }
+  ]
+}

@@ -4,27 +4,24 @@ import 'section_version.dart';
 
 class SectionVersionsResponse {
   const SectionVersionsResponse({
-    this.versions,
+    required this.versions,
     this.additionalProperties = const {},
   });
 
   factory SectionVersionsResponse.fromJson(Map<String, Object?> json) =>
       SectionVersionsResponse(
-        versions: json.containsKey("versions")
-            ? (json["versions"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        SectionVersion.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        versions: (json["versions"] as List<Object?>)
+            .map(
+              (item) => SectionVersion.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<SectionVersion>? versions;
+  final List<SectionVersion> versions;
 
   static const _knownKeys = <String>{"versions"};
 
@@ -33,7 +30,6 @@ class SectionVersionsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.versions != null)
-      "versions": this.versions?.map((item) => item.toJson()).toList(),
+    "versions": this.versions.map((item) => item.toJson()).toList(),
   };
 }

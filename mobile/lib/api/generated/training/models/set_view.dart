@@ -11,7 +11,7 @@ class SetView {
     this.completedAt,
     this.count,
     this.distanceMeters,
-    this.done,
+    required this.done,
     this.durationSeconds,
     this.enteredAmount,
     this.enteredUnit,
@@ -24,10 +24,10 @@ class SetView {
     this.loadEntered,
     this.notes,
     this.reps,
-    this.restOff,
-    this.restSeconds,
+    required this.restOff,
+    required this.restSeconds,
     this.rpe,
-    this.setNo,
+    required this.setNo,
     this.suggestion,
     this.value,
     this.volumeChange,
@@ -47,7 +47,7 @@ class SetView {
     distanceMeters: json.containsKey("distanceMeters")
         ? json["distanceMeters"] as num?
         : null,
-    done: json.containsKey("done") ? json["done"] as bool : null,
+    done: json["done"] as bool,
     durationSeconds: json.containsKey("durationSeconds")
         ? json["durationSeconds"] as int?
         : null,
@@ -84,12 +84,10 @@ class SetView {
         : null,
     notes: json.containsKey("notes") ? json["notes"] as String : null,
     reps: json.containsKey("reps") ? json["reps"] as int? : null,
-    restOff: json.containsKey("restOff") ? json["restOff"] as bool : null,
-    restSeconds: json.containsKey("restSeconds")
-        ? json["restSeconds"] as int
-        : null,
+    restOff: json["restOff"] as bool,
+    restSeconds: json["restSeconds"] as int,
     rpe: json.containsKey("rpe") ? json["rpe"] as num? : null,
-    setNo: json.containsKey("setNo") ? json["setNo"] as int : null,
+    setNo: json["setNo"] as int,
     suggestion: json.containsKey("suggestion")
         ? json["suggestion"] == null
               ? null
@@ -115,7 +113,7 @@ class SetView {
 
   final num? distanceMeters;
 
-  final bool? done;
+  final bool done;
 
   final int? durationSeconds;
 
@@ -141,13 +139,13 @@ class SetView {
 
   final int? reps;
 
-  final bool? restOff;
+  final bool restOff;
 
-  final int? restSeconds;
+  final int restSeconds;
 
   final num? rpe;
 
-  final int? setNo;
+  final int setNo;
 
   final SetViewSuggestion? suggestion;
 
@@ -192,7 +190,7 @@ class SetView {
       "completedAt": this.completedAt?.toUtc().toIso8601String(),
     if (this.count != null) "count": this.count,
     if (this.distanceMeters != null) "distanceMeters": this.distanceMeters,
-    if (this.done != null) "done": this.done,
+    "done": this.done,
     if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
     if (this.enteredAmount != null) "enteredAmount": this.enteredAmount,
     if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
@@ -205,10 +203,10 @@ class SetView {
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.notes != null) "notes": this.notes,
     if (this.reps != null) "reps": this.reps,
-    if (this.restOff != null) "restOff": this.restOff,
-    if (this.restSeconds != null) "restSeconds": this.restSeconds,
+    "restOff": this.restOff,
+    "restSeconds": this.restSeconds,
     if (this.rpe != null) "rpe": this.rpe,
-    if (this.setNo != null) "setNo": this.setNo,
+    "setNo": this.setNo,
     if (this.suggestion != null) "suggestion": this.suggestion?.toJson(),
     if (this.value != null) "value": this.value,
     if (this.volumeChange != null) "volumeChange": this.volumeChange,

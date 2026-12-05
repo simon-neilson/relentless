@@ -8,13 +8,13 @@ class PersonPlan {
   const PersonPlan({
     this.blockId,
     this.blockVolume,
-    this.bodyweightLeftOut,
+    required this.bodyweightLeftOut,
     this.name,
-    this.sessions,
-    this.sessionsDone,
-    this.sessionsPlanned,
-    this.weekTotals,
-    this.weeks,
+    required this.sessions,
+    required this.sessionsDone,
+    required this.sessionsPlanned,
+    required this.weekTotals,
+    required this.weeks,
     this.weightUnit,
     this.additionalProperties = const {},
   });
@@ -24,32 +24,17 @@ class PersonPlan {
     blockVolume: json.containsKey("blockVolume")
         ? json["blockVolume"] as num
         : null,
-    bodyweightLeftOut: json.containsKey("bodyweightLeftOut")
-        ? json["bodyweightLeftOut"] as bool
-        : null,
+    bodyweightLeftOut: json["bodyweightLeftOut"] as bool,
     name: json.containsKey("name") ? json["name"] as String : null,
-    sessions: json.containsKey("sessions")
-        ? (json["sessions"] as List<Object?>)
-              .map(
-                (item) =>
-                    PersonPlanSession.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    sessionsDone: json.containsKey("sessionsDone")
-        ? json["sessionsDone"] as int
-        : null,
-    sessionsPlanned: json.containsKey("sessionsPlanned")
-        ? json["sessionsPlanned"] as int
-        : null,
-    weekTotals: json.containsKey("weekTotals")
-        ? (json["weekTotals"] as List<Object?>)
-              .map(
-                (item) => PersonPlanWeek.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    weeks: json.containsKey("weeks") ? json["weeks"] as int : null,
+    sessions: (json["sessions"] as List<Object?>)
+        .map((item) => PersonPlanSession.fromJson(item as Map<String, Object?>))
+        .toList(),
+    sessionsDone: json["sessionsDone"] as int,
+    sessionsPlanned: json["sessionsPlanned"] as int,
+    weekTotals: (json["weekTotals"] as List<Object?>)
+        .map((item) => PersonPlanWeek.fromJson(item as Map<String, Object?>))
+        .toList(),
+    weeks: json["weeks"] as int,
     weightUnit: json.containsKey("weightUnit")
         ? PersonPlanWeightUnit.fromJson(json["weightUnit"])
         : null,
@@ -63,19 +48,19 @@ class PersonPlan {
 
   final num? blockVolume;
 
-  final bool? bodyweightLeftOut;
+  final bool bodyweightLeftOut;
 
   final String? name;
 
-  final List<PersonPlanSession>? sessions;
+  final List<PersonPlanSession> sessions;
 
-  final int? sessionsDone;
+  final int sessionsDone;
 
-  final int? sessionsPlanned;
+  final int sessionsPlanned;
 
-  final List<PersonPlanWeek>? weekTotals;
+  final List<PersonPlanWeek> weekTotals;
 
-  final int? weeks;
+  final int weeks;
 
   final PersonPlanWeightUnit? weightUnit;
 
@@ -99,16 +84,13 @@ class PersonPlan {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.blockId != null) "blockId": this.blockId,
     if (this.blockVolume != null) "blockVolume": this.blockVolume,
-    if (this.bodyweightLeftOut != null)
-      "bodyweightLeftOut": this.bodyweightLeftOut,
+    "bodyweightLeftOut": this.bodyweightLeftOut,
     if (this.name != null) "name": this.name,
-    if (this.sessions != null)
-      "sessions": this.sessions?.map((item) => item.toJson()).toList(),
-    if (this.sessionsDone != null) "sessionsDone": this.sessionsDone,
-    if (this.sessionsPlanned != null) "sessionsPlanned": this.sessionsPlanned,
-    if (this.weekTotals != null)
-      "weekTotals": this.weekTotals?.map((item) => item.toJson()).toList(),
-    if (this.weeks != null) "weeks": this.weeks,
+    "sessions": this.sessions.map((item) => item.toJson()).toList(),
+    "sessionsDone": this.sessionsDone,
+    "sessionsPlanned": this.sessionsPlanned,
+    "weekTotals": this.weekTotals.map((item) => item.toJson()).toList(),
+    "weeks": this.weeks,
     if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

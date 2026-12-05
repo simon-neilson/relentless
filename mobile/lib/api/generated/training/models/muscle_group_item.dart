@@ -4,26 +4,22 @@ import 'muscle_item.dart';
 
 class MuscleGroupItem {
   const MuscleGroupItem({
-    this.custom,
+    required this.custom,
     this.id,
     this.key,
-    this.muscles,
+    required this.muscles,
     this.name,
     this.additionalProperties = const {},
   });
 
   factory MuscleGroupItem.fromJson(Map<String, Object?> json) =>
       MuscleGroupItem(
-        custom: json.containsKey("custom") ? json["custom"] as bool : null,
+        custom: json["custom"] as bool,
         id: json.containsKey("id") ? json["id"] as String : null,
         key: json.containsKey("key") ? json["key"] as String : null,
-        muscles: json.containsKey("muscles")
-            ? (json["muscles"] as List<Object?>)
-                  .map(
-                    (item) => MuscleItem.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        muscles: (json["muscles"] as List<Object?>)
+            .map((item) => MuscleItem.fromJson(item as Map<String, Object?>))
+            .toList(),
         name: json.containsKey("name") ? json["name"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -31,13 +27,13 @@ class MuscleGroupItem {
         },
       );
 
-  final bool? custom;
+  final bool custom;
 
   final String? id;
 
   final String? key;
 
-  final List<MuscleItem>? muscles;
+  final List<MuscleItem> muscles;
 
   final String? name;
 
@@ -48,11 +44,10 @@ class MuscleGroupItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.custom != null) "custom": this.custom,
+    "custom": this.custom,
     if (this.id != null) "id": this.id,
     if (this.key != null) "key": this.key,
-    if (this.muscles != null)
-      "muscles": this.muscles?.map((item) => item.toJson()).toList(),
+    "muscles": this.muscles.map((item) => item.toJson()).toList(),
     if (this.name != null) "name": this.name,
   };
 }

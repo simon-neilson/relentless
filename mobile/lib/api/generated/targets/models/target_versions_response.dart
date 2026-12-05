@@ -4,27 +4,22 @@ import 'target_version.dart';
 
 class TargetVersionsResponse {
   const TargetVersionsResponse({
-    this.versions,
+    required this.versions,
     this.additionalProperties = const {},
   });
 
   factory TargetVersionsResponse.fromJson(Map<String, Object?> json) =>
       TargetVersionsResponse(
-        versions: json.containsKey("versions")
-            ? (json["versions"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        TargetVersion.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        versions: (json["versions"] as List<Object?>)
+            .map((item) => TargetVersion.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<TargetVersion>? versions;
+  final List<TargetVersion> versions;
 
   static const _knownKeys = <String>{"versions"};
 
@@ -33,7 +28,6 @@ class TargetVersionsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.versions != null)
-      "versions": this.versions?.map((item) => item.toJson()).toList(),
+    "versions": this.versions.map((item) => item.toJson()).toList(),
   };
 }

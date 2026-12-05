@@ -2,25 +2,24 @@
 
 class SessionBurnsResponse {
   const SessionBurnsResponse({
-    this.estimated,
-    this.remaining,
+    required this.estimated,
+    required this.remaining,
     this.additionalProperties = const {},
   });
 
-  factory SessionBurnsResponse.fromJson(
-    Map<String, Object?> json,
-  ) => SessionBurnsResponse(
-    estimated: json.containsKey("estimated") ? json["estimated"] as int : null,
-    remaining: json.containsKey("remaining") ? json["remaining"] as int : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory SessionBurnsResponse.fromJson(Map<String, Object?> json) =>
+      SessionBurnsResponse(
+        estimated: json["estimated"] as int,
+        remaining: json["remaining"] as int,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
-  final int? estimated;
+  final int estimated;
 
-  final int? remaining;
+  final int remaining;
 
   static const _knownKeys = <String>{"estimated", "remaining"};
 
@@ -29,7 +28,7 @@ class SessionBurnsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.estimated != null) "estimated": this.estimated,
-    if (this.remaining != null) "remaining": this.remaining,
+    "estimated": this.estimated,
+    "remaining": this.remaining,
   };
 }

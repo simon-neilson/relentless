@@ -9,7 +9,7 @@ class PersonPlanSet {
     this.enteredUnit,
     this.kind,
     this.loadEntered,
-    this.reps,
+    required this.reps,
     this.additionalProperties = const {},
   });
 
@@ -26,7 +26,7 @@ class PersonPlanSet {
     loadEntered: json.containsKey("loadEntered")
         ? json["loadEntered"] as num
         : null,
-    reps: json.containsKey("reps") ? json["reps"] as int : null,
+    reps: json["reps"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -41,7 +41,7 @@ class PersonPlanSet {
 
   final num? loadEntered;
 
-  final int? reps;
+  final int reps;
 
   static const _knownKeys = <String>{
     "enteredAmount",
@@ -60,6 +60,6 @@ class PersonPlanSet {
     if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
-    if (this.reps != null) "reps": this.reps,
+    "reps": this.reps,
   };
 }

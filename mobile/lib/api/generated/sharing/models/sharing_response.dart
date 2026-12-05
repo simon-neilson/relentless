@@ -5,38 +5,26 @@ import 'sharing_entry.dart';
 
 class SharingResponse {
   const SharingResponse({
-    this.available,
-    this.categories,
-    this.maxManagers,
-    this.shares,
+    required this.available,
+    required this.categories,
+    required this.maxManagers,
+    required this.shares,
     this.unavailableReason,
     this.additionalProperties = const {},
   });
 
   factory SharingResponse.fromJson(Map<String, Object?> json) =>
       SharingResponse(
-        available: json.containsKey("available")
-            ? json["available"] as bool
-            : null,
-        categories: json.containsKey("categories")
-            ? (json["categories"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        SharingCategory.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        maxManagers: json.containsKey("maxManagers")
-            ? json["maxManagers"] as int
-            : null,
-        shares: json.containsKey("shares")
-            ? (json["shares"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        SharingEntry.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        available: json["available"] as bool,
+        categories: (json["categories"] as List<Object?>)
+            .map(
+              (item) => SharingCategory.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        maxManagers: json["maxManagers"] as int,
+        shares: (json["shares"] as List<Object?>)
+            .map((item) => SharingEntry.fromJson(item as Map<String, Object?>))
+            .toList(),
         unavailableReason: json.containsKey("unavailableReason")
             ? json["unavailableReason"] as String?
             : null,
@@ -46,13 +34,13 @@ class SharingResponse {
         },
       );
 
-  final bool? available;
+  final bool available;
 
-  final List<SharingCategory>? categories;
+  final List<SharingCategory> categories;
 
-  final int? maxManagers;
+  final int maxManagers;
 
-  final List<SharingEntry>? shares;
+  final List<SharingEntry> shares;
 
   final String? unavailableReason;
 
@@ -69,12 +57,10 @@ class SharingResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.available != null) "available": this.available,
-    if (this.categories != null)
-      "categories": this.categories?.map((item) => item.toJson()).toList(),
-    if (this.maxManagers != null) "maxManagers": this.maxManagers,
-    if (this.shares != null)
-      "shares": this.shares?.map((item) => item.toJson()).toList(),
+    "available": this.available,
+    "categories": this.categories.map((item) => item.toJson()).toList(),
+    "maxManagers": this.maxManagers,
+    "shares": this.shares.map((item) => item.toJson()).toList(),
     if (this.unavailableReason != null)
       "unavailableReason": this.unavailableReason,
   };

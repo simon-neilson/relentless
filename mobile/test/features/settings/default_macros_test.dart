@@ -13,16 +13,42 @@ import '../../helpers/goldens.dart';
 // Made-up figures throughout.
 const _settings = [
   SettingValue(
+    also: [],
+    choices: [],
+    clients: [],
+    nullable: false,
+    overridden: false,
     key: 'macros.defaultProteinShare',
     value: 0.25,
     min: 0.1,
     max: 0.5,
   ),
-  SettingValue(key: 'macros.defaultFatShare', value: 0.3, min: 0.15, max: 0.5),
-  SettingValue(key: 'macros.fibrePerThousandKcal', value: 14, min: 5, max: 30),
+  SettingValue(
+    also: [],
+    choices: [],
+    clients: [],
+    nullable: false,
+    overridden: false,
+    key: 'macros.defaultFatShare',
+    value: 0.3,
+    min: 0.15,
+    max: 0.5,
+  ),
+  SettingValue(
+    also: [],
+    choices: [],
+    clients: [],
+    nullable: false,
+    overridden: false,
+    key: 'macros.fibrePerThousandKcal',
+    value: 14,
+    min: 5,
+    max: 30,
+  ),
 ];
 
 DayResponse _day({List<TargetView> targets = const []}) => DayResponse(
+  partial: false,
   budget: const DayResponseBudget(
     basis: CalorieBudgetBasis.deficit,
     budget: 2000,
@@ -163,7 +189,12 @@ void main() {
         tester,
         _day(
           targets: const [
-            TargetView(metric: 'intake.protein', value: 160, unit: 'g'),
+            TargetView(
+              byDefault: false,
+              metric: 'intake.protein',
+              value: 160,
+              unit: 'g',
+            ),
             TargetView(
               metric: 'intake.fat',
               value: 67,
@@ -200,7 +231,12 @@ void main() {
       tester,
       _day(
         targets: const [
-          TargetView(metric: 'intake.protein', value: 160, unit: 'g'),
+          TargetView(
+            byDefault: false,
+            metric: 'intake.protein',
+            value: 160,
+            unit: 'g',
+          ),
         ],
       ),
     );

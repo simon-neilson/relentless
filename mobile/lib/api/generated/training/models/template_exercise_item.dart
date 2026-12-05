@@ -9,15 +9,15 @@ class TemplateExerciseItem {
     this.exerciseName,
     this.id,
     this.notes,
-    this.ord,
-    this.repMax,
-    this.repMin,
-    this.restAfter,
-    this.restIsDefault,
-    this.restSeconds,
-    this.sets,
+    required this.ord,
+    required this.repMax,
+    required this.repMin,
+    required this.restAfter,
+    required this.restIsDefault,
+    required this.restSeconds,
+    required this.sets,
     this.startLoad,
-    this.supersetWithNext,
+    required this.supersetWithNext,
     this.targetCount,
     this.targetMeters,
     this.targetSeconds,
@@ -27,55 +27,50 @@ class TemplateExerciseItem {
     this.additionalProperties = const {},
   });
 
-  factory TemplateExerciseItem.fromJson(
-    Map<String, Object?> json,
-  ) => TemplateExerciseItem(
-    exerciseId: json.containsKey("exerciseId")
-        ? json["exerciseId"] as String
-        : null,
-    exerciseName: json.containsKey("exerciseName")
-        ? json["exerciseName"] as String
-        : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    notes: json.containsKey("notes") ? json["notes"] as String : null,
-    ord: json.containsKey("ord") ? json["ord"] as int : null,
-    repMax: json.containsKey("repMax") ? json["repMax"] as int : null,
-    repMin: json.containsKey("repMin") ? json["repMin"] as int : null,
-    restAfter: json.containsKey("restAfter") ? json["restAfter"] as bool : null,
-    restIsDefault: json.containsKey("restIsDefault")
-        ? json["restIsDefault"] as bool
-        : null,
-    restSeconds: json.containsKey("restSeconds")
-        ? json["restSeconds"] as int
-        : null,
-    sets: json.containsKey("sets") ? json["sets"] as int : null,
-    startLoad: json.containsKey("startLoad") ? json["startLoad"] as num? : null,
-    supersetWithNext: json.containsKey("supersetWithNext")
-        ? json["supersetWithNext"] as bool
-        : null,
-    targetCount: json.containsKey("targetCount")
-        ? json["targetCount"] as int?
-        : null,
-    targetMeters: json.containsKey("targetMeters")
-        ? json["targetMeters"] as num?
-        : null,
-    targetSeconds: json.containsKey("targetSeconds")
-        ? json["targetSeconds"] as int?
-        : null,
-    weightRule: json.containsKey("weightRule")
-        ? TemplateExerciseItemWeightRule.fromJson(json["weightRule"])
-        : null,
-    weightStep: json.containsKey("weightStep")
-        ? json["weightStep"] as num
-        : null,
-    weightUnit: json.containsKey("weightUnit")
-        ? TemplateExerciseItemWeightUnit.fromJson(json["weightUnit"])
-        : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory TemplateExerciseItem.fromJson(Map<String, Object?> json) =>
+      TemplateExerciseItem(
+        exerciseId: json.containsKey("exerciseId")
+            ? json["exerciseId"] as String
+            : null,
+        exerciseName: json.containsKey("exerciseName")
+            ? json["exerciseName"] as String
+            : null,
+        id: json.containsKey("id") ? json["id"] as String : null,
+        notes: json.containsKey("notes") ? json["notes"] as String : null,
+        ord: json["ord"] as int,
+        repMax: json["repMax"] as int,
+        repMin: json["repMin"] as int,
+        restAfter: json["restAfter"] as bool,
+        restIsDefault: json["restIsDefault"] as bool,
+        restSeconds: json["restSeconds"] as int,
+        sets: json["sets"] as int,
+        startLoad: json.containsKey("startLoad")
+            ? json["startLoad"] as num?
+            : null,
+        supersetWithNext: json["supersetWithNext"] as bool,
+        targetCount: json.containsKey("targetCount")
+            ? json["targetCount"] as int?
+            : null,
+        targetMeters: json.containsKey("targetMeters")
+            ? json["targetMeters"] as num?
+            : null,
+        targetSeconds: json.containsKey("targetSeconds")
+            ? json["targetSeconds"] as int?
+            : null,
+        weightRule: json.containsKey("weightRule")
+            ? TemplateExerciseItemWeightRule.fromJson(json["weightRule"])
+            : null,
+        weightStep: json.containsKey("weightStep")
+            ? json["weightStep"] as num
+            : null,
+        weightUnit: json.containsKey("weightUnit")
+            ? TemplateExerciseItemWeightUnit.fromJson(json["weightUnit"])
+            : null,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
   final String? exerciseId;
 
@@ -85,23 +80,23 @@ class TemplateExerciseItem {
 
   final String? notes;
 
-  final int? ord;
+  final int ord;
 
-  final int? repMax;
+  final int repMax;
 
-  final int? repMin;
+  final int repMin;
 
-  final bool? restAfter;
+  final bool restAfter;
 
-  final bool? restIsDefault;
+  final bool restIsDefault;
 
-  final int? restSeconds;
+  final int restSeconds;
 
-  final int? sets;
+  final int sets;
 
   final num? startLoad;
 
-  final bool? supersetWithNext;
+  final bool supersetWithNext;
 
   final int? targetCount;
 
@@ -146,16 +141,15 @@ class TemplateExerciseItem {
     if (this.exerciseName != null) "exerciseName": this.exerciseName,
     if (this.id != null) "id": this.id,
     if (this.notes != null) "notes": this.notes,
-    if (this.ord != null) "ord": this.ord,
-    if (this.repMax != null) "repMax": this.repMax,
-    if (this.repMin != null) "repMin": this.repMin,
-    if (this.restAfter != null) "restAfter": this.restAfter,
-    if (this.restIsDefault != null) "restIsDefault": this.restIsDefault,
-    if (this.restSeconds != null) "restSeconds": this.restSeconds,
-    if (this.sets != null) "sets": this.sets,
+    "ord": this.ord,
+    "repMax": this.repMax,
+    "repMin": this.repMin,
+    "restAfter": this.restAfter,
+    "restIsDefault": this.restIsDefault,
+    "restSeconds": this.restSeconds,
+    "sets": this.sets,
     if (this.startLoad != null) "startLoad": this.startLoad,
-    if (this.supersetWithNext != null)
-      "supersetWithNext": this.supersetWithNext,
+    "supersetWithNext": this.supersetWithNext,
     if (this.targetCount != null) "targetCount": this.targetCount,
     if (this.targetMeters != null) "targetMeters": this.targetMeters,
     if (this.targetSeconds != null) "targetSeconds": this.targetSeconds,

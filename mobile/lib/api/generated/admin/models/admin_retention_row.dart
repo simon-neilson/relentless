@@ -7,29 +7,28 @@ class AdminRetentionRow {
     this.joinedOn,
     this.key,
     this.label,
-    this.weeks,
+    required this.weeks,
     this.additionalProperties = const {},
   });
 
-  factory AdminRetentionRow.fromJson(
-    Map<String, Object?> json,
-  ) => AdminRetentionRow(
-    joinedOn: json.containsKey("joinedOn") ? json["joinedOn"] as String : null,
-    key: json.containsKey("key") ? json["key"] as String : null,
-    label: json.containsKey("label") ? json["label"] as String : null,
-    weeks: json.containsKey("weeks")
-        ? (json["weeks"] as List<Object?>)
-              .map(
-                (item) =>
-                    AdminRetentionWeek.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory AdminRetentionRow.fromJson(Map<String, Object?> json) =>
+      AdminRetentionRow(
+        joinedOn: json.containsKey("joinedOn")
+            ? json["joinedOn"] as String
+            : null,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        label: json.containsKey("label") ? json["label"] as String : null,
+        weeks: (json["weeks"] as List<Object?>)
+            .map(
+              (item) =>
+                  AdminRetentionWeek.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
   final String? joinedOn;
 
@@ -37,7 +36,7 @@ class AdminRetentionRow {
 
   final String? label;
 
-  final List<AdminRetentionWeek>? weeks;
+  final List<AdminRetentionWeek> weeks;
 
   static const _knownKeys = <String>{"joinedOn", "key", "label", "weeks"};
 
@@ -49,7 +48,6 @@ class AdminRetentionRow {
     if (this.joinedOn != null) "joinedOn": this.joinedOn,
     if (this.key != null) "key": this.key,
     if (this.label != null) "label": this.label,
-    if (this.weeks != null)
-      "weeks": this.weeks?.map((item) => item.toJson()).toList(),
+    "weeks": this.weeks.map((item) => item.toJson()).toList(),
   };
 }

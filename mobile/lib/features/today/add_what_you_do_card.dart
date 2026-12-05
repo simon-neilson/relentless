@@ -35,7 +35,7 @@ class AddWhatYouDoHidden extends Notifier<bool> {
 final showAddWhatYouDoProvider = Provider.autoDispose<bool>((ref) {
   final menu = ref.watch(sessionMenuProvider).value;
   return menu != null &&
-      (menu.categories ?? const []).isEmpty &&
+      (menu.categories).isEmpty &&
       !ref.watch(addWhatYouDoHiddenProvider);
 });
 

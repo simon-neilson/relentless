@@ -2,7 +2,7 @@
 
 class BlockInterviewAnswer {
   const BlockInterviewAnswer({
-    this.choices,
+    required this.choices,
     this.number,
     this.text,
     this.yes,
@@ -11,11 +11,9 @@ class BlockInterviewAnswer {
 
   factory BlockInterviewAnswer.fromJson(Map<String, Object?> json) =>
       BlockInterviewAnswer(
-        choices: json.containsKey("choices")
-            ? (json["choices"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
+        choices: (json["choices"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
         number: json.containsKey("number") ? json["number"] as num? : null,
         text: json.containsKey("text") ? json["text"] as String? : null,
         yes: json.containsKey("yes") ? json["yes"] as bool? : null,
@@ -25,7 +23,7 @@ class BlockInterviewAnswer {
         },
       );
 
-  final List<String>? choices;
+  final List<String> choices;
 
   final num? number;
 
@@ -40,8 +38,7 @@ class BlockInterviewAnswer {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.choices != null)
-      "choices": this.choices?.map((item) => item).toList(),
+    "choices": this.choices.map((item) => item).toList(),
     if (this.number != null) "number": this.number,
     if (this.text != null) "text": this.text,
     if (this.yes != null) "yes": this.yes,

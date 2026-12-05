@@ -6,9 +6,9 @@ class PersonPlanExerciseCell {
   const PersonPlanExerciseCell({
     this.percentChange,
     this.previousVolume,
-    this.sets,
+    required this.sets,
     this.volume,
-    this.week,
+    required this.week,
     this.additionalProperties = const {},
   });
 
@@ -20,16 +20,11 @@ class PersonPlanExerciseCell {
         previousVolume: json.containsKey("previousVolume")
             ? json["previousVolume"] as num?
             : null,
-        sets: json.containsKey("sets")
-            ? (json["sets"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        PersonPlanSet.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        sets: (json["sets"] as List<Object?>)
+            .map((item) => PersonPlanSet.fromJson(item as Map<String, Object?>))
+            .toList(),
         volume: json.containsKey("volume") ? json["volume"] as num? : null,
-        week: json.containsKey("week") ? json["week"] as int : null,
+        week: json["week"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -40,11 +35,11 @@ class PersonPlanExerciseCell {
 
   final num? previousVolume;
 
-  final List<PersonPlanSet>? sets;
+  final List<PersonPlanSet> sets;
 
   final num? volume;
 
-  final int? week;
+  final int week;
 
   static const _knownKeys = <String>{
     "percentChange",
@@ -61,9 +56,8 @@ class PersonPlanExerciseCell {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.percentChange != null) "percentChange": this.percentChange,
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
-    if (this.sets != null)
-      "sets": this.sets?.map((item) => item.toJson()).toList(),
+    "sets": this.sets.map((item) => item.toJson()).toList(),
     if (this.volume != null) "volume": this.volume,
-    if (this.week != null) "week": this.week,
+    "week": this.week,
   };
 }

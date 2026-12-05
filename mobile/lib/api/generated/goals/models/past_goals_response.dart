@@ -3,24 +3,23 @@
 import 'past_goal.dart';
 
 class PastGoalsResponse {
-  const PastGoalsResponse({this.goals, this.additionalProperties = const {}});
+  const PastGoalsResponse({
+    required this.goals,
+    this.additionalProperties = const {},
+  });
 
   factory PastGoalsResponse.fromJson(Map<String, Object?> json) =>
       PastGoalsResponse(
-        goals: json.containsKey("goals")
-            ? (json["goals"] as List<Object?>)
-                  .map(
-                    (item) => PastGoal.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        goals: (json["goals"] as List<Object?>)
+            .map((item) => PastGoal.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<PastGoal>? goals;
+  final List<PastGoal> goals;
 
   static const _knownKeys = <String>{"goals"};
 
@@ -29,7 +28,6 @@ class PastGoalsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.goals != null)
-      "goals": this.goals?.map((item) => item.toJson()).toList(),
+    "goals": this.goals.map((item) => item.toJson()).toList(),
   };
 }

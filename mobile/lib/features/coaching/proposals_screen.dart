@@ -21,7 +21,7 @@ final pendingEditsProvider = FutureProvider.autoDispose<List<ContextEdit>>((
       .watch(apiProvider)
       .proposals
       .getContextProposals(status: GetApiV1ContextProposalsStatus.pending);
-  return response.proposals ?? const [];
+  return response.proposals;
 }, retry: (_, _) => null);
 
 /// Each suggested change as one column of lines, removed marked − and added

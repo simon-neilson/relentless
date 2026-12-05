@@ -8,29 +8,29 @@ class MoneyImportView {
     this.accountId,
     this.accountMatchedBy,
     this.changesetId,
-    this.dateFormats,
-    this.duplicates,
+    required this.dateFormats,
+    required this.duplicates,
     this.fileName,
     this.format,
     this.from,
-    this.headers,
+    required this.headers,
     this.id,
-    this.inCents,
+    required this.inCents,
     this.mapping,
-    this.mappingSaved,
-    this.newRecords,
-    this.notes,
-    this.outCents,
-    this.placedByRules,
-    this.records,
-    this.rows,
-    this.sample,
+    required this.mappingSaved,
+    required this.newRecords,
+    required this.notes,
+    required this.outCents,
+    required this.placedByRules,
+    required this.records,
+    required this.rows,
+    required this.sample,
     this.statementBalanceCents,
     this.statementBalanceOn,
     this.status,
-    this.suggested,
+    required this.suggested,
     this.to,
-    this.unreadable,
+    required this.unreadable,
     this.additionalProperties = const {},
   });
 
@@ -46,24 +46,18 @@ class MoneyImportView {
     changesetId: json.containsKey("changesetId")
         ? json["changesetId"] as String?
         : null,
-    dateFormats: json.containsKey("dateFormats")
-        ? (json["dateFormats"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    duplicates: json.containsKey("duplicates")
-        ? json["duplicates"] as int
-        : null,
+    dateFormats: (json["dateFormats"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    duplicates: json["duplicates"] as int,
     fileName: json.containsKey("fileName") ? json["fileName"] as String? : null,
     format: json.containsKey("format") ? json["format"] as String : null,
     from: json.containsKey("from") ? json["from"] as String? : null,
-    headers: json.containsKey("headers")
-        ? (json["headers"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    headers: (json["headers"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     id: json.containsKey("id") ? json["id"] as String : null,
-    inCents: json.containsKey("inCents") ? json["inCents"] as int : null,
+    inCents: json["inCents"] as int,
     mapping: json.containsKey("mapping")
         ? json["mapping"] == null
               ? null
@@ -71,39 +65,25 @@ class MoneyImportView {
                   json["mapping"] as Map<String, Object?>,
                 )
         : null,
-    mappingSaved: json.containsKey("mappingSaved")
-        ? json["mappingSaved"] as bool
-        : null,
-    newRecords: json.containsKey("newRecords")
-        ? json["newRecords"] as int
-        : null,
-    notes: json.containsKey("notes")
-        ? (json["notes"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    outCents: json.containsKey("outCents") ? json["outCents"] as int : null,
-    placedByRules: json.containsKey("placedByRules")
-        ? json["placedByRules"] as int
-        : null,
-    records: json.containsKey("records") ? json["records"] as int : null,
-    rows: json.containsKey("rows")
-        ? (json["rows"] as List<Object?>)
-              .map(
-                (item) =>
-                    MoneyImportRowView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    sample: json.containsKey("sample")
-        ? (json["sample"] as List<Object?>)
-              .map(
-                (item) => (item as List<Object?>)
-                    .map((item) => item as String)
-                    .toList(),
-              )
-              .toList()
-        : null,
+    mappingSaved: json["mappingSaved"] as bool,
+    newRecords: json["newRecords"] as int,
+    notes: (json["notes"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    outCents: json["outCents"] as int,
+    placedByRules: json["placedByRules"] as int,
+    records: json["records"] as int,
+    rows: (json["rows"] as List<Object?>)
+        .map(
+          (item) => MoneyImportRowView.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
+    sample: (json["sample"] as List<Object?>)
+        .map(
+          (item) =>
+              (item as List<Object?>).map((item) => item as String).toList(),
+        )
+        .toList(),
     statementBalanceCents: json.containsKey("statementBalanceCents")
         ? json["statementBalanceCents"] as int?
         : null,
@@ -111,11 +91,9 @@ class MoneyImportView {
         ? json["statementBalanceOn"] as String?
         : null,
     status: json.containsKey("status") ? json["status"] as String : null,
-    suggested: json.containsKey("suggested") ? json["suggested"] as int : null,
+    suggested: json["suggested"] as int,
     to: json.containsKey("to") ? json["to"] as String? : null,
-    unreadable: json.containsKey("unreadable")
-        ? json["unreadable"] as int
-        : null,
+    unreadable: json["unreadable"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -128,9 +106,9 @@ class MoneyImportView {
 
   final String? changesetId;
 
-  final List<String>? dateFormats;
+  final List<String> dateFormats;
 
-  final int? duplicates;
+  final int duplicates;
 
   final String? fileName;
 
@@ -138,29 +116,29 @@ class MoneyImportView {
 
   final String? from;
 
-  final List<String>? headers;
+  final List<String> headers;
 
   final String? id;
 
-  final int? inCents;
+  final int inCents;
 
   final MoneyImportViewMapping? mapping;
 
-  final bool? mappingSaved;
+  final bool mappingSaved;
 
-  final int? newRecords;
+  final int newRecords;
 
-  final List<String>? notes;
+  final List<String> notes;
 
-  final int? outCents;
+  final int outCents;
 
-  final int? placedByRules;
+  final int placedByRules;
 
-  final int? records;
+  final int records;
 
-  final List<MoneyImportRowView>? rows;
+  final List<MoneyImportRowView> rows;
 
-  final List<List<String>>? sample;
+  final List<List<String>> sample;
 
   final int? statementBalanceCents;
 
@@ -168,11 +146,11 @@ class MoneyImportView {
 
   final String? status;
 
-  final int? suggested;
+  final int suggested;
 
   final String? to;
 
-  final int? unreadable;
+  final int unreadable;
 
   static const _knownKeys = <String>{
     "accountId",
@@ -212,36 +190,32 @@ class MoneyImportView {
     if (this.accountMatchedBy != null)
       "accountMatchedBy": this.accountMatchedBy,
     if (this.changesetId != null) "changesetId": this.changesetId,
-    if (this.dateFormats != null)
-      "dateFormats": this.dateFormats?.map((item) => item).toList(),
-    if (this.duplicates != null) "duplicates": this.duplicates,
+    "dateFormats": this.dateFormats.map((item) => item).toList(),
+    "duplicates": this.duplicates,
     if (this.fileName != null) "fileName": this.fileName,
     if (this.format != null) "format": this.format,
     if (this.from != null) "from": this.from,
-    if (this.headers != null)
-      "headers": this.headers?.map((item) => item).toList(),
+    "headers": this.headers.map((item) => item).toList(),
     if (this.id != null) "id": this.id,
-    if (this.inCents != null) "inCents": this.inCents,
+    "inCents": this.inCents,
     if (this.mapping != null) "mapping": this.mapping?.toJson(),
-    if (this.mappingSaved != null) "mappingSaved": this.mappingSaved,
-    if (this.newRecords != null) "newRecords": this.newRecords,
-    if (this.notes != null) "notes": this.notes?.map((item) => item).toList(),
-    if (this.outCents != null) "outCents": this.outCents,
-    if (this.placedByRules != null) "placedByRules": this.placedByRules,
-    if (this.records != null) "records": this.records,
-    if (this.rows != null)
-      "rows": this.rows?.map((item) => item.toJson()).toList(),
-    if (this.sample != null)
-      "sample": this.sample
-          ?.map((item) => item.map((item) => item).toList())
-          .toList(),
+    "mappingSaved": this.mappingSaved,
+    "newRecords": this.newRecords,
+    "notes": this.notes.map((item) => item).toList(),
+    "outCents": this.outCents,
+    "placedByRules": this.placedByRules,
+    "records": this.records,
+    "rows": this.rows.map((item) => item.toJson()).toList(),
+    "sample": this.sample
+        .map((item) => item.map((item) => item).toList())
+        .toList(),
     if (this.statementBalanceCents != null)
       "statementBalanceCents": this.statementBalanceCents,
     if (this.statementBalanceOn != null)
       "statementBalanceOn": this.statementBalanceOn,
     if (this.status != null) "status": this.status,
-    if (this.suggested != null) "suggested": this.suggested,
+    "suggested": this.suggested,
     if (this.to != null) "to": this.to,
-    if (this.unreadable != null) "unreadable": this.unreadable,
+    "unreadable": this.unreadable,
   };
 }

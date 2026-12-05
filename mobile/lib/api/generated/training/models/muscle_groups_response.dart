@@ -4,27 +4,24 @@ import 'muscle_group_item.dart';
 
 class MuscleGroupsResponse {
   const MuscleGroupsResponse({
-    this.groups,
+    required this.groups,
     this.additionalProperties = const {},
   });
 
   factory MuscleGroupsResponse.fromJson(Map<String, Object?> json) =>
       MuscleGroupsResponse(
-        groups: json.containsKey("groups")
-            ? (json["groups"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        MuscleGroupItem.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        groups: (json["groups"] as List<Object?>)
+            .map(
+              (item) => MuscleGroupItem.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<MuscleGroupItem>? groups;
+  final List<MuscleGroupItem> groups;
 
   static const _knownKeys = <String>{"groups"};
 
@@ -33,7 +30,6 @@ class MuscleGroupsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.groups != null)
-      "groups": this.groups?.map((item) => item.toJson()).toList(),
+    "groups": this.groups.map((item) => item.toJson()).toList(),
   };
 }

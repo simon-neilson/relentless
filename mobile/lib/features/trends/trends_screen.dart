@@ -313,9 +313,7 @@ class _ChartCard extends ConsumerWidget {
     final window = chart.window;
     final summary = chart.summary;
     final coverage = chart.coverage;
-    final hasReconstructed = (chart.days ?? const <ChartDay>[]).any(
-      (d) => d.reconstructed ?? false,
-    );
+    final hasReconstructed = (chart.days).any((d) => d.reconstructed);
     return GlassCard(
       hero: true,
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),

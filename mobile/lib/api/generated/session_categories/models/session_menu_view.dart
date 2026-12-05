@@ -4,25 +4,20 @@ import 'session_menu_item.dart';
 
 class SessionMenuView {
   const SessionMenuView({
-    this.arranged,
-    this.categories,
+    required this.arranged,
+    required this.categories,
     this.mainTypeId,
     this.additionalProperties = const {},
   });
 
   factory SessionMenuView.fromJson(Map<String, Object?> json) =>
       SessionMenuView(
-        arranged: json.containsKey("arranged")
-            ? json["arranged"] as bool
-            : null,
-        categories: json.containsKey("categories")
-            ? (json["categories"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        SessionMenuItem.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        arranged: json["arranged"] as bool,
+        categories: (json["categories"] as List<Object?>)
+            .map(
+              (item) => SessionMenuItem.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         mainTypeId: json.containsKey("mainTypeId")
             ? json["mainTypeId"] as String?
             : null,
@@ -32,9 +27,9 @@ class SessionMenuView {
         },
       );
 
-  final bool? arranged;
+  final bool arranged;
 
-  final List<SessionMenuItem>? categories;
+  final List<SessionMenuItem> categories;
 
   final String? mainTypeId;
 
@@ -45,9 +40,8 @@ class SessionMenuView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.arranged != null) "arranged": this.arranged,
-    if (this.categories != null)
-      "categories": this.categories?.map((item) => item.toJson()).toList(),
+    "arranged": this.arranged,
+    "categories": this.categories.map((item) => item.toJson()).toList(),
     if (this.mainTypeId != null) "mainTypeId": this.mainTypeId,
   };
 }

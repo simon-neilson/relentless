@@ -373,7 +373,7 @@ class SessionKindsScreen extends ConsumerWidget {
                 _archiveCategory(context, ref, category, archived: false),
           )
         else
-          for (final type in category.types ?? const <SessionTypeView>[])
+          for (final type in category.types)
             if (type.archived == true)
               _ArchivedRow(
                 icon: type.icon,
@@ -446,7 +446,7 @@ class _CategoryCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
     final types = [
-      for (final type in category.types ?? const <SessionTypeView>[])
+      for (final type in category.types)
         if (type.archived != true) type,
     ];
     final switches = _switches(l10n, category.burnsEnergy, category.exercise);

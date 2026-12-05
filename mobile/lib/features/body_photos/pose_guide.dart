@@ -157,8 +157,8 @@ class GhostPhoto extends StatelessWidget {
               Positioned(
                 left: 0,
                 top: 0,
-                width: (frame.width ?? 720).toDouble(),
-                height: (frame.height ?? 960).toDouble(),
+                width: (frame.width).toDouble(),
+                height: (frame.height).toDouble(),
                 child: Transform(
                   transform: matrix,
                   child: Opacity(
@@ -190,15 +190,15 @@ class GhostPhoto extends StatelessWidget {
 /// original frame: the inverse of the frame's transform, then the original
 /// scaled to the preview. Null when the frame can't be inverted.
 Matrix4? ghostMatrix(BodyPhotoViewFrame frame, Size size) {
-  final a = (frame.a ?? 1).toDouble();
-  final b = (frame.b ?? 0).toDouble();
-  final c = (frame.c ?? 0).toDouble();
-  final d = (frame.d ?? 0).toDouble();
-  final e = (frame.e ?? 1).toDouble();
-  final f = (frame.f ?? 0).toDouble();
+  final a = (frame.a).toDouble();
+  final b = (frame.b).toDouble();
+  final c = (frame.c).toDouble();
+  final d = (frame.d).toDouble();
+  final e = (frame.e).toDouble();
+  final f = (frame.f).toDouble();
   final det = a * e - b * d;
-  final sw = (frame.sourceWidth ?? 0).toDouble();
-  final sh = (frame.sourceHeight ?? 0).toDouble();
+  final sw = (frame.sourceWidth).toDouble();
+  final sh = (frame.sourceHeight).toDouble();
   if (det.abs() < 1e-12 || sw <= 0 || sh <= 0) return null;
   // Processed (x', y') to original (x, y).
   final ia = e / det;

@@ -138,7 +138,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
         .read(liveSessionProvider)
         .workout
         ?.exercises
-        ?.where((e) => e.id == entryId)
+        .where((e) => e.id == entryId)
         .firstOrNull;
     final feedback = logged == null || setNo == null
         ? null
@@ -176,7 +176,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final start = workout.startedAt;
     if (id == null || start == null || _promptsSetFor == id) return;
     _promptsSetFor = id;
-    final prompts = workout.prompts ?? const <SessionCategoryPrompt>[];
+    final prompts = workout.prompts;
     if (prompts.isEmpty) return;
     final now = ref.read(clockProvider)();
     unawaited(
@@ -309,11 +309,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
           .finish(
             totals: checkIn == null
                 ? null
-                : tally.totalsFor([
-                    for (final t
-                        in checkIn.totals ?? const <SessionTypeTotal>[])
-                      ?t.key,
-                  ]),
+                : tally.totalsFor([for (final t in checkIn.totals) ?t.key]),
           );
       ref.read(sessionNoticeProvider).stop();
       ref.read(restTimerProvider.notifier).dismiss();
@@ -428,7 +424,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final workout = state.workout;
     if (workout == null) return null;
     if (controller.nextLeft case final nextLeft?) {
-      final name = workout.exercises![nextLeft.exercise].name ?? '';
+      final name = workout.exercises[nextLeft.exercise].name ?? '';
       return (
         label: l10n.trainGoToExercise(name),
         icon: LucideIcons.arrowRight,

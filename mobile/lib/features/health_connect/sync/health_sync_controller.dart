@@ -292,9 +292,8 @@ class HealthSyncController extends Notifier<HealthSyncState> {
   }
 
   Future<void> _schedule() async {
-    final minutes =
-        (await ref.read(syncStatusProvider.future)).backgroundIntervalMinutes ??
-        180;
+    final minutes = (await ref.read(syncStatusProvider.future))
+        .backgroundIntervalMinutes;
     await ref
         .read(backgroundSyncSchedulerProvider)
         .schedule(Duration(minutes: minutes));

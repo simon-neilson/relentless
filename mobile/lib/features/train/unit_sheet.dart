@@ -151,8 +151,7 @@ Future<void> askAboutEarlierSets(
     final report = await api.getTrainingReportsExercisesByExerciseId(
       exerciseId: exerciseId,
     );
-    final earlier =
-        (from == WeightUnit.kg ? report.setsInKg : report.setsInLb) ?? 0;
+    final earlier = (from == WeightUnit.kg ? report.setsInKg : report.setsInLb);
     if (earlier == 0 || !context.mounted) {
       await onChanged?.call();
       messenger.showSnackBar(
@@ -184,7 +183,7 @@ Future<void> askAboutEarlierSets(
       body: RelabelSetsRequest(unit: RelabelSetsRequestUnit.fromJson(to.json)),
     );
     await onChanged?.call();
-    final ids = done.setIds ?? const <String>[];
+    final ids = done.setIds;
     messenger.showSnackBar(
       SnackBar(
         content: Text(l10n.trainSetsRelabelled(ids.length, to.symbol(l10n))),

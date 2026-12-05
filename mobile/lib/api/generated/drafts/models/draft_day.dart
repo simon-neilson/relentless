@@ -4,23 +4,19 @@ import 'draft_item_view.dart';
 
 class DraftDay {
   const DraftDay({
-    this.committed,
+    required this.committed,
     this.date,
-    this.items,
+    required this.items,
     this.kcal,
     this.additionalProperties = const {},
   });
 
   factory DraftDay.fromJson(Map<String, Object?> json) => DraftDay(
-    committed: json.containsKey("committed") ? json["committed"] as bool : null,
+    committed: json["committed"] as bool,
     date: json.containsKey("date") ? json["date"] as String : null,
-    items: json.containsKey("items")
-        ? (json["items"] as List<Object?>)
-              .map(
-                (item) => DraftItemView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    items: (json["items"] as List<Object?>)
+        .map((item) => DraftItemView.fromJson(item as Map<String, Object?>))
+        .toList(),
     kcal: json.containsKey("kcal") ? json["kcal"] as num : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -28,11 +24,11 @@ class DraftDay {
     },
   );
 
-  final bool? committed;
+  final bool committed;
 
   final String? date;
 
-  final List<DraftItemView>? items;
+  final List<DraftItemView> items;
 
   final num? kcal;
 
@@ -43,10 +39,9 @@ class DraftDay {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.committed != null) "committed": this.committed,
+    "committed": this.committed,
     if (this.date != null) "date": this.date,
-    if (this.items != null)
-      "items": this.items?.map((item) => item.toJson()).toList(),
+    "items": this.items.map((item) => item.toJson()).toList(),
     if (this.kcal != null) "kcal": this.kcal,
   };
 }

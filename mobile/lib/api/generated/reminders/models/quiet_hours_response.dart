@@ -4,27 +4,22 @@ import 'quiet_period.dart';
 
 class QuietHoursResponse {
   const QuietHoursResponse({
-    this.periods,
+    required this.periods,
     this.additionalProperties = const {},
   });
 
   factory QuietHoursResponse.fromJson(Map<String, Object?> json) =>
       QuietHoursResponse(
-        periods: json.containsKey("periods")
-            ? (json["periods"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        QuietPeriod.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        periods: (json["periods"] as List<Object?>)
+            .map((item) => QuietPeriod.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<QuietPeriod>? periods;
+  final List<QuietPeriod> periods;
 
   static const _knownKeys = <String>{"periods"};
 
@@ -33,7 +28,6 @@ class QuietHoursResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.periods != null)
-      "periods": this.periods?.map((item) => item.toJson()).toList(),
+    "periods": this.periods.map((item) => item.toJson()).toList(),
   };
 }

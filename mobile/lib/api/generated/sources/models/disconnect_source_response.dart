@@ -4,13 +4,13 @@
 class DisconnectSourceResponse {
   const DisconnectSourceResponse({
     /// Whether what the source brought in was deleted
-    this.deleted,
+    required this.deleted,
     this.additionalProperties = const {},
   });
 
   factory DisconnectSourceResponse.fromJson(Map<String, Object?> json) =>
       DisconnectSourceResponse(
-        deleted: json.containsKey("deleted") ? json["deleted"] as bool : null,
+        deleted: json["deleted"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -18,7 +18,7 @@ class DisconnectSourceResponse {
       );
 
   /// Whether what the source brought in was deleted
-  final bool? deleted;
+  final bool deleted;
 
   static const _knownKeys = <String>{"deleted"};
 
@@ -27,6 +27,6 @@ class DisconnectSourceResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.deleted != null) "deleted": this.deleted,
+    "deleted": this.deleted,
   };
 }

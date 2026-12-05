@@ -5,7 +5,7 @@
 #
 #   path (under backend/)  function  CCN  lines
 
-src/main/java/app/relentless/ai/AgentLoop.java AgentLoop::run 23 133
+src/main/java/app/relentless/ai/AgentRun.java AgentRun::run 23 136
 src/main/java/app/relentless/ai/simulated/SimulatedClaude.java SimulatedClaude::sample 20 51
 src/main/java/app/relentless/assistant/CorrectionTools.java CorrectionTools::correctedNumbers 19 44
 src/main/java/app/relentless/assistant/CorrectionTools.java CorrectionTools::updateEntriesTool 10 131
@@ -15,7 +15,7 @@ src/main/java/app/relentless/backfill/GapEstimator.java GapEstimator::day 16 54
 src/main/java/app/relentless/bodyphoto/BodyPhotoAnalyst.java BodyPhotoAnalyst::clean 20 48
 src/main/java/app/relentless/bodyphoto/BodyPhotoCheck.java BodyPhotoCheck::check 17 88
 src/main/java/app/relentless/bodyphoto/BodyPhotoProcessor.java BodyPhotoProcessor::process 27 118
-src/main/java/app/relentless/bodyphoto/BodyPhotoService.java BodyPhotoService::nearbyBound 16 46
+src/main/java/app/relentless/bodyphoto/BodyPhotoReads.java BodyPhotoReads::nearby 16 48
 src/main/java/app/relentless/bodyphoto/PhotoChecks.java PhotoChecks::figures 16 34
 src/main/java/app/relentless/coach/CoachTasks.java CoachTasks::check 32 55
 src/main/java/app/relentless/coach/agent/CoachAgent.java CoachAgent::run 17 85
@@ -49,7 +49,7 @@ src/main/java/app/relentless/imports/ImportRows.java ImportRows::read 21 70
 src/main/java/app/relentless/imports/ImportService.java ImportService::upload 16 100
 src/main/java/app/relentless/imports/ImportService.java ImportService::validated 33 81
 src/main/java/app/relentless/imports/Reconciler.java Reconciler::withoutRepeatedMeasurements 17 67
-src/main/java/app/relentless/logging/EntryService.java EntryService::create 17 98
+src/main/java/app/relentless/logging/EntryCreation.java EntryCreation::create 17 98
 src/main/java/app/relentless/metrics/MetricSourceMap.java MetricSourceMap::source 29 57
 src/main/java/app/relentless/metrics/MetricStateRules.java MetricStateRules::fed 22 55
 src/main/java/app/relentless/money/BankFeedService.java BankFeedService::write 25 62
@@ -96,10 +96,9 @@ src/main/java/app/relentless/stats/RestingBurnPictures.java RestingBurnPictures:
 src/main/java/app/relentless/stats/RestingBurnWhy.java RestingBurnWhy::actualsWhy 25 72
 src/main/java/app/relentless/stats/StatsService.java StatsService::trend 20 93
 src/main/java/app/relentless/stats/Window.java Window::parse 20 51
-src/main/java/app/relentless/stats/source/EntryTables.java EntryTables::days 27 107
 src/main/java/app/relentless/stats/working/WorkingSuggestionsService.java WorkingSuggestionsService::check 16 45
 src/main/java/app/relentless/sync/HealthConnectTypes.java HealthConnectTypes::type 17 44
-src/main/java/app/relentless/sync/SyncIngestService.java SyncIngestService::day 19 101
+src/main/java/app/relentless/sync/DailyTotalsIngest.java DailyTotalsIngest::take 18 96
 src/main/java/app/relentless/sync/SyncStatusService.java SyncStatusService::build 18 90
 src/main/java/app/relentless/training/BlockInterviewAgent.java BlockInterviewAgent::item 28 57
 src/main/java/app/relentless/training/BlockInterviewService.java BlockInterviewService::problems 26 49
@@ -109,7 +108,7 @@ src/main/java/app/relentless/training/ExerciseService.java ExerciseService::upda
 src/main/java/app/relentless/training/HistoryImportService.java HistoryImportService::check 17 48
 src/main/java/app/relentless/training/HistoryImportService.java HistoryImportService::write 18 95
 src/main/java/app/relentless/training/Records.java Records::forExercise 17 69
-src/main/java/app/relentless/training/ReportService.java ReportService::exerciseDetail 25 115
+src/main/java/app/relentless/training/ReportService.java ReportService::exerciseDetail 25 114
 src/main/java/app/relentless/training/ReportService.java ReportService::grid 28 136
 src/main/java/app/relentless/training/ReportService.java ReportService::muscles 17 91
 src/main/java/app/relentless/training/SessionBurns.java SessionBurns::prepare 17 99

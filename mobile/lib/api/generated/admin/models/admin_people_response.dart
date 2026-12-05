@@ -4,27 +4,22 @@ import 'admin_person.dart';
 
 class AdminPeopleResponse {
   const AdminPeopleResponse({
-    this.people,
+    required this.people,
     this.additionalProperties = const {},
   });
 
   factory AdminPeopleResponse.fromJson(Map<String, Object?> json) =>
       AdminPeopleResponse(
-        people: json.containsKey("people")
-            ? (json["people"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        AdminPerson.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        people: (json["people"] as List<Object?>)
+            .map((item) => AdminPerson.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<AdminPerson>? people;
+  final List<AdminPerson> people;
 
   static const _knownKeys = <String>{"people"};
 
@@ -33,7 +28,6 @@ class AdminPeopleResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.people != null)
-      "people": this.people?.map((item) => item.toJson()).toList(),
+    "people": this.people.map((item) => item.toJson()).toList(),
   };
 }

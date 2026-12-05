@@ -3,15 +3,15 @@
 class AdminClientUse {
   const AdminClientUse({
     this.key,
-    this.people,
-    this.requests,
+    required this.people,
+    required this.requests,
     this.additionalProperties = const {},
   });
 
   factory AdminClientUse.fromJson(Map<String, Object?> json) => AdminClientUse(
     key: json.containsKey("key") ? json["key"] as String : null,
-    people: json.containsKey("people") ? json["people"] as int : null,
-    requests: json.containsKey("requests") ? json["requests"] as int : null,
+    people: json["people"] as int,
+    requests: json["requests"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -20,9 +20,9 @@ class AdminClientUse {
 
   final String? key;
 
-  final int? people;
+  final int people;
 
-  final int? requests;
+  final int requests;
 
   static const _knownKeys = <String>{"key", "people", "requests"};
 
@@ -32,7 +32,7 @@ class AdminClientUse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.key != null) "key": this.key,
-    if (this.people != null) "people": this.people,
-    if (this.requests != null) "requests": this.requests,
+    "people": this.people,
+    "requests": this.requests,
   };
 }

@@ -4,7 +4,7 @@ import 'interview_summary_status.dart';
 
 class InterviewSummary {
   const InterviewSummary({
-    this.answered,
+    required this.answered,
     this.focusItemKey,
     this.id,
     this.sectionId,
@@ -16,7 +16,7 @@ class InterviewSummary {
 
   factory InterviewSummary.fromJson(Map<String, Object?> json) =>
       InterviewSummary(
-        answered: json.containsKey("answered") ? json["answered"] as int : null,
+        answered: json["answered"] as int,
         focusItemKey: json.containsKey("focusItemKey")
             ? json["focusItemKey"] as String?
             : null,
@@ -39,7 +39,7 @@ class InterviewSummary {
         },
       );
 
-  final int? answered;
+  final int answered;
 
   final String? focusItemKey;
 
@@ -68,7 +68,7 @@ class InterviewSummary {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.answered != null) "answered": this.answered,
+    "answered": this.answered,
     if (this.focusItemKey != null) "focusItemKey": this.focusItemKey,
     if (this.id != null) "id": this.id,
     if (this.sectionId != null) "sectionId": this.sectionId,

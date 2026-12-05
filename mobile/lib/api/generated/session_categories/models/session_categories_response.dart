@@ -6,44 +6,39 @@ import 'session_metric_alias.dart';
 class SessionCategoriesResponse {
   const SessionCategoriesResponse({
     this.attendanceMetric,
-    this.categories,
-    this.olderMetrics,
+    required this.categories,
+    required this.olderMetrics,
     this.additionalProperties = const {},
   });
 
-  factory SessionCategoriesResponse.fromJson(
-    Map<String, Object?> json,
-  ) => SessionCategoriesResponse(
-    attendanceMetric: json.containsKey("attendanceMetric")
-        ? json["attendanceMetric"] as String?
-        : null,
-    categories: json.containsKey("categories")
-        ? (json["categories"] as List<Object?>)
-              .map(
-                (item) =>
-                    SessionCategoryView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    olderMetrics: json.containsKey("olderMetrics")
-        ? (json["olderMetrics"] as List<Object?>)
-              .map(
-                (item) =>
-                    SessionMetricAlias.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory SessionCategoriesResponse.fromJson(Map<String, Object?> json) =>
+      SessionCategoriesResponse(
+        attendanceMetric: json.containsKey("attendanceMetric")
+            ? json["attendanceMetric"] as String?
+            : null,
+        categories: (json["categories"] as List<Object?>)
+            .map(
+              (item) =>
+                  SessionCategoryView.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        olderMetrics: (json["olderMetrics"] as List<Object?>)
+            .map(
+              (item) =>
+                  SessionMetricAlias.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
   final String? attendanceMetric;
 
-  final List<SessionCategoryView>? categories;
+  final List<SessionCategoryView> categories;
 
-  final List<SessionMetricAlias>? olderMetrics;
+  final List<SessionMetricAlias> olderMetrics;
 
   static const _knownKeys = <String>{
     "attendanceMetric",
@@ -58,9 +53,7 @@ class SessionCategoriesResponse {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.attendanceMetric != null)
       "attendanceMetric": this.attendanceMetric,
-    if (this.categories != null)
-      "categories": this.categories?.map((item) => item.toJson()).toList(),
-    if (this.olderMetrics != null)
-      "olderMetrics": this.olderMetrics?.map((item) => item.toJson()).toList(),
+    "categories": this.categories.map((item) => item.toJson()).toList(),
+    "olderMetrics": this.olderMetrics.map((item) => item.toJson()).toList(),
   };
 }

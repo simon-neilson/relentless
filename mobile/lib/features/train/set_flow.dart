@@ -15,7 +15,7 @@ typedef SetPlace = ({int exercise, int setNo});
 abstract final class SetFlow {
   /// The first set still to do in [e].
   static int? firstPending(ExerciseView e) {
-    for (final s in e.sets ?? const <SetView>[]) {
+    for (final s in e.sets) {
       if (s.done != true) return s.setNo;
     }
     return null;
@@ -23,9 +23,9 @@ abstract final class SetFlow {
 
   /// The next set still to do in [e] after set [setNo], else the first.
   static int? pendingAfter(ExerciseView e, int setNo) {
-    final sets = e.sets ?? const <SetView>[];
+    final sets = e.sets;
     for (final s in sets) {
-      if (s.done != true && (s.setNo ?? 0) > setNo) return s.setNo;
+      if (s.done != true && (s.setNo) > setNo) return s.setNo;
     }
     return firstPending(e);
   }
@@ -89,19 +89,19 @@ abstract final class SetFlow {
     int by,
   ) {
     if (exercises.isEmpty) return null;
-    final count = exercises[index].sets?.length ?? 0;
+    final count = exercises[index].sets.length;
     final from = setNo ?? (by > 0 ? count : count + 1);
     final next = from + by;
     if (next >= 1 && next <= count) return (exercise: index, setNo: next);
     if (by > 0) {
       for (var i = index + 1; i < exercises.length; i++) {
-        if ((exercises[i].sets ?? const []).isNotEmpty) {
+        if ((exercises[i].sets).isNotEmpty) {
           return (exercise: i, setNo: firstPending(exercises[i]) ?? 1);
         }
       }
     } else {
       for (var i = index - 1; i >= 0; i--) {
-        final sets = exercises[i].sets ?? const <SetView>[];
+        final sets = exercises[i].sets;
         if (sets.isNotEmpty) return (exercise: i, setNo: sets.length);
       }
     }

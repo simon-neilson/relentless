@@ -35,7 +35,7 @@ class RecapStoryScreen extends ConsumerWidget {
         child: SafeArea(
           bottom: false,
           child: switch (recap) {
-            AsyncData(:final value) when value.hasStory ?? false => RecapStory(
+            AsyncData(:final value) when value.hasStory => RecapStory(
               recap: value,
             ),
             AsyncData() => _Message(text: l10n.recapNoStory),
@@ -114,7 +114,7 @@ class _RecapStoryState extends State<RecapStory>
   late final List<RecapCard> _cards = recapCards(widget.recap);
   late final AnimationController _timer = AnimationController(
     vsync: this,
-    duration: Duration(seconds: widget.recap.cardSeconds ?? 7),
+    duration: Duration(seconds: widget.recap.cardSeconds),
   )..addStatusListener(_onTimer);
   final _seen = <int>{};
   int _index = 0;
@@ -184,7 +184,6 @@ class _RecapStoryState extends State<RecapStory>
     final l10n = AppLocalizations.of(context);
     final card = _cards[_index];
     final reduced = reduceMotion(context);
-    final soft = card.mood.motion == MotionMood.soft;
     final firstShow = !_seen.contains(_index);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -199,110 +198,12 @@ class _RecapStoryState extends State<RecapStory>
       },
       child: Stack(
         children: [
-          // The glow behind the hero, tinted by the card's mood.
-          Positioned.fill(
-            child: AnimatedContainer(
-              duration: reduced ? Duration.zero : TokenMotion.slow,
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(-0.3, -0.35),
-                  radius: 0.9,
-                  colors: [
-                    card.mood.glow.withValues(alpha: card.mood.glowAlpha),
-                    card.mood.glow.withValues(alpha: 0),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          _glow(card, reduced),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  TokenLayout.screenPaddingX,
-                  TokenSpace.s8,
-                  TokenSpace.s4,
-                  0,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _Bars(
-                        count: _cards.length,
-                        index: _index,
-                        timer: _timer,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: l10n.recapShare,
-                      icon: const Icon(
-                        LucideIcons.share2,
-                        color: TokenColors.textPrimary,
-                      ),
-                      onPressed: _share,
-                    ),
-                    IconButton(
-                      tooltip: l10n.recapClose,
-                      icon: const Icon(
-                        LucideIcons.x,
-                        color: TokenColors.textPrimary,
-                      ),
-                      onPressed: () => context.pop(),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Semantics(
-                  label: l10n.recapCardOf(_index + 1, _cards.length),
-                  container: true,
-                  child: AnimatedSwitcher(
-                    duration: reduced
-                        ? Duration.zero
-                        : soft
-                        ? TokenMotion.slow * 2
-                        : TokenMotion.base,
-                    // Cards sit at the top, so the hero lands in the same place
-                    // on each.
-                    layoutBuilder: (current, previous) => Stack(
-                      alignment: Alignment.topCenter,
-                      children: [...previous, ?current],
-                    ),
-                    switchInCurve: soft
-                        ? TokenMotion.ease
-                        : TokenMotion.emphasized,
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: reduced
-                          ? child
-                          : SlideTransition(
-                              position: Tween(
-                                begin: const Offset(0, 0.012),
-                                end: Offset.zero,
-                              ).animate(animation),
-                              child: child,
-                            ),
-                    ),
-                    child: SingleChildScrollView(
-                      key: ValueKey(_index),
-                      padding: const EdgeInsets.fromLTRB(
-                        TokenLayout.screenPaddingX,
-                        TokenSpace.s24,
-                        TokenLayout.screenPaddingX,
-                        TokenSpace.s24,
-                      ).clearSystemBar(context),
-                      child: MergeSemantics(
-                        child: RecapCardView(
-                          card: card,
-                          recap: widget.recap,
-                          play: firstShow,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              _topBar(l10n),
+              _cardView(l10n, card, reduced: reduced, firstShow: firstShow),
               if (_last) _LastActions(recap: widget.recap),
             ],
           ),
@@ -328,6 +229,107 @@ class _RecapStoryState extends State<RecapStory>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// The glow behind the hero, tinted by the card's mood.
+  static Widget _glow(RecapCard card, bool reduced) => Positioned.fill(
+    child: AnimatedContainer(
+      duration: reduced ? Duration.zero : TokenMotion.slow,
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(-0.3, -0.35),
+          radius: 0.9,
+          colors: [
+            card.mood.glow.withValues(alpha: card.mood.glowAlpha),
+            card.mood.glow.withValues(alpha: 0),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  /// How far through the story it is, with Share and Close.
+  Widget _topBar(AppLocalizations l10n) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      TokenLayout.screenPaddingX,
+      TokenSpace.s8,
+      TokenSpace.s4,
+      0,
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: _Bars(count: _cards.length, index: _index, timer: _timer),
+        ),
+        IconButton(
+          tooltip: l10n.recapShare,
+          icon: const Icon(LucideIcons.share2, color: TokenColors.textPrimary),
+          onPressed: _share,
+        ),
+        IconButton(
+          tooltip: l10n.recapClose,
+          icon: const Icon(LucideIcons.x, color: TokenColors.textPrimary),
+          onPressed: () => context.pop(),
+        ),
+      ],
+    ),
+  );
+
+  Widget _cardView(
+    AppLocalizations l10n,
+    RecapCard card, {
+    required bool reduced,
+    required bool firstShow,
+  }) {
+    final soft = card.mood.motion == MotionMood.soft;
+    return Expanded(
+      child: Semantics(
+        label: l10n.recapCardOf(_index + 1, _cards.length),
+        container: true,
+        child: AnimatedSwitcher(
+          duration: reduced
+              ? Duration.zero
+              : soft
+              ? TokenMotion.slow * 2
+              : TokenMotion.base,
+          // Cards sit at the top, so the hero lands in the same place
+          // on each.
+          layoutBuilder: (current, previous) => Stack(
+            alignment: Alignment.topCenter,
+            children: [...previous, ?current],
+          ),
+          switchInCurve: soft ? TokenMotion.ease : TokenMotion.emphasized,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: reduced
+                ? child
+                : SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, 0.012),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+          ),
+          child: SingleChildScrollView(
+            key: ValueKey(_index),
+            padding: const EdgeInsets.fromLTRB(
+              TokenLayout.screenPaddingX,
+              TokenSpace.s24,
+              TokenLayout.screenPaddingX,
+              TokenSpace.s24,
+            ).clearSystemBar(context),
+            child: MergeSemantics(
+              child: RecapCardView(
+                card: card,
+                recap: widget.recap,
+                play: firstShow,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

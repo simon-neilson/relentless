@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../helpers/api_spec.dart';
+
 import 'package:health/health.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/health_connect/sync/hc_records.dart';
@@ -46,40 +49,46 @@ class _FakeSink implements SessionSink {
 // Made-up session types, held as data: one that counts as exercise, one that
 // doesn't.
 final _categories = [
-  SessionCategoryView.fromJson({
-    'id': 'c-move',
-    'key': 'workout',
-    'exercise': true,
-    'types': [
-      {
-        'id': 't-lift',
-        'key': 'lifting',
-        'aliases': [
-          'lifting',
-          'strength_training',
-          'traditional_strength_training',
-        ],
-        'setRecords': ['weight', 'reps'],
-      },
-      {
-        'id': 't-row',
-        'key': 'row',
-        'aliases': ['rowing_machine', 'rowing'],
-      },
-    ],
-  }),
-  SessionCategoryView.fromJson({
-    'id': 'c-learn',
-    'key': 'learning',
-    'exercise': false,
-    'types': [
-      {
-        'id': 't-study',
-        'key': 'study',
-        'aliases': ['study'],
-      },
-    ],
-  }),
+  SessionCategoryView.fromJson(
+    apiJson('SessionCategoryView', {
+      'id': 'c-move',
+      'key': 'workout',
+      'exercise': true,
+      'types': [
+        {
+          'id': 't-lift',
+          'key': 'lifting',
+          'exercise': true,
+          'aliases': [
+            'lifting',
+            'strength_training',
+            'traditional_strength_training',
+          ],
+          'setRecords': ['weight', 'reps'],
+        },
+        {
+          'id': 't-row',
+          'key': 'row',
+          'exercise': true,
+          'aliases': ['rowing_machine', 'rowing'],
+        },
+      ],
+    }),
+  ),
+  SessionCategoryView.fromJson(
+    apiJson('SessionCategoryView', {
+      'id': 'c-learn',
+      'key': 'learning',
+      'exercise': false,
+      'types': [
+        {
+          'id': 't-study',
+          'key': 'study',
+          'aliases': ['study'],
+        },
+      ],
+    }),
+  ),
 ];
 
 WorkoutItem _session(
@@ -87,15 +96,17 @@ WorkoutItem _session(
   String typeId,
   DateTime start, {
   String? name,
-}) => WorkoutItem.fromJson({
-  'id': id,
-  'name': name ?? 'Session $id',
-  'status': 'FINISHED',
-  'sessionTypeId': typeId,
-  'occurredOn': start.toIso8601String().substring(0, 10),
-  'startedAt': start.toUtc().toIso8601String(),
-  'endedAt': start.add(const Duration(hours: 1)).toUtc().toIso8601String(),
-});
+}) => WorkoutItem.fromJson(
+  apiJson('WorkoutItem', {
+    'id': id,
+    'name': name ?? 'Session $id',
+    'status': 'FINISHED',
+    'sessionTypeId': typeId,
+    'occurredOn': start.toIso8601String().substring(0, 10),
+    'startedAt': start.toUtc().toIso8601String(),
+    'endedAt': start.add(const Duration(hours: 1)).toUtc().toIso8601String(),
+  }),
+);
 
 void main() {
   final now = DateTime(2026, 12, 3, 20);

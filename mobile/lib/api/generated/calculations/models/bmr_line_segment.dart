@@ -2,17 +2,17 @@
 
 class BmrLineSegment {
   const BmrLineSegment({
-    this.end,
+    required this.end,
     this.from,
-    this.start,
+    required this.start,
     this.to,
     this.additionalProperties = const {},
   });
 
   factory BmrLineSegment.fromJson(Map<String, Object?> json) => BmrLineSegment(
-    end: json.containsKey("end") ? json["end"] as num : null,
+    end: json["end"] as num,
     from: json.containsKey("from") ? json["from"] as String : null,
-    start: json.containsKey("start") ? json["start"] as num : null,
+    start: json["start"] as num,
     to: json.containsKey("to") ? json["to"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -20,11 +20,11 @@ class BmrLineSegment {
     },
   );
 
-  final num? end;
+  final num end;
 
   final String? from;
 
-  final num? start;
+  final num start;
 
   final String? to;
 
@@ -35,9 +35,9 @@ class BmrLineSegment {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.end != null) "end": this.end,
+    "end": this.end,
     if (this.from != null) "from": this.from,
-    if (this.start != null) "start": this.start,
+    "start": this.start,
     if (this.to != null) "to": this.to,
   };
 }

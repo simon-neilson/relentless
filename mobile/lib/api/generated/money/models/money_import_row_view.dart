@@ -2,32 +2,26 @@
 
 class MoneyImportRowView {
   const MoneyImportRowView({
-    this.amountCents,
-    this.categoryConfirmed,
+    required this.amountCents,
+    required this.categoryConfirmed,
     this.categoryId,
     this.description,
-    this.duplicate,
+    required this.duplicate,
     this.occurredOn,
     this.additionalProperties = const {},
   });
 
   factory MoneyImportRowView.fromJson(Map<String, Object?> json) =>
       MoneyImportRowView(
-        amountCents: json.containsKey("amountCents")
-            ? json["amountCents"] as int
-            : null,
-        categoryConfirmed: json.containsKey("categoryConfirmed")
-            ? json["categoryConfirmed"] as bool
-            : null,
+        amountCents: json["amountCents"] as int,
+        categoryConfirmed: json["categoryConfirmed"] as bool,
         categoryId: json.containsKey("categoryId")
             ? json["categoryId"] as String?
             : null,
         description: json.containsKey("description")
             ? json["description"] as String?
             : null,
-        duplicate: json.containsKey("duplicate")
-            ? json["duplicate"] as bool
-            : null,
+        duplicate: json["duplicate"] as bool,
         occurredOn: json.containsKey("occurredOn")
             ? json["occurredOn"] as String
             : null,
@@ -37,15 +31,15 @@ class MoneyImportRowView {
         },
       );
 
-  final int? amountCents;
+  final int amountCents;
 
-  final bool? categoryConfirmed;
+  final bool categoryConfirmed;
 
   final String? categoryId;
 
   final String? description;
 
-  final bool? duplicate;
+  final bool duplicate;
 
   final String? occurredOn;
 
@@ -63,12 +57,11 @@ class MoneyImportRowView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.amountCents != null) "amountCents": this.amountCents,
-    if (this.categoryConfirmed != null)
-      "categoryConfirmed": this.categoryConfirmed,
+    "amountCents": this.amountCents,
+    "categoryConfirmed": this.categoryConfirmed,
     if (this.categoryId != null) "categoryId": this.categoryId,
     if (this.description != null) "description": this.description,
-    if (this.duplicate != null) "duplicate": this.duplicate,
+    "duplicate": this.duplicate,
     if (this.occurredOn != null) "occurredOn": this.occurredOn,
   };
 }

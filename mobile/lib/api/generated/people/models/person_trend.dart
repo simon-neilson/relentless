@@ -8,7 +8,7 @@ class PersonTrend {
     this.key,
     this.label,
     this.latest,
-    this.series,
+    required this.series,
     this.unit,
     this.additionalProperties = const {},
   });
@@ -18,11 +18,9 @@ class PersonTrend {
     key: json.containsKey("key") ? json["key"] as String : null,
     label: json.containsKey("label") ? json["label"] as String : null,
     latest: json.containsKey("latest") ? json["latest"] as num? : null,
-    series: json.containsKey("series")
-        ? (json["series"] as List<Object?>)
-              .map((item) => PersonPoint.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    series: (json["series"] as List<Object?>)
+        .map((item) => PersonPoint.fromJson(item as Map<String, Object?>))
+        .toList(),
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -38,7 +36,7 @@ class PersonTrend {
 
   final num? latest;
 
-  final List<PersonPoint>? series;
+  final List<PersonPoint> series;
 
   final String? unit;
 
@@ -60,8 +58,7 @@ class PersonTrend {
     if (this.key != null) "key": this.key,
     if (this.label != null) "label": this.label,
     if (this.latest != null) "latest": this.latest,
-    if (this.series != null)
-      "series": this.series?.map((item) => item.toJson()).toList(),
+    "series": this.series.map((item) => item.toJson()).toList(),
     if (this.unit != null) "unit": this.unit,
   };
 }

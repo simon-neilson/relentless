@@ -144,7 +144,7 @@ class _SettingSheetState extends ConsumerState<SettingSheet> {
     switch (_setting.type) {
       case SettingValueType.integer:
       case SettingValueType.decimal:
-        if (text.isEmpty && (_setting.nullable ?? false)) return null;
+        if (text.isEmpty && (_setting.nullable)) return null;
         final n = _setting.type == SettingValueType.integer
             ? int.tryParse(text)
             : num.tryParse(text);
@@ -273,7 +273,7 @@ class _SettingSheetState extends ConsumerState<SettingSheet> {
         padding: EdgeInsets.zero,
         child: Column(
           children: [
-            for (final choice in s.choices ?? const <String>[])
+            for (final choice in s.choices)
               ListTile(
                 title: Text(choiceText(choice)),
                 selected: _value == choice,

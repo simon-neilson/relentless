@@ -8,7 +8,7 @@ class UploadView {
     this.createdAt,
     this.fileName,
     this.id,
-    this.proposals,
+    required this.proposals,
     this.status,
     this.unmapped,
     this.additionalProperties = const {},
@@ -20,13 +20,9 @@ class UploadView {
         : null,
     fileName: json.containsKey("fileName") ? json["fileName"] as String : null,
     id: json.containsKey("id") ? json["id"] as String : null,
-    proposals: json.containsKey("proposals")
-        ? (json["proposals"] as List<Object?>)
-              .map(
-                (item) => ProposalView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    proposals: (json["proposals"] as List<Object?>)
+        .map((item) => ProposalView.fromJson(item as Map<String, Object?>))
+        .toList(),
     status: json.containsKey("status")
         ? UploadViewStatus.fromJson(json["status"])
         : null,
@@ -43,7 +39,7 @@ class UploadView {
 
   final String? id;
 
-  final List<ProposalView>? proposals;
+  final List<ProposalView> proposals;
 
   final UploadViewStatus? status;
 
@@ -67,8 +63,7 @@ class UploadView {
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
     if (this.fileName != null) "fileName": this.fileName,
     if (this.id != null) "id": this.id,
-    if (this.proposals != null)
-      "proposals": this.proposals?.map((item) => item.toJson()).toList(),
+    "proposals": this.proposals.map((item) => item.toJson()).toList(),
     if (this.status != null) "status": this.status?.toJson(),
     if (this.unmapped != null) "unmapped": this.unmapped,
   };

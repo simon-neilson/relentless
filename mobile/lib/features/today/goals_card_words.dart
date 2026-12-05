@@ -54,7 +54,7 @@ String goalProgressLabel(AppLocalizations l10n, GoalProgress goal) =>
       l10n,
       goal.status,
       source: goal.source,
-      onDeficit: goal.onDeficit ?? false,
+      onDeficit: goal.onDeficit,
       toGo: goalToGo(goal),
     );
 
@@ -69,25 +69,11 @@ String? goalToGo(GoalProgress goal) {
   final unit = goal.unit ?? '';
   final amount = goalAmount(left, unit);
   if (left <= 0 || amount == '0') return null;
-  const counts = {'sessions', 'times', 'days', 'workouts'};
-  return unit.isEmpty || counts.contains(unit) ? amount : '$amount $unit';
+  return unit.isEmpty || StatsFormat.isCount(unit) ? amount : '$amount $unit';
 }
 
-/// A goal's figure: whole numbers for counts and grams, one decimal place
-/// for kg, cm and the rest.
-String goalAmount(num? value, String unit) =>
-    const {
-      'sessions',
-      'times',
-      'days',
-      'g',
-      'kcal',
-      'steps',
-      'workouts',
-      'min',
-    }.contains(unit)
-    ? StatsFormat.whole(value)
-    : StatsFormat.oneDp(value);
+/// A goal's figure in its unit (StatsFormat.inUnit, docs/RULES.md).
+String goalAmount(num? value, String unit) => StatsFormat.inUnit(value, unit);
 
 /// A goal's unit for [amount]: a counted unit is singular for exactly one,
 /// "1 session", and every other unit stays as the goal has it.
@@ -122,7 +108,7 @@ String _habitFigure(AppLocalizations l10n, GoalProgress goal) {
     final target = goalAmount(goal.target, goal.unit ?? '');
     return l10n.goalHabitWeek((goal.value ?? 0).round(), target);
   }
-  if (goal.ticked ?? false) return l10n.goalHabitTicked(goal.streak ?? 1);
+  if (goal.ticked ?? false) return l10n.goalHabitTicked(goal.streak);
   return goal.status == GoalProgressStatus.offTrack
       ? l10n.goalHabitMissed
       : l10n.goalHabitNotYet;
@@ -170,25 +156,9 @@ String _valueFigure(
     GoalProgressCadence.byDate => l10n.goalFigureByDate(
       shown,
       unit,
-      StatsFormat.percent((goal.progress ?? 0).clamp(0, 1)),
+      StatsFormat.percent((goal.progress).clamp(0, 1)),
     ),
     GoalProgressCadence.ongoing => l10n.goalFigureOngoing(shown, unit),
     _ => l10n.goalFigureDay(shown, target, unit),
   };
-}
-
-/// Where a by-date goal's pace line is today, as a share of the way from the
-/// start to the target; null for any other goal.
-double? paceShare(GoalProgress goal) {
-  final start = goal.start;
-  final expected = goal.expected;
-  final target = goal.target;
-  if (goal.cadence != GoalProgressCadence.byDate ||
-      start == null ||
-      expected == null ||
-      target == null ||
-      target == start) {
-    return null;
-  }
-  return ((expected - start) / (target - start)).toDouble().clamp(0, 1);
 }

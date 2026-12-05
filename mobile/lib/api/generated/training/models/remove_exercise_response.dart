@@ -2,22 +2,20 @@
 
 class RemoveExerciseResponse {
   const RemoveExerciseResponse({
-    this.archived,
+    required this.archived,
     this.additionalProperties = const {},
   });
 
   factory RemoveExerciseResponse.fromJson(Map<String, Object?> json) =>
       RemoveExerciseResponse(
-        archived: json.containsKey("archived")
-            ? json["archived"] as bool
-            : null,
+        archived: json["archived"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final bool? archived;
+  final bool archived;
 
   static const _knownKeys = <String>{"archived"};
 
@@ -26,6 +24,6 @@ class RemoveExerciseResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.archived != null) "archived": this.archived,
+    "archived": this.archived,
   };
 }

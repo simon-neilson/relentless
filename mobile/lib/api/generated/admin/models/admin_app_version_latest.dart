@@ -4,7 +4,7 @@
 class AdminAppVersionLatest {
   const AdminAppVersionLatest({
     /// Its versionCode
-    this.build,
+    required this.build,
 
     /// When it was built
     this.builtAt,
@@ -19,7 +19,7 @@ class AdminAppVersionLatest {
 
   factory AdminAppVersionLatest.fromJson(Map<String, Object?> json) =>
       AdminAppVersionLatest(
-        build: json.containsKey("build") ? json["build"] as int : null,
+        build: json["build"] as int,
         builtAt: json.containsKey("builtAt")
             ? json["builtAt"] == null
                   ? null
@@ -36,7 +36,7 @@ class AdminAppVersionLatest {
       );
 
   /// Its versionCode
-  final int? build;
+  final int build;
 
   /// When it was built
   final DateTime? builtAt;
@@ -54,7 +54,7 @@ class AdminAppVersionLatest {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.build != null) "build": this.build,
+    "build": this.build,
     if (this.builtAt != null)
       "builtAt": this.builtAt?.toUtc().toIso8601String(),
     if (this.commit != null) "commit": this.commit,

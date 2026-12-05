@@ -2,20 +2,20 @@
 
 class MoneySuggestionsResponse {
   const MoneySuggestionsResponse({
-    this.placed,
+    required this.placed,
     this.additionalProperties = const {},
   });
 
   factory MoneySuggestionsResponse.fromJson(Map<String, Object?> json) =>
       MoneySuggestionsResponse(
-        placed: json.containsKey("placed") ? json["placed"] as int : null,
+        placed: json["placed"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? placed;
+  final int placed;
 
   static const _knownKeys = <String>{"placed"};
 
@@ -24,6 +24,6 @@ class MoneySuggestionsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.placed != null) "placed": this.placed,
+    "placed": this.placed,
   };
 }

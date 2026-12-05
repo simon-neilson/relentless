@@ -4,24 +4,21 @@ import 'block_interview_exercise.dart';
 
 class BlockInterviewSession {
   const BlockInterviewSession({
-    this.exercises,
-    this.minutes,
+    required this.exercises,
+    required this.minutes,
     this.name,
     this.additionalProperties = const {},
   });
 
   factory BlockInterviewSession.fromJson(Map<String, Object?> json) =>
       BlockInterviewSession(
-        exercises: json.containsKey("exercises")
-            ? (json["exercises"] as List<Object?>)
-                  .map(
-                    (item) => BlockInterviewExercise.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
-        minutes: json.containsKey("minutes") ? json["minutes"] as int : null,
+        exercises: (json["exercises"] as List<Object?>)
+            .map(
+              (item) =>
+                  BlockInterviewExercise.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        minutes: json["minutes"] as int,
         name: json.containsKey("name") ? json["name"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -29,9 +26,9 @@ class BlockInterviewSession {
         },
       );
 
-  final List<BlockInterviewExercise>? exercises;
+  final List<BlockInterviewExercise> exercises;
 
-  final int? minutes;
+  final int minutes;
 
   final String? name;
 
@@ -42,9 +39,8 @@ class BlockInterviewSession {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.exercises != null)
-      "exercises": this.exercises?.map((item) => item.toJson()).toList(),
-    if (this.minutes != null) "minutes": this.minutes,
+    "exercises": this.exercises.map((item) => item.toJson()).toList(),
+    "minutes": this.minutes,
     if (this.name != null) "name": this.name,
   };
 }

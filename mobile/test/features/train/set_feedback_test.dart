@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/train/set_feedback.dart';
 
@@ -31,12 +34,14 @@ void main() {
     List<Map<String, Object?>> sets, {
     num? volume,
     num? previous,
-  }) => ExerciseView.fromJson({
-    'id': 'e',
-    'sets': sets,
-    'volume': ?volume,
-    'previousVolume': ?previous,
-  });
+  }) => ExerciseView.fromJson(
+    apiJson('ExerciseView', {
+      'id': 'e',
+      'sets': sets,
+      'volume': ?volume,
+      'previousVolume': ?previous,
+    }),
+  );
 
   test('a set against the same set last time, by volume', () {
     final e = exercise([

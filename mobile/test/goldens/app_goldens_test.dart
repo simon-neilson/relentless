@@ -141,6 +141,7 @@ void main() {
             'DONE',
           ],
           'summary': 'Train 5 days a week',
+          'showsCount': true,
         },
       ],
     });

@@ -6,8 +6,8 @@ import 'admin_problem.dart';
 class AdminProblemsResponse {
   const AdminProblemsResponse({
     this.from,
-    this.notes,
-    this.problems,
+    required this.notes,
+    required this.problems,
     this.to,
     this.additionalProperties = const {},
   });
@@ -15,21 +15,12 @@ class AdminProblemsResponse {
   factory AdminProblemsResponse.fromJson(Map<String, Object?> json) =>
       AdminProblemsResponse(
         from: json.containsKey("from") ? json["from"] as String : null,
-        notes: json.containsKey("notes")
-            ? (json["notes"] as List<Object?>)
-                  .map(
-                    (item) => AdminNote.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        problems: json.containsKey("problems")
-            ? (json["problems"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        AdminProblem.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        notes: (json["notes"] as List<Object?>)
+            .map((item) => AdminNote.fromJson(item as Map<String, Object?>))
+            .toList(),
+        problems: (json["problems"] as List<Object?>)
+            .map((item) => AdminProblem.fromJson(item as Map<String, Object?>))
+            .toList(),
         to: json.containsKey("to") ? json["to"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -39,9 +30,9 @@ class AdminProblemsResponse {
 
   final String? from;
 
-  final List<AdminNote>? notes;
+  final List<AdminNote> notes;
 
-  final List<AdminProblem>? problems;
+  final List<AdminProblem> problems;
 
   final String? to;
 
@@ -53,10 +44,8 @@ class AdminProblemsResponse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.from != null) "from": this.from,
-    if (this.notes != null)
-      "notes": this.notes?.map((item) => item.toJson()).toList(),
-    if (this.problems != null)
-      "problems": this.problems?.map((item) => item.toJson()).toList(),
+    "notes": this.notes.map((item) => item.toJson()).toList(),
+    "problems": this.problems.map((item) => item.toJson()).toList(),
     if (this.to != null) "to": this.to,
   };
 }

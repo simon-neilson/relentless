@@ -33,7 +33,7 @@ class PastGoals extends ConsumerWidget {
     final m = goal?.milestones;
     return [
       ended,
-      if (m != null) l10n.goalPastMilestones(m.reached ?? 0, m.count ?? 0),
+      if (m != null) l10n.goalPastMilestones(m.reached, m.count),
     ].join(' · ');
   }
 

@@ -1,17 +1,22 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/train/set_flow.dart';
 
 /// Moving between sets and exercises in a live session (FR-TRN-08).
 void main() {
   ExerciseView exercise(String id, List<bool> done, {bool superset = false}) =>
-      ExerciseView.fromJson({
-        'id': id,
-        'supersetWithNext': superset,
-        'sets': [
-          for (final (i, d) in done.indexed) {'setNo': i + 1, 'done': d},
-        ],
-      });
+      ExerciseView.fromJson(
+        apiJson('ExerciseView', {
+          'id': id,
+          'supersetWithNext': superset,
+          'sets': [
+            for (final (i, d) in done.indexed) {'setNo': i + 1, 'done': d},
+          ],
+        }),
+      );
 
   test('after a set, the next one left after it, then the next exercise', () {
     final exercises = [

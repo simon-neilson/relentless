@@ -32,7 +32,5 @@ class DemoAccount extends Notifier<bool> {
 final demoProfilesProvider =
     FutureProvider.autoDispose<List<DemoProfileOption>>((ref) async {
       final response = await ref.watch(apiProvider).auth.getAuthDemo();
-      return response.enabled == true
-          ? response.profiles ?? const []
-          : const [];
+      return response.enabled == true ? response.profiles : const [];
     });

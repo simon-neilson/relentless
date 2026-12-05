@@ -4,28 +4,25 @@ import 'exercise_duplicate_group.dart';
 
 class ExerciseDuplicatesResponse {
   const ExerciseDuplicatesResponse({
-    this.groups,
+    required this.groups,
     this.additionalProperties = const {},
   });
 
   factory ExerciseDuplicatesResponse.fromJson(Map<String, Object?> json) =>
       ExerciseDuplicatesResponse(
-        groups: json.containsKey("groups")
-            ? (json["groups"] as List<Object?>)
-                  .map(
-                    (item) => ExerciseDuplicateGroup.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        groups: (json["groups"] as List<Object?>)
+            .map(
+              (item) =>
+                  ExerciseDuplicateGroup.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<ExerciseDuplicateGroup>? groups;
+  final List<ExerciseDuplicateGroup> groups;
 
   static const _knownKeys = <String>{"groups"};
 
@@ -34,7 +31,6 @@ class ExerciseDuplicatesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.groups != null)
-      "groups": this.groups?.map((item) => item.toJson()).toList(),
+    "groups": this.groups.map((item) => item.toJson()).toList(),
   };
 }

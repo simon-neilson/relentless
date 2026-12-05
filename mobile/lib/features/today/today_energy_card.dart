@@ -41,7 +41,7 @@ class EnergyCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     var share = 1.0;
-    if (day.partial ?? false) {
+    if (day.partial) {
       ref.watch(minuteTickProvider);
       share = bmrShareAt(date, ref.watch(clockProvider)());
     }
@@ -232,7 +232,7 @@ class _RingAndLines extends StatelessWidget {
           caption: balanceCaption(
             l10n,
             balance,
-            partial: day.partial ?? false,
+            partial: day.partial,
             holding: holding,
           ),
           semanticLabel: balanceSpoken(l10n, balance, holding: holding),

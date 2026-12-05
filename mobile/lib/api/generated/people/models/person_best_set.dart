@@ -10,7 +10,7 @@ class PersonBestSet {
     this.enteredUnit,
     this.loadCounted,
     this.loadEntered,
-    this.reps,
+    required this.reps,
     this.sessionId,
     this.additionalProperties = const {},
   });
@@ -30,7 +30,7 @@ class PersonBestSet {
     loadEntered: json.containsKey("loadEntered")
         ? json["loadEntered"] as num
         : null,
-    reps: json.containsKey("reps") ? json["reps"] as int : null,
+    reps: json["reps"] as int,
     sessionId: json.containsKey("sessionId")
         ? json["sessionId"] as String?
         : null,
@@ -52,7 +52,7 @@ class PersonBestSet {
 
   final num? loadEntered;
 
-  final int? reps;
+  final int reps;
 
   final String? sessionId;
 
@@ -78,7 +78,7 @@ class PersonBestSet {
     if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
     if (this.loadCounted != null) "loadCounted": this.loadCounted,
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
-    if (this.reps != null) "reps": this.reps,
+    "reps": this.reps,
     if (this.sessionId != null) "sessionId": this.sessionId,
   };
 }

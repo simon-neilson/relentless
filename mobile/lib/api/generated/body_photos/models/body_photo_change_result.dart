@@ -6,7 +6,7 @@ class BodyPhotoChangeResult {
   const BodyPhotoChangeResult({
     this.changesetId,
     this.photo,
-    this.undoSeconds,
+    required this.undoSeconds,
     this.additionalProperties = const {},
   });
 
@@ -18,9 +18,7 @@ class BodyPhotoChangeResult {
         photo: json.containsKey("photo")
             ? BodyPhotoView.fromJson(json["photo"] as Map<String, Object?>)
             : null,
-        undoSeconds: json.containsKey("undoSeconds")
-            ? json["undoSeconds"] as int
-            : null,
+        undoSeconds: json["undoSeconds"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -31,7 +29,7 @@ class BodyPhotoChangeResult {
 
   final BodyPhotoView? photo;
 
-  final int? undoSeconds;
+  final int undoSeconds;
 
   static const _knownKeys = <String>{"changesetId", "photo", "undoSeconds"};
 
@@ -42,6 +40,6 @@ class BodyPhotoChangeResult {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.changesetId != null) "changesetId": this.changesetId,
     if (this.photo != null) "photo": this.photo?.toJson(),
-    if (this.undoSeconds != null) "undoSeconds": this.undoSeconds,
+    "undoSeconds": this.undoSeconds,
   };
 }

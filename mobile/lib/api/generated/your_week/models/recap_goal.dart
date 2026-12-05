@@ -13,8 +13,8 @@ class RecapGoal {
     this.cadence,
     this.change,
     this.comparator,
-    this.days,
-    this.daysJudged,
+    required this.days,
+    required this.daysJudged,
     this.daysMet,
     this.due,
     this.figure,
@@ -23,7 +23,7 @@ class RecapGoal {
     this.metric,
     this.name,
     this.status,
-    this.streak,
+    required this.streak,
     this.target,
     this.targetHigh,
     this.unit,
@@ -42,14 +42,10 @@ class RecapGoal {
     comparator: json.containsKey("comparator")
         ? RecapGoalComparator.fromJson(json["comparator"])
         : null,
-    days: json.containsKey("days")
-        ? (json["days"] as List<Object?>)
-              .map((item) => RecapDay.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    daysJudged: json.containsKey("daysJudged")
-        ? json["daysJudged"] as int
-        : null,
+    days: (json["days"] as List<Object?>)
+        .map((item) => RecapDay.fromJson(item as Map<String, Object?>))
+        .toList(),
+    daysJudged: json["daysJudged"] as int,
     daysMet: json.containsKey("daysMet") ? json["daysMet"] as int? : null,
     due: json.containsKey("due") ? json["due"] as String? : null,
     figure: json.containsKey("figure")
@@ -64,7 +60,7 @@ class RecapGoal {
     status: json.containsKey("status")
         ? RecapGoalStatus.fromJson(json["status"])
         : null,
-    streak: json.containsKey("streak") ? json["streak"] as int : null,
+    streak: json["streak"] as int,
     target: json.containsKey("target") ? json["target"] as num : null,
     targetHigh: json.containsKey("targetHigh")
         ? json["targetHigh"] as num?
@@ -85,9 +81,9 @@ class RecapGoal {
 
   final RecapGoalComparator? comparator;
 
-  final List<RecapDay>? days;
+  final List<RecapDay> days;
 
-  final int? daysJudged;
+  final int daysJudged;
 
   final int? daysMet;
 
@@ -105,7 +101,7 @@ class RecapGoal {
 
   final RecapGoalStatus? status;
 
-  final int? streak;
+  final int streak;
 
   final num? target;
 
@@ -146,9 +142,8 @@ class RecapGoal {
     if (this.cadence != null) "cadence": this.cadence?.toJson(),
     if (this.change != null) "change": this.change,
     if (this.comparator != null) "comparator": this.comparator?.toJson(),
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
-    if (this.daysJudged != null) "daysJudged": this.daysJudged,
+    "days": this.days.map((item) => item.toJson()).toList(),
+    "daysJudged": this.daysJudged,
     if (this.daysMet != null) "daysMet": this.daysMet,
     if (this.due != null) "due": this.due,
     if (this.figure != null) "figure": this.figure?.toJson(),
@@ -157,7 +152,7 @@ class RecapGoal {
     if (this.metric != null) "metric": this.metric,
     if (this.name != null) "name": this.name,
     if (this.status != null) "status": this.status?.toJson(),
-    if (this.streak != null) "streak": this.streak,
+    "streak": this.streak,
     if (this.target != null) "target": this.target,
     if (this.targetHigh != null) "targetHigh": this.targetHigh,
     if (this.unit != null) "unit": this.unit,

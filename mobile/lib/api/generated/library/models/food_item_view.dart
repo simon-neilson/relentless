@@ -6,7 +6,7 @@ import 'food_item_view_provenance.dart';
 class FoodItemView {
   const FoodItemView({
     this.alcoholStd,
-    this.aliases,
+    required this.aliases,
     this.basis,
     this.carbsG,
     this.fatG,
@@ -20,7 +20,7 @@ class FoodItemView {
     this.serveSize,
     this.servingNote,
     this.sugarG,
-    this.useCount,
+    required this.useCount,
     this.additionalProperties = const {},
   });
 
@@ -28,11 +28,9 @@ class FoodItemView {
     alcoholStd: json.containsKey("alcoholStd")
         ? json["alcoholStd"] as num?
         : null,
-    aliases: json.containsKey("aliases")
-        ? (json["aliases"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    aliases: (json["aliases"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     basis: json.containsKey("basis")
         ? FoodItemViewBasis.fromJson(json["basis"])
         : null,
@@ -56,7 +54,7 @@ class FoodItemView {
         ? json["servingNote"] as String?
         : null,
     sugarG: json.containsKey("sugarG") ? json["sugarG"] as num? : null,
-    useCount: json.containsKey("useCount") ? json["useCount"] as int : null,
+    useCount: json["useCount"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -65,7 +63,7 @@ class FoodItemView {
 
   final num? alcoholStd;
 
-  final List<String>? aliases;
+  final List<String> aliases;
 
   final FoodItemViewBasis? basis;
 
@@ -93,7 +91,7 @@ class FoodItemView {
 
   final num? sugarG;
 
-  final int? useCount;
+  final int useCount;
 
   static const _knownKeys = <String>{
     "alcoholStd",
@@ -120,8 +118,7 @@ class FoodItemView {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.alcoholStd != null) "alcoholStd": this.alcoholStd,
-    if (this.aliases != null)
-      "aliases": this.aliases?.map((item) => item).toList(),
+    "aliases": this.aliases.map((item) => item).toList(),
     if (this.basis != null) "basis": this.basis?.toJson(),
     if (this.carbsG != null) "carbsG": this.carbsG,
     if (this.fatG != null) "fatG": this.fatG,
@@ -136,6 +133,6 @@ class FoodItemView {
     if (this.serveSize != null) "serveSize": this.serveSize,
     if (this.servingNote != null) "servingNote": this.servingNote,
     if (this.sugarG != null) "sugarG": this.sugarG,
-    if (this.useCount != null) "useCount": this.useCount,
+    "useCount": this.useCount,
   };
 }

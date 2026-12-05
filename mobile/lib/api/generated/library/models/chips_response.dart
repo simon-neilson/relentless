@@ -6,47 +6,33 @@ import 'meal_template_view.dart';
 
 class ChipsResponse {
   const ChipsResponse({
-    this.activities,
-    this.foods,
-    this.meals,
+    required this.activities,
+    required this.foods,
+    required this.meals,
     this.additionalProperties = const {},
   });
 
   factory ChipsResponse.fromJson(Map<String, Object?> json) => ChipsResponse(
-    activities: json.containsKey("activities")
-        ? (json["activities"] as List<Object?>)
-              .map(
-                (item) =>
-                    ActivityItemView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    foods: json.containsKey("foods")
-        ? (json["foods"] as List<Object?>)
-              .map(
-                (item) => FoodItemView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    meals: json.containsKey("meals")
-        ? (json["meals"] as List<Object?>)
-              .map(
-                (item) =>
-                    MealTemplateView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    activities: (json["activities"] as List<Object?>)
+        .map((item) => ActivityItemView.fromJson(item as Map<String, Object?>))
+        .toList(),
+    foods: (json["foods"] as List<Object?>)
+        .map((item) => FoodItemView.fromJson(item as Map<String, Object?>))
+        .toList(),
+    meals: (json["meals"] as List<Object?>)
+        .map((item) => MealTemplateView.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<ActivityItemView>? activities;
+  final List<ActivityItemView> activities;
 
-  final List<FoodItemView>? foods;
+  final List<FoodItemView> foods;
 
-  final List<MealTemplateView>? meals;
+  final List<MealTemplateView> meals;
 
   static const _knownKeys = <String>{"activities", "foods", "meals"};
 
@@ -55,11 +41,8 @@ class ChipsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.activities != null)
-      "activities": this.activities?.map((item) => item.toJson()).toList(),
-    if (this.foods != null)
-      "foods": this.foods?.map((item) => item.toJson()).toList(),
-    if (this.meals != null)
-      "meals": this.meals?.map((item) => item.toJson()).toList(),
+    "activities": this.activities.map((item) => item.toJson()).toList(),
+    "foods": this.foods.map((item) => item.toJson()).toList(),
+    "meals": this.meals.map((item) => item.toJson()).toList(),
   };
 }

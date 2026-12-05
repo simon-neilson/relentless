@@ -11,14 +11,14 @@ import 'person_week_count.dart';
 class PersonOverview {
   const PersonOverview({
     this.block,
-    this.goals,
+    required this.goals,
     this.person,
-    this.records,
-    this.thisWeek,
+    required this.records,
+    required this.thisWeek,
     this.today,
     this.weekStart,
     this.weeklyTarget,
-    this.weeks,
+    required this.weeks,
     this.weightUnit,
     this.additionalProperties = const {},
   });
@@ -31,29 +31,18 @@ class PersonOverview {
                   json["block"] as Map<String, Object?>,
                 )
         : null,
-    goals: json.containsKey("goals")
-        ? (json["goals"] as List<Object?>)
-              .map((item) => PersonGoal.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    goals: (json["goals"] as List<Object?>)
+        .map((item) => PersonGoal.fromJson(item as Map<String, Object?>))
+        .toList(),
     person: json.containsKey("person")
         ? PersonHeader.fromJson(json["person"] as Map<String, Object?>)
         : null,
-    records: json.containsKey("records")
-        ? (json["records"] as List<Object?>)
-              .map(
-                (item) => PersonRecord.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    thisWeek: json.containsKey("thisWeek")
-        ? (json["thisWeek"] as List<Object?>)
-              .map(
-                (item) =>
-                    PersonSessionItem.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    records: (json["records"] as List<Object?>)
+        .map((item) => PersonRecord.fromJson(item as Map<String, Object?>))
+        .toList(),
+    thisWeek: (json["thisWeek"] as List<Object?>)
+        .map((item) => PersonSessionItem.fromJson(item as Map<String, Object?>))
+        .toList(),
     today: json.containsKey("today") ? json["today"] as String : null,
     weekStart: json.containsKey("weekStart")
         ? json["weekStart"] as String
@@ -61,14 +50,9 @@ class PersonOverview {
     weeklyTarget: json.containsKey("weeklyTarget")
         ? json["weeklyTarget"] as int?
         : null,
-    weeks: json.containsKey("weeks")
-        ? (json["weeks"] as List<Object?>)
-              .map(
-                (item) =>
-                    PersonWeekCount.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    weeks: (json["weeks"] as List<Object?>)
+        .map((item) => PersonWeekCount.fromJson(item as Map<String, Object?>))
+        .toList(),
     weightUnit: json.containsKey("weightUnit")
         ? PersonOverviewWeightUnit.fromJson(json["weightUnit"])
         : null,
@@ -80,13 +64,13 @@ class PersonOverview {
 
   final PersonOverviewBlock? block;
 
-  final List<PersonGoal>? goals;
+  final List<PersonGoal> goals;
 
   final PersonHeader? person;
 
-  final List<PersonRecord>? records;
+  final List<PersonRecord> records;
 
-  final List<PersonSessionItem>? thisWeek;
+  final List<PersonSessionItem> thisWeek;
 
   final String? today;
 
@@ -94,7 +78,7 @@ class PersonOverview {
 
   final int? weeklyTarget;
 
-  final List<PersonWeekCount>? weeks;
+  final List<PersonWeekCount> weeks;
 
   final PersonOverviewWeightUnit? weightUnit;
 
@@ -117,18 +101,14 @@ class PersonOverview {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.block != null) "block": this.block?.toJson(),
-    if (this.goals != null)
-      "goals": this.goals?.map((item) => item.toJson()).toList(),
+    "goals": this.goals.map((item) => item.toJson()).toList(),
     if (this.person != null) "person": this.person?.toJson(),
-    if (this.records != null)
-      "records": this.records?.map((item) => item.toJson()).toList(),
-    if (this.thisWeek != null)
-      "thisWeek": this.thisWeek?.map((item) => item.toJson()).toList(),
+    "records": this.records.map((item) => item.toJson()).toList(),
+    "thisWeek": this.thisWeek.map((item) => item.toJson()).toList(),
     if (this.today != null) "today": this.today,
     if (this.weekStart != null) "weekStart": this.weekStart,
     if (this.weeklyTarget != null) "weeklyTarget": this.weeklyTarget,
-    if (this.weeks != null)
-      "weeks": this.weeks?.map((item) => item.toJson()).toList(),
+    "weeks": this.weeks.map((item) => item.toJson()).toList(),
     if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

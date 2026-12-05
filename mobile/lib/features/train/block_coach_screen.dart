@@ -442,7 +442,7 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
               ),
               child: SectionLabel(l10n.blockCoachGoWith),
             ),
-            for (final item in view.assumptions ?? const <BlockInterviewItem>[])
+            for (final item in view.assumptions)
               _AssumptionRow(
                 item: item,
                 onTap: _busy ? null : () => _change(item),
@@ -492,10 +492,10 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
   List<Widget> _review(AppLocalizations l10n, BlockInterviewView view) {
     final draft = view.draft!;
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
-    final sessions = draft.sessions ?? const <BlockInterviewSession>[];
-    final changed = draft.changed ?? const <String>[];
-    final why = draft.why ?? const <String>[];
-    final groups = draft.groups ?? const <BlockInterviewGroupSets>[];
+    final sessions = draft.sessions;
+    final changed = draft.changed;
+    final why = draft.why;
+    final groups = draft.groups;
     return [
       if (changed.isNotEmpty) ...[
         _changedCard(l10n, draft, changed, muted),
@@ -510,10 +510,7 @@ class _BlockCoachScreenState extends ConsumerState<BlockCoachScreen> {
       ],
       Text(draft.name ?? '', style: TokenText.displayM),
       const SizedBox(height: TokenSpace.s4),
-      Text(
-        l10n.blockCoachShape(draft.weeks ?? 4, sessions.length),
-        style: muted,
-      ),
+      Text(l10n.blockCoachShape(draft.weeks, sessions.length), style: muted),
       const SizedBox(height: TokenSpace.s16),
       if (why.isNotEmpty) ...[
         _ReviewCard(

@@ -12,12 +12,12 @@ class BlockGrid {
     this.name,
     this.previousBlockId,
     this.previousBlockVolume,
-    this.sessions,
-    this.sessionsDone,
-    this.sessionsPlanned,
+    required this.sessions,
+    required this.sessionsDone,
+    required this.sessionsPlanned,
     this.status,
-    this.weekTotals,
-    this.weeks,
+    required this.weekTotals,
+    required this.weeks,
     this.additionalProperties = const {},
   });
 
@@ -36,29 +36,18 @@ class BlockGrid {
     previousBlockVolume: json.containsKey("previousBlockVolume")
         ? json["previousBlockVolume"] as num?
         : null,
-    sessions: json.containsKey("sessions")
-        ? (json["sessions"] as List<Object?>)
-              .map(
-                (item) =>
-                    BlockGridSession.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    sessionsDone: json.containsKey("sessionsDone")
-        ? json["sessionsDone"] as int
-        : null,
-    sessionsPlanned: json.containsKey("sessionsPlanned")
-        ? json["sessionsPlanned"] as int
-        : null,
+    sessions: (json["sessions"] as List<Object?>)
+        .map((item) => BlockGridSession.fromJson(item as Map<String, Object?>))
+        .toList(),
+    sessionsDone: json["sessionsDone"] as int,
+    sessionsPlanned: json["sessionsPlanned"] as int,
     status: json.containsKey("status")
         ? BlockGridStatus.fromJson(json["status"])
         : null,
-    weekTotals: json.containsKey("weekTotals")
-        ? (json["weekTotals"] as List<Object?>)
-              .map((item) => GridWeek.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    weeks: json.containsKey("weeks") ? json["weeks"] as int : null,
+    weekTotals: (json["weekTotals"] as List<Object?>)
+        .map((item) => GridWeek.fromJson(item as Map<String, Object?>))
+        .toList(),
+    weeks: json["weeks"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -77,17 +66,17 @@ class BlockGrid {
 
   final num? previousBlockVolume;
 
-  final List<BlockGridSession>? sessions;
+  final List<BlockGridSession> sessions;
 
-  final int? sessionsDone;
+  final int sessionsDone;
 
-  final int? sessionsPlanned;
+  final int sessionsPlanned;
 
   final BlockGridStatus? status;
 
-  final List<GridWeek>? weekTotals;
+  final List<GridWeek> weekTotals;
 
-  final int? weeks;
+  final int weeks;
 
   static const _knownKeys = <String>{
     "blockId",
@@ -117,13 +106,11 @@ class BlockGrid {
     if (this.previousBlockId != null) "previousBlockId": this.previousBlockId,
     if (this.previousBlockVolume != null)
       "previousBlockVolume": this.previousBlockVolume,
-    if (this.sessions != null)
-      "sessions": this.sessions?.map((item) => item.toJson()).toList(),
-    if (this.sessionsDone != null) "sessionsDone": this.sessionsDone,
-    if (this.sessionsPlanned != null) "sessionsPlanned": this.sessionsPlanned,
+    "sessions": this.sessions.map((item) => item.toJson()).toList(),
+    "sessionsDone": this.sessionsDone,
+    "sessionsPlanned": this.sessionsPlanned,
     if (this.status != null) "status": this.status?.toJson(),
-    if (this.weekTotals != null)
-      "weekTotals": this.weekTotals?.map((item) => item.toJson()).toList(),
-    if (this.weeks != null) "weeks": this.weeks,
+    "weekTotals": this.weekTotals.map((item) => item.toJson()).toList(),
+    "weeks": this.weeks,
   };
 }

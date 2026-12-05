@@ -17,12 +17,11 @@ String? goalsLineText(AppLocalizations l10n, TodayLine? line) {
     final m? => goalsLineItemText(l10n, TodayLineItem.fromJson(m.toJson())),
     null => null,
   };
-  final total = line.total ?? 0;
-  final good = line.onTrack ?? 0;
+  final total = line.total;
+  final good = line.onTrack;
   return switch (line.kind) {
     TodayLineKind.attention => [
-      for (final item in line.items ?? const <TodayLineItem>[])
-        goalsLineItemText(l10n, item),
+      for (final item in line.items) goalsLineItemText(l10n, item),
     ].join(' '),
     TodayLineKind.onTrack => [
       if (good == total)
@@ -169,16 +168,15 @@ List<(String, TodayLineItem?)> _lineParts(
   AppLocalizations l10n,
   TodayLine line,
 ) {
-  final total = line.total ?? 0;
-  final good = line.onTrack ?? 0;
+  final total = line.total;
+  final good = line.onTrack;
   final missing = switch (line.missing) {
     final m? => TodayLineItem.fromJson(m.toJson()),
     null => null,
   };
   return switch (line.kind) {
     TodayLineKind.attention => [
-      for (final item in line.items ?? const <TodayLineItem>[])
-        (goalsLineItemText(l10n, item), item),
+      for (final item in line.items) (goalsLineItemText(l10n, item), item),
     ],
     TodayLineKind.onTrack => [
       (

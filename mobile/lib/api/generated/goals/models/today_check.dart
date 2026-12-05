@@ -8,7 +8,7 @@ import 'today_check_target.dart';
 
 class TodayCheck {
   const TodayCheck({
-    this.actions,
+    required this.actions,
     this.day,
     this.draftId,
     this.goal,
@@ -22,11 +22,9 @@ class TodayCheck {
   });
 
   factory TodayCheck.fromJson(Map<String, Object?> json) => TodayCheck(
-    actions: json.containsKey("actions")
-        ? (json["actions"] as List<Object?>)
-              .map((item) => TodayCheckActionsItem.fromJson(item))
-              .toList()
-        : null,
+    actions: (json["actions"] as List<Object?>)
+        .map((item) => TodayCheckActionsItem.fromJson(item))
+        .toList(),
     day: json.containsKey("day") ? json["day"] as String? : null,
     draftId: json.containsKey("draftId") ? json["draftId"] as String? : null,
     goal: json.containsKey("goal")
@@ -60,7 +58,7 @@ class TodayCheck {
     },
   );
 
-  final List<TodayCheckActionsItem>? actions;
+  final List<TodayCheckActionsItem> actions;
 
   final String? day;
 
@@ -98,8 +96,7 @@ class TodayCheck {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.actions != null)
-      "actions": this.actions?.map((item) => item.toJson()).toList(),
+    "actions": this.actions.map((item) => item.toJson()).toList(),
     if (this.day != null) "day": this.day,
     if (this.draftId != null) "draftId": this.draftId,
     if (this.goal != null) "goal": this.goal?.toJson(),

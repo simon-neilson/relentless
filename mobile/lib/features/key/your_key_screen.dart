@@ -95,8 +95,47 @@ class _YourKeyScreenState extends ConsumerState<YourKeyScreen> {
     String? thisCopy,
   ) {
     final private = status.custody == KeyStatusResponseCustody.private;
-    final copies = status.copies ?? const <KeyCopyView>[];
+    final copies = status.copies;
     return [
+      _custody(l10n, private: private),
+      const SizedBox(height: TokenSpace.s24),
+      SectionLabel(l10n.keyCopies),
+      const SizedBox(height: TokenSpace.s8),
+      GlassCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
+            for (final (index, copy) in copies.indexed) ...[
+              if (index > 0) const Divider(height: 1),
+              _CopyRow(
+                copy: copy,
+                thisPhone: copy.id != null && copy.id == thisCopy,
+                busy: _busy,
+                onRemove: () => _remove(copy),
+              ),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: TokenSpace.s24),
+      _tools(l10n, private: private),
+      const SizedBox(height: TokenSpace.s24),
+      if (!private && status.privateOffered == true)
+        GradientButton(
+          label: l10n.keyGoPrivate,
+          busy: _busy,
+          onPressed: _goPrivate,
+        ),
+      if (private)
+        OutlinedButton(
+          onPressed: _busy ? null : _goStandard,
+          child: Text(l10n.keyGoStandard),
+        ),
+    ];
+  }
+
+  /// Which custody the key is in, and what that means.
+  static Widget _custody(AppLocalizations l10n, {required bool private}) =>
       GlassCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,75 +160,43 @@ class _YourKeyScreenState extends ConsumerState<YourKeyScreen> {
             ),
           ],
         ),
-      ),
-      const SizedBox(height: TokenSpace.s24),
-      SectionLabel(l10n.keyCopies),
-      const SizedBox(height: TokenSpace.s8),
-      GlassCard(
-        padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            for (final (index, copy) in copies.indexed) ...[
-              if (index > 0) const Divider(height: 1),
-              _CopyRow(
-                copy: copy,
-                thisPhone: copy.id != null && copy.id == thisCopy,
-                busy: _busy,
-                onRemove: () => _remove(copy),
-              ),
-            ],
-          ],
+      );
+
+  /// Approving a device, adding a passkey and a new recovery code.
+  Widget _tools(AppLocalizations l10n, {required bool private}) => GlassCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        if (private) ...[
+          ListTile(
+            leading: const Icon(LucideIcons.smartphoneNfc),
+            title: Text(l10n.keyApproveDevice),
+            subtitle: Text(l10n.keyApproveDeviceSubtitle),
+            enabled: !_busy,
+            onTap: _approveDevice,
+          ),
+          const Divider(height: 1),
+        ],
+        if (ref.watch(_passkeysAvailableProvider).value ?? false) ...[
+          ListTile(
+            leading: const Icon(LucideIcons.keyRound),
+            title: Text(l10n.keyAddPasskey),
+            subtitle: Text(l10n.keyAddPasskeySubtitle),
+            enabled: !_busy,
+            onTap: _addPasskey,
+          ),
+          const Divider(height: 1),
+        ],
+        ListTile(
+          leading: const Icon(LucideIcons.fileKey),
+          title: Text(l10n.keyNewRecovery),
+          subtitle: Text(l10n.keyNewRecoverySubtitle),
+          enabled: !_busy,
+          onTap: _newRecoveryCode,
         ),
-      ),
-      const SizedBox(height: TokenSpace.s24),
-      GlassCard(
-        padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            if (private) ...[
-              ListTile(
-                leading: const Icon(LucideIcons.smartphoneNfc),
-                title: Text(l10n.keyApproveDevice),
-                subtitle: Text(l10n.keyApproveDeviceSubtitle),
-                enabled: !_busy,
-                onTap: _approveDevice,
-              ),
-              const Divider(height: 1),
-            ],
-            if (ref.watch(_passkeysAvailableProvider).value ?? false) ...[
-              ListTile(
-                leading: const Icon(LucideIcons.keyRound),
-                title: Text(l10n.keyAddPasskey),
-                subtitle: Text(l10n.keyAddPasskeySubtitle),
-                enabled: !_busy,
-                onTap: _addPasskey,
-              ),
-              const Divider(height: 1),
-            ],
-            ListTile(
-              leading: const Icon(LucideIcons.fileKey),
-              title: Text(l10n.keyNewRecovery),
-              subtitle: Text(l10n.keyNewRecoverySubtitle),
-              enabled: !_busy,
-              onTap: _newRecoveryCode,
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: TokenSpace.s24),
-      if (!private && status.privateOffered == true)
-        GradientButton(
-          label: l10n.keyGoPrivate,
-          busy: _busy,
-          onPressed: _goPrivate,
-        ),
-      if (private)
-        OutlinedButton(
-          onPressed: _busy ? null : _goStandard,
-          child: Text(l10n.keyGoStandard),
-        ),
-    ];
-  }
+      ],
+    ),
+  );
 
   /// Runs [work] with the buttons waiting, then reloads the copies. A
   /// failure shows as a message.

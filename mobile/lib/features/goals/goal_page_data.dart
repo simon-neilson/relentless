@@ -92,7 +92,7 @@ GoalPage goalPageIn(GoalPage page, WeightUnit body) {
   final goal = json['goal'];
   if (goal is Map) json['goal'] = goalIn(goal.cast(), body);
   json['moving'] = [
-    for (final m in page.moving ?? const <MovingFigure>[])
+    for (final m in page.moving)
       m.unit == 'kg'
           ? BodyUnits.convert(m.toJson(), body, fields: {'usual', 'recent'})
           : m.toJson(),

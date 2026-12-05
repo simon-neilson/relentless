@@ -6,7 +6,7 @@ import 'block_draft_session_clinician_plan.dart';
 class BlockDraftSession {
   const BlockDraftSession({
     this.clinicianPlan,
-    this.exercises,
+    required this.exercises,
     this.name,
     this.sessionTypeId,
     this.additionalProperties = const {},
@@ -21,15 +21,12 @@ class BlockDraftSession {
                       json["clinicianPlan"] as Map<String, Object?>,
                     )
             : null,
-        exercises: json.containsKey("exercises")
-            ? (json["exercises"] as List<Object?>)
-                  .map(
-                    (item) => BlockDraftExercise.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        exercises: (json["exercises"] as List<Object?>)
+            .map(
+              (item) =>
+                  BlockDraftExercise.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         name: json.containsKey("name") ? json["name"] as String : null,
         sessionTypeId: json.containsKey("sessionTypeId")
             ? json["sessionTypeId"] as String?
@@ -42,7 +39,7 @@ class BlockDraftSession {
 
   final BlockDraftSessionClinicianPlan? clinicianPlan;
 
-  final List<BlockDraftExercise>? exercises;
+  final List<BlockDraftExercise> exercises;
 
   final String? name;
 
@@ -62,8 +59,7 @@ class BlockDraftSession {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.clinicianPlan != null)
       "clinicianPlan": this.clinicianPlan?.toJson(),
-    if (this.exercises != null)
-      "exercises": this.exercises?.map((item) => item.toJson()).toList(),
+    "exercises": this.exercises.map((item) => item.toJson()).toList(),
     if (this.name != null) "name": this.name,
     if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
   };

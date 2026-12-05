@@ -9,17 +9,17 @@ class ChartDay {
     this.balanceSmoothed,
     this.bmr,
     this.bmrConfidence,
-    this.bmrLeaningOnPrior,
-    this.bmrLowConfidence,
+    required this.bmrLeaningOnPrior,
+    required this.bmrLowConfidence,
     this.date,
-    this.logged,
-    this.reconstructed,
+    required this.logged,
+    required this.reconstructed,
     this.status,
     this.waist,
-    this.waistNewLow,
+    required this.waistNewLow,
     this.waistTrend,
     this.weight,
-    this.weightNewLow,
+    required this.weightNewLow,
     this.weightTrend,
     this.additionalProperties = const {},
   });
@@ -35,31 +35,21 @@ class ChartDay {
               ? null
               : ChartDayBmrConfidence.fromJson(json["bmrConfidence"])
         : null,
-    bmrLeaningOnPrior: json.containsKey("bmrLeaningOnPrior")
-        ? json["bmrLeaningOnPrior"] as bool
-        : null,
-    bmrLowConfidence: json.containsKey("bmrLowConfidence")
-        ? json["bmrLowConfidence"] as bool
-        : null,
+    bmrLeaningOnPrior: json["bmrLeaningOnPrior"] as bool,
+    bmrLowConfidence: json["bmrLowConfidence"] as bool,
     date: json.containsKey("date") ? json["date"] as String : null,
-    logged: json.containsKey("logged") ? json["logged"] as bool : null,
-    reconstructed: json.containsKey("reconstructed")
-        ? json["reconstructed"] as bool
-        : null,
+    logged: json["logged"] as bool,
+    reconstructed: json["reconstructed"] as bool,
     status: json.containsKey("status")
         ? ChartDayStatus.fromJson(json["status"])
         : null,
     waist: json.containsKey("waist") ? json["waist"] as num? : null,
-    waistNewLow: json.containsKey("waistNewLow")
-        ? json["waistNewLow"] as bool
-        : null,
+    waistNewLow: json["waistNewLow"] as bool,
     waistTrend: json.containsKey("waistTrend")
         ? json["waistTrend"] as num?
         : null,
     weight: json.containsKey("weight") ? json["weight"] as num? : null,
-    weightNewLow: json.containsKey("weightNewLow")
-        ? json["weightNewLow"] as bool
-        : null,
+    weightNewLow: json["weightNewLow"] as bool,
     weightTrend: json.containsKey("weightTrend")
         ? json["weightTrend"] as num?
         : null,
@@ -77,27 +67,27 @@ class ChartDay {
 
   final ChartDayBmrConfidence? bmrConfidence;
 
-  final bool? bmrLeaningOnPrior;
+  final bool bmrLeaningOnPrior;
 
-  final bool? bmrLowConfidence;
+  final bool bmrLowConfidence;
 
   final String? date;
 
-  final bool? logged;
+  final bool logged;
 
-  final bool? reconstructed;
+  final bool reconstructed;
 
   final ChartDayStatus? status;
 
   final num? waist;
 
-  final bool? waistNewLow;
+  final bool waistNewLow;
 
   final num? waistTrend;
 
   final num? weight;
 
-  final bool? weightNewLow;
+  final bool weightNewLow;
 
   final num? weightTrend;
 
@@ -130,19 +120,17 @@ class ChartDay {
     if (this.bmr != null) "bmr": this.bmr,
     if (this.bmrConfidence != null)
       "bmrConfidence": this.bmrConfidence?.toJson(),
-    if (this.bmrLeaningOnPrior != null)
-      "bmrLeaningOnPrior": this.bmrLeaningOnPrior,
-    if (this.bmrLowConfidence != null)
-      "bmrLowConfidence": this.bmrLowConfidence,
+    "bmrLeaningOnPrior": this.bmrLeaningOnPrior,
+    "bmrLowConfidence": this.bmrLowConfidence,
     if (this.date != null) "date": this.date,
-    if (this.logged != null) "logged": this.logged,
-    if (this.reconstructed != null) "reconstructed": this.reconstructed,
+    "logged": this.logged,
+    "reconstructed": this.reconstructed,
     if (this.status != null) "status": this.status?.toJson(),
     if (this.waist != null) "waist": this.waist,
-    if (this.waistNewLow != null) "waistNewLow": this.waistNewLow,
+    "waistNewLow": this.waistNewLow,
     if (this.waistTrend != null) "waistTrend": this.waistTrend,
     if (this.weight != null) "weight": this.weight,
-    if (this.weightNewLow != null) "weightNewLow": this.weightNewLow,
+    "weightNewLow": this.weightNewLow,
     if (this.weightTrend != null) "weightTrend": this.weightTrend,
   };
 }

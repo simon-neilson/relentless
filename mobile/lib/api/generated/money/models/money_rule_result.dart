@@ -4,7 +4,7 @@ import 'money_rule_view.dart';
 
 class MoneyRuleResult {
   const MoneyRuleResult({
-    this.applied,
+    required this.applied,
     this.changesetId,
     this.rule,
     this.additionalProperties = const {},
@@ -12,7 +12,7 @@ class MoneyRuleResult {
 
   factory MoneyRuleResult.fromJson(Map<String, Object?> json) =>
       MoneyRuleResult(
-        applied: json.containsKey("applied") ? json["applied"] as int : null,
+        applied: json["applied"] as int,
         changesetId: json.containsKey("changesetId")
             ? json["changesetId"] as String?
             : null,
@@ -25,7 +25,7 @@ class MoneyRuleResult {
         },
       );
 
-  final int? applied;
+  final int applied;
 
   final String? changesetId;
 
@@ -38,7 +38,7 @@ class MoneyRuleResult {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.applied != null) "applied": this.applied,
+    "applied": this.applied,
     if (this.changesetId != null) "changesetId": this.changesetId,
     if (this.rule != null) "rule": this.rule?.toJson(),
   };

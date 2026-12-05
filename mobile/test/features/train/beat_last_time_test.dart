@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/train/beat_last_time.dart';
 import 'package:relentless/features/train/overview_math.dart';
@@ -21,7 +24,10 @@ void main() {
       );
 
   ExerciseView bench(Map<String, Object?> view) => ExerciseView.fromJson(
-    ((view['exercises']! as List).first as Map).cast<String, Object?>(),
+    apiJson(
+      'ExerciseView',
+      ((view['exercises']! as List).first as Map).cast<String, Object?>(),
+    ),
   );
 
   BeatLastTime? lastSet(
@@ -31,7 +37,7 @@ void main() {
     int setNo = 4,
   }) => BeatLastTime.forSet(
     exercise: exercise,
-    set: exercise.sets!.firstWhere((s) => s.setNo == setNo),
+    set: exercise.sets.firstWhere((s) => s.setNo == setNo),
     counted: counted,
     kind: kind,
   );

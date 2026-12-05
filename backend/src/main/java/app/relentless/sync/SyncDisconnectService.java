@@ -7,10 +7,9 @@ import app.relentless.history.ChangesetService;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
-import app.relentless.sync.seams.DeviceEntryWriter;
 import app.relentless.sync.seams.EntryChanges;
 import app.relentless.sync.seams.EntryKind;
-import app.relentless.sync.seams.WorkoutSessions;
+import app.relentless.training.TrainingWorkouts;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -49,10 +48,10 @@ public class SyncDisconnectService {
     private final HealthSyncStateRepository states;
     private final DeviceDays deviceDays;
     private final DeviceDayHubRepository hubDays;
-    private final DeviceEntryWriter entries;
+    private final LoggedEntries entries;
     private final ReadingContest readingContest;
-    private final SyncIngestService ingest;
-    private final WorkoutSessions workouts;
+    private final RecordContests contests;
+    private final TrainingWorkouts workouts;
     private final ChangesetService changesets;
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
@@ -68,10 +67,10 @@ public class SyncDisconnectService {
             HealthSyncStateRepository states,
             DeviceDays deviceDays,
             DeviceDayHubRepository hubDays,
-            DeviceEntryWriter entries,
+            LoggedEntries entries,
             ReadingContest readingContest,
-            SyncIngestService ingest,
-            WorkoutSessions workouts,
+            RecordContests contests,
+            TrainingWorkouts workouts,
             ChangesetService changesets,
             RowLevelSecurity rowLevelSecurity,
             AuditService audit,
@@ -87,7 +86,7 @@ public class SyncDisconnectService {
         this.hubDays = hubDays;
         this.entries = entries;
         this.readingContest = readingContest;
-        this.ingest = ingest;
+        this.contests = contests;
         this.workouts = workouts;
         this.changesets = changesets;
         this.rowLevelSecurity = rowLevelSecurity;
@@ -136,7 +135,7 @@ public class SyncDisconnectService {
         }
         refs.deleteAllInBatch(own);
         settleReadings(userId, hub, own);
-        ingest.settleSessionsAfterDisconnect(userId, hub, own);
+        contests.settleSessionsAfterDisconnect(userId, hub, own);
         hubDays.deleteAllInBatch(hubDays.findByUserIdAndHub(userId, hub.id()));
         int days = 0;
         if (!otherHubInUse) {

@@ -3,25 +3,23 @@
 import 'backfill_gap.dart';
 
 class BackfillGapsResponse {
-  const BackfillGapsResponse({this.gaps, this.additionalProperties = const {}});
+  const BackfillGapsResponse({
+    required this.gaps,
+    this.additionalProperties = const {},
+  });
 
   factory BackfillGapsResponse.fromJson(Map<String, Object?> json) =>
       BackfillGapsResponse(
-        gaps: json.containsKey("gaps")
-            ? (json["gaps"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        BackfillGap.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        gaps: (json["gaps"] as List<Object?>)
+            .map((item) => BackfillGap.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<BackfillGap>? gaps;
+  final List<BackfillGap> gaps;
 
   static const _knownKeys = <String>{"gaps"};
 
@@ -30,7 +28,6 @@ class BackfillGapsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.gaps != null)
-      "gaps": this.gaps?.map((item) => item.toJson()).toList(),
+    "gaps": this.gaps.map((item) => item.toJson()).toList(),
   };
 }

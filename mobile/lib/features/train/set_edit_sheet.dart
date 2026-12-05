@@ -91,8 +91,8 @@ Future<bool> openSetEditor(
     return false;
   }
   if (!context.mounted) return false;
-  for (final exercise in view.exercises ?? const <ExerciseView>[]) {
-    for (final set in exercise.sets ?? const <SetView>[]) {
+  for (final exercise in view.exercises) {
+    for (final set in exercise.sets) {
       if (set.id != setId) continue;
       final result = await editSet(
         context,
@@ -301,7 +301,7 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
       body: LogSetRequest(
         id: set.id,
         workoutExerciseId: widget.exercise.id!,
-        setNo: set.setNo ?? 1,
+        setNo: set.setNo,
         kind: set.kind == null
             ? null
             : LogSetRequestKind.fromJson(set.kind!.value),
@@ -421,10 +421,7 @@ class _SetEditSheetState extends ConsumerState<SetEditSheet> {
           Semantics(
             header: true,
             child: Text(
-              l10n.trainSetTitle(
-                widget.set.setNo ?? 0,
-                widget.exercise.name ?? '',
-              ),
+              l10n.trainSetTitle(widget.set.setNo, widget.exercise.name ?? ''),
               style: TokenText.title,
             ),
           ),
@@ -720,7 +717,7 @@ class _ExercisePickerState extends State<_ExercisePicker> {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return true;
     return (e.name ?? '').toLowerCase().contains(q) ||
-        (e.aliases ?? const []).any((a) => a.toLowerCase().contains(q));
+        (e.aliases).any((a) => a.toLowerCase().contains(q));
   }
 
   @override

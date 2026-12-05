@@ -2,24 +2,20 @@
 
 class OwnAiSpend {
   const OwnAiSpend({
-    this.calls,
-    this.inputTokens,
+    required this.calls,
+    required this.inputTokens,
     this.model,
-    this.outputTokens,
+    required this.outputTokens,
     this.provider,
     this.providerLabel,
     this.additionalProperties = const {},
   });
 
   factory OwnAiSpend.fromJson(Map<String, Object?> json) => OwnAiSpend(
-    calls: json.containsKey("calls") ? json["calls"] as int : null,
-    inputTokens: json.containsKey("inputTokens")
-        ? json["inputTokens"] as int
-        : null,
+    calls: json["calls"] as int,
+    inputTokens: json["inputTokens"] as int,
     model: json.containsKey("model") ? json["model"] as String : null,
-    outputTokens: json.containsKey("outputTokens")
-        ? json["outputTokens"] as int
-        : null,
+    outputTokens: json["outputTokens"] as int,
     provider: json.containsKey("provider") ? json["provider"] as String : null,
     providerLabel: json.containsKey("providerLabel")
         ? json["providerLabel"] as String
@@ -30,13 +26,13 @@ class OwnAiSpend {
     },
   );
 
-  final int? calls;
+  final int calls;
 
-  final int? inputTokens;
+  final int inputTokens;
 
   final String? model;
 
-  final int? outputTokens;
+  final int outputTokens;
 
   final String? provider;
 
@@ -56,10 +52,10 @@ class OwnAiSpend {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.calls != null) "calls": this.calls,
-    if (this.inputTokens != null) "inputTokens": this.inputTokens,
+    "calls": this.calls,
+    "inputTokens": this.inputTokens,
     if (this.model != null) "model": this.model,
-    if (this.outputTokens != null) "outputTokens": this.outputTokens,
+    "outputTokens": this.outputTokens,
     if (this.provider != null) "provider": this.provider,
     if (this.providerLabel != null) "providerLabel": this.providerLabel,
   };

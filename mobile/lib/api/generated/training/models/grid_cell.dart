@@ -10,7 +10,7 @@ class GridCell {
     this.progress,
     this.status,
     this.volume,
-    this.week,
+    required this.week,
     this.workoutId,
     this.additionalProperties = const {},
   });
@@ -30,7 +30,7 @@ class GridCell {
         ? GridCellStatus.fromJson(json["status"])
         : null,
     volume: json.containsKey("volume") ? json["volume"] as num? : null,
-    week: json.containsKey("week") ? json["week"] as int : null,
+    week: json["week"] as int,
     workoutId: json.containsKey("workoutId")
         ? json["workoutId"] as String?
         : null,
@@ -52,7 +52,7 @@ class GridCell {
 
   final num? volume;
 
-  final int? week;
+  final int week;
 
   final String? workoutId;
 
@@ -78,7 +78,7 @@ class GridCell {
     if (this.progress != null) "progress": this.progress,
     if (this.status != null) "status": this.status?.toJson(),
     if (this.volume != null) "volume": this.volume,
-    if (this.week != null) "week": this.week,
+    "week": this.week,
     if (this.workoutId != null) "workoutId": this.workoutId,
   };
 }

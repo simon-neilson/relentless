@@ -2,79 +2,65 @@
 
 class AdminAiFigures {
   const AdminAiFigures({
-    this.cacheReadTokens,
-    this.cacheWriteTokens,
-    this.calls,
+    required this.cacheReadTokens,
+    required this.cacheWriteTokens,
+    required this.calls,
     this.costAud,
     this.costPerCallAud,
-    this.escalated,
-    this.estimatesReused,
-    this.inputTokens,
-    this.meanLatencyMs,
-    this.outputTokens,
-    this.p95LatencyMs,
-    this.refused,
+    required this.escalated,
+    required this.estimatesReused,
+    required this.inputTokens,
+    required this.meanLatencyMs,
+    required this.outputTokens,
+    required this.p95LatencyMs,
+    required this.refused,
     this.additionalProperties = const {},
   });
 
   factory AdminAiFigures.fromJson(Map<String, Object?> json) => AdminAiFigures(
-    cacheReadTokens: json.containsKey("cacheReadTokens")
-        ? json["cacheReadTokens"] as int
-        : null,
-    cacheWriteTokens: json.containsKey("cacheWriteTokens")
-        ? json["cacheWriteTokens"] as int
-        : null,
-    calls: json.containsKey("calls") ? json["calls"] as int : null,
+    cacheReadTokens: json["cacheReadTokens"] as int,
+    cacheWriteTokens: json["cacheWriteTokens"] as int,
+    calls: json["calls"] as int,
     costAud: json.containsKey("costAud") ? json["costAud"] as num : null,
     costPerCallAud: json.containsKey("costPerCallAud")
         ? json["costPerCallAud"] as num
         : null,
-    escalated: json.containsKey("escalated") ? json["escalated"] as int : null,
-    estimatesReused: json.containsKey("estimatesReused")
-        ? json["estimatesReused"] as int
-        : null,
-    inputTokens: json.containsKey("inputTokens")
-        ? json["inputTokens"] as int
-        : null,
-    meanLatencyMs: json.containsKey("meanLatencyMs")
-        ? json["meanLatencyMs"] as int
-        : null,
-    outputTokens: json.containsKey("outputTokens")
-        ? json["outputTokens"] as int
-        : null,
-    p95LatencyMs: json.containsKey("p95LatencyMs")
-        ? json["p95LatencyMs"] as int
-        : null,
-    refused: json.containsKey("refused") ? json["refused"] as int : null,
+    escalated: json["escalated"] as int,
+    estimatesReused: json["estimatesReused"] as int,
+    inputTokens: json["inputTokens"] as int,
+    meanLatencyMs: json["meanLatencyMs"] as int,
+    outputTokens: json["outputTokens"] as int,
+    p95LatencyMs: json["p95LatencyMs"] as int,
+    refused: json["refused"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final int? cacheReadTokens;
+  final int cacheReadTokens;
 
-  final int? cacheWriteTokens;
+  final int cacheWriteTokens;
 
-  final int? calls;
+  final int calls;
 
   final num? costAud;
 
   final num? costPerCallAud;
 
-  final int? escalated;
+  final int escalated;
 
-  final int? estimatesReused;
+  final int estimatesReused;
 
-  final int? inputTokens;
+  final int inputTokens;
 
-  final int? meanLatencyMs;
+  final int meanLatencyMs;
 
-  final int? outputTokens;
+  final int outputTokens;
 
-  final int? p95LatencyMs;
+  final int p95LatencyMs;
 
-  final int? refused;
+  final int refused;
 
   static const _knownKeys = <String>{
     "cacheReadTokens",
@@ -96,18 +82,17 @@ class AdminAiFigures {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.cacheReadTokens != null) "cacheReadTokens": this.cacheReadTokens,
-    if (this.cacheWriteTokens != null)
-      "cacheWriteTokens": this.cacheWriteTokens,
-    if (this.calls != null) "calls": this.calls,
+    "cacheReadTokens": this.cacheReadTokens,
+    "cacheWriteTokens": this.cacheWriteTokens,
+    "calls": this.calls,
     if (this.costAud != null) "costAud": this.costAud,
     if (this.costPerCallAud != null) "costPerCallAud": this.costPerCallAud,
-    if (this.escalated != null) "escalated": this.escalated,
-    if (this.estimatesReused != null) "estimatesReused": this.estimatesReused,
-    if (this.inputTokens != null) "inputTokens": this.inputTokens,
-    if (this.meanLatencyMs != null) "meanLatencyMs": this.meanLatencyMs,
-    if (this.outputTokens != null) "outputTokens": this.outputTokens,
-    if (this.p95LatencyMs != null) "p95LatencyMs": this.p95LatencyMs,
-    if (this.refused != null) "refused": this.refused,
+    "escalated": this.escalated,
+    "estimatesReused": this.estimatesReused,
+    "inputTokens": this.inputTokens,
+    "meanLatencyMs": this.meanLatencyMs,
+    "outputTokens": this.outputTokens,
+    "p95LatencyMs": this.p95LatencyMs,
+    "refused": this.refused,
   };
 }

@@ -3,16 +3,16 @@
 class HistoryDay {
   const HistoryDay({
     this.date,
-    this.flagged,
-    this.logged,
+    required this.flagged,
+    required this.logged,
     this.value,
     this.additionalProperties = const {},
   });
 
   factory HistoryDay.fromJson(Map<String, Object?> json) => HistoryDay(
     date: json.containsKey("date") ? json["date"] as String : null,
-    flagged: json.containsKey("flagged") ? json["flagged"] as bool : null,
-    logged: json.containsKey("logged") ? json["logged"] as bool : null,
+    flagged: json["flagged"] as bool,
+    logged: json["logged"] as bool,
     value: json.containsKey("value") ? json["value"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -22,9 +22,9 @@ class HistoryDay {
 
   final String? date;
 
-  final bool? flagged;
+  final bool flagged;
 
-  final bool? logged;
+  final bool logged;
 
   final num? value;
 
@@ -36,8 +36,8 @@ class HistoryDay {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.date != null) "date": this.date,
-    if (this.flagged != null) "flagged": this.flagged,
-    if (this.logged != null) "logged": this.logged,
+    "flagged": this.flagged,
+    "logged": this.logged,
     if (this.value != null) "value": this.value,
   };
 }

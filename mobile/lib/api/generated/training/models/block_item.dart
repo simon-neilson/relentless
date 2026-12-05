@@ -9,10 +9,10 @@ class BlockItem {
     this.endedAt,
     this.id,
     this.name,
-    this.sessions,
+    required this.sessions,
     this.startDate,
     this.status,
-    this.weeks,
+    required this.weeks,
     this.additionalProperties = const {},
   });
 
@@ -27,18 +27,16 @@ class BlockItem {
         : null,
     id: json.containsKey("id") ? json["id"] as String : null,
     name: json.containsKey("name") ? json["name"] as String : null,
-    sessions: json.containsKey("sessions")
-        ? (json["sessions"] as List<Object?>)
-              .map((item) => SessionItem.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    sessions: (json["sessions"] as List<Object?>)
+        .map((item) => SessionItem.fromJson(item as Map<String, Object?>))
+        .toList(),
     startDate: json.containsKey("startDate")
         ? json["startDate"] as String?
         : null,
     status: json.containsKey("status")
         ? BlockItemStatus.fromJson(json["status"])
         : null,
-    weeks: json.containsKey("weeks") ? json["weeks"] as int : null,
+    weeks: json["weeks"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -53,13 +51,13 @@ class BlockItem {
 
   final String? name;
 
-  final List<SessionItem>? sessions;
+  final List<SessionItem> sessions;
 
   final String? startDate;
 
   final BlockItemStatus? status;
 
-  final int? weeks;
+  final int weeks;
 
   static const _knownKeys = <String>{
     "copiedFromBlockId",
@@ -83,10 +81,9 @@ class BlockItem {
       "endedAt": this.endedAt?.toUtc().toIso8601String(),
     if (this.id != null) "id": this.id,
     if (this.name != null) "name": this.name,
-    if (this.sessions != null)
-      "sessions": this.sessions?.map((item) => item.toJson()).toList(),
+    "sessions": this.sessions.map((item) => item.toJson()).toList(),
     if (this.startDate != null) "startDate": this.startDate,
     if (this.status != null) "status": this.status?.toJson(),
-    if (this.weeks != null) "weeks": this.weeks,
+    "weeks": this.weeks,
   };
 }

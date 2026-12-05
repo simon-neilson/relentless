@@ -210,8 +210,8 @@ class GymAttendanceCard extends ConsumerWidget {
           )),
         )
         .value;
-    if (response == null || !(response.available ?? true)) return null;
-    final gymDays = gymDaysIn(response.series ?? const []);
+    if (response == null || !(response.available)) return null;
+    final gymDays = gymDaysIn(response.series);
     final goal = attendanceGoal(
       GoalsSection.goalsOf(ref),
       shown.metric,

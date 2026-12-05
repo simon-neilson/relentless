@@ -8,7 +8,7 @@ class FoodSuggestion {
     this.description,
     this.example,
     this.food,
-    this.times,
+    required this.times,
     this.additionalProperties = const {},
   });
 
@@ -26,7 +26,7 @@ class FoodSuggestion {
                   json["food"] as Map<String, Object?>,
                 )
         : null,
-    times: json.containsKey("times") ? json["times"] as int : null,
+    times: json["times"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -39,7 +39,7 @@ class FoodSuggestion {
 
   final FoodSuggestionFood? food;
 
-  final int? times;
+  final int times;
 
   static const _knownKeys = <String>{"description", "example", "food", "times"};
 
@@ -51,6 +51,6 @@ class FoodSuggestion {
     if (this.description != null) "description": this.description,
     if (this.example != null) "example": this.example?.toJson(),
     if (this.food != null) "food": this.food?.toJson(),
-    if (this.times != null) "times": this.times,
+    "times": this.times,
   };
 }

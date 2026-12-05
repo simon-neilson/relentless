@@ -36,7 +36,7 @@ class IosPreviewController extends Notifier<bool> {
     if (!_iPhone) return;
     final response = await ref.read(apiProvider).settings.getSettings();
     final value = response.settings
-        ?.where((setting) => setting.key == key)
+        .where((setting) => setting.key == key)
         .firstOrNull
         ?.value;
     final on = value is bool ? value : state;

@@ -8,25 +8,22 @@ import 'person_session_weight_unit.dart';
 
 class PersonSession {
   const PersonSession({
-    this.exercises,
+    required this.exercises,
     this.headline,
     this.percentChange,
-    this.records,
+    required this.records,
     this.session,
     this.weightUnit,
     this.additionalProperties = const {},
   });
 
   factory PersonSession.fromJson(Map<String, Object?> json) => PersonSession(
-    exercises: json.containsKey("exercises")
-        ? (json["exercises"] as List<Object?>)
-              .map(
-                (item) => PersonSessionExercise.fromJson(
-                  item as Map<String, Object?>,
-                ),
-              )
-              .toList()
-        : null,
+    exercises: (json["exercises"] as List<Object?>)
+        .map(
+          (item) =>
+              PersonSessionExercise.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
     headline: json.containsKey("headline")
         ? json["headline"] == null
               ? null
@@ -37,13 +34,9 @@ class PersonSession {
     percentChange: json.containsKey("percentChange")
         ? json["percentChange"] as num?
         : null,
-    records: json.containsKey("records")
-        ? (json["records"] as List<Object?>)
-              .map(
-                (item) => PersonRecord.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    records: (json["records"] as List<Object?>)
+        .map((item) => PersonRecord.fromJson(item as Map<String, Object?>))
+        .toList(),
     session: json.containsKey("session")
         ? PersonSessionItem.fromJson(json["session"] as Map<String, Object?>)
         : null,
@@ -56,13 +49,13 @@ class PersonSession {
     },
   );
 
-  final List<PersonSessionExercise>? exercises;
+  final List<PersonSessionExercise> exercises;
 
   final PersonSessionHeadline? headline;
 
   final num? percentChange;
 
-  final List<PersonRecord>? records;
+  final List<PersonRecord> records;
 
   final PersonSessionItem? session;
 
@@ -82,12 +75,10 @@ class PersonSession {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.exercises != null)
-      "exercises": this.exercises?.map((item) => item.toJson()).toList(),
+    "exercises": this.exercises.map((item) => item.toJson()).toList(),
     if (this.headline != null) "headline": this.headline?.toJson(),
     if (this.percentChange != null) "percentChange": this.percentChange,
-    if (this.records != null)
-      "records": this.records?.map((item) => item.toJson()).toList(),
+    "records": this.records.map((item) => item.toJson()).toList(),
     if (this.session != null) "session": this.session?.toJson(),
     if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };

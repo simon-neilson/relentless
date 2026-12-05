@@ -1,3 +1,4 @@
+import 'local_workout.dart';
 import '../../api/api_problem.dart';
 import '../../api/generated/relentless_api.dart';
 import 'set_flow.dart';
@@ -182,7 +183,7 @@ class LiveSessionState {
   /// The session as shown: the server's, with the sets still to do as
   /// planned.
   WorkoutView? get workout =>
-      view == null ? null : WorkoutView.fromJson(plans.apply(view!));
+      view == null ? null : workoutFromLocal(plans.apply(view!));
 
   /// The exercises shown, none when there's no session.
   List<ExerciseView> get exercises =>
@@ -206,7 +207,7 @@ class LiveSessionState {
   /// The open set's row, if one is open.
   SetView? get currentSet {
     final setNo = currentSetNo;
-    return exercise?.sets?.where((s) => s.setNo == setNo).firstOrNull;
+    return exercise?.sets.where((s) => s.setNo == setNo).firstOrNull;
   }
 
   /// The open set is one already logged, being corrected.

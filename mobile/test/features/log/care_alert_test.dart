@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../../helpers/api_spec.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
@@ -63,12 +65,14 @@ void main() {
         summary: 'Saved',
         changesetId: 'c$key',
         entries: [
-          Entry.fromJson({
-            'id': 'banana',
-            'kind': 'FOOD',
-            'description': 'Banana',
-            'food': {'kcal': 105},
-          }),
+          Entry.fromJson(
+            apiJson('Entry', {
+              'id': 'banana',
+              'kind': 'FOOD',
+              'description': 'Banana',
+              'food': {'kcal': 105},
+            }),
+          ),
         ],
       ),
       undone: undone,

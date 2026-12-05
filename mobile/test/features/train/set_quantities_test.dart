@@ -75,6 +75,21 @@ void main() {
       expect(
         quantitiesOf(
           const ExerciseView(
+            lastTime: [],
+            muscles: [],
+            ord: 0,
+            plannedSets: 0,
+            repMax: 0,
+            repMin: 0,
+            restAfter: false,
+            restSeconds: 0,
+            sets: [],
+            setsDone: 0,
+            supersetWithNext: false,
+            swapped: false,
+            unplanned: false,
+            warmupSets: 0,
+            weightStepLearned: false,
             records: [
               ExerciseViewRecordsItem.time,
               ExerciseViewRecordsItem.distance,
@@ -87,7 +102,24 @@ void main() {
       TrainFeatures.quantities = false;
       expect(
         quantitiesOf(
-          const ExerciseView(records: [ExerciseViewRecordsItem.time]),
+          const ExerciseView(
+            lastTime: [],
+            muscles: [],
+            ord: 0,
+            plannedSets: 0,
+            repMax: 0,
+            repMin: 0,
+            restAfter: false,
+            restSeconds: 0,
+            sets: [],
+            setsDone: 0,
+            supersetWithNext: false,
+            swapped: false,
+            unplanned: false,
+            warmupSets: 0,
+            weightStepLearned: false,
+            records: [ExerciseViewRecordsItem.time],
+          ),
         ),
         {SetQuantity.weight, SetQuantity.reps},
       );

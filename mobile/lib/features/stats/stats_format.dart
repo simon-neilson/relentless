@@ -49,20 +49,40 @@ abstract final class StatsFormat {
   static String percent(num? share) =>
       share == null ? missing : '${(share * 100).round()}%';
 
-  /// A value in the unit it's measured in: whole numbers for kcal and steps,
-  /// one decimal place for kg, cm and the rest.
-  static String inUnit(num? value, String? unit) => switch (unit) {
-    'kcal' ||
-    'steps' ||
-    'workouts' ||
-    'days' ||
-    'meals' ||
-    'runs' ||
-    'min' ||
-    'hours' => whole(value),
-    'min/km' => pace(value),
-    _ => oneDp(value),
+  /// Units whose figures are whole numbers. Every other unit shows one
+  /// decimal place. The one list for the app: the web's matches it, and both
+  /// run the cases in testdata/unit_places.json (docs/RULES.md).
+  static const _wholeUnits = {
+    'kcal',
+    'kcal/day',
+    'steps',
+    'g',
+    'min',
+    'bpm',
+    'ms',
+    'count',
+    'records',
+    'meals',
+    'runs',
+    ..._countUnits,
   };
+
+  /// Counts said without their unit: "1 to go", not "1 sessions to go".
+  static const _countUnits = {'sessions', 'times', 'days', 'workouts'};
+
+  /// How many decimal places a figure in [unit] shows: 0 or 1.
+  static int places(String? unit) => _wholeUnits.contains(unit) ? 0 : 1;
+
+  /// Whether [unit] is a count, said without its unit.
+  static bool isCount(String? unit) => _countUnits.contains(unit);
+
+  /// A value in the unit it's measured in, to [places]: 1,954 kcal, 101.4 kg.
+  /// A pace in min/km as minutes and seconds.
+  static String inUnit(num? value, String? unit) => unit == 'min/km'
+      ? pace(value)
+      : places(unit) == 0
+      ? whole(value)
+      : oneDp(value);
 
   /// A running pace in minutes per km as minutes and seconds: 5:42.
   static String pace(num? minutesPerKm) {

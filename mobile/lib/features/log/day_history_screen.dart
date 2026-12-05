@@ -233,7 +233,7 @@ class _ChangesetCard extends StatelessWidget {
                 TextButton(onPressed: onUndo, child: Text(l10n.logUndo)),
             ],
           ),
-          for (final change in changeset.changes ?? const <EntityChange>[])
+          for (final change in changeset.changes)
             Padding(
               padding: const EdgeInsets.only(top: TokenSpace.s4),
               child: Text(

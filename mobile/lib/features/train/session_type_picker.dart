@@ -3,7 +3,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
-import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
@@ -46,11 +45,9 @@ class _SessionTypeSheet extends ConsumerWidget {
           AsyncData(:final value) => [
             for (final category in value)
               if (category.archived != true &&
-                  (category.types ?? const []).any(
-                    (t) => t.archived != true,
-                  )) ...[
+                  (category.types).any((t) => t.archived != true)) ...[
                 SectionLabel(category.name ?? ''),
-                for (final type in category.types ?? const <SessionTypeView>[])
+                for (final type in category.types)
                   if (type.archived != true)
                     ListTile(
                       contentPadding: EdgeInsets.zero,

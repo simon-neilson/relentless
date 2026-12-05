@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import 'api_spec.dart';
 import 'fake_stats.dart';
 import 'recorded.dart';
 
@@ -71,6 +72,7 @@ class FakeBackend implements HttpClientAdapter {
     }
     sections.forEach(_serveSection);
     _serveReminders();
+    _serveSyncChanges();
     handlers.addAll({
       'GET /api/v1/session-categories': (_) =>
           json(200, starterSessionCatalog()),
@@ -413,6 +415,30 @@ class FakeBackend implements HttpClientAdapter {
 
   int _reminderIds = 0;
 
+  /// What changed since a cursor (FR-SYNC-03): [syncChanges] once asked
+  /// with a cursor, then nothing more, at [syncCursor]. [syncReset] says
+  /// the phone was away too long. Each `since` asked with goes in
+  /// [syncAskedSince], null for the first ask.
+  void _serveSyncChanges() {
+    handlers['GET /api/v1/sync/changes'] = (request) {
+      final since = request.options.queryParameters['since'] as int?;
+      syncAskedSince.add(since);
+      final changes = since == null ? const [] : [...syncChanges];
+      if (since != null) syncChanges.clear();
+      return json(200, {
+        'changes': changes,
+        'cursor': syncCursor,
+        'more': false,
+        'reset': since != null && syncReset,
+      });
+    };
+  }
+
+  final syncChanges = <Map<String, Object?>>[];
+  int syncCursor = 1;
+  bool syncReset = false;
+  final syncAskedSince = <int?>[];
+
   void _serveReminders() {
     Map<String, Object?> shown(Map<String, Object?> r) => {
       ...r,
@@ -694,14 +720,52 @@ class FakeBackend implements HttpClientAdapter {
         request.authorization == null) {
       return ResponseBody.fromString('', 401);
     }
-    if (slowHandlers[request.key] case final slow?) return slow(request);
+    if (slowHandlers[request.key] case final slow?) {
+      return _complete(options, await slow(request));
+    }
     final handler =
         handlers[request.key] ??
         prefixHandlers.entries
             .where((entry) => request.key.startsWith(entry.key))
             .map((entry) => entry.value)
             .firstOrNull;
-    return handler == null ? problem(404, 'Not found.') : handler(request);
+    return handler == null
+        ? problem(404, 'Not found.')
+        : _complete(options, handler(request));
+  }
+
+  /// [response] with every field the API always sends, so a handler need only
+  /// give the fields its tests read (see [ApiSpec]).
+  static Future<ResponseBody> _complete(
+    RequestOptions options,
+    ResponseBody response,
+  ) async {
+    final type = response.headers[Headers.contentTypeHeader]?.firstOrNull;
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        type == null ||
+        !type.startsWith('application/json')) {
+      return response;
+    }
+    final bytes = await response.stream.expand((chunk) => chunk).toList();
+    if (bytes.isEmpty) {
+      return ResponseBody.fromBytes(
+        bytes,
+        response.statusCode,
+        headers: response.headers,
+      );
+    }
+    final body = ApiSpec.instance.completeResponse(
+      options.method,
+      Uri.parse(options.path).path,
+      response.statusCode,
+      jsonDecode(utf8.decode(bytes)),
+    );
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      response.statusCode,
+      headers: response.headers,
+    );
   }
 
   @override

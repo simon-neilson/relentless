@@ -3,14 +3,14 @@
 class BlockInterviewExercise {
   const BlockInterviewExercise({
     this.exerciseId,
-    this.isNew,
+    required this.isNew,
     this.name,
     this.note,
-    this.repMax,
-    this.repMin,
-    this.restSeconds,
+    required this.repMax,
+    required this.repMin,
+    required this.restSeconds,
     this.role,
-    this.sets,
+    required this.sets,
     this.additionalProperties = const {},
   });
 
@@ -19,16 +19,14 @@ class BlockInterviewExercise {
         exerciseId: json.containsKey("exerciseId")
             ? json["exerciseId"] as String?
             : null,
-        isNew: json.containsKey("isNew") ? json["isNew"] as bool : null,
+        isNew: json["isNew"] as bool,
         name: json.containsKey("name") ? json["name"] as String : null,
         note: json.containsKey("note") ? json["note"] as String : null,
-        repMax: json.containsKey("repMax") ? json["repMax"] as int : null,
-        repMin: json.containsKey("repMin") ? json["repMin"] as int : null,
-        restSeconds: json.containsKey("restSeconds")
-            ? json["restSeconds"] as int
-            : null,
+        repMax: json["repMax"] as int,
+        repMin: json["repMin"] as int,
+        restSeconds: json["restSeconds"] as int,
         role: json.containsKey("role") ? json["role"] as String : null,
-        sets: json.containsKey("sets") ? json["sets"] as int : null,
+        sets: json["sets"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -37,21 +35,21 @@ class BlockInterviewExercise {
 
   final String? exerciseId;
 
-  final bool? isNew;
+  final bool isNew;
 
   final String? name;
 
   final String? note;
 
-  final int? repMax;
+  final int repMax;
 
-  final int? repMin;
+  final int repMin;
 
-  final int? restSeconds;
+  final int restSeconds;
 
   final String? role;
 
-  final int? sets;
+  final int sets;
 
   static const _knownKeys = <String>{
     "exerciseId",
@@ -71,13 +69,13 @@ class BlockInterviewExercise {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.exerciseId != null) "exerciseId": this.exerciseId,
-    if (this.isNew != null) "isNew": this.isNew,
+    "isNew": this.isNew,
     if (this.name != null) "name": this.name,
     if (this.note != null) "note": this.note,
-    if (this.repMax != null) "repMax": this.repMax,
-    if (this.repMin != null) "repMin": this.repMin,
-    if (this.restSeconds != null) "restSeconds": this.restSeconds,
+    "repMax": this.repMax,
+    "repMin": this.repMin,
+    "restSeconds": this.restSeconds,
     if (this.role != null) "role": this.role,
-    if (this.sets != null) "sets": this.sets,
+    "sets": this.sets,
   };
 }

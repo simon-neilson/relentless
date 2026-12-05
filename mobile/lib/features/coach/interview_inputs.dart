@@ -37,7 +37,7 @@ class AnswerDraft extends ChangeNotifier {
 
   String get type => question.type ?? 'short_text';
 
-  List<String> get fields => question.fields ?? const [];
+  List<String> get fields => question.fields;
 
   void toggle(String value) {
     if (type == 'single_choice') {
@@ -255,7 +255,7 @@ class QuestionInput extends StatelessWidget {
       spacing: TokenSpace.s8,
       runSpacing: TokenSpace.s8,
       children: [
-        for (final option in draft.question.options ?? const <OptionView>[])
+        for (final option in draft.question.options)
           if (draft.type == 'single_choice')
             ChoiceChip(
               label: Text(option.label ?? ''),

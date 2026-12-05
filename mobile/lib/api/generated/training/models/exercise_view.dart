@@ -15,33 +15,33 @@ class ExerciseView {
     this.equipment,
     this.exerciseId,
     this.id,
-    this.lastTime,
-    this.muscles,
+    required this.lastTime,
+    required this.muscles,
     this.name,
     this.notes,
-    this.ord,
+    required this.ord,
     this.pace,
-    this.plannedSets,
+    required this.plannedSets,
     this.previousVolume,
-    this.records,
-    this.repMax,
-    this.repMin,
-    this.restAfter,
-    this.restSeconds,
-    this.sets,
-    this.setsDone,
-    this.supersetWithNext,
-    this.swapped,
+    required this.records,
+    required this.repMax,
+    required this.repMin,
+    required this.restAfter,
+    required this.restSeconds,
+    required this.sets,
+    required this.setsDone,
+    required this.supersetWithNext,
+    required this.swapped,
     this.targetCount,
     this.targetMeters,
     this.targetSeconds,
     this.unit,
-    this.unplanned,
+    required this.unplanned,
     this.volume,
-    this.warmupSets,
+    required this.warmupSets,
     this.weightRule,
     this.weightStep,
-    this.weightStepLearned,
+    required this.weightStepLearned,
     this.weightUnit,
     this.additionalProperties = const {},
   });
@@ -56,49 +56,35 @@ class ExerciseView {
         ? json["exerciseId"] as String
         : null,
     id: json.containsKey("id") ? json["id"] as String : null,
-    lastTime: json.containsKey("lastTime")
-        ? (json["lastTime"] as List<Object?>)
-              .map((item) => LastSet.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    muscles: json.containsKey("muscles")
-        ? (json["muscles"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    lastTime: (json["lastTime"] as List<Object?>)
+        .map((item) => LastSet.fromJson(item as Map<String, Object?>))
+        .toList(),
+    muscles: (json["muscles"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     name: json.containsKey("name") ? json["name"] as String : null,
     notes: json.containsKey("notes") ? json["notes"] as String : null,
-    ord: json.containsKey("ord") ? json["ord"] as int : null,
+    ord: json["ord"] as int,
     pace: json.containsKey("pace")
         ? Pace.fromJson(json["pace"] as Map<String, Object?>)
         : null,
-    plannedSets: json.containsKey("plannedSets")
-        ? json["plannedSets"] as int
-        : null,
+    plannedSets: json["plannedSets"] as int,
     previousVolume: json.containsKey("previousVolume")
         ? json["previousVolume"] as num?
         : null,
-    records: json.containsKey("records")
-        ? (json["records"] as List<Object?>)
-              .map((item) => ExerciseViewRecordsItem.fromJson(item))
-              .toList()
-        : null,
-    repMax: json.containsKey("repMax") ? json["repMax"] as int : null,
-    repMin: json.containsKey("repMin") ? json["repMin"] as int : null,
-    restAfter: json.containsKey("restAfter") ? json["restAfter"] as bool : null,
-    restSeconds: json.containsKey("restSeconds")
-        ? json["restSeconds"] as int
-        : null,
-    sets: json.containsKey("sets")
-        ? (json["sets"] as List<Object?>)
-              .map((item) => SetView.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    setsDone: json.containsKey("setsDone") ? json["setsDone"] as int : null,
-    supersetWithNext: json.containsKey("supersetWithNext")
-        ? json["supersetWithNext"] as bool
-        : null,
-    swapped: json.containsKey("swapped") ? json["swapped"] as bool : null,
+    records: (json["records"] as List<Object?>)
+        .map((item) => ExerciseViewRecordsItem.fromJson(item))
+        .toList(),
+    repMax: json["repMax"] as int,
+    repMin: json["repMin"] as int,
+    restAfter: json["restAfter"] as bool,
+    restSeconds: json["restSeconds"] as int,
+    sets: (json["sets"] as List<Object?>)
+        .map((item) => SetView.fromJson(item as Map<String, Object?>))
+        .toList(),
+    setsDone: json["setsDone"] as int,
+    supersetWithNext: json["supersetWithNext"] as bool,
+    swapped: json["swapped"] as bool,
     targetCount: json.containsKey("targetCount")
         ? json["targetCount"] as int?
         : null,
@@ -109,20 +95,16 @@ class ExerciseView {
         ? json["targetSeconds"] as int?
         : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
-    unplanned: json.containsKey("unplanned") ? json["unplanned"] as bool : null,
+    unplanned: json["unplanned"] as bool,
     volume: json.containsKey("volume") ? json["volume"] as num : null,
-    warmupSets: json.containsKey("warmupSets")
-        ? json["warmupSets"] as int
-        : null,
+    warmupSets: json["warmupSets"] as int,
     weightRule: json.containsKey("weightRule")
         ? ExerciseViewWeightRule.fromJson(json["weightRule"])
         : null,
     weightStep: json.containsKey("weightStep")
         ? json["weightStep"] as num
         : null,
-    weightStepLearned: json.containsKey("weightStepLearned")
-        ? json["weightStepLearned"] as bool
-        : null,
+    weightStepLearned: json["weightStepLearned"] as bool,
     weightUnit: json.containsKey("weightUnit")
         ? ExerciseViewWeightUnit.fromJson(json["weightUnit"])
         : null,
@@ -142,39 +124,39 @@ class ExerciseView {
 
   final String? id;
 
-  final List<LastSet>? lastTime;
+  final List<LastSet> lastTime;
 
-  final List<String>? muscles;
+  final List<String> muscles;
 
   final String? name;
 
   final String? notes;
 
-  final int? ord;
+  final int ord;
 
   final Pace? pace;
 
-  final int? plannedSets;
+  final int plannedSets;
 
   final num? previousVolume;
 
-  final List<ExerciseViewRecordsItem>? records;
+  final List<ExerciseViewRecordsItem> records;
 
-  final int? repMax;
+  final int repMax;
 
-  final int? repMin;
+  final int repMin;
 
-  final bool? restAfter;
+  final bool restAfter;
 
-  final int? restSeconds;
+  final int restSeconds;
 
-  final List<SetView>? sets;
+  final List<SetView> sets;
 
-  final int? setsDone;
+  final int setsDone;
 
-  final bool? supersetWithNext;
+  final bool supersetWithNext;
 
-  final bool? swapped;
+  final bool swapped;
 
   final int? targetCount;
 
@@ -184,17 +166,17 @@ class ExerciseView {
 
   final String? unit;
 
-  final bool? unplanned;
+  final bool unplanned;
 
   final num? volume;
 
-  final int? warmupSets;
+  final int warmupSets;
 
   final ExerciseViewWeightRule? weightRule;
 
   final num? weightStep;
 
-  final bool? weightStepLearned;
+  final bool weightStepLearned;
 
   final ExerciseViewWeightUnit? weightUnit;
 
@@ -244,39 +226,33 @@ class ExerciseView {
     if (this.equipment != null) "equipment": this.equipment?.toJson(),
     if (this.exerciseId != null) "exerciseId": this.exerciseId,
     if (this.id != null) "id": this.id,
-    if (this.lastTime != null)
-      "lastTime": this.lastTime?.map((item) => item.toJson()).toList(),
-    if (this.muscles != null)
-      "muscles": this.muscles?.map((item) => item).toList(),
+    "lastTime": this.lastTime.map((item) => item.toJson()).toList(),
+    "muscles": this.muscles.map((item) => item).toList(),
     if (this.name != null) "name": this.name,
     if (this.notes != null) "notes": this.notes,
-    if (this.ord != null) "ord": this.ord,
+    "ord": this.ord,
     if (this.pace != null) "pace": this.pace?.toJson(),
-    if (this.plannedSets != null) "plannedSets": this.plannedSets,
+    "plannedSets": this.plannedSets,
     if (this.previousVolume != null) "previousVolume": this.previousVolume,
-    if (this.records != null)
-      "records": this.records?.map((item) => item.toJson()).toList(),
-    if (this.repMax != null) "repMax": this.repMax,
-    if (this.repMin != null) "repMin": this.repMin,
-    if (this.restAfter != null) "restAfter": this.restAfter,
-    if (this.restSeconds != null) "restSeconds": this.restSeconds,
-    if (this.sets != null)
-      "sets": this.sets?.map((item) => item.toJson()).toList(),
-    if (this.setsDone != null) "setsDone": this.setsDone,
-    if (this.supersetWithNext != null)
-      "supersetWithNext": this.supersetWithNext,
-    if (this.swapped != null) "swapped": this.swapped,
+    "records": this.records.map((item) => item.toJson()).toList(),
+    "repMax": this.repMax,
+    "repMin": this.repMin,
+    "restAfter": this.restAfter,
+    "restSeconds": this.restSeconds,
+    "sets": this.sets.map((item) => item.toJson()).toList(),
+    "setsDone": this.setsDone,
+    "supersetWithNext": this.supersetWithNext,
+    "swapped": this.swapped,
     if (this.targetCount != null) "targetCount": this.targetCount,
     if (this.targetMeters != null) "targetMeters": this.targetMeters,
     if (this.targetSeconds != null) "targetSeconds": this.targetSeconds,
     if (this.unit != null) "unit": this.unit,
-    if (this.unplanned != null) "unplanned": this.unplanned,
+    "unplanned": this.unplanned,
     if (this.volume != null) "volume": this.volume,
-    if (this.warmupSets != null) "warmupSets": this.warmupSets,
+    "warmupSets": this.warmupSets,
     if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
     if (this.weightStep != null) "weightStep": this.weightStep,
-    if (this.weightStepLearned != null)
-      "weightStepLearned": this.weightStepLearned,
+    "weightStepLearned": this.weightStepLearned,
     if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

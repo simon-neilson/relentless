@@ -70,14 +70,14 @@ class PlannedExercise {
     exerciseId: e.exerciseId!,
     name: e.exerciseName ?? '',
     rule: WeightRule.parse(e.weightRule?.value),
-    defaultRest: exercise?.defaultRestSeconds ?? e.restSeconds ?? 90,
-    sets: e.sets ?? 3,
-    repMin: e.repMin ?? 8,
-    repMax: e.repMax ?? 12,
+    defaultRest: exercise?.defaultRestSeconds ?? e.restSeconds,
+    sets: e.sets,
+    repMin: e.repMin,
+    repMax: e.repMax,
     rest: e.restIsDefault == true ? null : e.restSeconds,
     startLoad: e.startLoad,
-    superset: e.supersetWithNext ?? false,
-    restAfter: e.restAfter ?? true,
+    superset: e.supersetWithNext,
+    restAfter: e.restAfter,
     notes: e.notes ?? '',
     records: libraryRecords(exercise),
     targetSeconds: e.targetSeconds,
@@ -92,7 +92,7 @@ class PlannedExercise {
     exerciseId: exercise.id!,
     name: exercise.name ?? name,
     rule: WeightRule.parse(exercise.weightRule?.value),
-    defaultRest: exercise.defaultRestSeconds ?? defaultRest,
+    defaultRest: exercise.defaultRestSeconds,
     sets: sets,
     repMin: repMin,
     repMax: repMax,
@@ -184,7 +184,7 @@ class PlannedSession {
     setOn: s.clinicianPlan?.setOn,
     reviewOn: s.clinicianPlan?.reviewOn,
     items: [
-      for (final e in s.exercises ?? const <TemplateExerciseItem>[])
+      for (final e in s.exercises)
         PlannedExercise.saved(e, library[e.exerciseId], asCopy: asCopy),
     ],
   );

@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { render as renderPlain, screen, within } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
@@ -18,7 +19,7 @@ const history = Array.from({ length: 28 }, (_, i) => ({
   flagged: i === 3,
 }));
 
-const balance: Explanation = {
+const balance: Explanation = fixture({
   figure: 'energy.balance',
   label: 'Energy balance',
   date: '2026-11-28',
@@ -37,7 +38,7 @@ const balance: Explanation = {
     history,
     daysLogged: 24,
   },
-};
+});
 
 describe('show the working as pictures', () => {
   it('draws a balance as its sum, a split bar and four weeks, with the untrusted warning', () => {

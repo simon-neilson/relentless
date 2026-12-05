@@ -3,14 +3,14 @@
 class NextSession {
   const NextSession({
     this.activeWorkoutId,
-    this.blockComplete,
+    required this.blockComplete,
     this.blockId,
     this.blockName,
-    this.exercises,
+    required this.exercises,
     this.name,
     this.previousSessionId,
     this.sessionTemplateId,
-    this.sets,
+    required this.sets,
     this.volumeToBeat,
     this.weekNo,
     this.weeks,
@@ -21,14 +21,12 @@ class NextSession {
     activeWorkoutId: json.containsKey("activeWorkoutId")
         ? json["activeWorkoutId"] as String?
         : null,
-    blockComplete: json.containsKey("blockComplete")
-        ? json["blockComplete"] as bool
-        : null,
+    blockComplete: json["blockComplete"] as bool,
     blockId: json.containsKey("blockId") ? json["blockId"] as String? : null,
     blockName: json.containsKey("blockName")
         ? json["blockName"] as String?
         : null,
-    exercises: json.containsKey("exercises") ? json["exercises"] as int : null,
+    exercises: json["exercises"] as int,
     name: json.containsKey("name") ? json["name"] as String? : null,
     previousSessionId: json.containsKey("previousSessionId")
         ? json["previousSessionId"] as String?
@@ -36,7 +34,7 @@ class NextSession {
     sessionTemplateId: json.containsKey("sessionTemplateId")
         ? json["sessionTemplateId"] as String?
         : null,
-    sets: json.containsKey("sets") ? json["sets"] as int : null,
+    sets: json["sets"] as int,
     volumeToBeat: json.containsKey("volumeToBeat")
         ? json["volumeToBeat"] as num?
         : null,
@@ -50,13 +48,13 @@ class NextSession {
 
   final String? activeWorkoutId;
 
-  final bool? blockComplete;
+  final bool blockComplete;
 
   final String? blockId;
 
   final String? blockName;
 
-  final int? exercises;
+  final int exercises;
 
   final String? name;
 
@@ -64,7 +62,7 @@ class NextSession {
 
   final String? sessionTemplateId;
 
-  final int? sets;
+  final int sets;
 
   final num? volumeToBeat;
 
@@ -93,16 +91,16 @@ class NextSession {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.activeWorkoutId != null) "activeWorkoutId": this.activeWorkoutId,
-    if (this.blockComplete != null) "blockComplete": this.blockComplete,
+    "blockComplete": this.blockComplete,
     if (this.blockId != null) "blockId": this.blockId,
     if (this.blockName != null) "blockName": this.blockName,
-    if (this.exercises != null) "exercises": this.exercises,
+    "exercises": this.exercises,
     if (this.name != null) "name": this.name,
     if (this.previousSessionId != null)
       "previousSessionId": this.previousSessionId,
     if (this.sessionTemplateId != null)
       "sessionTemplateId": this.sessionTemplateId,
-    if (this.sets != null) "sets": this.sets,
+    "sets": this.sets,
     if (this.volumeToBeat != null) "volumeToBeat": this.volumeToBeat,
     if (this.weekNo != null) "weekNo": this.weekNo,
     if (this.weeks != null) "weeks": this.weeks,

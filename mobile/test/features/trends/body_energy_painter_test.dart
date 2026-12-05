@@ -1,4 +1,7 @@
 import 'dart:io';
+
+import '../../helpers/api_spec.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +28,7 @@ void main() {
   }) {
     final json = FakeStats().chart(window);
     edit?.call(json);
-    return ChartResponse.fromJson(json);
+    return ChartResponse.fromJson(apiJson('ChartResponse', json));
   }
 
   final scenarios = <String, (ChartResponse, Set<ChartLine>, double, double)>{

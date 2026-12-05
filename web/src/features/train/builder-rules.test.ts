@@ -1,3 +1,4 @@
+import { fixture } from '../../test/fixture';
 import { describe, expect, it } from 'vitest';
 import {
   emptyState,
@@ -141,7 +142,7 @@ describe('the block builder’s limits', () => {
   });
 
   it('fills a draft with no sessions or name from the fallback', () => {
-    const state = fromDraft({ sessions: [] }, 'Coach’s block');
+    const state = fromDraft(fixture({ sessions: [] }), 'Coach’s block');
 
     expect(state.name).toBe('Coach’s block');
     expect(state.sessions).toHaveLength(1);

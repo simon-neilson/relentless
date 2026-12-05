@@ -230,7 +230,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
     final what = saved.created == true
         ? l10n.logFoodSavedAs(name, basis)
         : l10n.logFoodAlreadySaved(name);
-    final linked = saved.linked ?? 0;
+    final linked = saved.linked;
     return linked == 0 ? what : '$what ${l10n.logFoodLinked(linked)}';
   }
 
@@ -284,7 +284,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
     final time = shownTime(_time);
     final day = _day;
     final today = todayBy(ref.watch(clockProvider));
-    final assumptions = _entry.assumptions ?? const [];
+    final assumptions = _entry.assumptions;
 
     return ListView(
       shrinkWrap: true,
