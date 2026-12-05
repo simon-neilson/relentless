@@ -354,7 +354,11 @@ sealed interface Op {
 data class Ack(
     val id: String,
     val ok: Boolean = true,
-    /** "logged-already" when the set was logged on the phone first (FR-WATCH-09). */
+    /**
+     * Why not: "logged-already" when the set was logged on the phone first (FR-WATCH-09); "gone",
+     * "conflict" or "refused" when the server let it go (D80). The watch drops the operation either
+     * way; one kept for another try is never answered until it goes.
+     */
     val problem: String? = null,
     val v: Int = Protocol.VERSION,
 )

@@ -262,7 +262,7 @@ void main() {
     expect(find.text('Try again'), findsOneWidget);
   });
 
-  testWidgets('a waiting message the server fails waits, three tries at most', (
+  testWidgets('a waiting message the server fails waits, eight tries at most', (
     tester,
   ) async {
     final log = await openLog(tester);
@@ -288,9 +288,15 @@ void main() {
     expect(find.textContaining('on phone'), findsWidgets);
     expect(find.text('Try again'), findsNothing);
 
+    for (var i = 0; i < 6; i++) {
+      await sync();
+    }
+    expect(log.backend.sentTo(_messages), hasLength(tries + 7));
+    expect(find.textContaining('on phone'), findsWidgets);
+    expect(find.text('Try again'), findsNothing);
+
     await sync();
-    await sync();
-    expect(log.backend.sentTo(_messages), hasLength(tries + 3));
+    expect(log.backend.sentTo(_messages), hasLength(tries + 8));
     expect(find.textContaining('on phone'), findsNothing);
     expect(find.text('Try again'), findsOneWidget);
   });

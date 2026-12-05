@@ -1,9 +1,12 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/api/api_problem.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/train/training_op.dart';
 import 'package:relentless/features/train/training_outbox.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
 
 /// The changes a live session still has to send (FR-TRN-15).
 void main() {
@@ -56,5 +59,80 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     expect(TrainingOutbox(store).read(), isEmpty);
+  });
+
+  group('sending, by the rule every queue shares (D80)', () {
+    late FakeBackend backend;
+    late Dio dio;
+    late TrainingOutbox outbox;
+    late List<ApiProblem> refused;
+
+    setUp(() async {
+      backend = FakeBackend();
+      dio = Dio(BaseOptions(headers: {'Authorization': 'Bearer test'}))
+        ..httpClientAdapter = backend;
+      outbox = TrainingOutbox(await phoneStorage());
+      refused = [];
+      outbox
+        ..add(notes('first'))
+        ..add(TrainingOp.updateWorkout('w2', UpdateWorkoutRequest(notes: 'x')));
+      backend.handlers['PATCH /api/v1/workouts/w2'] = (_) =>
+          FakeBackend.json(200, {'id': 'w2'});
+    });
+
+    Future<OutboxRun> send() =>
+        outbox.send(dio, sent: (_) {}, refused: refused.add);
+
+    test('trouble on the server keeps the change, and everything after it, '
+        'to go again', () async {
+      backend.handlers['PATCH /api/v1/workouts/w1'] = (_) =>
+          FakeBackend.problem(503, 'Starting up.');
+
+      final run = await send();
+
+      expect(run.waitingWith, 2);
+      expect(run.offline, isFalse);
+      expect(refused, isEmpty);
+      expect(outbox.read(), hasLength(2));
+      expect(backend.sentTo('PATCH /api/v1/workouts/w2'), isEmpty);
+    });
+
+    test('a change to something gone is let go quietly, and the session is '
+        'read again', () async {
+      backend.handlers['PATCH /api/v1/workouts/w1'] = (_) =>
+          FakeBackend.problem(404, 'No such session.');
+
+      final run = await send();
+
+      expect(run.waitingWith, isNull);
+      expect(run.reload, isTrue);
+      expect(refused, isEmpty);
+      expect(outbox.read(), isEmpty);
+      expect(backend.sentTo('PATCH /api/v1/workouts/w2'), hasLength(1));
+    });
+
+    test('a clash with a change made elsewhere says so once, and the session '
+        'is read again', () async {
+      backend.handlers['PATCH /api/v1/workouts/w1'] = (_) =>
+          FakeBackend.problem(409, 'That set is already logged.');
+
+      final run = await send();
+
+      expect(run.reload, isTrue);
+      expect(refused, [ApiProblem.changedElsewhere]);
+      expect(outbox.read(), isEmpty);
+    });
+
+    test('a change turned down for good says why, and the rest go', () async {
+      backend.handlers['PATCH /api/v1/workouts/w1'] = (_) =>
+          FakeBackend.problem(422, 'Notes are too long.');
+
+      final run = await send();
+
+      expect(run.reload, isTrue);
+      expect(refused.single.detail, 'Notes are too long.');
+      expect(outbox.read(), isEmpty);
+      expect(backend.sentTo('PATCH /api/v1/workouts/w2'), hasLength(1));
+    });
   });
 }
