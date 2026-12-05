@@ -61,7 +61,7 @@ void main() {
 
     test('carries its unit beside an exercise in the other one', () {
       final exercise = ExerciseView.fromJson(
-        apiJson('ExerciseView', {'id': 'entry-1', 'weightUnit': 'LB'}),
+        apiJson('ExerciseView', {'id': pushEntryId(1), 'weightUnit': 'LB'}),
       );
       expect(
         figuresOf(l10n, exercise, {
@@ -86,7 +86,7 @@ void main() {
   test('a set logged in lb on the phone keeps 15 lb and counts kg', () {
     final view = OverviewMath.logSet(
       pushWeek3(),
-      entryId: 'entry-0',
+      entryId: pushEntryId(0),
       setNo: 3,
       setId: 'set-3',
       entered: 15,

@@ -49,18 +49,22 @@ void main() {
       'sets': 4,
       'byExercise': [
         {
-          'exerciseId': 'exercise-0',
+          'exerciseId': pushExercise(0)['exerciseId'],
           'name': 'Unilateral Bench Machine',
           'volume': 1403,
           'percentChange': -35.1,
         },
         {
-          'exerciseId': 'exercise-1',
+          'exerciseId': pushExercise(1)['exerciseId'],
           'name': 'Incline press',
           'volume': 900,
           'percentChange': 4.2,
         },
-        {'exerciseId': 'exercise-2', 'name': 'Cable flies flat', 'volume': 0},
+        {
+          'exerciseId': pushExercise(2)['exerciseId'],
+          'name': 'Cable flies flat',
+          'volume': 0,
+        },
       ],
       'records': <Object?>[],
       ...summary,
@@ -76,7 +80,7 @@ void main() {
       'kind': 'BEST_E1RM',
       'exerciseName': 'Unilateral Bench Machine',
       'value': 121.4,
-      'setId': 'set-1',
+      'setId': benchSetId(1),
     },
     {
       'kind': 'MOST_REPS_AT_LOAD',

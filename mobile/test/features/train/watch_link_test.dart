@@ -58,7 +58,7 @@ void main() {
     'v': 1,
     'op': 'log',
     'id': id,
-    'entryId': 'entry-0',
+    'entryId': pushEntryId(0),
     'setNo': setNo,
     'setId': setId ?? 'watch-set-$setNo',
     'kind': 'WORKING',
@@ -154,7 +154,7 @@ void main() {
       'v': 1,
       'op': 'fix',
       'id': 'op-f1',
-      'entryId': 'entry-0',
+      'entryId': pushEntryId(0),
       'setNo': 2,
       'enteredAmount': 77.5,
       'reps': 5,
@@ -177,7 +177,7 @@ void main() {
       'v': 1,
       'op': 'fix',
       'id': 'op-f2',
-      'entryId': 'entry-0',
+      'entryId': pushEntryId(0),
       'setNo': 3,
       'reps': 5,
     });
@@ -270,7 +270,7 @@ void main() {
       'v': 1,
       'op': 'save',
       'id': 'op-3',
-      'entryId': 'entry-0',
+      'entryId': pushEntryId(0),
       'setNo': 3,
       'load': 75.0,
       'reps': 8,
@@ -289,7 +289,7 @@ void main() {
       'v': 1,
       'op': 'rest',
       'id': 'op-4',
-      'entryId': 'entry-0',
+      'entryId': pushEntryId(0),
       'setNo': 2,
       'restSeconds': 150,
     });
@@ -305,7 +305,7 @@ void main() {
         'v': 1,
         'op': 'effort',
         'id': 'op-6',
-        'entryId': 'entry-0',
+        'entryId': pushEntryId(0),
         'setNo': 2,
         'rpe': 8.5,
       });
@@ -314,7 +314,7 @@ void main() {
       expect(sets.firstWhere((s) => s.setNo == 2).rpe, 8.5);
       await container.read(liveSessionProvider.notifier).sync();
       final patch = backend.requests
-          .where((r) => r.key == 'PATCH /api/v1/sets/set-2')
+          .where((r) => r.key == 'PATCH /api/v1/sets/${benchSetId(2)}')
           .single;
       expect((patch.body! as Map)['rpe'], 8.5);
     },
@@ -341,11 +341,11 @@ void main() {
     expect(s['burns'], true);
     expect(s['at'], {'exercise': 0, 'setNo': 3});
     final bench = (s['exercises']! as List).first as Map<String, Object?>;
-    expect(bench['id'], 'entry-0');
+    expect(bench['id'], pushEntryId(0));
     final set3 = (bench['sets']! as List)[2] as Map<String, Object?>;
     expect(set3['setNo'], 3);
     expect(set3['done'], false);
-    expect((set3['suggestion']! as Map)['reps'], 6);
+    expect((set3['suggestion']! as Map)['reps'], 7);
     expect((item['settings']! as Map)['restPattern'], RestBuzz.long.timings);
   });
 

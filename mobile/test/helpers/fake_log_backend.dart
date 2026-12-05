@@ -4,8 +4,31 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import 'fake_backend.dart';
+import 'recorded.dart';
 
 typedef Json = Map<String, Object?>;
+
+/// What the API answered for a made-up account's Log (recorded.dart): the
+/// fake's answers take their shape from it, and
+/// test/fakes/fake_log_backend_matches_api_test.dart holds its rules to it.
+final _log = Recorded('log');
+
+/// The [kind] of entry as the API sent it.
+Json _recordedEntry(String kind) => [
+  for (final entry
+      in (_log.response('POST /api/v1/entries')['entries']! as List)
+          .cast<Json>())
+    if (entry['kind'] == kind) entry,
+].single;
+
+/// [fields] over every key of [recorded], the rest null.
+Json _shaped(Json recorded, Json fields) => {
+  for (final key in recorded.keys) key: null,
+  ...fields,
+};
+
+/// When the fake says something happened.
+const _now = '2026-11-29T01:00:00Z';
 
 /// The Log tab's endpoints (M4) on top of a [FakeBackend]: today's assistant
 /// conversation, entries and their changesets, and the library chips.
@@ -447,6 +470,7 @@ class FakeLogBackend {
     String provenance = 'ESTIMATED',
     String? time,
     String on = '2026-11-29',
+    Json? more,
   }) => _entry({
     'kind': 'FOOD',
     'occurredOn': on,
@@ -454,15 +478,42 @@ class FakeLogBackend {
     'description': description,
     'source': 'CHAT',
     'provenance': provenance,
-    'confidence': 0.7,
+    'confidence': provenance == 'PRECISE' ? 1.0 : 0.7,
     'food': {
       'mealSlot': 'SNACK',
       'kcal': kcal,
       'proteinG': ?protein,
       'carbsG': ?carbs,
       'fatG': ?fat,
+      ...?more,
     },
     'activity': null,
+    'measurement': null,
+  });
+
+  /// An activity, stored and served.
+  Json activity(
+    String description, {
+    String? type,
+    num? durationMin,
+    num? activeKcal,
+    String provenance = 'ESTIMATED',
+    String? time,
+    String on = '2026-11-29',
+  }) => _entry({
+    'kind': 'ACTIVITY',
+    'occurredOn': on,
+    'time': time,
+    'description': description,
+    'source': 'CHAT',
+    'provenance': provenance,
+    'confidence': provenance == 'PRECISE' ? 1.0 : 0.7,
+    'food': null,
+    'activity': {
+      'type': type,
+      'durationMin': durationMin,
+      'activeKcal': activeKcal,
+    },
     'measurement': null,
   });
 
@@ -499,13 +550,24 @@ class FakeLogBackend {
 
   Json _entry(Json fields) {
     final id = _id('e0000000');
+    final recorded = _recordedEntry(fields['kind']! as String);
     final entry = <String, Object?>{
+      ..._shaped(recorded, {
+        'assumptions': <String>[],
+        'deleted': false,
+        'excluded': false,
+        'createdAt': _now,
+      }),
       'id': id,
       ...fields,
-      'assumptions': <String>[],
-      'deleted': false,
-      'excluded': false,
-      'createdAt': '2026-11-29T01:00:00Z',
+      for (final part in const ['food', 'activity', 'measurement'])
+        part: switch (fields[part]) {
+          final Json given => _shaped(
+            (recorded[part] ?? _recordedEntry('FOOD')['food'])! as Json,
+            given,
+          ),
+          _ => null,
+        },
     };
     entries[id] = entry;
     _serveEntry(entry);
@@ -546,12 +608,41 @@ class FakeLogBackend {
     int status = 200,
     bool deleting = false,
   }) => FakeBackend.json(status, {
-    'changesetId': _changeset([
-      for (final entry in touched) entry['id']! as String,
-    ], deleting: deleting),
+    'changesetId': _changeset(
+      [for (final entry in touched) entry['id']! as String],
+      description: deleting
+          ? 'Deleted ${touched.map((entry) => entry['description']).join(', ')}'
+          : null,
+      deleting: deleting,
+    ),
     'entries': touched,
     'undoSeconds': 10,
   });
+
+  /// What a change to [entryId] looks like in a changeset, as the API
+  /// describes it.
+  Json _change(String entryId, String action) {
+    final entry = entries[entryId];
+    final measurement = entry?['measurement'] as Json?;
+    String figure(Object? value) => switch (value) {
+      final num n when n == n.roundToDouble() => '${n.round()}',
+      _ => '$value',
+    };
+    return {
+      'entityType': switch (entry?['kind']) {
+        'MEASUREMENT' => 'measurement',
+        'ACTIVITY' => 'activity_entry',
+        _ => 'food_entry',
+      },
+      'entityId': entryId,
+      'action': action,
+      'description': switch (measurement) {
+        null => entry?['description'],
+        final m => '${m['label']} ${figure(m['value'])} ${m['unit']}',
+      },
+      'occurredOn': entry?['occurredOn'],
+    };
+  }
 
   String _changeset(
     List<String> entryIds, {
@@ -566,11 +657,21 @@ class FakeLogBackend {
     backend.handlers['POST /api/v1/changesets/$id/undo'] = (request) {
       final body = request.body as Json?;
       final mode = body?['conflictMode'] as String?;
-      if (conflicted.contains(id) && (mode == null || mode == 'ASK')) {
+      // Undoing a log deletes its entries; undoing a delete brings them back.
+      // Newest first, as the API undoes them.
+      final changes = [
+        for (final entryId in entryIds.reversed)
+          _change(entryId, deleting ? 'RESTORED' : 'DELETED'),
+      ];
+      final conflicts = conflicted.contains(id) ? [changes.last] : <Json>[];
+      if (conflicts.isNotEmpty && (mode == null || mode == 'ASK')) {
         return ResponseBody.fromString(
-          '{"status":409,"detail":"Later changes touched the same entries.",'
-          '"conflicts":[{"entityType":"entry","entityId":"${entryIds.first}",'
-          '"action":"CHANGED","description":"Flat white","occurredOn":"2026-11-29"}]}',
+          jsonEncode({
+            'detail': _undoConflict['detail'],
+            'status': 409,
+            'title': 'Conflict',
+            'conflicts': conflicts,
+          }),
           409,
           headers: {
             Headers.contentTypeHeader: ['application/problem+json'],
@@ -578,19 +679,34 @@ class FakeLogBackend {
         );
       }
       undone.add(id);
-      // Undoing a log deletes its entries; undoing a delete brings them back.
       for (final entryId in entryIds) {
         entries[entryId]?['deleted'] = !deleting;
       }
+      final undo = _id('c5000000');
       return FakeBackend.json(200, {
-        'changeset': null,
-        'changes': <Json>[],
-        'conflicts': <Json>[],
+        'changeset': {
+          'id': undo,
+          'origin': 'UNDO',
+          'description': 'Undo: ${changesetDescriptions[id]}',
+          'createdAt': _now,
+          'undoes': id,
+          'revertedAt': null,
+          'revertedBy': null,
+          'changes': changes,
+          'changeCount': changes.length,
+        },
+        'changes': changes,
+        'conflicts': conflicts,
         'dryRun': false,
       });
     };
     return id;
   }
+
+  /// The API's answer to an undo that later changes are in the way of.
+  static final _undoConflict =
+      _log.exchanges.firstWhere((exchange) => exchange.status == 409).response!
+          as Json;
 
   // --- The library ---
 
@@ -598,38 +714,55 @@ class FakeLogBackend {
   void addFoodChip(
     String name, {
     num kcal = 100,
+    num? carbs,
     String basis = 'PER_SERVING',
     num? serveSize,
     String? servingNote,
   }) {
     final id = _id('f0000000');
-    chipFoods.add({
-      'id': id,
-      'name': name,
-      'aliases': <String>[],
-      'basis': basis,
-      'servingNote': servingNote,
-      'serveSize': serveSize,
-      'kcal': kcal,
-      'proteinG': null,
-      'carbsG': null,
-      'fatG': null,
-      'sugarG': null,
-      'fibreG': null,
-      'alcoholStd': null,
-      'provenance': 'PRECISE',
-      'useCount': 3,
-      'lastUsedAt': null,
-    });
+    chipFoods.add(
+      _shaped(_recordedFood, {
+        'id': id,
+        'name': name,
+        'aliases': <String>[],
+        'basis': basis,
+        'servingNote': servingNote,
+        'serveSize': serveSize,
+        'kcal': kcal,
+        'carbsG': carbs,
+        'provenance': 'PRECISE',
+        'useCount': 3,
+      }),
+    );
+    // The unit an entry of it is counted in, and the one serves are set in.
+    final countUnit = switch (basis) {
+      'PER_100G' => 'g',
+      'PER_100ML' => 'ml',
+      'PER_PIECE' => 'piece',
+      _ => 'serving',
+    };
+    final measured = countUnit == 'g' || countUnit == 'ml';
+    String described(num? serves) =>
+        serves == 1 ? name : '${serves ?? '?'} × $name';
+    Json amounts(num? serves, {num? quantity, String? unit}) => {
+      'kcal': kcal * (serves ?? 1),
+      'carbsG': carbs == null ? null : carbs * (serves ?? 1),
+      'quantity':
+          quantity ??
+          (measured ? (serveSize ?? 0) * (serves ?? 1) : serves ?? 1),
+      'unit': unit ?? countUnit,
+      'foodItemId': id,
+    };
+    Json logged(num? serves, String on, {num? quantity, String? unit}) => food(
+      described(serves),
+      provenance: 'PRECISE',
+      on: on,
+      more: amounts(serves, quantity: quantity, unit: unit),
+    );
     backend.handlers['POST /api/v1/library/foods/$id/log'] = (request) {
       final body = request.body! as Json;
-      final entry = food(
-        name,
-        kcal: kcal,
-        provenance: 'PRECISE',
-        on: body['occurredOn'] as String? ?? '2026-11-29',
-      );
-      return _changed([entry], status: 201);
+      final on = body['occurredOn'] as String? ?? '2026-11-29';
+      return _changed([logged(1, on)], status: 201);
     };
     // A tap adds a serve to the day's entry of the food, and the day's amount
     // can be set; both keep one entry a day (D76).
@@ -641,27 +774,21 @@ class FakeLogBackend {
     }) {
       final on = body['occurredOn'] as String? ?? '2026-11-29';
       final key = '$id@$on';
-      final described = serves == 1 ? name : '${serves ?? '?'} × $name';
       final existing = foodsOnDay[key];
       final entry = existing == null
-          ? food(
-              described,
-              kcal: kcal * (serves ?? 1),
-              provenance: 'PRECISE',
-              on: on,
-            )
+          ? logged(serves, on, quantity: quantity, unit: unit)
           : (entries[existing['entryId']]!
-              ..['description'] = described
+              ..['description'] = described(serves)
               ..['food'] = {
-                ...(entries[existing['entryId']]!['food'] as Json),
-                'kcal': kcal * (serves ?? 1),
+                ...(entries[existing['entryId']]!['food']! as Json),
+                ...amounts(serves, quantity: quantity, unit: unit),
               });
       foodsOnDay[key] = {
         'foodItemId': id,
         'entryId': entry['id'],
         'serves': serves,
         'quantity': quantity ?? serves ?? 1,
-        'unit': unit ?? 'serve',
+        'unit': unit ?? (measured ? 'serve' : countUnit),
         'kcal': kcal * (serves ?? 1),
         'on': on,
       };
@@ -678,10 +805,10 @@ class FakeLogBackend {
       final body = request.body! as Json;
       final quantity = body['quantity']! as num;
       final unit = body['unit'] as String?;
-      final measured = unit == 'ml' || unit == 'g';
+      final inUnit = unit == 'ml' || unit == 'g';
       return setServes(
         body,
-        !measured
+        !inUnit
             ? quantity
             : serveSize == null
             ? null
@@ -691,6 +818,9 @@ class FakeLogBackend {
       );
     };
   }
+
+  /// A library food as the API sent it.
+  static final _recordedFood = _log.response('POST /api/v1/library/foods');
 
   /// Each library food's entry on a day, by "id@date", as
   /// `GET /library/foods/day` returns them.
@@ -722,10 +852,19 @@ class FakeLogBackend {
   }
 
   Json _day(String date) {
-    final logged = [
+    final onDay = [
       for (final entry in entries.values)
         if (entry['occurredOn'] == date && entry['deleted'] != true) entry,
     ];
+    // By time, those with none last, then as logged, as the API lists them.
+    final ordered = [for (final (index, entry) in onDay.indexed) (index, entry)]
+      ..sort((a, b) {
+        final (at, bt) = (a.$2['time'] as String?, b.$2['time'] as String?);
+        if (at == bt) return a.$1.compareTo(b.$1);
+        if (at == null || bt == null) return at == null ? 1 : -1;
+        return at.compareTo(bt);
+      });
+    final logged = [for (final (_, entry) in ordered) entry];
     num sum(String kind, String field) => logged.fold<num>(
       0,
       (total, entry) => total + (((entry[kind] as Json?)?[field] as num?) ?? 0),
@@ -737,7 +876,7 @@ class FakeLogBackend {
           : logged.isEmpty
           ? 'UNLOGGED'
           : 'OPEN',
-      'closedAt': null,
+      'closedAt': closedDays.contains(date) ? _now : null,
       'autoClosed': false,
       'totals': {
         'kcal': sum('food', 'kcal'),
@@ -763,20 +902,15 @@ class FakeLogBackend {
     'id': id,
     'origin': 'CHAT',
     'description': changesetDescriptions[id] ?? '',
-    'createdAt': '2026-11-29T01:00:00Z',
+    'createdAt': _now,
     'undoes': null,
     'revertedAt': undone.contains(id) ? '2026-11-29T02:00:00Z' : null,
     'revertedBy': null,
     'changes': [
       for (final entryId in changesets[id] ?? const <String>[])
-        {
-          'entityType': 'entry',
-          'entityId': entryId,
-          'action': 'CREATED',
-          'description': entries[entryId]?['description'],
-          'occurredOn': entries[entryId]?['occurredOn'],
-        },
+        _change(entryId, 'CREATED'),
     ],
+    'changeCount': (changesets[id] ?? const <String>[]).length,
   };
 
   // --- Drafts ---
@@ -992,12 +1126,15 @@ class FakeLogBackend {
       backend.handlers['GET $path'] = (_) =>
           FakeBackend.json(200, {kind: list});
       backend.handlers['POST $path'] = (request) {
-        final item = <String, Object?>{
+        final fields = <String, Object?>{
           'id': _id(prefix),
+          'aliases': <String>[],
           ...(request.body! as Json),
           'useCount': 0,
           'lastUsedAt': null,
         };
+        // Foods come back with every field, as the API sends them.
+        final item = kind == 'foods' ? _shaped(_recordedFood, fields) : fields;
         _serveLibraryItem(kind, list, item);
         list.add(item);
         return FakeBackend.json(201, item);
@@ -1016,23 +1153,15 @@ class FakeLogBackend {
     num kcal = 100,
     String basis = 'PER_SERVING',
   }) {
-    final food = <String, Object?>{
+    final food = _shaped(_recordedFood, {
       'id': _id('f1000000'),
       'name': name,
       'aliases': <String>[],
       'basis': basis,
-      'servingNote': null,
       'kcal': kcal,
-      'proteinG': null,
-      'carbsG': null,
-      'fatG': null,
-      'sugarG': null,
-      'fibreG': null,
-      'alcoholStd': null,
       'provenance': 'PRECISE',
       'useCount': 4,
-      'lastUsedAt': null,
-    };
+    });
     libraryFoods.add(food);
     return food;
   }
@@ -1058,6 +1187,11 @@ class FakeLogBackend {
   final _definitionVersions = <String, List<Json>>{};
 
   /// A measurement type with a seeded definition.
+  /// A measurement type as the API sent it.
+  static final _recordedType =
+      (_log.response('GET /api/v1/measurement-types')['types']! as List).first
+          as Json;
+
   Json addMeasurementType(
     String key,
     String label,
@@ -1066,6 +1200,7 @@ class FakeLogBackend {
   }) {
     final id = _id('m0000000');
     final type = <String, Object?>{
+      ..._shaped(_recordedType, {}),
       'id': id,
       'key': key,
       'label': label,

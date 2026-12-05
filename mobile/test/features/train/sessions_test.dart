@@ -77,7 +77,7 @@ Json _finishedPush(String entryId) => pushWeek3()
     'percentChange': 6,
     'byExercise': [
       {
-        'exerciseId': 'exercise-0',
+        'exerciseId': pushExercise(0)['exerciseId'],
         'name': 'Unilateral Bench Machine',
         'volume': 1403,
         'previousVolume': 2163.2,
@@ -157,7 +157,7 @@ void main() {
       };
       backend.handlers['GET /api/v1/workouts/$_pushId'] = (_) =>
           FakeBackend.json(200, _finishedPush(entry['id']! as String));
-      backend.handlers['PATCH /api/v1/sets/set-1'] = (_) =>
+      backend.handlers['PATCH /api/v1/sets/${benchSetId(1)}'] = (_) =>
           FakeBackend.json(200, _finishedPush(entry['id']! as String));
       await tester.pumpApp(
         backend: backend,
@@ -241,16 +241,19 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.settle();
 
-      expect(backend.sentTo('PATCH /api/v1/sets/set-1').single.body, {
-        'loadEntered': 108.2,
-        'reps': 7,
-      });
+      expect(
+        backend.sentTo('PATCH /api/v1/sets/${benchSetId(1)}').single.body,
+        // From the version the server gave the set (D80).
+        {'expectedVersion': 0, 'loadEntered': 108.2, 'reps': 7},
+      );
       expect(find.text('Set saved'), findsOneWidget);
 
       // Every set change can be undone (FR-TRN-48, D61).
       await tester.tap(find.text('Undo'));
       await tester.settle();
-      final back = backend.sentTo('PATCH /api/v1/sets/set-1').last.body! as Map;
+      final back =
+          backend.sentTo('PATCH /api/v1/sets/${benchSetId(1)}').last.body!
+              as Map;
       expect(back['loadEntered'], 98.2);
       expect(back['reps'], 8);
     });

@@ -6,6 +6,7 @@ import app.relentless.auth.FakeGoogleIdTokens;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi;
 import java.io.IOException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
@@ -25,16 +26,22 @@ import tools.jackson.databind.JsonNode;
  * <p>The app's clock is pinned at {@link #CLOCK_TIME} UTC today, so times the server stamps are the
  * same on every run.
  */
-class PhoneFixturesIntegrationTest extends IntegrationTest {
+public class PhoneFixturesIntegrationTest extends IntegrationTest {
 
-    static final LocalTime CLOCK_TIME = LocalTime.of(1, 0);
+    public static final LocalTime CLOCK_TIME = LocalTime.of(1, 0);
 
-    private static final LocalDate TODAY = LocalDate.now(ZoneOffset.UTC);
+    /** The day the recordings are made on, in UTC. */
+    public static final LocalDate TODAY = LocalDate.now(ZoneOffset.UTC);
+
+    /** The moment the app's clock is pinned at while recording. */
+    public static Instant pinnedAt() {
+        return TODAY.atTime(CLOCK_TIME).toInstant(ZoneOffset.UTC);
+    }
 
     /** The app's clock stands still for each scenario (IntegrationTest lets go of it after). */
     @BeforeEach
     void stopTheClock() {
-        clock.pin(TODAY.atTime(CLOCK_TIME).toInstant(ZoneOffset.UTC));
+        clock.pin(pinnedAt());
     }
 
     /** A new made-up account, signed in with Google, the way the phone first meets the API. */
@@ -114,6 +121,97 @@ class PhoneFixturesIntegrationTest extends IntegrationTest {
                 "context",
                 "About you for a new account: its sections and checklists, coverage as items are marked"
                         + " and added, and a section saved.");
+    }
+
+    @Test
+    void log() throws IOException {
+        ApiRecorder r = newAccount();
+        r.post("/api/v1/me/consents", Map.of("decisions", ApiRecorder.grantAll(r.get("/api/v1/me/consents"))));
+        String day = "/api/v1/days/" + TODAY;
+        r.get(day);
+        JsonNode logged = r.post(
+                "/api/v1/entries",
+                Map.of(
+                        "entries",
+                        List.of(
+                                Map.of(
+                                        "kind",
+                                        "FOOD",
+                                        "occurredOn",
+                                        TODAY.toString(),
+                                        "description",
+                                        "Flat white",
+                                        "provenance",
+                                        "ESTIMATED",
+                                        "confidence",
+                                        0.7,
+                                        "food",
+                                        Map.of(
+                                                "mealSlot", "SNACK",
+                                                "kcal", 120,
+                                                "proteinG", 6,
+                                                "carbsG", 9,
+                                                "fatG", 6)),
+                                Map.of(
+                                        "kind",
+                                        "MEASUREMENT",
+                                        "occurredOn",
+                                        TODAY.toString(),
+                                        "time",
+                                        "07:30",
+                                        "measurement",
+                                        Map.of("typeKey", "waist", "value", 88.5, "unit", "cm")),
+                                Map.of(
+                                        "kind", "ACTIVITY",
+                                        "occurredOn", TODAY.toString(),
+                                        "description", "Walk",
+                                        "provenance", "ESTIMATED",
+                                        "activity", Map.of("type", "walk", "durationMin", 30, "activeKcal", 140)))));
+        String logChangeset = logged.get("changesetId").stringValue();
+        String flatWhite =
+                "/api/v1/entries/" + logged.get("entries").get(0).get("id").stringValue();
+        r.get(flatWhite);
+        r.patch(flatWhite, Map.of("description", "Large flat white", "food", Map.of("kcal", 180)));
+        r.patch(flatWhite, Map.of("clearTime", true, "time", "08:15"));
+        r.delete(flatWhite);
+        r.post(flatWhite + "/restore", null);
+        // Undoing a delete brings the entry back.
+        String walk =
+                "/api/v1/entries/" + logged.get("entries").get(2).get("id").stringValue();
+        JsonNode deleted = r.delete(walk);
+        r.post("/api/v1/changesets/" + deleted.get("changesetId").stringValue() + "/undo", Map.of());
+        r.get(day);
+
+        // Undoing the log once later changes touched it asks first, then keeps or drops them.
+        String undo = "/api/v1/changesets/" + logChangeset;
+        r.post(undo + "/undo", Map.of("conflictMode", "ASK"));
+        r.get(undo);
+        r.post(undo + "/undo", Map.of("conflictMode", "DISCARD_LATER"));
+        r.get(day);
+
+        // Closing a day, and opening it again.
+        r.post(day + "/close", null);
+        r.post(day + "/reopen", null);
+
+        // A library food's chip: a tap logs one serve, the next adds one to the same entry, and the
+        // day's amount can be set (D76).
+        JsonNode banana = r.post(
+                "/api/v1/library/foods",
+                Map.of("name", "Banana", "basis", "PER_PIECE", "kcal", 105, "carbsG", 27, "provenance", "PRECISE"));
+        String food = "/api/v1/library/foods/" + banana.get("id").stringValue();
+        r.post(food + "/tap", Map.of("occurredOn", TODAY.toString()));
+        r.post(food + "/tap", Map.of("occurredOn", TODAY.toString()));
+        r.put(food + "/day", Map.of("occurredOn", TODAY.toString(), "quantity", 3));
+        r.get("/api/v1/library/foods/day?date=" + TODAY);
+        r.post(food + "/log", Map.of("occurredOn", TODAY.minusDays(1).toString()));
+        r.get("/api/v1/library/foods");
+        r.get("/api/v1/measurement-types");
+        r.get(day);
+        r.finish(
+                "log",
+                "The Log for a new account: food and a measurement logged, changed, deleted and brought"
+                        + " back, the log undone over later changes, a day closed and reopened, and a"
+                        + " library food tapped, set and logged.");
     }
 
     private static String id(JsonNode sections, String type) {

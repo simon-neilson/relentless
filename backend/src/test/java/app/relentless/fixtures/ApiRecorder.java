@@ -48,12 +48,12 @@ import tools.jackson.databind.node.StringNode;
  * what the API answers now is left in target/api-fixtures/ to compare. {@code
  * tool/record_api_fixtures.sh} rewrites the files.
  */
-final class ApiRecorder {
+public final class ApiRecorder {
 
-    static final String REGENERATE = "tool/record_api_fixtures.sh";
+    public static final String REGENERATE = "tool/record_api_fixtures.sh";
 
     /** The day a recording reads as having been made on, and the time the fixed clock reads. */
-    static final LocalDate ANCHOR = LocalDate.of(2026, 11, 29);
+    public static final LocalDate ANCHOR = LocalDate.of(2026, 11, 29);
 
     static final Instant ANCHOR_NOW =
             ANCHOR.atTime(PhoneFixturesIntegrationTest.CLOCK_TIME).toInstant(ZoneOffset.UTC);
@@ -83,7 +83,7 @@ final class ApiRecorder {
     private final long dayShift;
     private final ArrayNode exchanges = JsonNodeFactory.instance.arrayNode();
 
-    ApiRecorder(TestApi api, JsonMapper json, TestApi.TestUser user, LocalDate recordedOn) {
+    public ApiRecorder(TestApi api, JsonMapper json, TestApi.TestUser user, LocalDate recordedOn) {
         this.api = api;
         this.json = json;
         this.accessToken = user.accessToken();
@@ -92,28 +92,28 @@ final class ApiRecorder {
         this.dayShift = ChronoUnit.DAYS.between(recordedOn, ANCHOR);
     }
 
-    JsonNode get(String path) {
+    public JsonNode get(String path) {
         return exchange(HttpMethod.GET, path, null);
     }
 
-    JsonNode post(String path, Object body) {
+    public JsonNode post(String path, Object body) {
         return exchange(HttpMethod.POST, path, body);
     }
 
-    JsonNode put(String path, Object body) {
+    public JsonNode put(String path, Object body) {
         return exchange(HttpMethod.PUT, path, body);
     }
 
-    JsonNode patch(String path, Object body) {
+    public JsonNode patch(String path, Object body) {
         return exchange(HttpMethod.PATCH, path, body);
     }
 
-    JsonNode delete(String path) {
+    public JsonNode delete(String path) {
         return exchange(HttpMethod.DELETE, path, null);
     }
 
     /** Sends a request, records it and what came back, and returns the body (null when empty). */
-    JsonNode exchange(HttpMethod method, String path, Object body) {
+    public JsonNode exchange(HttpMethod method, String path, Object body) {
         MvcTestResult result = switch (method.name()) {
             case "GET" -> api.get(path, accessToken);
             case "POST" -> api.post(path, accessToken, body);
@@ -135,7 +135,7 @@ final class ApiRecorder {
     }
 
     /** Compares the scenario with mobile/test/fixtures/api/{name}.json, or writes it when updating. */
-    void finish(String name, String about) throws IOException {
+    public void finish(String name, String about) throws IOException {
         ObjectNode scenario = JsonNodeFactory.instance.objectNode();
         scenario.put("about", about);
         scenario.put("regenerate", REGENERATE);

@@ -31,7 +31,7 @@ void main() {
       ],
     };
     var view = backend.serveTraining(workout: workout);
-    backend.handlers['PATCH /api/v1/workouts/$workoutId/exercises/entry-0'] =
+    backend.handlers['PATCH /api/v1/workouts/$workoutId/exercises/${pushEntryId(0)}'] =
         (request) {
           final body = request.body! as Map;
           final n = body['warmupSets'] as int;
@@ -57,8 +57,10 @@ void main() {
           view = {...view, 'exercises': list};
           return FakeBackend.json(200, view);
         };
-    backend.handlers['PATCH /api/v1/exercises/exercise-0'] = (_) =>
-        FakeBackend.json(200, <String, Object?>{});
+    backend
+        .handlers['PATCH /api/v1/exercises/${pushExercise(0)['exerciseId']}'] = (
+      _,
+    ) => FakeBackend.json(200, <String, Object?>{});
     await tester.pumpApp(
       backend: backend,
       overrides: [
@@ -107,7 +109,8 @@ void main() {
       final patch = backend.requests
           .where(
             (r) =>
-                r.key == 'PATCH /api/v1/workouts/$workoutId/exercises/entry-0',
+                r.key ==
+                'PATCH /api/v1/workouts/$workoutId/exercises/${pushEntryId(0)}',
           )
           .single;
       expect(patch.body, {'plannedSets': 8, 'warmupSets': 4});
@@ -153,7 +156,11 @@ void main() {
       expect(find.widgetWithText(Chip, '25'), findsOneWidget);
       expect(find.widgetWithText(Chip, '15'), findsOneWidget);
       final patch = backend.requests
-          .where((r) => r.key == 'PATCH /api/v1/exercises/exercise-0')
+          .where(
+            (r) =>
+                r.key ==
+                'PATCH /api/v1/exercises/${pushExercise(0)['exerciseId']}',
+          )
           .single;
       expect(patch.body, {'barLoad': 18.2});
     },

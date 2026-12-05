@@ -157,7 +157,7 @@ void main() {
     test('a timed set counts as a set but adds no volume', () {
       final view = OverviewMath.logSet(
         _recording(['TIME']),
-        entryId: 'entry-0',
+        entryId: pushEntryId(0),
         setNo: 1,
         setId: 'timed',
         seconds: 45,
