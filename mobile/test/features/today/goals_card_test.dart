@@ -6,6 +6,7 @@ import 'package:relentless/routing/app_routes.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/today/edit_today_screen.dart';
+import 'package:relentless/features/today/goals_card.dart';
 import 'package:relentless/features/today/goals_data.dart';
 import 'package:relentless/features/today/metric_tiles.dart';
 import 'package:relentless/features/trends/goals_section.dart';
