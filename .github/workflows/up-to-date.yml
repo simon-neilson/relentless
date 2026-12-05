@@ -1,0 +1,71 @@
+# Keeps pull requests that are set to merge themselves up to date with main, so each one is
+# tested against the main it will land on (code review of 5 Dec 2026, second pass, concern 1).
+#
+# main requires a pull request to be up to date before it merges. Whenever main moves, this
+# merges main into every open pull request that has auto-merge on (and Dependabot's), then runs
+# CI on the result. An update made with this workflow's token doesn't start CI by itself, so the
+# run is started here by hand, telling CI which commit of main to compare with so it still checks
+# only the parts the pull request changes. A pull request that conflicts with main is left for
+# whoever owns it. See infra/README.md, "Merging".
+
+name: Up to date
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+# Only the newest main matters: a newer push replaces a run still going.
+concurrency:
+  group: up-to-date
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: Update pull requests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Merge main into pull requests set to merge, and check them again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          main=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          gh api "repos/$REPO/pulls?state=open&per_page=100" --jq \
+            ".[] | select(.draft == false and .head.repo.full_name == \"$REPO\"
+                          and (.auto_merge != null or .user.login == \"dependabot[bot]\"))
+                 | [.number, .head.ref, .head.sha] | @tsv" > waiting.tsv
+          if [ ! -s waiting.tsv ]; then
+            echo "No pull request is waiting to merge." >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          # fd 3, so no command in the loop can read the list from stdin.
+          while IFS=$'\t' read -r -u 3 number branch head; do
+            behind=$(gh api "repos/$REPO/compare/$main...$head" --jq .behind_by)
+            if [ "$behind" = 0 ]; then
+              echo "- #$number is up to date." >> "$GITHUB_STEP_SUMMARY"; continue
+            fi
+            if ! gh api -X PUT "repos/$REPO/pulls/$number/update-branch" \
+                -f expected_head_sha="$head" > /dev/null 2>update.err; then
+              echo "- #$number wasn't updated: $(head -c 200 update.err)" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            # The update is made in the background: wait for the new head.
+            new="$head"
+            for _ in $(seq 1 30); do
+              new=$(gh api "repos/$REPO/pulls/$number" --jq .head.sha)
+              [ "$new" != "$head" ] && break
+              sleep 2
+            done
+            if [ "$new" = "$head" ]; then
+              echo "- #$number: the update didn't arrive in time; the next push to main tries again." >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            gh workflow run ci.yml --ref "$branch" -f base="$main"
+            echo "- #$number: merged main ($behind behind) and started CI." >> "$GITHUB_STEP_SUMMARY"
+          done 3< waiting.tsv
