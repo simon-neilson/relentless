@@ -304,6 +304,7 @@ function Favourites({ chat }: { chat: LogChat }) {
   const list = (favourites.data ?? []).slice(0, MAX_FAVOURITES);
   if (!list.length) return null;
   const entryOf = (f: Favourite) => (f.kind === 'food' ? onDay.data?.get(f.id) : undefined);
+  const entryIdOf = (f: Favourite) => entryOf(f)?.entryId;
   const run = async (favourite: Favourite, work: () => Promise<void>) => {
     setMenu(null);
     setSetting(null);
@@ -388,12 +389,12 @@ function Favourites({ chat }: { chat: LogChat }) {
           <button type="button" role="menuitem" onClick={() => tap(menu)}>
             Add one more
           </button>
-          {entryOf(menu) && (
+          {entryIdOf(menu) && (
             <button
               type="button"
               role="menuitem"
               className={styles.danger}
-              onClick={() => void run(menu, () => chat.removeOne(menu, entryOf(menu)!.entryId))}
+              onClick={() => void run(menu, () => chat.removeOne(menu, entryIdOf(menu)!))}
             >
               Delete today’s {menu.name.toLowerCase()}
             </button>
@@ -410,8 +411,8 @@ function Favourites({ chat }: { chat: LogChat }) {
           current={entryOf(setting)}
           onLog={(amount) => void run(setting, () => chat.logOne(setting, amount))}
           onDelete={
-            entryOf(setting)
-              ? () => void run(setting, () => chat.removeOne(setting, entryOf(setting)!.entryId))
+            entryIdOf(setting)
+              ? () => void run(setting, () => chat.removeOne(setting, entryIdOf(setting)!))
               : undefined
           }
           onCancel={() => setSetting(null)}
