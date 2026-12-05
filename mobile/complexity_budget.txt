@@ -51,9 +51,6 @@ lib/features/train/planned_exercise_card.dart PlannedExerciseCard::build 15 208
 lib/features/train/plates_sheet.dart _PlatesSheet::build 22 177
 lib/features/train/rest_done_view.dart _RestDoneState::build 11 134
 lib/features/train/session_burns.dart followSessionBurns 18 44
-lib/features/train/watch_link.dart WatchOps::_apply 48 118
-lib/features/train/watch_link.dart WatchOps::_figures 17 10
-lib/features/train/watch_link.dart watchStartList 18 31
 lib/routing/app_router.dart _redirect 26 41
 lib/theme/app_theme.dart AppTheme::dark 4 136
 lib/ui/markdown_text.dart MarkdownText::_block 16 35
