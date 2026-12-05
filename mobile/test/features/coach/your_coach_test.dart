@@ -61,7 +61,13 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).last,
       );
-      expect(find.text('What each briefing and review contains'), findsOne);
+      expect(
+        find.text(
+          'What the daily briefing, weekly review and session review contain '
+          "and how they're laid out",
+        ),
+        findsOne,
+      );
     });
 
     testWidgets('a written section shows its status, text and last change', (

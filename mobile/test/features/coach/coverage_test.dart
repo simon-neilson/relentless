@@ -65,21 +65,21 @@ void main() {
   group('overview (FR-CTX-10)', () {
     testWidgets('each card has a coverage meter in words', (tester) async {
       final backend = FakeBackend();
-      // Goals & phases: two of four core items covered is 4 of 11.
+      // Goals & phases: two of three core items covered is 4 of 9.
       final goals = backend.checklists.putIfAbsent(
         backend.sections[1]['id']! as String,
         () => [],
       );
-      expect(goals, hasLength(7));
+      expect(goals, hasLength(6));
       goals[0]['status'] = 'COVERED';
       goals[1]['status'] = 'COVERED';
 
       await openYourCoach(tester, backend: backend);
 
-      expect(find.text('36% covered · 2 of 4 must-haves'), findsOneWidget);
-      expect(find.text('0% covered · 0 of 2 must-haves'), findsWidgets);
+      expect(find.text('44% covered · 2 of 3 must-haves'), findsOneWidget);
+      expect(find.text('0% covered · 0 of 3 must-haves'), findsWidgets);
       expect(
-        find.bySemanticsLabel(RegExp('36% covered · 2 of 4 must-haves')),
+        find.bySemanticsLabel(RegExp('44% covered · 2 of 3 must-haves')),
         findsOneWidget,
       );
     });
@@ -253,7 +253,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        backend.sentTo('DELETE $_coverage/$sectionId/items/own_2'),
+        backend.sentTo('DELETE $_coverage/$sectionId/items/own_000000000001'),
         hasLength(1),
       );
       expect(find.text('Race day plan'), findsNothing);

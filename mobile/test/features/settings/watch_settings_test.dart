@@ -8,6 +8,7 @@ import 'package:relentless/features/train/watch_link.dart';
 import 'package:relentless/features/train/watch_settings.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/fake_backend.dart';
 import '../../helpers/fake_rest_alerts.dart';
 import '../../helpers/goldens.dart';
 
@@ -40,6 +41,9 @@ void main() {
     tester.usePhoneScreen();
     await tester.pumpApp(
       store: store,
+      // A new account has the link on (watch.enabled); off is the person's
+      // choice.
+      backend: linkOn ? null : FakeBackend(settings: {'watch.enabled': false}),
       overrides: [
         restAlertsProvider.overrideWithValue(FakeRestAlerts()),
         if (linkOn) watchEnabledProvider.overrideWith(_LinkOn.new),
