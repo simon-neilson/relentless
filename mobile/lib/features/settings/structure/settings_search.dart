@@ -116,32 +116,18 @@ List<SettingsHit> searchSettings(List<SettingsEntry> entries, String query) {
 }
 
 SettingsHit? _match(SettingsEntry entry, List<String> words) {
-  final name = searchWords(entry.name);
-  final also = [for (final a in entry.also) searchWords(a)];
-  final place = searchWords(entry.place);
-  final description = searchWords(entry.description ?? '');
+  final fields = (
+    name: searchWords(entry.name),
+    also: [for (final a in entry.also) searchWords(a)],
+    place: searchWords(entry.place),
+    description: searchWords(entry.description ?? ''),
+  );
   var worst = 0;
   String? alsoWord;
   for (final (i, word) in words.indexed) {
-    final int tier;
-    int? alsoIndex;
-    if (name.any((w) => w.startsWith(word))) {
-      tier = i == 0 && name.first.startsWith(word) ? 0 : 1;
-    } else if ((alsoIndex = _alsoMatch(also, (w) => w.startsWith(word))) !=
-        null) {
-      tier = 2;
-    } else if (place.any((w) => w.startsWith(word))) {
-      tier = 3;
-    } else if (description.any((w) => w.startsWith(word))) {
-      tier = 4;
-    } else if (word.length >= 4 && name.any((w) => _nearPrefix(word, w))) {
-      tier = 1;
-    } else if (word.length >= 4 &&
-        (alsoIndex = _alsoMatch(also, (w) => _nearPrefix(word, w))) != null) {
-      tier = 2;
-    } else {
-      return null;
-    }
+    final found = _wordTier(word, first: i == 0, fields);
+    if (found == null) return null;
+    final (tier, alsoIndex) = found;
     if (alsoIndex != null) alsoWord ??= entry.also[alsoIndex];
     if (tier > worst) worst = tier;
   }
@@ -154,6 +140,32 @@ SettingsHit? _match(SettingsEntry entry, List<String> words) {
     marks,
     alsoWord: worst == 2 ? alsoWord : null,
   );
+}
+
+/// An entry's words, by field.
+typedef _Fields = ({
+  List<String> name,
+  List<List<String>> also,
+  List<String> place,
+  List<String> description,
+});
+
+/// How well one typed [word] matches: its tier, and the also-called phrase
+/// it matched, if any; null when it matches nothing.
+(int, int?)? _wordTier(String word, _Fields fields, {required bool first}) {
+  bool starts(String w) => w.startsWith(word);
+  bool near(String w) => _nearPrefix(word, w);
+  final name = fields.name;
+  if (name.any(starts)) {
+    return (first && name.first.startsWith(word) ? 0 : 1, null);
+  }
+  if (_alsoMatch(fields.also, starts) case final index?) return (2, index);
+  if (fields.place.any(starts)) return (3, null);
+  if (fields.description.any(starts)) return (4, null);
+  if (word.length < 4) return null;
+  if (name.any(near)) return (1, null);
+  if (_alsoMatch(fields.also, near) case final index?) return (2, index);
+  return null;
 }
 
 /// The first also-called phrase with a word that [matches], or null.

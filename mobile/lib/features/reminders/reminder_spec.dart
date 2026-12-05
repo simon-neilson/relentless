@@ -247,15 +247,6 @@ List<ReminderSpec> buildReminderSpecs(
   String? today,
 }) {
   final details = settings.lockScreenDetails;
-  // The logging nudge follows logging unless the user set it (FR-NOT-01).
-  final evening =
-      settings.eveningEnabled &&
-      (settings.eveningSetByUser || (facts?.foodLoggedRecently ?? true));
-  // Without it, a goal nudge, unless the user switched the nudge off.
-  final goal =
-      !evening && (settings.eveningEnabled || !settings.eveningSetByUser)
-      ? facts?.goalNudge
-      : null;
   return [
     if (settings.morningEnabled)
       ReminderSpec(
@@ -266,6 +257,29 @@ List<ReminderSpec> buildReminderSpecs(
         channelName: l10n.reminderMorningChannel,
         showOnLockScreen: details,
       ),
+    ..._eveningSpecs(settings, l10n, facts),
+    if (facts != null) ..._factSpecs(settings, l10n, facts),
+    if (own != null) ..._ownSpecs(own, l10n, details: details, today: today),
+  ];
+}
+
+/// The logging nudge, or in its place a goal nudge.
+List<ReminderSpec> _eveningSpecs(
+  ReminderSettings settings,
+  AppLocalizations l10n,
+  ReminderFacts? facts,
+) {
+  final details = settings.lockScreenDetails;
+  // The logging nudge follows logging unless the user set it (FR-NOT-01).
+  final evening =
+      settings.eveningEnabled &&
+      (settings.eveningSetByUser || (facts?.foodLoggedRecently ?? true));
+  // Without it, a goal nudge, unless the user switched the nudge off.
+  final goal =
+      !evening && (settings.eveningEnabled || !settings.eveningSetByUser)
+      ? facts?.goalNudge
+      : null;
+  return [
     if (evening)
       ReminderSpec(
         kind: ReminderKind.evening,
@@ -287,9 +301,18 @@ List<ReminderSpec> buildReminderSpecs(
         showOnLockScreen: details,
         repeats: false,
       ),
-    if (settings.measurementsEnabled &&
-        facts != null &&
-        facts.dueMeasurements.isNotEmpty)
+  ];
+}
+
+/// The measurement and unlogged-day reminders, which need [facts].
+List<ReminderSpec> _factSpecs(
+  ReminderSettings settings,
+  AppLocalizations l10n,
+  ReminderFacts facts,
+) {
+  final details = settings.lockScreenDetails;
+  return [
+    if (settings.measurementsEnabled && facts.dueMeasurements.isNotEmpty)
       ReminderSpec(
         kind: ReminderKind.measurements,
         minuteOfDay: settings.measurementsMinute,
@@ -303,7 +326,7 @@ List<ReminderSpec> buildReminderSpecs(
         showOnLockScreen: details,
         skipToday: facts.measuredToday,
       ),
-    if (settings.unloggedEnabled && facts != null && facts.unloggedDays > 0)
+    if (settings.unloggedEnabled && facts.unloggedDays > 0)
       ReminderSpec(
         kind: ReminderKind.unlogged,
         minuteOfDay: settings.unloggedMinute,
@@ -315,29 +338,37 @@ List<ReminderSpec> buildReminderSpecs(
         showOnLockScreen: details,
         repeats: false,
       ),
-    if (own != null)
-      for (final (slot, reminder) in own.reminders.indexed)
-        if (reminder.days.isNotEmpty)
-          ReminderSpec(
-            kind: ReminderKind.custom,
-            slot: slot,
-            minuteOfDay: reminder.minuteOfDay,
-            days: reminder.days.length == 7 ? const {} : reminder.days,
-            title: reminder.name,
-            body: switch (reminder.tied ? reminder.tie : null) {
-              OwnReminderTie.habit => l10n.reminderOwnHabitBody,
-              OwnReminderTie.session => l10n.reminderOwnSessionBody,
-              OwnReminderTie.goal => l10n.reminderOwnGoalBody,
-              null => l10n.reminderOwnBody,
-            },
-            channelName: l10n.reminderOwnChannel,
-            showOnLockScreen: details,
-            route: ownReminderRoute(reminder),
-            label: reminder.name,
-            skipToday: reminder.done && today != null && own.date == today,
-          ),
   ];
 }
+
+/// The user's own reminders, after the built-in ones (FR-NOT-03).
+List<ReminderSpec> _ownSpecs(
+  OwnReminders own,
+  AppLocalizations l10n, {
+  required bool details,
+  required String? today,
+}) => [
+  for (final (slot, reminder) in own.reminders.indexed)
+    if (reminder.days.isNotEmpty)
+      ReminderSpec(
+        kind: ReminderKind.custom,
+        slot: slot,
+        minuteOfDay: reminder.minuteOfDay,
+        days: reminder.days.length == 7 ? const {} : reminder.days,
+        title: reminder.name,
+        body: switch (reminder.tied ? reminder.tie : null) {
+          OwnReminderTie.habit => l10n.reminderOwnHabitBody,
+          OwnReminderTie.session => l10n.reminderOwnSessionBody,
+          OwnReminderTie.goal => l10n.reminderOwnGoalBody,
+          null => l10n.reminderOwnBody,
+        },
+        channelName: l10n.reminderOwnChannel,
+        showOnLockScreen: details,
+        route: ownReminderRoute(reminder),
+        label: reminder.name,
+        skipToday: reminder.done && today != null && own.date == today,
+      ),
+];
 
 /// Where tapping one of the user's own reminders goes: Log with the habit
 /// ready to tick, the session in Train, or the goal on Today. Tied to

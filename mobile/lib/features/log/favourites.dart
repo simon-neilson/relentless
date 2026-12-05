@@ -489,26 +489,7 @@ class _FoodAmountSheetState extends State<FoodAmountSheet> {
     final food = widget.food;
     final unit = food.measure?.unit;
     final serve = food.serveInWords;
-    final field = TextField(
-      key: const ValueKey('foodAmount'),
-      controller: _amount,
-      autofocus: !_inServes,
-      textAlign: _inServes ? TextAlign.center : TextAlign.start,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      textInputAction: TextInputAction.done,
-      onChanged: (_) => setState(() {}),
-      onSubmitted: (_) => _save(),
-      decoration: InputDecoration(
-        labelText: _inServes
-            ? l10n.logFoodAmountServes
-            : switch (food.measure) {
-                FoodMeasure.grams => l10n.logFoodAmountGrams,
-                FoodMeasure.millilitres => l10n.logFoodAmountMillilitres,
-                _ => l10n.logFoodAmountPieces,
-              },
-        suffixText: _inServes ? null : unit,
-      ),
-    );
+    final field = _field(l10n, food, unit);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -548,28 +529,7 @@ class _FoodAmountSheetState extends State<FoodAmountSheet> {
                 ),
               ],
               const SizedBox(height: TokenSpace.s16),
-              if (_inServes)
-                Row(
-                  children: [
-                    IconButton.outlined(
-                      key: const ValueKey('foodAmountFewer'),
-                      tooltip: l10n.logFoodAmountFewer,
-                      onPressed: () => _step(-1),
-                      icon: const Icon(LucideIcons.minus),
-                    ),
-                    const SizedBox(width: TokenSpace.s12),
-                    Expanded(child: field),
-                    const SizedBox(width: TokenSpace.s12),
-                    IconButton.outlined(
-                      key: const ValueKey('foodAmountMore'),
-                      tooltip: l10n.logFoodAmountMore,
-                      onPressed: () => _step(1),
-                      icon: const Icon(LucideIcons.plus),
-                    ),
-                  ],
-                )
-              else
-                field,
+              if (_inServes) _servesRow(l10n, field) else field,
               if (widget.entry?.entryId != null) ...[
                 const SizedBox(height: TokenSpace.s8),
                 TextButton(
@@ -593,4 +553,46 @@ class _FoodAmountSheetState extends State<FoodAmountSheet> {
       ],
     );
   }
+
+  Widget _field(AppLocalizations l10n, Favourite food, String? unit) =>
+      TextField(
+        key: const ValueKey('foodAmount'),
+        controller: _amount,
+        autofocus: !_inServes,
+        textAlign: _inServes ? TextAlign.center : TextAlign.start,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        textInputAction: TextInputAction.done,
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => _save(),
+        decoration: InputDecoration(
+          labelText: _inServes
+              ? l10n.logFoodAmountServes
+              : switch (food.measure) {
+                  FoodMeasure.grams => l10n.logFoodAmountGrams,
+                  FoodMeasure.millilitres => l10n.logFoodAmountMillilitres,
+                  _ => l10n.logFoodAmountPieces,
+                },
+          suffixText: _inServes ? null : unit,
+        ),
+      );
+
+  Widget _servesRow(AppLocalizations l10n, Widget field) => Row(
+    children: [
+      IconButton.outlined(
+        key: const ValueKey('foodAmountFewer'),
+        tooltip: l10n.logFoodAmountFewer,
+        onPressed: () => _step(-1),
+        icon: const Icon(LucideIcons.minus),
+      ),
+      const SizedBox(width: TokenSpace.s12),
+      Expanded(child: field),
+      const SizedBox(width: TokenSpace.s12),
+      IconButton.outlined(
+        key: const ValueKey('foodAmountMore'),
+        tooltip: l10n.logFoodAmountMore,
+        onPressed: () => _step(1),
+        icon: const Icon(LucideIcons.plus),
+      ),
+    ],
+  );
 }
