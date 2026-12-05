@@ -81,7 +81,7 @@ fun step(figures: Figures, field: Field, clicks: Int, exercise: Exercise): Figur
 
 /**
  * One set (FR-WATCH-03): the exercise, which set of how many, last time's same set, and its figures
- * large, in the target colour until touched. A click of the bezel or crown moves the ringed figure
+ * large, in the target colour until touched, with reps ringed first. A click of the bezel or crown moves the ringed figure
  * one step (a rep, or the exercise's weight step), and a faint arc at the right edge says so. A
  * swipe up opens the exercise's next set and a swipe down its previous one ([onSwipe] +1 or −1),
  * with a dot for each of its sets at the left edge; a set already logged can be changed and saved. A tap rings another figure; tapping the ringed one, or pressing and holding any, opens the
@@ -104,7 +104,8 @@ fun SetScreen(
     val fields = remember(exercise.id) { fieldsOf(exercise) }
     var figures by remember(exercise.id, set.setNo, target) { mutableStateOf(target) }
     var touched by remember(exercise.id, set.setNo, target) { mutableStateOf(false) }
-    var ringed by remember(exercise.id, set.setNo) { mutableStateOf(fields.firstOrNull()) }
+    // Reps are ringed first, where the set has them: the figure that changes most from set to set.
+    var ringed by remember(exercise.id, set.setNo) { mutableStateOf(fields.firstOrNull { it == Field.REPS } ?: fields.firstOrNull()) }
     var pad by remember(exercise.id, set.setNo) { mutableStateOf<Field?>(null) }
     // The timer: when it started, and the time it aims for, if any.
     var timerFrom by remember(exercise.id, set.setNo) { mutableStateOf(timerStartedAt) }

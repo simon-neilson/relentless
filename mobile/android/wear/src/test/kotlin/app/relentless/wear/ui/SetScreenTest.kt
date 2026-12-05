@@ -68,7 +68,7 @@ class SetScreenTest {
         rule.onNodeWithText("Logged").assertExists()
         turn(1)
         rule.onNodeWithText("Save").performClick()
-        assertEquals(62.5, logged!!.load!!, 1e-9)
+        assertEquals(9, logged!!.reps)
     }
 
     private fun turn(clicks: Int) = repeat(kotlin.math.abs(clicks)) {
@@ -82,10 +82,11 @@ class SetScreenTest {
     @Test
     fun eachClickOfTheBezelIsOneStep() {
         show()
-        turn(2)
-        // A tap rings reps: each click is one rep.
-        rule.onNodeWithText("8").performClick()
+        // Reps are ringed first: each click is one rep.
         turn(-3)
+        // A tap rings the weight: each click is the weight step.
+        rule.onNodeWithText("60").performClick()
+        turn(2)
         rule.onNodeWithText("Done").performClick()
         assertEquals(65.0, logged!!.load!!, 1e-9)
         assertEquals(5, logged!!.reps)
@@ -94,6 +95,8 @@ class SetScreenTest {
     @Test
     fun tappingTheRingedFigureOpensThePadWithTheFigureAsItIs() {
         show()
+        // The first tap rings the weight, the second opens its pad.
+        rule.onNodeWithText("60").performClick()
         rule.onNodeWithText("60").performClick()
         rule.onNodeWithText("Now 60 kg").assertExists()
         rule.onNodeWithText("7").performClick()
@@ -107,6 +110,7 @@ class SetScreenTest {
     @Test
     fun theCrossClosesThePadLeavingTheFigure() {
         show()
+        rule.onNodeWithText("60").performClick()
         rule.onNodeWithText("60").performClick()
         rule.onNodeWithText("9").performClick()
         rule.onNodeWithText("✕").performClick()
@@ -137,6 +141,6 @@ class SetScreenTest {
         rule.waitForIdle()
         turn(3)
         rule.onNodeWithText("Done").performClick()
-        assertEquals(7.5, logged!!.load ?: 0.0, 1e-9)
+        assertEquals(3, logged!!.reps)
     }
 }
