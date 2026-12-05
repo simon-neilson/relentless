@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../features/log/day_data.dart';
+import '../../features/log/favourites.dart';
+import '../../features/log/library_screen.dart';
 import '../../features/log/log_settings.dart';
 import '../../features/settings/structure/catalog_settings.dart';
 import '../../features/today/goals_data.dart';
@@ -107,6 +109,7 @@ class ChangeCheck extends Notifier<DateTime?> {
       ref.read(goalsChangedProvider.notifier).changed();
     }
     if (kinds.contains('setting')) _reloadSettings();
+    if (kinds.any(libraryKinds.contains)) _reloadLibrary();
     if (!kinds.any(trainingKinds.contains)) return;
     ref.invalidate(nextSessionProvider);
     final live = ref.read(liveSessionProvider.notifier);
@@ -126,6 +129,7 @@ class ChangeCheck extends Notifier<DateTime?> {
     ref.read(entriesChangedProvider.notifier).changed();
     ref.read(goalsChangedProvider.notifier).changed();
     _reloadSettings();
+    _reloadLibrary();
     ref.invalidate(nextSessionProvider);
     if (ref.read(liveSessionProvider).view?['id'] case final String id) {
       await ref.read(liveSessionProvider.notifier).changedElsewhere(id);
@@ -139,6 +143,20 @@ class ChangeCheck extends Notifier<DateTime?> {
       ..invalidate(trainingSettingsProvider)
       ..invalidate(plateSettingsProvider);
   }
+
+  /// Foods, meals and activities saved to the library, and the chips made
+  /// from them.
+  void _reloadLibrary() {
+    ref
+      ..invalidate(libraryFoodsProvider)
+      ..invalidate(libraryMealsProvider)
+      ..invalidate(libraryActivitiesProvider)
+      ..invalidate(librarySuggestionsProvider)
+      ..invalidate(favouritesProvider);
+  }
+
+  /// Kinds for library items.
+  static const libraryKinds = {'foodItem', 'meal', 'activityItem'};
 
   /// Kinds the feed names (the server's `sync_change.kind`) for gym
   /// sessions and what's planned.

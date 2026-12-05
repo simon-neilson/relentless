@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/core/sync/change_check.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/log/library_screen.dart';
 import 'package:relentless/features/log/measurement_types_screen.dart';
@@ -80,6 +84,40 @@ void main() {
       // With the version it was made from (FR-SYNC-05).
       expect(sent['expectedVersion'], 1);
       expect(find.text('380 kcal per serving'), findsOneWidget);
+    });
+
+    testWidgets('a food changed on another device shows here (FR-SYNC-03)', (
+      tester,
+    ) async {
+      final log = await openFromMenu(
+        tester,
+        'Your library',
+        prepare: withLibrary,
+      );
+      final food = log.libraryFoods.single;
+      expect(find.text('350 kcal per serving'), findsOneWidget);
+
+      // The web changes it, and the change check names it.
+      food
+        ..['kcal'] = 360
+        ..['version'] = 2;
+      log.backend.syncChanges.add({
+        'kind': 'foodItem',
+        'id': food['id'],
+        'version': 9,
+        'deleted': false,
+      });
+      final changes = ProviderScope.containerOf(
+        tester.element(find.byType(LibraryScreen)),
+      ).read(changeCheckProvider.notifier);
+      for (var i = 0; i < 2; i++) {
+        unawaited(changes.check(now: true));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.settle();
+
+      expect(find.text('360 kcal per serving'), findsOneWidget);
     });
 
     testWidgets('a food changed on another device first is kept', (
