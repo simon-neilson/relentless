@@ -11512,13 +11512,18 @@
               "null"
             ]
           },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          },
           "workoutExerciseId": {
             "format": "uuid",
             "type": "string"
           }
         },
         "required": [
-          "setNo"
+          "setNo",
+          "version"
         ],
         "type": "object"
       },

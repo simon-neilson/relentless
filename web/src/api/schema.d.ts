@@ -9404,6 +9404,8 @@ export interface components {
             /** Format: int32 */
             setNo: number;
             value?: number | null;
+            /** Format: int64 */
+            version: number;
             /** Format: uuid */
             workoutExerciseId?: string;
         };

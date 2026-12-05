@@ -113,6 +113,7 @@ export default function ExercisePage() {
         count: s.count,
         value: s.value,
         rpe: s.rpe,
+        version: s.version,
       },
       context(session),
     );

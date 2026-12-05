@@ -18,6 +18,7 @@ class HistorySet {
     this.rpe,
     required this.setNo,
     this.value,
+    required this.version,
     this.workoutExerciseId,
     this.additionalProperties = const {},
   });
@@ -50,6 +51,7 @@ class HistorySet {
     rpe: json.containsKey("rpe") ? json["rpe"] as num? : null,
     setNo: json["setNo"] as int,
     value: json.containsKey("value") ? json["value"] as num? : null,
+    version: json["version"] as int,
     workoutExerciseId: json.containsKey("workoutExerciseId")
         ? json["workoutExerciseId"] as String
         : null,
@@ -85,6 +87,8 @@ class HistorySet {
 
   final num? value;
 
+  final int version;
+
   final String? workoutExerciseId;
 
   static const _knownKeys = <String>{
@@ -101,6 +105,7 @@ class HistorySet {
     "rpe",
     "setNo",
     "value",
+    "version",
     "workoutExerciseId",
   };
 
@@ -122,6 +127,7 @@ class HistorySet {
     if (this.rpe != null) "rpe": this.rpe,
     "setNo": this.setNo,
     if (this.value != null) "value": this.value,
+    "version": this.version,
     if (this.workoutExerciseId != null)
       "workoutExerciseId": this.workoutExerciseId,
   };

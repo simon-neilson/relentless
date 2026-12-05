@@ -134,6 +134,7 @@ public final class ReportApi {
      * null (FR-TRN-40).
      *
      * @param rpe how hard it was, as RPE (FR-TRN-12); null when no effort was given
+     * @param version the set's version (FR-SYNC-02): send it back as expectedVersion with a change
      */
     public record HistorySet(
             UUID id,
@@ -149,7 +150,8 @@ public final class ReportApi {
             @Schema(nullable = true) BigDecimal value,
             @Schema(nullable = true) BigDecimal rpe,
             @Schema(nullable = true) BigDecimal enteredAmount,
-            WeightUnit enteredUnit) {}
+            WeightUnit enteredUnit,
+            long version) {}
 
     /**
      * A set of weight and reps, with where it was done so it can be opened (FR-TRN-48).
