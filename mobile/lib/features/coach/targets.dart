@@ -118,66 +118,10 @@ class _TargetsPanelState extends ConsumerState<TargetsPanel> {
   }
 
   Future<void> _open(Target target) async {
-    final l10n = AppLocalizations.of(context);
     final action = await showAppSheet<String>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(TokenSpace.s18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(target.summary ?? '', style: TokenText.title),
-                    if ((target.rationale ?? '').isNotEmpty) ...[
-                      const SizedBox(height: TokenSpace.s4),
-                      Text(
-                        target.rationale!,
-                        style: TokenText.bodyS.copyWith(
-                          color: TokenColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (target.status != TargetStatus.confirmed)
-                ListTile(
-                  leading: const Icon(LucideIcons.circleCheck),
-                  title: Text(l10n.targetConfirm),
-                  onTap: () => Navigator.pop(context, 'confirm'),
-                ),
-              ListTile(
-                leading: const Icon(LucideIcons.pencil),
-                title: Text(l10n.targetEdit),
-                onTap: () => Navigator.pop(context, 'edit'),
-              ),
-              if (target.status == TargetStatus.proposed)
-                ListTile(
-                  leading: const Icon(LucideIcons.x),
-                  title: Text(l10n.targetReject),
-                  onTap: () => Navigator.pop(context, 'reject'),
-                ),
-              if (target.status == TargetStatus.confirmed)
-                ListTile(
-                  leading: const Icon(LucideIcons.archive),
-                  title: Text(l10n.targetRetire),
-                  onTap: () => Navigator.pop(context, 'retire'),
-                ),
-              ListTile(
-                leading: const Icon(LucideIcons.trash2),
-                title: Text(l10n.targetDelete),
-                onTap: () => Navigator.pop(context, 'delete'),
-              ),
-            ],
-          ),
-        ),
-      ),
+      builder: (context) => _actionSheet(context, target),
     );
     if (action == null || !mounted) return;
     final id = target.id!;
@@ -198,33 +142,80 @@ class _TargetsPanelState extends ConsumerState<TargetsPanel> {
       case 'delete':
         await _send(() => _api.deleteContextTargetsById(id: id));
       case 'edit':
-        final edited = await showDialog<_TargetFields>(
-          context: context,
-          builder: (_) => _TargetDialog(target: target),
-        );
-        if (edited == null) return;
-        await _send(
-          () => _api.patchContextTargetsById(
-            id: id,
-            body: UpdateTargetRequest(
-              expectedVersion: version,
-              name: edited.name,
-              comparator: UpdateTargetRequestComparator.fromJson(
-                edited.comparator,
-              ),
-              value: edited.value,
-              valueHigh: edited.valueHigh,
-              unit: edited.unit,
-              cadence: UpdateTargetRequestCadence.fromJson(edited.cadence),
-              validity: Validity(from: target.validFrom, to: edited.validTo),
-              // Saving an edit to a suggestion confirms it.
-              status: target.status == TargetStatus.proposed
-                  ? UpdateTargetRequestStatus.confirmed
-                  : null,
-            ),
-          ),
-        );
+        await _edit(target);
     }
+  }
+
+  Widget _actionSheet(BuildContext context, Target target) {
+    final l10n = AppLocalizations.of(context);
+    Widget action(IconData icon, String title, String value) => ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      onTap: () => Navigator.pop(context, value),
+    );
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _sheetHeader(target),
+            if (target.status != TargetStatus.confirmed)
+              action(LucideIcons.circleCheck, l10n.targetConfirm, 'confirm'),
+            action(LucideIcons.pencil, l10n.targetEdit, 'edit'),
+            if (target.status == TargetStatus.proposed)
+              action(LucideIcons.x, l10n.targetReject, 'reject'),
+            if (target.status == TargetStatus.confirmed)
+              action(LucideIcons.archive, l10n.targetRetire, 'retire'),
+            action(LucideIcons.trash2, l10n.targetDelete, 'delete'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sheetHeader(Target target) => Padding(
+    padding: const EdgeInsets.all(TokenSpace.s18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(target.summary ?? '', style: TokenText.title),
+        if ((target.rationale ?? '').isNotEmpty) ...[
+          const SizedBox(height: TokenSpace.s4),
+          Text(
+            target.rationale!,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Future<void> _edit(Target target) async {
+    final edited = await showDialog<_TargetFields>(
+      context: context,
+      builder: (_) => _TargetDialog(target: target),
+    );
+    if (edited == null) return;
+    await _send(
+      () => _api.patchContextTargetsById(
+        id: target.id!,
+        body: UpdateTargetRequest(
+          expectedVersion: target.version ?? 1,
+          name: edited.name,
+          comparator: UpdateTargetRequestComparator.fromJson(edited.comparator),
+          value: edited.value,
+          valueHigh: edited.valueHigh,
+          unit: edited.unit,
+          cadence: UpdateTargetRequestCadence.fromJson(edited.cadence),
+          validity: Validity(from: target.validFrom, to: edited.validTo),
+          // Saving an edit to a suggestion confirms it.
+          status: target.status == TargetStatus.proposed
+              ? UpdateTargetRequestStatus.confirmed
+              : null,
+        ),
+      ),
+    );
   }
 
   @override
@@ -449,26 +440,7 @@ class _TargetDialogState extends State<_TargetDialog> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(labelText: l10n.targetName),
             ),
-            DropdownButtonFormField<String>(
-              initialValue: _comparator,
-              decoration: InputDecoration(labelText: l10n.targetComparator),
-              items: [
-                DropdownMenuItem(
-                  value: 'AT_LEAST',
-                  child: Text(l10n.targetAtLeast),
-                ),
-                DropdownMenuItem(
-                  value: 'AT_MOST',
-                  child: Text(l10n.targetAtMost),
-                ),
-                DropdownMenuItem(value: 'EQUAL', child: Text(l10n.targetEqual)),
-                DropdownMenuItem(
-                  value: 'BETWEEN',
-                  child: Text(l10n.targetBetween),
-                ),
-              ],
-              onChanged: (v) => setState(() => _comparator = v ?? _comparator),
-            ),
+            _comparatorField(l10n),
             TextField(
               controller: _value,
               onChanged: changed,
@@ -493,46 +465,10 @@ class _TargetDialogState extends State<_TargetDialog> {
               onChanged: changed,
               decoration: InputDecoration(labelText: l10n.targetUnit),
             ),
-            DropdownButtonFormField<String>(
-              initialValue: _cadence,
-              decoration: InputDecoration(labelText: l10n.targetCadence),
-              items: [
-                DropdownMenuItem(value: 'DAILY', child: Text(l10n.targetDaily)),
-                DropdownMenuItem(
-                  value: 'WEEKLY',
-                  child: Text(l10n.targetWeekly),
-                ),
-                DropdownMenuItem(
-                  value: 'BY_DATE',
-                  child: Text(l10n.targetByDate),
-                ),
-                DropdownMenuItem(
-                  value: 'ONGOING',
-                  child: Text(l10n.targetOngoing),
-                ),
-              ],
-              onChanged: (v) => setState(() => _cadence = v ?? _cadence),
-            ),
+            _cadenceField(l10n),
             if (_cadence == 'BY_DATE') ...[
               const SizedBox(height: TokenSpace.s12),
-              OutlinedButton.icon(
-                icon: const Icon(LucideIcons.calendar),
-                label: Text(
-                  _due == null
-                      ? l10n.targetDueDate
-                      : DateFormat('d MMM yyyy').format(_due!),
-                ),
-                onPressed: () async {
-                  final now = DateTime.now();
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _due ?? now,
-                    firstDate: DateTime(now.year - 5),
-                    lastDate: DateTime(now.year + 20),
-                  );
-                  if (picked != null) setState(() => _due = picked);
-                },
-              ),
+              _dueButton(l10n),
             ],
           ],
         ),
@@ -551,4 +487,49 @@ class _TargetDialogState extends State<_TargetDialog> {
       ],
     );
   }
+
+  Widget _comparatorField(AppLocalizations l10n) =>
+      DropdownButtonFormField<String>(
+        initialValue: _comparator,
+        decoration: InputDecoration(labelText: l10n.targetComparator),
+        items: [
+          DropdownMenuItem(value: 'AT_LEAST', child: Text(l10n.targetAtLeast)),
+          DropdownMenuItem(value: 'AT_MOST', child: Text(l10n.targetAtMost)),
+          DropdownMenuItem(value: 'EQUAL', child: Text(l10n.targetEqual)),
+          DropdownMenuItem(value: 'BETWEEN', child: Text(l10n.targetBetween)),
+        ],
+        onChanged: (v) => setState(() => _comparator = v ?? _comparator),
+      );
+
+  Widget _cadenceField(AppLocalizations l10n) =>
+      DropdownButtonFormField<String>(
+        initialValue: _cadence,
+        decoration: InputDecoration(labelText: l10n.targetCadence),
+        items: [
+          DropdownMenuItem(value: 'DAILY', child: Text(l10n.targetDaily)),
+          DropdownMenuItem(value: 'WEEKLY', child: Text(l10n.targetWeekly)),
+          DropdownMenuItem(value: 'BY_DATE', child: Text(l10n.targetByDate)),
+          DropdownMenuItem(value: 'ONGOING', child: Text(l10n.targetOngoing)),
+        ],
+        onChanged: (v) => setState(() => _cadence = v ?? _cadence),
+      );
+
+  Widget _dueButton(AppLocalizations l10n) => OutlinedButton.icon(
+    icon: const Icon(LucideIcons.calendar),
+    label: Text(
+      _due == null
+          ? l10n.targetDueDate
+          : DateFormat('d MMM yyyy').format(_due!),
+    ),
+    onPressed: () async {
+      final now = DateTime.now();
+      final picked = await showDatePicker(
+        context: context,
+        initialDate: _due ?? now,
+        firstDate: DateTime(now.year - 5),
+        lastDate: DateTime(now.year + 20),
+      );
+      if (picked != null) setState(() => _due = picked);
+    },
+  );
 }

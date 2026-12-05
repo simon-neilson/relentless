@@ -83,72 +83,9 @@ class _DeviceOverrideSheetState extends ConsumerState<DeviceOverrideSheet> {
           children: [
             Text(l10n.adjustTitle(date), style: TokenText.title),
             const SizedBox(height: TokenSpace.s12),
-            Wrap(
-              spacing: TokenSpace.s8,
-              children: [
-                for (final (metric, label) in [
-                  (OverrideRequestMetric.steps, l10n.adjustSteps),
-                  (OverrideRequestMetric.activeKcal, l10n.adjustActiveKcal),
-                ])
-                  ChoiceChip(
-                    label: Text(label),
-                    selected: _metric == metric,
-                    onSelected: (_) => setState(() => _metric = metric),
-                  ),
-              ],
-            ),
-            const SizedBox(height: TokenSpace.s12),
-            Text(
-              l10n.adjustInEffect(shown(_figure.value)),
-              style: TokenText.body,
-            ),
-            Text(
-              '${l10n.adjustFromWatch(shown(_figure.device))} · '
-              '${l10n.adjustLogged(shown(_figure.logged))}',
-              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-            ),
-            if (existing.isNotEmpty) ...[
-              const SizedBox(height: TokenSpace.s16),
-              SectionLabel(l10n.adjustYours),
-              for (final o in existing)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(_describe(l10n, number, o)),
-                  trailing: TextButton(
-                    onPressed: _busy ? null : () => _remove(o),
-                    child: Text(l10n.adjustRemove),
-                  ),
-                ),
-            ],
-            const SizedBox(height: TokenSpace.s16),
-            Wrap(
-              spacing: TokenSpace.s8,
-              children: [
-                for (final (mode, label) in [
-                  (OverrideRequestMode.add, l10n.adjustModeAdd),
-                  (OverrideRequestMode.replace, l10n.adjustModeReplace),
-                  (OverrideRequestMode.exclude, l10n.adjustModeExclude),
-                ])
-                  ChoiceChip(
-                    label: Text(label),
-                    selected: _mode == mode,
-                    onSelected: (_) => setState(() => _mode = mode),
-                  ),
-              ],
-            ),
-            if (_mode != OverrideRequestMode.exclude) ...[
-              const SizedBox(height: TokenSpace.s12),
-              TextField(
-                controller: _value,
-                keyboardType: const TextInputType.numberWithOptions(),
-                decoration: InputDecoration(
-                  labelText: _mode == OverrideRequestMode.add
-                      ? l10n.adjustAmount
-                      : l10n.adjustValue,
-                  errorText: _valueError,
-                ),
-              ),
-            ],
+            ..._metricFields(l10n, shown),
+            ..._existing(l10n, number, existing),
+            ..._modeFields(l10n),
             const SizedBox(height: TokenSpace.s12),
             TextField(
               controller: _reason,
@@ -233,4 +170,83 @@ class _DeviceOverrideSheetState extends ConsumerState<DeviceOverrideSheet> {
       );
     }
   }
+
+  List<Widget> _existing(
+    AppLocalizations l10n,
+    NumberFormat number,
+    List<OverrideView> existing,
+  ) => [
+    if (existing.isNotEmpty) ...[
+      const SizedBox(height: TokenSpace.s16),
+      SectionLabel(l10n.adjustYours),
+      for (final o in existing)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(_describe(l10n, number, o)),
+          trailing: TextButton(
+            onPressed: _busy ? null : () => _remove(o),
+            child: Text(l10n.adjustRemove),
+          ),
+        ),
+    ],
+  ];
+
+  List<Widget> _modeFields(AppLocalizations l10n) => [
+    const SizedBox(height: TokenSpace.s16),
+    Wrap(
+      spacing: TokenSpace.s8,
+      children: [
+        for (final (mode, label) in [
+          (OverrideRequestMode.add, l10n.adjustModeAdd),
+          (OverrideRequestMode.replace, l10n.adjustModeReplace),
+          (OverrideRequestMode.exclude, l10n.adjustModeExclude),
+        ])
+          ChoiceChip(
+            label: Text(label),
+            selected: _mode == mode,
+            onSelected: (_) => setState(() => _mode = mode),
+          ),
+      ],
+    ),
+    if (_mode != OverrideRequestMode.exclude) ...[
+      const SizedBox(height: TokenSpace.s12),
+      TextField(
+        controller: _value,
+        keyboardType: const TextInputType.numberWithOptions(),
+        decoration: InputDecoration(
+          labelText: _mode == OverrideRequestMode.add
+              ? l10n.adjustAmount
+              : l10n.adjustValue,
+          errorText: _valueError,
+        ),
+      ),
+    ],
+  ];
+
+  List<Widget> _metricFields(
+    AppLocalizations l10n,
+    String Function(num?) shown,
+  ) => [
+    Wrap(
+      spacing: TokenSpace.s8,
+      children: [
+        for (final (metric, label) in [
+          (OverrideRequestMetric.steps, l10n.adjustSteps),
+          (OverrideRequestMetric.activeKcal, l10n.adjustActiveKcal),
+        ])
+          ChoiceChip(
+            label: Text(label),
+            selected: _metric == metric,
+            onSelected: (_) => setState(() => _metric = metric),
+          ),
+      ],
+    ),
+    const SizedBox(height: TokenSpace.s12),
+    Text(l10n.adjustInEffect(shown(_figure.value)), style: TokenText.body),
+    Text(
+      '${l10n.adjustFromWatch(shown(_figure.device))} · '
+      '${l10n.adjustLogged(shown(_figure.logged))}',
+      style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+    ),
+  ];
 }

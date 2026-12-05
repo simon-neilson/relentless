@@ -317,9 +317,44 @@ class HealthSync {
       SyncStep.starting,
       () => _timed(backend.status(), 'sync status'),
     );
-    final types = <SyncType>{};
     final failed = <String>[];
     final typeErrors = <String, String>{};
+    final types = await _todayTypes(status, failed, typeErrors);
+    if (types.isEmpty) {
+      return SyncRun(
+        at: now,
+        outcome: SyncOutcome.done,
+        failedTypes: failed,
+        typeErrors: typeErrors,
+        todayOnly: true,
+      );
+    }
+    final days = await _step(
+      SyncStep.dailyTotals,
+      () => _dayTotals(types, [_day(now)], now),
+    );
+    final (created, updated) = await _sendDays(days);
+    return SyncRun(
+      at: now,
+      outcome: SyncOutcome.done,
+      sent: days.length,
+      created: created,
+      updated: updated,
+      failedTypes: failed,
+      typeErrors: typeErrors,
+      readTypes: [for (final type in types) type.name],
+      todayOnly: true,
+    );
+  }
+
+  /// The daily totals that are on, importable and readable; the rest go in
+  /// [failed] and [typeErrors].
+  Future<Set<SyncType>> _todayTypes(
+    SyncStatus status,
+    List<String> failed,
+    Map<String, String> typeErrors,
+  ) async {
+    final types = <SyncType>{};
     for (final typeStatus in status.types ?? const <TypeStatus>[]) {
       final type = SyncType.forKey(typeStatus.key ?? '');
       if (type == null ||
@@ -340,45 +375,22 @@ class HealthSync {
         typeErrors[type.name] = _code(error);
       }
     }
-    if (types.isEmpty) {
-      return SyncRun(
-        at: now,
-        outcome: SyncOutcome.done,
-        failedTypes: failed,
-        typeErrors: typeErrors,
-        todayOnly: true,
-      );
-    }
-    final days = await _step(
-      SyncStep.dailyTotals,
-      () => _dayTotals(types, [_day(now)], now),
+    return types;
+  }
+
+  /// Sends today's totals; how many were created and updated.
+  Future<(int, int)> _sendDays(List<DeviceDayTotals> days) async {
+    if (days.isEmpty) return (0, 0);
+    _progress(SyncStep.sending, done: 0, total: 1);
+    final response = await _step(
+      SyncStep.sending,
+      () => _timed(
+        backend.send(SyncBatchRequest(days: days)),
+        'sending',
+        limit: sendTimeout,
+      ),
     );
-    var created = 0;
-    var updated = 0;
-    if (days.isNotEmpty) {
-      _progress(SyncStep.sending, done: 0, total: 1);
-      final response = await _step(
-        SyncStep.sending,
-        () => _timed(
-          backend.send(SyncBatchRequest(days: days)),
-          'sending',
-          limit: sendTimeout,
-        ),
-      );
-      created = (response.created ?? 0).toInt();
-      updated = (response.updated ?? 0).toInt();
-    }
-    return SyncRun(
-      at: now,
-      outcome: SyncOutcome.done,
-      sent: days.length,
-      created: created,
-      updated: updated,
-      failedTypes: failed,
-      typeErrors: typeErrors,
-      readTypes: [for (final type in types) type.name],
-      todayOnly: true,
-    );
+    return ((response.created ?? 0).toInt(), (response.updated ?? 0).toInt());
   }
 
   Future<SyncRun> _run(DateTime now) async {
@@ -394,11 +406,7 @@ class HealthSync {
       () => _timed(backend.status(), 'sync status'),
     );
     final today = _day(now);
-    var historyDays = status.historyDays ?? 365;
-    if (!await source.historyGranted()) {
-      historyDays = math.min(historyDays, withoutHistoryDays);
-    }
-    final historyFrom = today.subtract(Duration(days: historyDays));
+    final historyFrom = await _historyFrom(status, today);
     final retentionDays = status.hrRawRetentionDays ?? 30;
 
     final reports = <TypeReport>[];
@@ -408,13 +416,7 @@ class HealthSync {
     final collected = _Collected();
     final readable = <SyncType, TypeStatus>{};
 
-    final wanted = [
-      for (final typeStatus in status.types ?? const <TypeStatus>[])
-        if (SyncType.forKey(typeStatus.key ?? '') != null &&
-            typeStatus.enabled == true &&
-            typeStatus.importable == true)
-          (SyncType.forKey(typeStatus.key!)!, typeStatus),
-    ];
+    final wanted = _wanted(status);
     for (final (index, (type, typeStatus)) in wanted.indexed) {
       _progress(
         SyncStep.reading,
@@ -422,45 +424,20 @@ class HealthSync {
         done: index,
         total: wanted.length,
       );
-      final bool permitted;
-      try {
-        permitted = await _timed(source.canRead(type), type.name);
-      } catch (error) {
-        reports.add(TypeReport(recordType: type.name, error: _code(error)));
+      final report = await _readType(
+        type,
+        typeStatus,
+        historyFrom,
+        now,
+        collected,
+        readable,
+      );
+      reports.add(report);
+      if (report.error case final error?) {
         failed.add(type.name);
-        typeErrors[type.name] = _code(error);
-        continue;
-      }
-      if (!permitted) {
-        reports.add(TypeReport(recordType: type.name, error: 'not_permitted'));
-        failed.add(type.name);
-        typeErrors[type.name] = 'not_permitted';
-        continue;
-      }
-      readable[type] = typeStatus;
-      try {
-        final token = typeStatus.changeToken;
-        final String next;
-        if (token == null ||
-            token.isEmpty ||
-            (rereadDailyTotals && type.kind == SyncKind.dailyTotal)) {
-          next = await _readHistory(type, historyFrom, now, collected);
-        } else {
-          next = await _readChanges(
-            type,
-            token,
-            typeStatus,
-            historyFrom,
-            now,
-            collected,
-          );
-        }
-        reports.add(TypeReport(recordType: type.name, changeToken: next));
+        typeErrors[type.name] = error;
+      } else {
         read.add(type.name);
-      } catch (error) {
-        reports.add(TypeReport(recordType: type.name, error: _code(error)));
-        failed.add(type.name);
-        typeErrors[type.name] = _code(error);
       }
     }
 
@@ -483,6 +460,69 @@ class HealthSync {
       typeErrors: typeErrors,
       readTypes: read,
     );
+  }
+
+  /// The types that are on and importable, with their status.
+  static List<(SyncType, TypeStatus)> _wanted(SyncStatus status) => [
+    for (final typeStatus in status.types ?? const <TypeStatus>[])
+      if (SyncType.forKey(typeStatus.key ?? '') != null &&
+          typeStatus.enabled == true &&
+          typeStatus.importable == true)
+        (SyncType.forKey(typeStatus.key!)!, typeStatus),
+  ];
+
+  /// How far back history is read: the server's days, or fewer without the
+  /// history permission.
+  Future<DateTime> _historyFrom(SyncStatus status, DateTime today) async {
+    var historyDays = status.historyDays ?? 365;
+    if (!await source.historyGranted()) {
+      historyDays = math.min(historyDays, withoutHistoryDays);
+    }
+    return today.subtract(Duration(days: historyDays));
+  }
+
+  /// Reads one type into [collected], from its history or its changes; the
+  /// report carries its next token, or why it failed. A readable type goes
+  /// in [readable].
+  Future<TypeReport> _readType(
+    SyncType type,
+    TypeStatus typeStatus,
+    DateTime historyFrom,
+    DateTime now,
+    _Collected collected,
+    Map<SyncType, TypeStatus> readable,
+  ) async {
+    final bool permitted;
+    try {
+      permitted = await _timed(source.canRead(type), type.name);
+    } catch (error) {
+      return TypeReport(recordType: type.name, error: _code(error));
+    }
+    if (!permitted) {
+      return TypeReport(recordType: type.name, error: 'not_permitted');
+    }
+    readable[type] = typeStatus;
+    try {
+      final token = typeStatus.changeToken;
+      final String next;
+      if (token == null ||
+          token.isEmpty ||
+          (rereadDailyTotals && type.kind == SyncKind.dailyTotal)) {
+        next = await _readHistory(type, historyFrom, now, collected);
+      } else {
+        next = await _readChanges(
+          type,
+          token,
+          typeStatus,
+          historyFrom,
+          now,
+          collected,
+        );
+      }
+      return TypeReport(recordType: type.name, changeToken: next);
+    } catch (error) {
+      return TypeReport(recordType: type.name, error: _code(error));
+    }
   }
 
   // --- Reading ---
@@ -560,19 +600,7 @@ class HealthSync {
 
   // --- Building the batch ---
 
-  Future<_Request> _build(
-    _Collected collected,
-    Set<SyncType> readable,
-    DateTime now,
-    DateTime today,
-    int retentionDays,
-  ) async {
-    final request = _Request();
-
-    // Readings, sessions and each app's daily totals go as each app recorded
-    // them: the server settles which of several apps' counts, across syncs and
-    // phones, so every platform gets the same answer (FR-DEV-06, D74).
-
+  Future<void> _addReadings(_Collected collected, _Request request) async {
     for (final (index, reading) in collected.readings.indexed) {
       if (index % 200 == 199) await _breathe();
       if (reading.type == SyncType.floors.name) continue;
@@ -591,61 +619,61 @@ class HealthSync {
         ),
       );
     }
+  }
 
-    // Heart rate: whole days, summarised, plus raw samples kept for a while.
-    final samplesByDay = <DateTime, List<HcSample>>{};
-    if (readable.contains(SyncType.heartRate)) {
-      final hrDays = collected.heartRateDays.toList()..sort();
-      for (final (index, day) in hrDays.indexed) {
-        _progress(
-          SyncStep.heartRate,
-          type: SyncType.heartRate,
-          done: index,
-          total: hrDays.length,
-        );
-        var samples = (await _step(
-          SyncStep.heartRate,
-          () => _timed(
-            source.read(SyncType.heartRate, day, _next(day)),
-            'heart rate',
-          ),
-        )).samples;
-        samplesByDay[day] = samples;
-        // Samples at the same moment from more than one app: the larger wins.
-        final atOnce = <DateTime, HcSample>{};
-        for (final sample in samples) {
-          final other = atOnce[sample.at];
-          if (other == null || sample.bpm > other.bpm) {
-            atOnce[sample.at] = sample;
-          }
-        }
-        if (atOnce.length != samples.length) {
-          samples = atOnce.values.toList()
-            ..sort((a, b) => a.at.compareTo(b.at));
-          samplesByDay[day] = samples;
-        }
-        if (samples.isEmpty) continue;
-        request.heartRateDays.add(_heartRateDay(day, samples));
-        final keepFrom = now.subtract(Duration(days: retentionDays));
-        for (final sample in samples) {
-          if (retentionDays > 0 && !sample.at.isBefore(keepFrom)) {
-            request.heartRateSamples.add(
-              HeartRateSample(at: sample.at.toUtc(), bpm: sample.bpm),
-            );
-          }
+  /// Heart rate: whole days, summarised, plus raw samples kept for a while.
+  /// Each day's samples go in [samplesByDay], for the exercises.
+  Future<void> _addHeartRate(
+    _Collected collected,
+    _Request request,
+    Map<DateTime, List<HcSample>> samplesByDay,
+    DateTime now,
+    int retentionDays,
+  ) async {
+    final hrDays = collected.heartRateDays.toList()..sort();
+    for (final (index, day) in hrDays.indexed) {
+      _progress(
+        SyncStep.heartRate,
+        type: SyncType.heartRate,
+        done: index,
+        total: hrDays.length,
+      );
+      var samples = (await _step(
+        SyncStep.heartRate,
+        () => _timed(
+          source.read(SyncType.heartRate, day, _next(day)),
+          'heart rate',
+        ),
+      )).samples;
+      samples = _largerAtOnce(samples);
+      samplesByDay[day] = samples;
+      if (samples.isEmpty) continue;
+      request.heartRateDays.add(_heartRateDay(day, samples));
+      final keepFrom = now.subtract(Duration(days: retentionDays));
+      for (final sample in samples) {
+        if (retentionDays > 0 && !sample.at.isBefore(keepFrom)) {
+          request.heartRateSamples.add(
+            HeartRateSample(at: sample.at.toUtc(), bpm: sample.bpm),
+          );
         }
       }
     }
+  }
 
-    for (final exercise in collected.exercises) {
-      request.exercises.add(
-        await _step(
-          SyncStep.reading,
-          () => _exercise(exercise, readable, samplesByDay),
-        ),
-      );
+  /// Samples at the same moment from more than one app: the larger wins.
+  static List<HcSample> _largerAtOnce(List<HcSample> samples) {
+    final atOnce = <DateTime, HcSample>{};
+    for (final sample in samples) {
+      final other = atOnce[sample.at];
+      if (other == null || sample.bpm > other.bpm) {
+        atOnce[sample.at] = sample;
+      }
     }
+    if (atOnce.length == samples.length) return samples;
+    return atOnce.values.toList()..sort((a, b) => a.at.compareTo(b.at));
+  }
 
+  void _addSleep(_Collected collected, _Request request) {
     for (final sleep in collected.sleep) {
       request.sleep.add(
         _versioned(
@@ -668,6 +696,39 @@ class HealthSync {
         ),
       );
     }
+  }
+
+  Future<_Request> _build(
+    _Collected collected,
+    Set<SyncType> readable,
+    DateTime now,
+    DateTime today,
+    int retentionDays,
+  ) async {
+    final request = _Request();
+
+    // Readings, sessions and each app's daily totals go as each app recorded
+    // them: the server settles which of several apps' counts, across syncs and
+    // phones, so every platform gets the same answer (FR-DEV-06, D74).
+
+    await _addReadings(collected, request);
+
+    // Heart rate: whole days, summarised, plus raw samples kept for a while.
+    final samplesByDay = <DateTime, List<HcSample>>{};
+    if (readable.contains(SyncType.heartRate)) {
+      await _addHeartRate(collected, request, samplesByDay, now, retentionDays);
+    }
+
+    for (final exercise in collected.exercises) {
+      request.exercises.add(
+        await _step(
+          SyncStep.reading,
+          () => _exercise(exercise, readable, samplesByDay),
+        ),
+      );
+    }
+
+    _addSleep(collected, request);
 
     // Daily totals: every day touched, and always today and yesterday, which
     // are still filling in.
