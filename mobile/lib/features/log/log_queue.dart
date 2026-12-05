@@ -194,6 +194,9 @@ abstract interface class QueuedPhotoStore {
   Future<void> put(String id, List<Uint8List> photos);
   Future<List<Uint8List>> get(String id, int count);
   Future<void> delete(String id);
+
+  /// Forgets every queued photo: another account signed in.
+  Future<void> clear();
 }
 
 final queuedPhotoStoreProvider = Provider<QueuedPhotoStore>(
@@ -234,6 +237,16 @@ class FileQueuedPhotoStore implements QueuedPhotoStore {
       // Left behind; harmless.
     }
   }
+
+  @override
+  Future<void> clear() async {
+    try {
+      final folder = await _folder();
+      if (folder.existsSync()) await folder.delete(recursive: true);
+    } on Object {
+      // Left behind; never sent, as the queue that named them is gone.
+    }
+  }
 }
 
 /// Keeps queued photos in memory, for tests.
@@ -250,4 +263,7 @@ class MemoryQueuedPhotoStore implements QueuedPhotoStore {
 
   @override
   Future<void> delete(String id) async => kept.remove(id);
+
+  @override
+  Future<void> clear() async => kept.clear();
 }

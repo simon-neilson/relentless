@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/brand_mark.dart';
+import '../auth/account_scope.dart';
 import 'app_startup.dart';
 import 'splash_handover.dart';
 
@@ -44,6 +45,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         AnimationController(vsync: this, duration: _SplashTimeline.length)
           ..addListener(_onTick)
           ..forward();
+    // Starting afresh after a session ended: the splash has played already.
+    if (ref.read(accountRestartedProvider)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _skip();
+      });
+    }
   }
 
   @override

@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DayResponse, DayTile, Entry } from '../../api/types';
+import type { DayResponse, DayTile, Entry, GoalProgress } from '../../api/types';
 import { PanelProvider, usePanel } from '../../shell/panel';
 import { classOf, entryAmount, kindOf } from '../entries/entryClass';
 import type { MetricStateView } from '../metrics/states';
-import { BudgetCard, EnergyCard, MetricsCard, tileFigure } from './Cards';
+import { BudgetCard, EnergyCard, goalStatusWord, MacrosCard, MetricsCard, tileFigure } from './Cards';
 import { Timeline } from './Timeline';
 
 // Made-up figures.
@@ -132,7 +132,7 @@ describe('Energy', () => {
 });
 
 describe('Timeline', () => {
-  it('lists entries by time, filters by class and opens one in the panel', async () => {
+  it('lists all-day entries apart, then entries by time, filters by class and opens one in the panel', async () => {
     function Shown() {
       const panel = usePanel();
       return <p data-testid="shown">{panel.details?.label ?? 'none'}</p>;
@@ -145,20 +145,31 @@ describe('Timeline', () => {
         </>,
       ),
     );
-    const list = screen.getByRole('list');
+    // FR-TRD-18: the day's steps under All day, above the timed entries.
+    const allDay = screen.getByRole('region', { name: 'All day' });
     expect(
-      within(list)
+      within(allDay)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual([expect.stringContaining('Steps')]);
+    const byTime = screen.getByRole('region', { name: 'By time' });
+    expect(
+      within(byTime)
         .getAllByRole('button')
         .map((b) => b.textContent),
     ).toEqual([
       expect.stringContaining('Run'),
       expect.stringContaining('Oats'),
       expect.stringContaining('Toast'),
-      expect.stringContaining('Steps'),
+    ]);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'All day',
+      'By time',
     ]);
 
     await userEvent.click(screen.getByRole('radio', { name: 'Out 2' }));
-    expect(within(screen.getByRole('list')).getAllByRole('button')).toHaveLength(2);
+    const shown = screen.getAllByRole('list').flatMap((l) => within(l).getAllByRole('button'));
+    expect(shown).toHaveLength(2);
 
     await userEvent.click(screen.getByRole('button', { name: /Run/ }));
     expect(screen.getByTestId('shown')).toHaveTextContent('Run');
@@ -281,5 +292,39 @@ describe('Your metrics and where they come from (FR-MET-03, FR-MET-04, FR-MET-06
     const popover = screen.getByRole('dialog', { name: 'Average HR looks wrong' });
     expect(within(popover).getByText(/240 bpm is outside what Average HR can be/)).toBeInTheDocument();
     expect(within(popover).queryByRole('button', { name: /Ignore/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('Macros', () => {
+  it('fills against your own target, and says when a target is a default from the budget', () => {
+    const withMacros = {
+      ...day,
+      intake: { kcal: 900, proteinG: 60, carbsG: 50, fatG: 20, fibreG: 5 },
+      targets: [
+        ...(day.targets ?? []),
+        { name: 'Protein', metric: 'intake.protein', comparator: 'atLeast', value: 180, unit: 'g' },
+        {
+          name: 'Carbs',
+          metric: 'intake.carbs',
+          comparator: 'about',
+          value: 220,
+          unit: 'g',
+          byDefault: true,
+        },
+      ],
+    } as DayResponse;
+    render(wrap(<MacrosCard day={withMacros} />));
+    expect(screen.getByText(/of 180 g$/)).toBeInTheDocument();
+    expect(screen.getByText(/of 220 g, default/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Carbs: 50 g of 220 g default target' })).toBeInTheDocument();
+  });
+});
+
+describe('goalStatusWord', () => {
+  it('says when a goal is judged on the day’s deficit', () => {
+    expect(goalStatusWord({ status: 'ON_TRACK', onDeficit: true } as GoalProgress)).toBe(
+      'On track on today’s deficit',
+    );
+    expect(goalStatusWord({ status: 'BEHIND' } as GoalProgress)).toBe('Behind');
   });
 });

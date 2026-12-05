@@ -85,6 +85,8 @@ public final class GoalsApi {
      * @param source how its metric's source holds it (FR-MET-07): waiting for data (status {@code
      *     NO_DATA}, never judged), paused by itself (status {@code PAUSED}) or Late; null when its
      *     metric is coming in, it has none, or the person paused it
+     * @param onDeficit judged on the day's calorie deficit while weigh-ins are too few to judge it
+     *     (FR-GOAL-04, D75)
      */
     public record GoalProgress(
             UUID id,
@@ -121,7 +123,8 @@ public final class GoalsApi {
             @Schema(nullable = true) LocalDate judgedTo,
             List<GoalPart> parts,
             @Schema(nullable = true) LocalDate pausedOn,
-            @Schema(nullable = true) GoalSource source) {
+            @Schema(nullable = true) GoalSource source,
+            boolean onDeficit) {
 
         /** Without a source hold: its metric is coming in, or it has none. */
         public GoalProgress(
@@ -194,7 +197,84 @@ public final class GoalsApi {
                     judgedTo,
                     parts,
                     pausedOn,
-                    null);
+                    null,
+                    false);
+        }
+
+        /** As judged, marked as judged on the day's deficit or not (FR-GOAL-04, D75). */
+        public GoalProgress(
+                UUID id,
+                UUID sectionId,
+                String name,
+                GoalKind kind,
+                String metric,
+                TargetComparator comparator,
+                BigDecimal target,
+                BigDecimal targetHigh,
+                String unit,
+                TargetCadence cadence,
+                boolean showOnToday,
+                String coveredBy,
+                Double value,
+                GoalStatus status,
+                double severity,
+                double progress,
+                LocalDate periodFrom,
+                LocalDate periodTo,
+                Double expected,
+                Double start,
+                LocalDate startedOn,
+                LocalDate due,
+                Double neededPerWeek,
+                Double recentChange,
+                Boolean ticked,
+                int streak,
+                List<GoalStatus> history,
+                String summary,
+                GoalMilestones milestones,
+                boolean canBreakDown,
+                List<GoalAction> actions,
+                LocalDate judgedTo,
+                List<GoalPart> parts,
+                LocalDate pausedOn,
+                boolean onDeficit) {
+            this(
+                    id,
+                    sectionId,
+                    name,
+                    kind,
+                    metric,
+                    comparator,
+                    target,
+                    targetHigh,
+                    unit,
+                    cadence,
+                    showOnToday,
+                    coveredBy,
+                    value,
+                    status,
+                    severity,
+                    progress,
+                    periodFrom,
+                    periodTo,
+                    expected,
+                    start,
+                    startedOn,
+                    due,
+                    neededPerWeek,
+                    recentChange,
+                    ticked,
+                    streak,
+                    history,
+                    summary,
+                    milestones,
+                    canBreakDown,
+                    actions,
+                    judgedTo,
+                    parts,
+                    pausedOn,
+                    null,
+                    onDeficit);
         }
 
         /** This goal held by its metric's source (FR-MET-07): its status, and why. */
@@ -234,7 +314,8 @@ public final class GoalsApi {
                     judgedTo,
                     parts,
                     pausedOn,
-                    why);
+                    why,
+                    onDeficit && held == status);
         }
     }
 

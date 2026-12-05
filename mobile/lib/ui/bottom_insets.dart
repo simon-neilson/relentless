@@ -136,7 +136,9 @@ class KeyboardInsetGuard extends StatefulWidget {
 }
 
 class _KeyboardInsetGuardState extends State<KeyboardInsetGuard> {
-  bool _typing = typingNow();
+  // Read after the first frame: when the app starts afresh after a session
+  // ends, the focused field belongs to the tree on its way out.
+  bool _typing = false;
 
   /// Whether the focused widget is a text field, or inside one.
   static bool typingNow() {
@@ -150,6 +152,7 @@ class _KeyboardInsetGuardState extends State<KeyboardInsetGuard> {
   void initState() {
     super.initState();
     FocusManager.instance.addListener(_focusChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _focusChanged());
   }
 
   @override

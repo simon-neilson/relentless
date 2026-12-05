@@ -8879,6 +8879,7 @@ export interface components {
             name?: string;
             /** Format: double */
             neededPerWeek?: number | null;
+            onDeficit?: boolean;
             parts?: components["schemas"]["GoalPart"][];
             /** Format: date */
             pausedOn?: string | null;
@@ -12094,6 +12095,7 @@ export interface components {
             versions?: components["schemas"]["TargetVersion"][];
         };
         TargetView: {
+            byDefault?: boolean;
             comparator?: string;
             metric?: string;
             name?: string;

@@ -180,13 +180,17 @@ Color goalStatusColour(GoalProgressStatus? status, num? severity) =>
     };
 
 /// A goal's status in a word. A goal waiting for its metric's first data
-/// says so rather than No data (FR-MET-07).
+/// says so rather than No data (FR-MET-07), and one judged on the day's
+/// deficit while weigh-ins are few says so too (FR-GOAL-04, D75).
 String goalStatusLabel(
   AppLocalizations l10n,
   GoalProgressStatus? status, {
   GoalProgressSource? source,
+  bool onDeficit = false,
 }) => source?.hold == GoalProgressSourceHold.waitingForData
     ? l10n.goalStatusWaiting
+    : onDeficit
+    ? l10n.goalStatusOnDeficit(goalStatusLabel(l10n, status))
     : switch (status) {
         GoalProgressStatus.done => l10n.goalStatusDone,
         GoalProgressStatus.onTrack => l10n.goalStatusOnTrack,
@@ -441,7 +445,12 @@ class _GoalRowState extends ConsumerState<GoalRow> {
           Row(
             children: [
               _StatusPill(
-                label: goalStatusLabel(l10n, goal.status, source: goal.source),
+                label: goalStatusLabel(
+                  l10n,
+                  goal.status,
+                  source: goal.source,
+                  onDeficit: goal.onDeficit ?? false,
+                ),
                 colour: colour,
               ),
               if (goal.source case GoalProgressSource(
@@ -487,7 +496,12 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                 expanded: _open,
                 label: [
                   name,
-                  goalStatusLabel(l10n, goal.status, source: goal.source),
+                  goalStatusLabel(
+                    l10n,
+                    goal.status,
+                    source: goal.source,
+                    onDeficit: goal.onDeficit ?? false,
+                  ),
                   ?milestoneLead(l10n, goal),
                   figure,
                 ].join(', '),

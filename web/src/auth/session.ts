@@ -14,6 +14,11 @@ export type SignedOutReason = 'signedOut' | 'locked' | 'expired' | undefined;
 interface State {
   status: SessionStatus;
   reason: SignedOutReason;
+  /**
+   * The account signed in, by id, from its access token. Signed out, the account that was, so a
+   * different one signing in can start afresh (FR-WEB-03).
+   */
+  account?: string;
 }
 
 interface AccessToken {
@@ -55,32 +60,54 @@ const channel: BroadcastChannel | undefined =
 channel?.addEventListener('message', (event: MessageEvent<Message>) => {
   const message = event.data;
   if (message.type === 'token') {
-    token = message.token;
-    expiresAt = message.expiresAt;
-    setState({ status: 'signedIn', reason: undefined });
+    take(message.token, message.expiresAt);
   } else {
     clear(message.reason);
   }
 });
 
 function setState(next: State) {
-  if (next.status === state.status && next.reason === state.reason) return;
+  if (next.status === state.status && next.reason === state.reason && next.account === state.account) return;
   state = next;
   listeners.forEach((listener) => listener());
+}
+
+/**
+ * The account an access token was issued to: its `sub`. The token isn't checked here (the server
+ * checks it on every call); this only tells one account from another. Undefined if it can't be read.
+ */
+export function accountOf(accessToken: string | undefined): string | undefined {
+  const payload = accessToken?.split('.')[1];
+  if (!payload) return undefined;
+  try {
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+    const sub = (JSON.parse(json) as { sub?: unknown }).sub;
+    return typeof sub === 'string' && sub ? sub : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function clear(reason: SignedOutReason) {
   token = undefined;
   expiresAt = 0;
   endHooks.forEach((hook) => hook());
-  setState({ status: 'signedOut', reason });
+  setState({ status: 'signedOut', reason, account: state.account });
+}
+
+/** Takes a new token. One for a different account first ends everything the last one loaded. */
+function take(next: string, nextExpiresAt: number) {
+  const account = accountOf(next);
+  if (state.status === 'signedIn' && state.account !== account) endHooks.forEach((hook) => hook());
+  token = next;
+  expiresAt = nextExpiresAt;
+  setState({ status: 'signedIn', reason: undefined, account });
 }
 
 function accept(body: AccessToken, broadcast: boolean) {
-  token = body.accessToken;
-  expiresAt = Date.now() + body.expiresIn * 1000;
-  if (broadcast) channel?.postMessage({ type: 'token', token, expiresAt } satisfies Message);
-  setState({ status: 'signedIn', reason: undefined });
+  take(body.accessToken, Date.now() + body.expiresIn * 1000);
+  if (broadcast)
+    channel?.postMessage({ type: 'token', token: body.accessToken, expiresAt } satisfies Message);
 }
 
 function post(path: string, body?: unknown): Promise<Response> {

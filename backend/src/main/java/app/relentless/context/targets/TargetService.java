@@ -678,7 +678,9 @@ public class TargetService {
     }
 
     private TargetsApi.Target toApi(UUID userId, DerivedTarget t, SectionRef section) {
-        String name = plain(userId, t.getName(), t.isTextEncrypted());
+        // A name agrees with its target (FR-GOAL-04, D75).
+        String name = TargetWords.agreeing(
+                plain(userId, t.getName(), t.isTextEncrypted()), t.getComparator(), t.getValue(), t.getValueHigh());
         return new TargetsApi.Target(
                 t.getId(),
                 t.getSectionId(),

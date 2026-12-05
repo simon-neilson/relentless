@@ -3295,6 +3295,15 @@
   "@fibre": {
     "description": "Macro."
   },
+  "ofDefaultTarget": "of {target} g, default",
+  "@ofDefaultTarget": {
+    "description": "After a macro amount, a default target from the day's calorie budget (FR-TRD-17).",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
   "ofTarget": "of {target} g",
   "@ofTarget": {
     "description": "After a macro amount, its derived target.",
@@ -3400,6 +3409,14 @@
   "timeline": "Today's entries",
   "@timeline": {
     "description": "Label over the day's timeline of entries."
+  },
+  "timelineAllDay": "All day",
+  "@timelineAllDay": {
+    "description": "Today's timeline: the group of entries for the whole day, such as the day's steps (FR-TRD-18)."
+  },
+  "timelineByTime": "By time",
+  "@timelineByTime": {
+    "description": "Today's timeline: the group of timed entries, in time order (FR-TRD-18)."
   },
   "timelineEmpty": "Nothing logged yet.",
   "@timelineEmpty": {
@@ -5668,6 +5685,15 @@
   "goalStatusDone": "Done",
   "@goalStatusDone": {
     "description": "Goal status: reached for the period."
+  },
+  "goalStatusOnDeficit": "{status} on today's deficit",
+  "@goalStatusOnDeficit": {
+    "description": "A weight goal's status judged on the day's calorie deficit while weigh-ins are too few (FR-GOAL-04).",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
   },
   "goalStatusOnTrack": "On track",
   "@goalStatusOnTrack": {

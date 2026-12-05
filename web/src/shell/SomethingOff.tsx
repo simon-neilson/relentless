@@ -155,6 +155,23 @@ export function SomethingOffDialog({
   );
 }
 
+/** How long "Sent" shows in place of Something's off? before the button comes back for the next note. */
+export const SENT_THANKS_MS = 4000;
+
+/**
+ * Whether to show the thanks for a note just sent. It goes back to false on its own after a few
+ * seconds, so the button reads Something's off? again and it's clear another note can be sent.
+ */
+export function useSentThanks(ms = SENT_THANKS_MS) {
+  const [thanks, setThanks] = useState(false);
+  useEffect(() => {
+    if (!thanks) return;
+    const timer = setTimeout(() => setThanks(false), ms);
+    return () => clearTimeout(timer);
+  }, [thanks, ms]);
+  return [thanks, setThanks] as const;
+}
+
 function noteForm(picture: Blob, screen: string, words: string): FormData {
   const form = new FormData();
   form.append('screenshot', picture, picture.type === 'image/png' ? 'screen.png' : 'screen.jpg');

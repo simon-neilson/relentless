@@ -5,9 +5,7 @@ import '../../api/api_config.dart';
 import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
-import '../../core/device_store.dart';
 import '../../core/device_timezone.dart';
-import '../../core/view_cache.dart';
 import '../consent/consents_complete.dart';
 import '../key/device_key.dart';
 import '../lock/app_lock.dart';
@@ -17,7 +15,10 @@ import '../setup/setup_step.dart';
 import '../shell/goals_layout.dart';
 import '../sharing/manager_only.dart';
 import '../train/effort.dart';
+import '../train/session_notice_controller.dart';
 import '../train/watch_link.dart';
+import 'account_data.dart';
+import 'account_scope.dart';
 import 'apple_sign_in.dart';
 import 'browser_sign_in.dart';
 import 'demo_account.dart';
@@ -49,6 +50,12 @@ class SessionController extends Notifier<SessionStatus> {
     final tokens = await _tokens.read();
     final usable =
         tokens != null && tokens.refreshExpiresAt.isAfter(DateTime.now());
+    if (usable) {
+      // A phone signed in before it noted whose data it holds.
+      await ref
+          .read(accountDataProvider)
+          .noteIfUnknown(accountOf(tokens.accessToken));
+    }
     state = usable ? SessionStatus.signedIn : SessionStatus.signedOut;
     if (usable) {
       ref.read(googleLinkNeededProvider.notifier).refresh().ignore();
@@ -160,8 +167,7 @@ class SessionController extends Notifier<SessionStatus> {
         options: Options(receiveTimeout: ApiConfig.demoReceiveTimeout),
       ),
     );
-    await ref.read(demoAccountProvider.notifier).set(true);
-    await _begin(response);
+    await _begin(response, demo: true);
   }
 
   /// Whether [problem] says the Google account has no Relentless account yet,
@@ -203,9 +209,9 @@ class SessionController extends Notifier<SessionStatus> {
   Future<void> accountDeleted() => _end();
 
   /// The server refused the refresh token, so the session is over. Google
-  /// usually signs the user straight back in, without asking.
-  void ended() =>
-      _end(forgetGoogle: false).then((_) => _signInSilently()).ignore();
+  /// usually signs the user straight back in, without asking: the app starts
+  /// afresh and its start-up does that.
+  void ended() => _end(forgetGoogle: false).ignore();
 
   /// Signs in with the Google account used before, if Google can vouch for it
   /// without showing anything. Whether it worked; it never throws.
@@ -240,7 +246,13 @@ class SessionController extends Notifier<SessionStatus> {
     }
   }
 
-  Future<void> _begin(TokenResponse response) async {
+  Future<void> _begin(TokenResponse response, {bool demo = false}) async {
+    // Whatever the phone holds of another account goes before this one's
+    // tokens are kept, so none of it is shown, or sent, as this account.
+    await ref
+        .read(accountDataProvider)
+        .claimFor(accountOf(response.accessToken));
+    await ref.read(demoAccountProvider.notifier).set(demo);
     await _tokens.write(AuthTokens.fromResponse(response, now: DateTime.now()));
     // Learn where onboarding stands and how the lock is set before moving on.
     // If any of these fails, the onboarding screens and the next start-up try
@@ -260,8 +272,14 @@ class SessionController extends Notifier<SessionStatus> {
     state = SessionStatus.signedIn;
   }
 
+  /// Ends the session on the phone. Every copy of the account's screens is
+  /// forgotten, and the app starts afresh, so whoever signs in next starts at
+  /// home with nothing of this account's in memory or on screen. Work not yet
+  /// sent stays for this account only ([AccountData]).
   Future<void> _end({bool forgetGoogle = true}) async {
     await _tokens.clear();
+    // The session's notification would go on showing the workout.
+    ref.read(sessionNoticeProvider).stop();
     // The server removes this phone's copy of the key with its session.
     await ref.read(deviceKeyStoreProvider).clear();
     ref.read(keyLockProvider.notifier).unlocked();
@@ -275,14 +293,10 @@ class SessionController extends Notifier<SessionStatus> {
     ref.read(googleLinkNeededProvider.notifier).forget();
     // Signing out on purpose forgets the Google account too, so the next
     // sign-in asks which one. A session the server ended doesn't.
-    if (forgetGoogle) {
-      await ref.read(googleIdTokensProvider).forget();
-      // The screens' copies are this account's: the next one starts clean.
-      await ref.read(viewCacheProvider).clear();
-      final store = ref.read(deviceStoreProvider);
-      await store.remove(DeviceKeys.logChat);
-      await store.remove(DeviceKeys.favourites);
-    }
+    if (forgetGoogle) await ref.read(googleIdTokensProvider).forget();
+    // The screens' copies are this account's: the next one starts clean.
+    await ref.read(accountDataProvider).forgetCopies();
     state = SessionStatus.signedOut;
+    ref.read(accountRestartProvider)();
   }
 }
