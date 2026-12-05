@@ -9,7 +9,8 @@
 # It fixes what it safely can (Java and Dart formatting) and leaves those fixes for you to commit.
 # Then it checks:
 #   backend: compile, then SpotBugs with FindSecBugs (the analysis CI's `verify` runs)
-#   app:     generated design tokens, strings and API client are up to date, then flutter analyze
+#   app:     generated design tokens, strings and API client are up to date, flutter analyze,
+#            then the complexity budget (tool/complexity_gate.py)
 #   web:     npm run check in web/ (types, lint, format, tests), once web/ exists
 #
 # It runs no tests: run the ones your change touches yourself, and leave the full suites to CI.
@@ -89,7 +90,15 @@ if [[ "$mobile" == true ]]; then
         dart format --output=none --set-exit-if-changed lib test tool >/dev/null ||
           { dart format lib test tool >/dev/null && echo "   Dart formatting was fixed. Commit those changes."; }
       } &&
-      "$heavy" flutter analyze
+      "$heavy" flutter analyze &&
+      {
+        if command -v lizard >/dev/null || python3 -c 'import lizard' 2>/dev/null; then
+          python3 ../tool/complexity_gate.py >/dev/null ||
+            { python3 ../tool/complexity_gate.py | grep -A50 'Over budget'; false; }
+        else
+          echo "   Skipped the complexity budget: pipx install lizard==1.26.1 to run it here (CI runs it)."
+        fi
+      }
   ) || failed+=("app (see above)")
 fi
 
