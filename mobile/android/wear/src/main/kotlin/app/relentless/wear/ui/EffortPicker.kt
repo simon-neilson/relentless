@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,7 +54,7 @@ enum class EffortScale(val choices: List<Double>, val start: Double) {
 fun EffortPicker(scale: EffortScale, onPick: (Double) -> Unit, onClose: () -> Unit) {
     var index by remember(scale) { mutableIntStateOf(scale.choices.indexOf(scale.start).coerceAtLeast(0)) }
     var touchedAt by remember { mutableIntStateOf(0) }
-    var turned by remember { mutableFloatStateOf(0f) }
+    val bezel = rememberBezelClicks()
     val focus = remember { FocusRequester() }
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -70,10 +69,8 @@ fun EffortPicker(scale: EffortScale, onPick: (Double) -> Unit, onClose: () -> Un
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .onRotaryScrollEvent { event ->
-                turned += event.verticalScrollPixels
-                val clicks = (turned / 30f).toInt()
+                val clicks = bezel.of(event.verticalScrollPixels)
                 if (clicks != 0) {
-                    turned -= clicks * 30f
                     index = (index + clicks).coerceIn(0, scale.choices.lastIndex)
                     touchedAt++
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)

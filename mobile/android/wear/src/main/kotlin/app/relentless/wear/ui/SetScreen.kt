@@ -1,6 +1,8 @@
 package app.relentless.wear.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,26 +12,30 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
 import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
@@ -68,10 +74,11 @@ fun step(figures: Figures, field: Field, clicks: Int, exercise: Exercise): Figur
 
 /**
  * One set (FR-WATCH-03): the exercise, which set of how many, last time's same set, and its figures
- * large, in the target colour with "target" until touched. The bezel or crown moves the ringed
- * figure, a tap rings another, pressing and holding one opens the number pad, and Done at the
- * bottom edge logs it as shown. A timed set has a timer: it counts down to its time and buzzes
- * ([onTimerEnd]), or counts up when it has none. A watch with no bezel gets − and + ([stepButtons]).
+ * large, in the target colour until touched. − and + move the ringed figure on every watch, since
+ * a touch bezel can be switched off or missing; a bezel or crown that turns moves it too. A tap
+ * rings another figure, tapping the ringed one (or pressing and holding any) opens the number pad,
+ * and Done at the bottom edge logs it as shown. A timed set has a timer: it counts down to its
+ * time and buzzes ([onTimerEnd]), or counts up when it has none.
  */
 @Composable
 fun SetScreen(
@@ -81,7 +88,6 @@ fun SetScreen(
     chip: String?,
     onDone: (Figures) -> Unit,
     heartRate: Int? = null,
-    stepButtons: Boolean = false,
     onTimerEnd: () -> Unit = {},
     clock: () -> Long = System::currentTimeMillis,
     timerStartedAt: Long? = null,
@@ -119,8 +125,11 @@ fun SetScreen(
     }
     val haptics = LocalHapticFeedback.current
     val focus = remember { FocusRequester() }
-    var turned by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(exercise.id, set.setNo) { runCatching { focus.requestFocus() } }
+    val bezel = rememberBezelClicks()
+    // The bezel turns what has focus: take it on showing, and again whenever the watch's window
+    // gets focus back, say after a permission prompt.
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(exercise.id, set.setNo, windowFocused) { runCatching { focus.requestFocus() } }
 
     val beat = if (fields.contains(Field.WEIGHT) && fields.contains(Field.REPS)) {
         BeatLastTime.forSet(exercise, set.setNo, figures.load?.let { counted(exercise, set, it) }, set.kind ?: "WORKING")
@@ -137,11 +146,8 @@ fun SetScreen(
                     .padding(start = 12.dp, end = 12.dp, bottom = 36.dp)
                     .onRotaryScrollEvent { event ->
                         val field = ringed ?: return@onRotaryScrollEvent false
-                        turned += event.verticalScrollPixels
-                        // One click of the bezel is about 30 pixels of scroll.
-                        val clicks = (turned / 30f).toInt()
+                        val clicks = bezel.of(event.verticalScrollPixels)
                         if (clicks != 0) {
-                            turned -= clicks * 30f
                             figures = step(figures, field, clicks, exercise)
                             touched = true
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -149,6 +155,8 @@ fun SetScreen(
                         true
                     }
                     .focusRequester(focus)
+                    // Only the page in view takes the bezel (see WatchApp).
+                    .requestFocusOnHierarchyActive()
                     .focusable(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -173,17 +181,29 @@ fun SetScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                // − and + either side move the ringed figure, on every watch.
+                val stepping = ringed != null && Field.TIME !in fields
+                fun stepBy(clicks: Int) {
+                    figures = step(figures, ringed ?: return, clicks, exercise)
+                    touched = true
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    if (stepping) StepButton(stringResource(R.string.minus)) { stepBy(-1) }
                     fields.forEach { field ->
                         FigureBox(
                             text = figureText(field, shown),
                             label = labelOf(field, exercise),
                             ringed = ringed == field,
                             target = !touched && !set.done && elapsed == null,
-                            onClick = { ringed = field },
+                            onClick = {
+                                if (ringed == field && (elapsed == null || field != Field.TIME)) pad = field else ringed = field
+                                // The bezel turns the ringed figure only while the set has focus.
+                                runCatching { focus.requestFocus() }
+                            },
                             onLongClick = { if (elapsed == null || field != Field.TIME) pad = field },
                         )
                     }
@@ -204,18 +224,9 @@ fun SetScreen(
                             Text(stringResource(if (elapsed != null) R.string.stop else R.string.start))
                         }
                     }
+                    if (stepping) StepButton(stringResource(R.string.plus)) { stepBy(1) }
                 }
-                if (stepButtons && ringed != null && Field.TIME !in fields) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(-1 to R.string.minus, 1 to R.string.plus).forEach { (clicks, label) ->
-                            CompactButton(onClick = {
-                                figures = step(figures, ringed!!, clicks, exercise)
-                                touched = true
-                            }) { Text(stringResource(label)) }
-                        }
-                    }
-                }
-                if (!touched && !set.done && elapsed == null && !stepButtons) {
+                if (!touched && !set.done && elapsed == null) {
                     Text(
                         stringResource(R.string.target),
                         style = MaterialTheme.typography.labelSmall,
@@ -261,6 +272,21 @@ fun SetScreen(
 @Composable
 private fun padLabel(field: Field, exercise: Exercise) =
     if (field == Field.TIME) stringResource(R.string.seconds_label) else labelOf(field, exercise)
+
+/** − or + beside the figures: a round button, big enough for a fingertip. */
+@Composable
+private fun StepButton(text: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+    }
+}
 
 @Composable
 private fun FigureBox(

@@ -325,6 +325,38 @@ void main() {
     expect(phone.read(liveSessionProvider).workout, isNotNull);
   });
 
+  test('a start the watch sends again while the first is in hand starts '
+      'one session', () async {
+    final fresh = FakeBackend()..serveTraining();
+    final store = await phoneStorage();
+    final phone = ProviderContainer(
+      overrides: [
+        ...fakeOverrides(
+          store: store,
+          backend: fresh,
+          deviceAuth: FakeDeviceAuth(),
+        ),
+        clockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 29, 8)),
+      ],
+    );
+    addTearDown(phone.dispose);
+    const op = {
+      'v': 1,
+      'op': 'start',
+      'id': 'op-s4',
+      'workoutId': '7c000000-0000-4000-8000-000000000010',
+      'from': 'quick',
+    };
+    final link = phone.read(watchOpsTestProvider);
+    final answers = await Future.wait([link.apply(op), link.apply(op)]);
+    expect(answers[0]['ok'], true);
+    expect(answers[1], answers[0]);
+    expect(
+      fresh.requests.where((r) => r.key == 'POST /api/v1/workouts'),
+      hasLength(1),
+    );
+  });
+
   test('Settings → Watch goes to the watch with the session', () {
     final item = watchSessionItem(
       session(),

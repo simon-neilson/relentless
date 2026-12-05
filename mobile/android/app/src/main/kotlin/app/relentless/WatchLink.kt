@@ -34,9 +34,12 @@ class WatchLink(private val context: Context, messenger: BinaryMessenger) :
     fun start() {
         channel.setMethodCallHandler(this)
         Wearable.getMessageClient(context).addListener(this)
+        listening = true
+        WatchWakeService.clear(context)
     }
 
     fun stop() {
+        listening = false
         Wearable.getMessageClient(context).removeListener(this)
         channel.setMethodCallHandler(null)
     }
@@ -128,14 +131,22 @@ class WatchLink(private val context: Context, messenger: BinaryMessenger) :
         )
     }
 
-    private companion object {
-        const val TAG = "WatchLink"
-        const val SESSION_PATH = "/relentless/session"
-        const val OP_PATH = "/relentless/op"
-        const val ACK_PATH = "/relentless/ack"
-        const val WATCH_PATH = "/relentless/watch"
+    companion object {
+        /**
+         * Whether the app is open to hear the watch; when it isn't, WatchWakeService asks for it
+         * to be opened.
+         */
+        @Volatile
+        var listening = false
+            private set
+
+        private const val TAG = "WatchLink"
+        private const val SESSION_PATH = "/relentless/session"
+        private const val OP_PATH = "/relentless/op"
+        private const val ACK_PATH = "/relentless/ack"
+        private const val WATCH_PATH = "/relentless/watch"
 
         /** What the watch app says it is (its res/values/wear.xml), so the phone can find it. */
-        const val CAPABILITY = "relentless_watch"
+        private const val CAPABILITY = "relentless_watch"
     }
 }
