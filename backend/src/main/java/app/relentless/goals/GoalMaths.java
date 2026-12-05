@@ -43,6 +43,12 @@ final class GoalMaths {
      */
     static final double STEADY = 0.0025;
 
+    /**
+     * For an ongoing weight goal judged on the day's deficit, kcal a day the wrong way that counts
+     * as fully off course: half of it is off track.
+     */
+    static final double AWAY_KCAL = 1000;
+
     private GoalMaths() {}
 
     /**
@@ -121,6 +127,7 @@ final class GoalMaths {
      * The judgement, as {@link GoalsApi.GoalProgress} carries it.
      *
      * @param change an ongoing level's change over the last 2 weeks, signed; null otherwise
+     * @param onDeficit judged on the day's deficit while weigh-ins are few (FR-GOAL-04, D75)
      */
     record Judgement(
             Double value,
@@ -132,7 +139,22 @@ final class GoalMaths {
             Double expected,
             Double start,
             Double neededPerWeek,
-            Double change) {
+            Double change,
+            boolean onDeficit) {
+
+        Judgement(
+                Double value,
+                GoalStatus status,
+                double severity,
+                double progress,
+                LocalDate from,
+                LocalDate to,
+                Double expected,
+                Double start,
+                Double neededPerWeek,
+                Double change) {
+            this(value, status, severity, progress, from, to, expected, start, neededPerWeek, change, false);
+        }
 
         Judgement(
                 Double value,
@@ -144,7 +166,7 @@ final class GoalMaths {
                 Double expected,
                 Double start,
                 Double neededPerWeek) {
-            this(value, status, severity, progress, from, to, expected, start, neededPerWeek, null);
+            this(value, status, severity, progress, from, to, expected, start, neededPerWeek, null, false);
         }
     }
 
@@ -506,6 +528,79 @@ final class GoalMaths {
                 ? spec.targetHigh()
                 : spec.target();
         return top <= 0 ? (value <= 0 ? 0 : 1) : clamp(value / top);
+    }
+
+    /**
+     * What judges a weight goal while weigh-ins are few (FR-GOAL-04, D75): each day's deficit on
+     * course, positive for a deficit, and its rules.
+     *
+     * @param deficits each day's deficit on course (FR-TRD-07); a day with no food logged has none
+     * @param kcalPerKg the energy in a kg of body weight ({@code bmr.kcalPerKg})
+     * @param steadyKcal for an ongoing goal, the kcal a day either side of zero that's holding steady
+     */
+    record OnDeficit(NavigableMap<LocalDate, Double> deficits, double kcalPerKg, double steadyKcal) {}
+
+    /**
+     * A weight goal the weigh-ins can't judge yet (Too early) judged on the day's deficit instead
+     * (FR-GOAL-04, D75). A by-date goal is on track when the deficit, kept up every day to the due
+     * date, reaches the target; an ongoing one while the deficit moves the weight toward it. Any
+     * other judgement, and a day with no deficit, is left as it was: nothing is assumed.
+     *
+     * @return the judgement on the deficit, marked by {@link Judgement#onDeficit()}; or {@code j}
+     */
+    static Judgement onDeficit(Spec spec, Judgement j, LocalDate date, OnDeficit rule) {
+        if (rule == null || j.status() != GoalStatus.TOO_EARLY || j.value() == null || !level(spec)) {
+            return j;
+        }
+        Double deficit = rule.deficits().get(date);
+        if (deficit == null) {
+            return j;
+        }
+        double now = j.value();
+        double aim = aim(spec, now);
+        // Positive when the day moves the weight toward the target: a deficit for a goal to lose,
+        // a surplus for one to gain.
+        double toward = aim < now ? deficit : -deficit;
+        GoalStatus status;
+        double severity;
+        if (spec.cadence() == TargetCadence.BY_DATE && spec.due() != null) {
+            long left = ChronoUnit.DAYS.between(date, spec.due());
+            if (left <= 0) {
+                return j;
+            }
+            double needed = Math.abs(now - aim) * rule.kcalPerKg() / left;
+            if (toward + 1e-9 >= needed) {
+                status = GoalStatus.ON_TRACK;
+                severity = 0;
+            } else {
+                severity = needed <= 0 ? 0 : clamp((needed - toward) / needed);
+                status = offOrBehind(severity);
+            }
+        } else {
+            if (toward > rule.steadyKcal()) {
+                status = GoalStatus.ON_TRACK;
+                severity = 0;
+            } else if (toward < -rule.steadyKcal()) {
+                // Away from the target: behind, then off track from a day 500 kcal the wrong way.
+                severity = clamp(-toward / AWAY_KCAL);
+                status = offOrBehind(severity);
+            } else {
+                status = GoalStatus.BEHIND;
+                severity = 0.25;
+            }
+        }
+        return new Judgement(
+                j.value(),
+                status,
+                severity,
+                j.progress(),
+                j.from(),
+                j.to(),
+                j.expected(),
+                j.start(),
+                j.neededPerWeek(),
+                j.change(),
+                true);
     }
 
     private static Judgement none(LocalDate from, LocalDate to) {

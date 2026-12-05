@@ -45,7 +45,9 @@ export const GOAL_STATUS: Record<string, string> = {
  */
 export function goalStatusWord(goal: GoalProgress): string {
   if (goal.source?.hold === 'WAITING_FOR_DATA') return 'Waiting for data';
-  return GOAL_STATUS[goal.status ?? ''] ?? MISSING;
+  const word = GOAL_STATUS[goal.status ?? ''] ?? MISSING;
+  // Judged on the day's deficit while weigh-ins are too few (FR-GOAL-04, D75).
+  return goal.onDeficit ? `${word} on today’s deficit` : word;
 }
 
 /** Why a goal is held by its metric's source, in a line: waiting for data or paused by itself. */
@@ -544,7 +546,11 @@ const MACROS: { label: string; key: 'proteinG' | 'carbsG' | 'fatG' | 'fibreG'; m
 
 /** Protein against its target, with carbs, fat and fibre (the phone's macros card, opened out). */
 export function MacrosCard({ day }: { day: DayResponse }) {
-  const target = (metric: string) => day.targets?.find((t) => t.metric === metric)?.value ?? null;
+  // The person's own target first, then a default from the budget (FR-TRD-17).
+  const target = (metric: string) =>
+    day.targets?.find((t) => t.metric === metric && !t.byDefault) ??
+    day.targets?.find((t) => t.metric === metric) ??
+    null;
   return (
     <GlassCard className={styles.card} aria-labelledby="macros-title">
       <h2 id="macros-title" className="label">
@@ -553,7 +559,10 @@ export function MacrosCard({ day }: { day: DayResponse }) {
       <ul className={styles.macros}>
         {MACROS.map(({ label, key, metric }) => {
           const value = day.intake?.[key] ?? null;
-          const goal = target(metric);
+          const aim = target(metric);
+          const goal = aim?.value ?? null;
+          // A default from the day's budget, for a macro without a target of its own (FR-TRD-17).
+          const byDefault = aim?.byDefault === true;
           const over = goal != null && value != null && value > goal && metric !== 'intake.fibre';
           return (
             <li key={key} className={styles.macro}>
@@ -561,7 +570,12 @@ export function MacrosCard({ day }: { day: DayResponse }) {
                 <span>{label}</span>
                 <span>
                   <strong>{whole(value)} g</strong>
-                  {goal != null && <span className="muted"> of {whole(goal)} g</span>}
+                  {goal != null && (
+                    <span className="muted">
+                      {' '}
+                      of {whole(goal)} g{byDefault ? ', default' : ''}
+                    </span>
+                  )}
                 </span>
               </div>
               <Bar
@@ -569,7 +583,7 @@ export function MacrosCard({ day }: { day: DayResponse }) {
                 tone={over ? 'warn' : 'brand'}
                 label={
                   goal != null
-                    ? `${label}: ${whole(value)} g of ${whole(goal)} g target`
+                    ? `${label}: ${whole(value)} g of ${whole(goal)} g ${byDefault ? 'default target' : 'target'}`
                     : `${label}: ${whole(value)} g eaten`
                 }
               />

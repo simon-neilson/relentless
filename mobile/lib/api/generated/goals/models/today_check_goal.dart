@@ -27,6 +27,7 @@ class TodayCheckGoal {
     this.milestones,
     this.name,
     this.neededPerWeek,
+    this.onDeficit,
     this.parts,
     this.pausedOn,
     this.periodFrom,
@@ -92,6 +93,7 @@ class TodayCheckGoal {
     neededPerWeek: json.containsKey("neededPerWeek")
         ? json["neededPerWeek"] as num?
         : null,
+    onDeficit: json.containsKey("onDeficit") ? json["onDeficit"] as bool : null,
     parts: json.containsKey("parts")
         ? (json["parts"] as List<Object?>)
               .map((item) => GoalPart.fromJson(item as Map<String, Object?>))
@@ -172,6 +174,8 @@ class TodayCheckGoal {
 
   final num? neededPerWeek;
 
+  final bool? onDeficit;
+
   final List<GoalPart>? parts;
 
   final String? pausedOn;
@@ -228,6 +232,7 @@ class TodayCheckGoal {
     "milestones",
     "name",
     "neededPerWeek",
+    "onDeficit",
     "parts",
     "pausedOn",
     "periodFrom",
@@ -272,6 +277,7 @@ class TodayCheckGoal {
     if (this.milestones != null) "milestones": this.milestones?.toJson(),
     if (this.name != null) "name": this.name,
     if (this.neededPerWeek != null) "neededPerWeek": this.neededPerWeek,
+    if (this.onDeficit != null) "onDeficit": this.onDeficit,
     if (this.parts != null)
       "parts": this.parts?.map((item) => item.toJson()).toList(),
     if (this.pausedOn != null) "pausedOn": this.pausedOn,

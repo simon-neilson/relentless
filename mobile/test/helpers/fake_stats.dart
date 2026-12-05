@@ -163,6 +163,16 @@ class FakeStats {
         'value': 160,
         'unit': 'g',
       },
+      // A default from the day's budget, with no carbs target of its own
+      // (FR-TRD-17).
+      {
+        'name': 'Carbs',
+        'metric': 'intake.carbs',
+        'comparator': 'about',
+        'value': 240,
+        'unit': 'g',
+        'byDefault': true,
+      },
       {
         'name': 'Daily deficit',
         'metric': 'energy.balance',

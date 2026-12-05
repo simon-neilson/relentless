@@ -192,8 +192,19 @@ public final class StatsApi {
             @Schema(nullable = true) Double fibreG,
             @Schema(nullable = true) Double alcoholStd) {}
 
-    /** A confirmed derived target, for target lines and macro ticks. */
-    public record TargetView(String name, String metric, String comparator, double value, String unit) {}
+    /**
+     * A confirmed derived target, for target lines and macro ticks.
+     *
+     * @param byDefault a default from the day's budget for a macro without a target of the
+     *     person's own (FR-TRD-17): shown on the bar as a default, and never a goal
+     */
+    public record TargetView(
+            String name, String metric, String comparator, double value, String unit, boolean byDefault) {
+
+        public TargetView(String name, String metric, String comparator, double value, String unit) {
+            this(name, metric, comparator, value, unit, false);
+        }
+    }
 
     /**
      * Today's energy figures (FR-TRD-01), from {@code GET /stats/days/{date}}.
