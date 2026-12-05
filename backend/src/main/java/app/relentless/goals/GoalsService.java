@@ -210,6 +210,18 @@ public class GoalsService {
     }
 
     /**
+     * Ticks a habit goal on several past days at once, as a made-up demo history does (FR-ACC-12):
+     * the checks {@link #tick} makes, once for them all. Days to come are left out.
+     */
+    @Transactional
+    public void tickDays(UUID userId, UUID goalId, java.util.Collection<LocalDate> dates) {
+        rowLevelSecurity.bindUser(userId);
+        targets.requireHabitBound(userId, goalId);
+        LocalDate today = loader.load(userId).today();
+        dates.stream().filter(date -> !date.isAfter(today)).forEach(date -> ticks.tick(userId, goalId, date));
+    }
+
+    /**
      * A goal's figures: each day's value, and the days with a real reading behind them.
      *
      * @param metric the stats metric read; null for a habit or a goal the app can't measure

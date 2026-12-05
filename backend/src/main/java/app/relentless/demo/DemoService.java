@@ -1,5 +1,6 @@
 package app.relentless.demo;
 
+import app.relentless.common.crypto.KeyUnlock;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.common.demo.DemoProperties;
 import app.relentless.common.web.Problems;
@@ -22,17 +23,26 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The demo profiles (SPEC FR-ACC-12): shared accounts of made-up people that anyone can open from
@@ -48,7 +58,7 @@ import org.springframework.transaction.annotation.Transactional;
  * demo accounts share one data key.
  */
 @Service
-public class DemoService {
+public class DemoService implements DisposableBean {
 
     private static final Logger log = LoggerFactory.getLogger(DemoService.class);
 
@@ -62,6 +72,13 @@ public class DemoService {
     private final ConsentProperties consents;
     private final SessionRegistryService registries;
     private final Clock clock;
+    private final TransactionTemplate transactions;
+
+    /** Builds a demo manager's people one at a time, after the manager's own account is open. */
+    private final ExecutorService background =
+            Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
+
+    private final Set<UUID> building = ConcurrentHashMap.newKeySet();
 
     DemoService(
             JdbcTemplate jdbc,
@@ -73,7 +90,9 @@ public class DemoService {
             AuditService audit,
             ConsentProperties consents,
             SessionRegistryService registries,
-            Clock clock) {
+            Clock clock,
+            PlatformTransactionManager transactionManager) {
+        this.transactions = new TransactionTemplate(transactionManager);
         this.consents = consents;
         this.registries = registries;
         this.rowLevelSecurity = rowLevelSecurity;
@@ -214,7 +233,13 @@ public class DemoService {
                     manager.title(),
                     consents.currentVersion(ConsentKind.MANAGER_TERMS));
             for (Persona.Sharer sharer : manager.peopleOrEmpty()) {
-                builtIn(sharer.persona()).ifPresent(p -> share(liveAccount(p.id(), zone), live, sharer));
+                builtIn(sharer.persona()).ifPresent(p -> {
+                    if (p.live() != null) {
+                        share(liveAccount(p.id(), zone), live, sharer);
+                    } else {
+                        buildLater(p.id(), zone);
+                    }
+                });
             }
             rowLevelSecurity.bindUser(live);
             return;
@@ -233,6 +258,44 @@ public class DemoService {
                 }
             }
         }
+    }
+
+    /**
+     * Builds a demo manager's person who has never been opened, after this transaction commits, in
+     * the background and one at a time: building each takes a while, and the manager shouldn't wait
+     * for all of them. Once built, the person shares with the manager as opening them would, so they
+     * join the manager's People as each one is ready.
+     */
+    private void buildLater(UUID profileId, String zone) {
+        Runnable build = () -> {
+            if (!building.add(profileId)) {
+                return;
+            }
+            background.submit(KeyUnlock.carry(() -> {
+                try {
+                    transactions.executeWithoutResult(status -> liveAccount(profileId, zone));
+                } catch (RuntimeException e) {
+                    log.warn("Couldn't build demo profile {}", profileId, e);
+                } finally {
+                    building.remove(profileId);
+                }
+            }));
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    build.run();
+                }
+            });
+        } else {
+            build.run();
+        }
+    }
+
+    @Override
+    public void destroy() {
+        background.shutdownNow();
     }
 
     /**
@@ -286,12 +349,28 @@ public class DemoService {
                 .stream()
                 .findFirst()
                 .ifPresent(profile -> {
-                    Account live = profile.live();
-                    String zone = profile.timezone();
-                    if (live != null && zone != null && daysBehind(live, ZoneId.of(zone)) < 2) {
-                        keepCurrent(profile);
+                    topUp(profile);
+                    // A demo manager looks at their people's days: theirs are filled in too, so
+                    // People shows what they did up to now, and anyone not yet built is (FR-SHR-13).
+                    boolean manager = personas.get(profile.persona())
+                            .map(Persona::manager)
+                            .isPresent();
+                    DemoProfile now = lock(profile.id());
+                    Account live = now.live();
+                    String zone = now.timezone();
+                    if (manager && live != null && zone != null) {
+                        linkManagers(now, live.userId(), zone);
                     }
                 });
+    }
+
+    /** Fills in a profile's live account up to now, unless it's days behind and has to be moved. */
+    private void topUp(DemoProfile profile) {
+        Account live = profile.live();
+        String zone = profile.timezone();
+        if (live != null && zone != null && daysBehind(live, ZoneId.of(zone)) < 2) {
+            keepCurrent(profile);
+        }
     }
 
     /**
