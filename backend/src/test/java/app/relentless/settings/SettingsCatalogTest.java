@@ -97,6 +97,8 @@ class SettingsCatalogTest {
                 version: 1
                 settings:
                   - key: broken
+                    title: Broken
+                    category: help
                     type: integer
                     default: 99
                     max: 10
@@ -108,12 +110,42 @@ class SettingsCatalogTest {
     }
 
     @Test
+    void everySettingCanBeFoundAndPlaced() {
+        assertThat(catalog.all()).allSatisfy(setting -> {
+            assertThat(setting.title()).as(setting.key()).isNotBlank();
+            assertThat(setting.category()).as(setting.key()).isNotNull();
+        });
+        SettingDefinition lock = catalog.find("appLock.enabled").orElseThrow();
+        assertThat(lock.level()).isEqualTo(SettingLevel.EVERYDAY);
+        assertThat(lock.category()).isEqualTo(SettingCategory.PRIVACY);
+        assertThat(lock.clients()).containsExactly(SettingClient.PHONE);
+        assertThat(lock.home()).isEqualTo("appLock");
+        SettingDefinition alpha = catalog.find("trend.weightAlpha").orElseThrow();
+        assertThat(alpha.level()).isEqualTo(SettingLevel.ADVANCED);
+        assertThat(alpha.clients()).containsExactly(SettingClient.PHONE, SettingClient.WEB);
+        assertThat(alpha.home()).isNull();
+    }
+
+    @Test
+    void refusesASettingWithoutATitle() {
+        String yaml = """
+                version: 1
+                settings:
+                  - {key: nameless, category: help, type: boolean, default: true}
+                """;
+
+        assertThatThrownBy(() -> new SettingsCatalog(new ByteArrayResource(yaml.getBytes())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("nameless");
+    }
+
+    @Test
     void refusesDuplicateKeys() {
         String yaml = """
                 version: 1
                 settings:
-                  - {key: twice, type: boolean, default: true}
-                  - {key: twice, type: boolean, default: false}
+                  - {key: twice, title: Twice, category: help, type: boolean, default: true}
+                  - {key: twice, title: Twice, category: help, type: boolean, default: false}
                 """;
 
         assertThatThrownBy(() -> new SettingsCatalog(new ByteArrayResource(yaml.getBytes())))
