@@ -409,6 +409,8 @@ public class StatsService {
         DayStatus status = result == null ? snapshot.status(date) : result.status();
         BmrPoint bmr = result == null ? null : result.bmr();
         NutritionTotals totals = record == null ? null : record.nutrition();
+        Double out = result == null ? null : round(result.out());
+        List<TargetView> dayTargets = targets(snapshot, date);
         return new DayResponse(
                 date,
                 status,
@@ -426,15 +428,16 @@ public class StatsService {
                 result == null ? null : round(result.activeKcal()),
                 snapshot.params().activeKcalSource().setting(),
                 bmrView(bmr),
-                result == null ? null : round(result.out()),
+                out,
                 result == null ? null : round(result.balance()),
                 result == null ? null : round(result.balanceSmoothed()),
                 measure(snapshot, SnapshotLoader.WEIGHT, date),
                 measure(snapshot, WAIST, date),
                 record == null ? null : record.steps(),
-                targets(snapshot, date),
+                dayTargets,
                 EngineSettings.hash(snapshot.params()),
-                activeParts(snapshot.categories(date)));
+                activeParts(snapshot.categories(date)),
+                CalorieBudgets.of(out, totals == null ? null : round(totals.kcal()), dayTargets));
     }
 
     private static StatsApi.ActiveParts activeParts(EnergyParts.Categories c) {

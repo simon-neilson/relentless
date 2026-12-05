@@ -125,6 +125,20 @@ class FakeStats {
   /// Every day of the chart, all time.
   final List<Map<String, Object?>> days = _build();
 
+  /// The budget the server sends for [day] with a target deficit of zero:
+  /// holding steady (NFR-UX-12, FR-TRD-07).
+  static const Map<String, Object?> holdingBudget = {
+    'basis': 'DEFICIT',
+    'burn': 3006,
+    'targetDeficit': 0,
+    'budget': 3006,
+    'eaten': 1954,
+    'left': 1052,
+    'deficit': 1052,
+    'severity': 0,
+    'status': 'ON_TRACK',
+  };
+
   /// What `GET /stats/days/{date}` answers: Today on the canvas.
   Map<String, Object?> day(String date) => {
     'date': date,
@@ -172,6 +186,18 @@ class FakeStats {
       },
     ],
     'paramsHash': '5f1c0e9a7d2b4c61',
+    // As the server works it out (FR-TRD-07, D74).
+    'budget': {
+      'basis': 'DEFICIT',
+      'burn': 3006,
+      'targetDeficit': 500,
+      'budget': 2506,
+      'eaten': 1954,
+      'left': 552,
+      'deficit': 1052,
+      'severity': 0,
+      'status': 'ON_TRACK',
+    },
   };
 
   /// What `GET /stats/days/{date}/tiles` answers (FR-TRD-09): the same day

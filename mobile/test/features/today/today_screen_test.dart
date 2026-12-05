@@ -16,6 +16,7 @@ import 'package:relentless/features/today/today_more_cards.dart';
 import 'package:relentless/features/today/today_screen.dart';
 import 'package:relentless/features/stats/show_working.dart';
 
+import '../../helpers/fake_stats.dart';
 import '../../helpers/app_harness.dart';
 import '../coaching/coach_fixtures.dart' show coachOutput, sse;
 import '../../helpers/fake_backend.dart';
@@ -220,6 +221,7 @@ void main() {
           'unit': 'kcal',
         },
       ];
+      day['budget'] = FakeStats.holdingBudget;
       return FakeBackend.json(200, day);
     };
     await tester.pumpApp(

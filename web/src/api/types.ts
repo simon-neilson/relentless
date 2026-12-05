@@ -5,6 +5,7 @@ type Schemas = components['schemas'];
 
 export type DayResponse = Schemas['DayResponse'];
 export type TargetView = Schemas['TargetView'];
+export type CalorieBudget = Schemas['CalorieBudget'];
 export type DayView = Schemas['DayView'];
 export type Entry = Schemas['Entry'];
 export type DayTile = Schemas['DayTile'];
