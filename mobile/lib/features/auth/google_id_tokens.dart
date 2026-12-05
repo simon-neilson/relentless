@@ -13,6 +13,8 @@ const googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 /// API's check is unchanged. Empty means Google isn't set up on this iPhone
 /// build. Its reversed form is the URL scheme in Info.plist
 /// (`GOOGLE_REVERSED_CLIENT_ID`, mobile/README.md "The iPhone app").
+// INTEGRATION(M10): an iOS OAuth client in Google Cloud for bundle
+// app.relentless, passed to the iPhone build with its reversed id (SETUP §7).
 const googleIosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
 
 /// Gets Google ID tokens from Android's Credential Manager, or Google's

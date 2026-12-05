@@ -34,6 +34,9 @@ final appleSignInProvider = Provider<AppleSignIn>(
 /// Whether this phone signs in with Apple through Apple's own sheet: an
 /// iPhone, once the server has Sign in with Apple set up. Android and the
 /// web go through the browser instead (D59).
+// INTEGRATION(M10): the server answers /auth/apple with 503 until Simon's
+// Apple setup (docs/SETUP.md §7) and the deploy wiring of APPLE_SIWA_KEY are
+// done; until then /auth/providers says no and the button stays hidden.
 bool appleOnThisPhone(SignInProviders? providers, {TargetPlatform? platform}) =>
     (platform ?? defaultTargetPlatform) == TargetPlatform.iOS &&
     (providers?.apple ?? false);
