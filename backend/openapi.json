@@ -7768,6 +7768,13 @@
               "string",
               "null"
             ]
+          },
+          "version": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
@@ -7917,6 +7924,13 @@
             "minLength": 1,
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "expectedVersion": {
+            "format": "int64",
+            "type": [
+              "integer",
               "null"
             ]
           },
@@ -30334,6 +30348,7 @@
     },
     "/api/v1/entries/{id}": {
       "delete": {
+        "description": "With expectedVersion, an entry changed since that version is kept and the answer is 409 CHANGED_ELSEWHERE (FR-SYNC-05).",
         "operationId": "deleteEntry",
         "parameters": [
           {
@@ -30351,6 +30366,18 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expectedVersion",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
             }
           }
         ],

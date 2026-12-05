@@ -187,7 +187,8 @@
           "foodItemId" : null
         },
         "activity" : null,
-        "measurement" : null
+        "measurement" : null,
+        "version" : 0
       }, {
         "id" : "00000000-0000-4000-8000-000000000003",
         "kind" : "MEASUREMENT",
@@ -215,7 +216,8 @@
           "definitionVersion" : 1,
           "entered" : null,
           "enteredUnit" : null
-        }
+        },
+        "version" : 0
       }, {
         "id" : "00000000-0000-4000-8000-000000000004",
         "kind" : "ACTIVITY",
@@ -241,7 +243,8 @@
           "sourceDevice" : null,
           "session" : null
         },
-        "measurement" : null
+        "measurement" : null,
+        "version" : 0
       } ],
       "undoSeconds" : 10
     }
@@ -277,7 +280,8 @@
         "foodItemId" : null
       },
       "activity" : null,
-      "measurement" : null
+      "measurement" : null,
+      "version" : 0
     }
   }, {
     "method" : "PATCH",
@@ -318,7 +322,8 @@
           "foodItemId" : null
         },
         "activity" : null,
-        "measurement" : null
+        "measurement" : null,
+        "version" : 1
       } ],
       "undoSeconds" : 10
     }
@@ -359,7 +364,8 @@
           "foodItemId" : null
         },
         "activity" : null,
-        "measurement" : null
+        "measurement" : null,
+        "version" : 1
       } ],
       "undoSeconds" : 10
     }
@@ -397,7 +403,8 @@
           "foodItemId" : null
         },
         "activity" : null,
-        "measurement" : null
+        "measurement" : null,
+        "version" : 2
       } ],
       "undoSeconds" : 10
     }
@@ -435,7 +442,8 @@
           "foodItemId" : null
         },
         "activity" : null,
-        "measurement" : null
+        "measurement" : null,
+        "version" : 3
       } ],
       "undoSeconds" : 10
     }
@@ -471,7 +479,8 @@
           "sourceDevice" : null,
           "session" : null
         },
-        "measurement" : null
+        "measurement" : null,
+        "version" : 1
       } ],
       "undoSeconds" : 10
     }
@@ -559,7 +568,8 @@
           "definitionVersion" : 1,
           "entered" : null,
           "enteredUnit" : null
-        }
+        },
+        "version" : 0
       }, {
         "id" : "00000000-0000-4000-8000-000000000002",
         "kind" : "FOOD",
@@ -587,7 +597,8 @@
           "foodItemId" : null
         },
         "activity" : null,
-        "measurement" : null
+        "measurement" : null,
+        "version" : 3
       }, {
         "id" : "00000000-0000-4000-8000-000000000004",
         "kind" : "ACTIVITY",
@@ -613,7 +624,8 @@
           "sourceDevice" : null,
           "session" : null
         },
-        "measurement" : null
+        "measurement" : null,
+        "version" : 2
       } ]
     }
   }, {
@@ -877,7 +889,8 @@
           "foodItemId" : "00000000-0000-4000-8000-000000000012"
         },
         "activity" : null,
-        "measurement" : null
+        "measurement" : null,
+        "version" : 0
       } ],
       "undoSeconds" : 10
     }
@@ -917,7 +930,8 @@
           "foodItemId" : "00000000-0000-4000-8000-000000000012"
         },
         "activity" : null,
-        "measurement" : null
+        "measurement" : null,
+        "version" : 1
       } ],
       "undoSeconds" : 10
     }
@@ -958,7 +972,8 @@
           "foodItemId" : "00000000-0000-4000-8000-000000000012"
         },
         "activity" : null,
-        "measurement" : null
+        "measurement" : null,
+        "version" : 2
       } ],
       "undoSeconds" : 10
     }
@@ -1014,7 +1029,8 @@
           "foodItemId" : "00000000-0000-4000-8000-000000000012"
         },
         "activity" : null,
-        "measurement" : null
+        "measurement" : null,
+        "version" : 0
       } ],
       "undoSeconds" : 10
     }
@@ -1582,7 +1598,8 @@
           "foodItemId" : "00000000-0000-4000-8000-000000000012"
         },
         "activity" : null,
-        "measurement" : null
+        "measurement" : null,
+        "version" : 2
       } ]
     }
   } ]

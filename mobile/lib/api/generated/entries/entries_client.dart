@@ -324,6 +324,8 @@ class EntriesClient {
   }
 
   /// Delete an entry; it can be restored
+  ///
+  /// With expectedVersion, an entry changed since that version is kept and the answer is 409 CHANGED_ELSEWHERE (FR-SYNC-05).
   Future<models.EntryChangeResult> deleteEntriesById({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -340,6 +342,7 @@ class EntriesClient {
     Options? options,
     required String id,
     String? idempotencyKey,
+    int? expectedVersion,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -358,6 +361,9 @@ class EntriesClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/entries/" + Uri.encodeComponent(id),
       options: _options,
+      queryParameters: <String, Object?>{
+        if (expectedVersion != null) "expectedVersion": expectedVersion,
+      },
       cancelToken: cancelToken,
     );
     return models.EntryChangeResult.fromJson(

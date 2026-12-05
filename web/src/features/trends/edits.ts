@@ -3,7 +3,7 @@
 // burn is corrected with an override, never edited (FR-HIST-04).
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { api, data } from '../../api/client';
+import { api, changedElsewhere, data } from '../../api/client';
 import type { Entry } from '../../api/types';
 import type { components } from '../../api/schema';
 
@@ -116,11 +116,13 @@ export function useAddReading(iso: string, typeKey: string) {
 export function useChangeReading() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: ReadingInput }) =>
+    mutationFn: async ({ entry, input }: { entry: Versioned; input: ReadingInput }) =>
       data(
         await api.PATCH('/api/v1/entries/{id}', {
-          params: { path: { id }, ...key() },
+          params: { path: { id: entry.id! }, ...key() },
           body: {
+            // Changed on another device since this copy: refused (FR-SYNC-05).
+            expectedVersion: entry.version ?? undefined,
             time: input.time ?? undefined,
             clearTime: input.time == null ? true : undefined,
             measurement: {
@@ -133,16 +135,35 @@ export function useChangeReading() {
         }),
       ).changesetId!,
     onSuccess: () => refresh(client),
+    onError: (error) => refreshIfChangedElsewhere(client, error),
   });
 }
 
+/** An entry as last read: its id, and the version a change to it is made from (FR-SYNC-05). */
+type Versioned = Pick<Entry, 'id' | 'version'>;
+
+/** Deletes an entry, unless it changed on another device since its version (FR-SYNC-05). */
 export function useDeleteEntry() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) =>
-      data(await api.DELETE('/api/v1/entries/{id}', { params: { path: { id }, ...key() } })).changesetId!,
+    mutationFn: async (entry: Versioned) =>
+      data(
+        await api.DELETE('/api/v1/entries/{id}', {
+          params: {
+            path: { id: entry.id! },
+            query: { expectedVersion: entry.version ?? undefined },
+            ...key(),
+          },
+        }),
+      ).changesetId!,
     onSuccess: () => refresh(client),
+    onError: (error) => refreshIfChangedElsewhere(client, error),
   });
+}
+
+/** Reads the day again when a change was refused for one made elsewhere, so what's saved shows. */
+function refreshIfChangedElsewhere(client: QueryClient, error: unknown) {
+  if (changedElsewhere(error)) refresh(client);
 }
 
 /** Puts a change back as it was: the toast's Undo (FR-HIST-02). */

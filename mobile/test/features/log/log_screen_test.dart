@@ -682,12 +682,44 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.settle();
 
+      // With the version it was made from (FR-SYNC-05).
       expect(log.backend.sentTo('PATCH /api/v1/entries/$id').single.body, {
         'food': {'kcal': 150},
+        'expectedVersion': 0,
       });
       // In the summary line and on the entry.
       expect(find.text('150 kcal'), findsNWidgets(2));
       expect(find.text('Entry saved'), findsOneWidget);
+    });
+
+    testWidgets('an edit to an entry changed on another device is refused', (
+      tester,
+    ) async {
+      final log = await openLog(tester);
+      log.onMessage = (_, _) => [
+        log.logged([log.food('Flat white', kcal: 120)]),
+      ];
+      await tester.say('flat white');
+      final id = log.entries.keys.single;
+
+      await tester.openProcessed('flat white');
+      await tester.tap(find.bySemanticsLabel('Edit'));
+      await tester.settle();
+      // Meanwhile the web changes it.
+      log.entries[id]!['version'] = 1;
+      await tester.enterText(find.widgetWithText(TextField, 'Energy'), '150');
+      await tester.tap(find.text('Save'));
+      await tester.settle();
+
+      expect(
+        find.text(
+          "Changed on another device, so that change wasn't saved. "
+          "This shows what's saved now.",
+        ),
+        findsOneWidget,
+      );
+      expect((log.entries[id]!['food']! as Map)['kcal'], 120);
+      expect(find.text('Entry saved'), findsNothing);
     });
 
     testWidgets('a food on a card can be saved to my foods', (tester) async {

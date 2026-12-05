@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -108,6 +109,17 @@ public class EntryService {
     @Transactional(propagation = Propagation.MANDATORY)
     public ChangeResult updateBound(UUID userId, Map<UUID, EntryPatch> patches, ChangeMeta meta) {
         return changes.update(userId, patches, meta);
+    }
+
+    /**
+     * Soft-deletes one entry, if it's still at {@code expectedVersion} when that's given: one changed
+     * on another device since is kept, with 409 {@code CHANGED_ELSEWHERE} (FR-SYNC-05).
+     */
+    @Transactional
+    public ChangeResult delete(UUID userId, UUID entryId, @Nullable Long expectedVersion, ChangeMeta meta) {
+        rowLevelSecurity.bindUser(userId);
+        changes.requireVersion(userId, entryId, expectedVersion);
+        return changes.setDeleted(userId, List.of(entryId), meta, true);
     }
 
     /** Soft-deletes entries; they can be restored or the change undone (FR-HIST-02). */

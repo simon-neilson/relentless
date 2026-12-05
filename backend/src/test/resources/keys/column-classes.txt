@@ -30,6 +30,7 @@ activity_entry.deleted_at READABLE
 activity_entry.created_at READABLE
 activity_entry.updated_at READABLE
 activity_entry.session_type_id READABLE
+activity_entry.version READABLE
 
 # activity_item
 activity_item.id READABLE
@@ -636,6 +637,7 @@ food_entry.conversation_id READABLE
 food_entry.deleted_at READABLE
 food_entry.created_at READABLE
 food_entry.updated_at READABLE
+food_entry.version READABLE
 
 # food_estimate
 food_estimate.id READABLE
@@ -859,6 +861,7 @@ measurement.created_at READABLE
 measurement.updated_at READABLE
 measurement.entered_num SEALED
 measurement.entered_unit READABLE
+measurement.version READABLE
 
 # measurement_type
 measurement_type.id READABLE

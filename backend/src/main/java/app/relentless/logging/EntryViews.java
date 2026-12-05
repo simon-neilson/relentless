@@ -86,7 +86,8 @@ class EntryViews {
                                 s.alcoholStd(),
                                 s.foodItemId()),
                         null,
-                        null);
+                        null,
+                        e.getVersion());
             }
             case ActivityEntry e -> {
                 ActivityEntry.State s = e.state();
@@ -105,7 +106,8 @@ class EntryViews {
                         createdAt(e.getCreatedAt()),
                         null,
                         activityView(context, e, s),
-                        null);
+                        null,
+                        e.getVersion());
             }
             case Measurement e -> {
                 Measurement.State s = e.state();
@@ -140,7 +142,8 @@ class EntryViews {
                                 s.note(),
                                 s.definitionVersion(),
                                 Numbers.plain(v.entered()),
-                                v.enteredUnit()));
+                                v.enteredUnit()),
+                        e.getVersion());
             }
             default -> throw new IllegalStateException();
         };

@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Request and response shapes for days and entries (SPEC §8.5 Entries). */
 public final class EntriesApi {
@@ -162,6 +163,9 @@ public final class EntriesApi {
      * activity} or {@code measurement} too.
      *
      * @param clearTime true to remove the time
+     * @param expectedVersion the entry's {@code version} the change was made from; when it has
+     *     moved on, the change is refused with 409 {@code CHANGED_ELSEWHERE} (FR-SYNC-05). Null
+     *     doesn't check.
      */
     public record EntryPatch(
             @Schema(nullable = true) LocalDate occurredOn,
@@ -179,7 +183,35 @@ public final class EntriesApi {
             @Schema(nullable = true) @Size(max = 10) List<@NotBlank @Size(max = 200) String> assumptions,
             @Schema(nullable = true) @Valid FoodFields food,
             @Schema(nullable = true) @Valid ActivityFields activity,
-            @Schema(nullable = true) @Valid MeasurementFields measurement) {}
+            @Schema(nullable = true) @Valid MeasurementFields measurement,
+            @Schema(nullable = true) @Nullable Long expectedVersion) {
+
+        /** A change that doesn't check the entry's version. */
+        public EntryPatch(
+                LocalDate occurredOn,
+                LocalTime time,
+                Boolean clearTime,
+                String description,
+                Provenance provenance,
+                BigDecimal confidence,
+                List<String> assumptions,
+                FoodFields food,
+                ActivityFields activity,
+                MeasurementFields measurement) {
+            this(
+                    occurredOn,
+                    time,
+                    clearTime,
+                    description,
+                    provenance,
+                    confidence,
+                    assumptions,
+                    food,
+                    activity,
+                    measurement,
+                    null);
+        }
+    }
 
     /**
      * A measurement as stored and shown.
@@ -244,6 +276,8 @@ public final class EntriesApi {
      * @param provenance null for measurements, which are always measured
      * @param confidence null for measurements
      * @param excluded an override leaves it out of charts and the engine (FR-HIST-04)
+     * @param version moves on with every change; send it back as {@code expectedVersion} on an
+     *     edit or delete (FR-SYNC-05)
      */
     public record Entry(
             UUID id,
@@ -260,7 +294,45 @@ public final class EntriesApi {
             Instant createdAt,
             @Schema(nullable = true) FoodFields food,
             @Schema(nullable = true) ActivityView activity,
-            @Schema(nullable = true) MeasurementView measurement) {}
+            @Schema(nullable = true) MeasurementView measurement,
+            @Schema(nullable = true) Long version) {
+
+        /** An entry without its version. */
+        public Entry(
+                UUID id,
+                EntryKind kind,
+                LocalDate occurredOn,
+                LocalTime time,
+                String description,
+                EntrySource source,
+                Provenance provenance,
+                BigDecimal confidence,
+                List<String> assumptions,
+                boolean deleted,
+                boolean excluded,
+                Instant createdAt,
+                FoodFields food,
+                ActivityView activity,
+                MeasurementView measurement) {
+            this(
+                    id,
+                    kind,
+                    occurredOn,
+                    time,
+                    description,
+                    source,
+                    provenance,
+                    confidence,
+                    assumptions,
+                    deleted,
+                    excluded,
+                    createdAt,
+                    food,
+                    activity,
+                    measurement,
+                    null);
+        }
+    }
 
     /**
      * The result of a change.

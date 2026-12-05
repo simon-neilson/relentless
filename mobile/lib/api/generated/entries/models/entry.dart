@@ -24,6 +24,7 @@ class Entry {
     this.provenance,
     this.source,
     this.time,
+    this.version,
     this.additionalProperties = const {},
   });
 
@@ -73,6 +74,7 @@ class Entry {
         ? EntrySource.fromJson(json["source"])
         : null,
     time: json.containsKey("time") ? json["time"] as String? : null,
+    version: json.containsKey("version") ? json["version"] as int? : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -109,6 +111,8 @@ class Entry {
 
   final String? time;
 
+  final int? version;
+
   static const _knownKeys = <String>{
     "activity",
     "assumptions",
@@ -125,6 +129,7 @@ class Entry {
     "provenance",
     "source",
     "time",
+    "version",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -148,5 +153,6 @@ class Entry {
     if (this.provenance != null) "provenance": this.provenance?.toJson(),
     if (this.source != null) "source": this.source?.toJson(),
     if (this.time != null) "time": this.time,
+    if (this.version != null) "version": this.version,
   };
 }

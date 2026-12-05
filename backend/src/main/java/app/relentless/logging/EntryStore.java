@@ -36,7 +36,7 @@ class EntryStore {
     /** One stored entry: its type, id and state as the history keeps it. */
     record Stored(String type, UUID id, JsonNode state, Object entity) {}
 
-    record Loaded(String type, UUID id, JsonNode state, boolean deleted) {}
+    record Loaded(String type, UUID id, JsonNode state, boolean deleted, long version) {}
 
     /**
      * A measurement's value in the type's own unit, and the figure as typed when it was typed in
@@ -68,7 +68,8 @@ class EntryStore {
                     EntryService.FOOD,
                     id,
                     json.valueToTree(food.get().state()),
-                    food.get().isDeleted());
+                    food.get().isDeleted(),
+                    food.get().getVersion());
         }
         Optional<ActivityEntry> activity = activities.findByIdAndUserId(id, userId);
         if (activity.isPresent()) {
@@ -76,11 +77,20 @@ class EntryStore {
                     EntryService.ACTIVITY,
                     id,
                     json.valueToTree(activity.get().state()),
-                    activity.get().isDeleted());
+                    activity.get().isDeleted(),
+                    activity.get().getVersion());
         }
         Measurement m =
                 measurements.findByIdAndUserId(id, userId).orElseThrow(() -> Problems.notFound("No such entry"));
-        return new Loaded(EntryService.MEASUREMENT, id, json.valueToTree(m.state()), m.isDeleted());
+        return new Loaded(EntryService.MEASUREMENT, id, json.valueToTree(m.state()), m.isDeleted(), m.getVersion());
+    }
+
+    /**
+     * Writes pending changes now, so the versions the database raised on them (FR-SYNC-05) are
+     * read back before the answer is built. One flush covers every kind of entry.
+     */
+    void flush() {
+        foods.flush();
     }
 
     Stored current(UUID userId, UUID id) {

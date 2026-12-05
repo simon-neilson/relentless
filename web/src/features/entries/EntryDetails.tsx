@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BookmarkPlus, RotateCcw, Trash2 } from 'lucide-react';
-import { api, data } from '../../api/client';
+import { api, data, failure } from '../../api/client';
 import type { Entry } from '../../api/types';
 import { formatTime } from '../../lib/dates';
 import { oneDp, whole } from '../../lib/format';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { libraryKeys } from '../library/data';
+import { useDeleteEntry } from '../trends/edits';
 import { readingIn, useBodyUnit } from '../settings/bodyUnits';
 import type { WeightUnit } from '../train/units';
 import { EntryBadge } from './EntryBadge';
@@ -20,16 +21,8 @@ export function EntryDetails({ entry }: { entry: Entry }) {
   const body = useBodyUnit();
   const [deleted, setDeleted] = useState(false);
   const refresh = () => client.invalidateQueries({ queryKey: ['day', entry.occurredOn] });
-  const remove = useMutation({
-    mutationFn: async () => {
-      const result = await api.DELETE('/api/v1/entries/{id}', { params: { path: { id: entry.id! } } });
-      if (!result.response.ok) throw new Error(String(result.response.status));
-    },
-    onSuccess: () => {
-      setDeleted(true);
-      void refresh();
-    },
-  });
+  // Unless it changed on another device since this copy (FR-SYNC-05).
+  const remove = useDeleteEntry();
   const restore = useMutation({
     mutationFn: async () => {
       const result = await api.POST('/api/v1/entries/{id}/restore', { params: { path: { id: entry.id! } } });
@@ -111,7 +104,11 @@ export function EntryDetails({ entry }: { entry: Entry }) {
               </Button>
             </>
           ) : (
-            <Button icon={<Trash2 aria-hidden />} onClick={() => remove.mutate()} disabled={remove.isPending}>
+            <Button
+              icon={<Trash2 aria-hidden />}
+              onClick={() => remove.mutate(entry, { onSuccess: () => setDeleted(true) })}
+              disabled={remove.isPending}
+            >
               Delete
             </Button>
           )}
@@ -131,7 +128,7 @@ export function EntryDetails({ entry }: { entry: Entry }) {
               </Button>
             ))}
           {(remove.isError || restore.isError || save.isError) && (
-            <span className="muted">That didn’t work. Try again.</span>
+            <span className="muted">{failure(remove.error, 'That didn’t work. Try again.')}</span>
           )}
         </div>
       </GlassCard>

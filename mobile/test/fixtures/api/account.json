@@ -2165,7 +2165,8 @@
           "foodItemId" : null
         },
         "activity" : null,
-        "measurement" : null
+        "measurement" : null,
+        "version" : 0
       } ],
       "undoSeconds" : 10
     }

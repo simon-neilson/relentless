@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Entry } from '../../api/types';
-import { signedInApi, testClient, withClient, type FakeApi } from '../../test/fakeApi';
+import { changedElsewhere } from '../../api/client';
+import { json, signedInApi, testClient, withClient, type FakeApi } from '../../test/fakeApi';
 import {
   isFoodMetric,
   isSynced,
@@ -84,11 +85,41 @@ describe('editing a day from Trends', () => {
     const { result } = hook(() => useChangeReading());
 
     await act(async () => {
-      await result.current.mutateAsync({ id: 'e1', input: { value: 120, value2: 80, time: null } });
+      await result.current.mutateAsync({
+        entry: { id: 'e1' },
+        input: { value: 120, value2: 80, time: null },
+      });
     });
 
     const call = server.to('PATCH /api/v1/entries/e1')[0]!;
     expect(call.body).toEqual({ clearTime: true, measurement: { value: 120, value2: 80, note: '' } });
+  });
+
+  it('names the version a change was made from, and a delete too (FR-SYNC-05)', async () => {
+    server = await signedInApi({
+      'PATCH /api/v1/entries/:id': () => CHANGED,
+      'DELETE /api/v1/entries/:id': () =>
+        json(409, { status: 409, detail: 'Changed on another device.', reason: 'CHANGED_ELSEWHERE' }),
+    });
+    const changing = hook(() => useChangeReading());
+    const deleting = hook(() => useDeleteEntry());
+
+    await act(async () => {
+      await changing.result.current.mutateAsync({
+        entry: { id: 'e1', version: 4 },
+        input: { value: 81, time: '07:00' },
+      });
+    });
+    let refused: unknown;
+    await act(async () => {
+      await deleting.result.current.mutateAsync({ id: 'e1', version: 4 }).catch((error: unknown) => {
+        refused = error;
+      });
+    });
+
+    expect(server.to('PATCH /api/v1/entries/e1')[0]!.body).toMatchObject({ expectedVersion: 4 });
+    expect(server.to('DELETE /api/v1/entries/e1')[0]!.query.get('expectedVersion')).toBe('4');
+    expect(changedElsewhere(refused)).toBe(true);
   });
 
   it('deletes an entry and puts a change back with Undo, asking before overwriting a later change', async () => {
@@ -100,7 +131,7 @@ describe('editing a day from Trends', () => {
     const undoing = hook(() => useUndo());
 
     await act(async () => {
-      await deleting.result.current.mutateAsync('e1');
+      await deleting.result.current.mutateAsync({ id: 'e1' });
       await undoing.result.current.mutateAsync('cs-1');
     });
 
