@@ -58,7 +58,7 @@ class WatchWorkoutLinks implements WatchSessions {
         for (ExternalRef ref : sessions) {
             if (ref.getLink() == RefLink.ATTACHED && ref.getEntityId().equals(workoutId)) {
                 joined.add(ref);
-            } else if (ref.getLink() == RefLink.OWN
+            } else if ((ref.getLink() == RefLink.OWN || ref.getLink() == RefLink.OUTRANKED)
                     && SyncIngestService.ACTIVITY_ENTRY.equals(ref.getEntityType())
                     && OverlapRules.sameSession(start, end, ref.getRecordStartAt(), ref.getRecordEndAt())) {
                 take(userId, workoutId, ref);
@@ -71,9 +71,13 @@ class WatchWorkoutLinks implements WatchSessions {
                 .max(Integer::compare);
     }
 
-    /** The workout takes a device session over: its own entry goes, and its record points at the workout. */
+    /**
+     * The workout takes a device session over: its own entry goes, and its record points at the
+     * workout. One that lost to another app's longer session (D74) has no entry of its own, but joins
+     * the workout too, so its burn is weighed with the others'.
+     */
     private void take(UUID userId, UUID workoutId, ExternalRef ref) {
-        if (exists(userId, ref.getEntityId())) {
+        if (ref.getLink() == RefLink.OWN && exists(userId, ref.getEntityId())) {
             entries.deleteBound(
                     userId,
                     List.of(ref.getEntityId()),

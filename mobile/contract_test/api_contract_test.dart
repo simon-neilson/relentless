@@ -127,6 +127,27 @@ void main() {
     expect(day.steps, 8421);
   }, skip: skip);
 
+  test('each app\'s daily totals go up, and the largest of each counts '
+      '(D74)', () async {
+    await api.deviceSync.postSyncHealthConnect(
+      body: SyncBatchRequest(
+        days: [
+          DeviceDayTotals(
+            date: yesterday,
+            asOf: DateTime.now().toUtc(),
+            apps: const [
+              AppDayTotals(dataOrigin: 'com.example.watch', steps: 9100),
+              AppDayTotals(dataOrigin: 'com.example.phone', steps: 7300),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final day = await api.stats.getStatsDaysByDate(date: yesterday);
+    expect(day.steps, 9100);
+  }, skip: skip);
+
   test('a problem comes back in the shape the app reads', () async {
     try {
       await api.stats.getStatsDaysByDate(date: 'not-a-date');

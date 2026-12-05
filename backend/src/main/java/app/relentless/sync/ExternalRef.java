@@ -78,6 +78,14 @@ public class ExternalRef extends AbstractEntity {
     @Sealed("external_ref.reading_value2")
     private @Nullable BigDecimal readingValue2;
 
+    /**
+     * A session's record as its app sent it, a workout's or a night's sleep, so one that loses to
+     * another app's longer session can count again if that one goes (FR-DEV-06, D74); null for other
+     * records, and for sessions stored before 5 Dec 2026. Encrypted (SPEC FR-KEY-01).
+     */
+    @Sealed("external_ref.held_record")
+    private @Nullable String heldRecord;
+
     protected ExternalRef() {}
 
     @PrePersist
@@ -186,6 +194,14 @@ public class ExternalRef extends AbstractEntity {
 
     void setTotalKcal(@Nullable Double kcal) {
         this.totalKcal = kcal == null ? null : ValueChecks.scaled(BigDecimal.valueOf(kcal), 1);
+    }
+
+    public @Nullable String getHeldRecord() {
+        return heldRecord;
+    }
+
+    void setHeldRecord(@Nullable String json) {
+        this.heldRecord = json;
     }
 
     public @Nullable BigDecimal getReadingValue() {

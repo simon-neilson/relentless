@@ -6574,6 +6574,20 @@ export interface components {
             text?: string;
             yes?: boolean;
         };
+        AppDayTotals: {
+            /** Format: double */
+            activeKcal?: number;
+            dataOrigin?: string;
+            /** Format: double */
+            distanceM?: number;
+            /** Format: double */
+            floors?: number;
+            /** Format: int32 */
+            steps?: number;
+            stepsByHour?: number[];
+            /** Format: double */
+            totalKcal?: number;
+        };
         AppleLinkRequest: {
             authorizationCode?: string;
             identityToken: string;
@@ -8015,6 +8029,7 @@ export interface components {
         DeviceDayTotals: {
             /** Format: double */
             activeKcal?: number;
+            apps?: components["schemas"]["AppDayTotals"][];
             /** Format: date-time */
             asOf: string;
             dataOrigins?: string[];
