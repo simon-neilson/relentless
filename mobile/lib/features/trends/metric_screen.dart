@@ -301,32 +301,14 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                headline,
-                key: const ValueKey('metricHeadline'),
-                style: TokenText.displayL,
-              ),
-              if (unit != null && unit.isNotEmpty) ...[
-                const SizedBox(width: TokenSpace.s4),
-                Text(
-                  unit,
-                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-                ),
-              ],
-              const Spacer(),
-              Text(
-                scrubbed == null
-                    ? (isSmoothed(widget.metric)
-                          ? l10n.metricLatestSmoothed
-                          : l10n.metricLatestTrend)
-                    : _day.format(scrubbed.date),
-                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-              ),
-            ],
+          _Headline(
+            figure: headline,
+            unit: unit,
+            caption: scrubbed == null
+                ? (isSmoothed(widget.metric)
+                      ? l10n.metricLatestSmoothed
+                      : l10n.metricLatestTrend)
+                : _day.format(scrubbed.date),
           ),
           const SizedBox(height: TokenSpace.s12),
           // INTEGRATION(stats): the last period as the comparison series
@@ -385,6 +367,48 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The chart's headline: the figure, its unit, and what it is (the latest,
+/// or the day being scrubbed).
+class _Headline extends StatelessWidget {
+  const _Headline({
+    required this.figure,
+    required this.unit,
+    required this.caption,
+  });
+
+  final String figure;
+  final String? unit;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final unit = this.unit;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(
+          figure,
+          key: const ValueKey('metricHeadline'),
+          style: TokenText.displayL,
+        ),
+        if (unit != null && unit.isNotEmpty) ...[
+          const SizedBox(width: TokenSpace.s4),
+          Text(
+            unit,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+        ],
+        const Spacer(),
+        Text(
+          caption,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
+      ],
     );
   }
 }
