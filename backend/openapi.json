@@ -18486,8 +18486,37 @@
       },
       "SettingValue": {
         "properties": {
+          "also": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "category": {
+            "enum": [
+              "DETAILS",
+              "COACH",
+              "NOTIFICATIONS",
+              "TRAINING",
+              "DEVICES",
+              "PRIVACY",
+              "MONEY",
+              "HELP"
+            ],
+            "type": "string"
+          },
           "choices": {
             "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "clients": {
+            "items": {
+              "enum": [
+                "PHONE",
+                "WEB"
+              ],
               "type": "string"
             },
             "type": "array"
@@ -18498,7 +18527,21 @@
           "description": {
             "type": "string"
           },
+          "home": {
+            "description": "The anchor of a client screen's own control for it; null when it's listed under More on its category's page (FR-SET-09)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "key": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "EVERYDAY",
+              "ADVANCED"
+            ],
             "type": "string"
           },
           "max": {
@@ -18518,6 +18561,9 @@
           },
           "overridden": {
             "type": "boolean"
+          },
+          "title": {
+            "type": "string"
           },
           "type": {
             "enum": [

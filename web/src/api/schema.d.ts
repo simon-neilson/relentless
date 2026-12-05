@@ -11296,15 +11296,24 @@ export interface components {
             value?: unknown;
         };
         SettingValue: {
+            also?: string[];
+            /** @enum {string} */
+            category?: "DETAILS" | "COACH" | "NOTIFICATIONS" | "TRAINING" | "DEVICES" | "PRIVACY" | "MONEY" | "HELP";
             choices?: string[];
+            clients?: ("PHONE" | "WEB")[];
             /** @description The default from settings/defaults.yml */
             defaultValue?: unknown;
             description?: string;
+            /** @description The anchor of a client screen's own control for it; null when it's listed under More on its category's page (FR-SET-09) */
+            home?: string | null;
             key?: string;
+            /** @enum {string} */
+            level?: "EVERYDAY" | "ADVANCED";
             max?: number | null;
             min?: number | null;
             nullable?: boolean;
             overridden?: boolean;
+            title?: string;
             /** @enum {string} */
             type?: "INTEGER" | "DECIMAL" | "BOOLEAN" | "CHOICE" | "NUMBERS" | "STEPS";
             /** @description The value in effect: the user's, or the default */

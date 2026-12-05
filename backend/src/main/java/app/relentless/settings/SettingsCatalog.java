@@ -75,6 +75,10 @@ public final class SettingsCatalog {
         if (definition.key() == null || definition.key().isBlank() || definition.type() == null) {
             throw new IllegalStateException("Every setting in " + RESOURCE + " needs a key and a type");
         }
+        if (definition.title() == null || definition.title().isBlank() || definition.category() == null) {
+            throw new IllegalStateException(
+                    "Setting " + definition.key() + " needs a title and a category, so it can be found (FR-SET-08)");
+        }
         if (definition.type() == SettingType.CHOICE && definition.choices().isEmpty()) {
             throw new IllegalStateException("Setting " + definition.key() + " needs choices");
         }
