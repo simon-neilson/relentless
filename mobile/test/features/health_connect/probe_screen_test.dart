@@ -18,6 +18,7 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
+    await tester.tapText('Help & advanced');
     await tester.tapText('Health Connect probe');
     expect(find.byType(ProbeScreen), findsOneWidget);
   }
