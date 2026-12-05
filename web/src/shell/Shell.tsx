@@ -35,7 +35,7 @@ import { useGoals } from '../features/today/data';
 import { isoDate, today } from '../lib/dates';
 import { setProblemSender } from '../problems/reporter';
 import { captureScreen } from '../problems/screenshot';
-import { SomethingOffDialog } from './SomethingOff';
+import { SomethingOffDialog, useSentThanks } from './SomethingOff';
 import styles from './Shell.module.css';
 
 function useMe() {
@@ -51,7 +51,7 @@ export function Shell() {
   const [navOpen, setNavOpen] = useState(false);
   // Open with the picture being taken of the screen as it was (FR-ADM-16).
   const [somethingOff, setSomethingOff] = useState<{ screenshot: Promise<Blob | null> } | null>(null);
-  const [thanks, setThanks] = useState(false);
+  const [thanks, setThanks] = useSentThanks();
   const openSomethingOff = useCallback(() => {
     setThanks(false);
     setSomethingOff({ screenshot: captureScreen() });
