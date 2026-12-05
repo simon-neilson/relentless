@@ -6,6 +6,8 @@ import app.relentless.support.IntegrationTest;
 import app.relentless.support.Jwts;
 import app.relentless.support.TestApi;
 import app.relentless.support.TestApi.TestUser;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -14,8 +16,10 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -28,6 +32,15 @@ class DemoAccountsIntegrationTest extends IntegrationTest {
     private static final ZoneId ZONE = ZoneId.of(TestApi.TIMEZONE);
 
     private final List<String> admins = new ArrayList<>();
+
+    @Autowired
+    private DemoSeeder seeder;
+
+    @Autowired
+    private Personas personas;
+
+    @Autowired
+    private TransactionTemplate transactions;
 
     @AfterEach
     void revokeAdmins() {
@@ -109,26 +122,24 @@ class DemoAccountsIntegrationTest extends IntegrationTest {
 
     @Test
     void theDemoTrainerSeesTheDemoPeopleSharingWithThemAndCanMakeNoCode() {
-        JsonNode trainer = profiles().stream()
-                .filter(p -> p.get("name").asString().startsWith("Jordan"))
-                .findFirst()
-                .orElseThrow();
+        JsonNode trainer = trainer();
         String access = signIn(trainer).get("accessToken").asString();
 
         JsonNode manager = api.body(api.get("/api/v1/me/manager", access));
         assertThat(manager.get("title").asString()).isEqualTo("Personal trainer");
         assertThat(manager.get("termsAccepted").asBoolean()).isTrue();
 
-        JsonNode people = api.body(api.get("/api/v1/people", access)).get("people");
-        assertThat(people.size()).isEqualTo(2);
+        // The trainer opens straight away, and their people fill in as each is built behind them.
+        JsonNode people = people(api, access, 5);
+        assertThat(people.size()).isEqualTo(5);
         JsonNode lifter = null;
         for (JsonNode person : people) {
             assertThat(person.get("endedAt").isNull()).isTrue();
-            if (!person.get("lastSession").isNull()) {
-                lifter = person;
-            }
+            assertThat(person.get("lastSession").isNull())
+                    .as("each client shares their training")
+                    .isFalse();
+            lifter = person;
         }
-        assertThat(lifter).as("someone shares their training").isNotNull();
         String shareId = lifter.get("shareId").asString();
         JsonNode sessions = api.body(api.get("/api/v1/people/" + shareId + "/sessions", access));
         assertThat(sessions.get("sessions").size()).isGreaterThan(0);
@@ -139,7 +150,105 @@ class DemoAccountsIntegrationTest extends IntegrationTest {
         // Opening it again keeps the same shares, rather than adding more.
         signIn(trainer);
         assertThat(api.body(api.get("/api/v1/people", access)).get("people").size())
-                .isEqualTo(2);
+                .isEqualTo(5);
+
+        // The trainer's own training is theirs, not one of the people they manage.
+        JsonNode own = api.body(api.get(
+                "/api/v1/workouts?from=" + LocalDate.now(ZONE).minusDays(28) + "&to=" + LocalDate.now(ZONE), access));
+        assertThat(own.get("workouts").size()).isGreaterThan(5);
+    }
+
+    @Test
+    void eachClientIsPartWayThroughABlockWithMonthsOfSessionsAndEveryPartOfTheCoachSetUp() {
+        for (JsonNode profile : profiles()) {
+            String name = profile.get("name").asString();
+            String access = signIn(profile).get("accessToken").asString();
+            LocalDate today = LocalDate.now(ZONE);
+
+            JsonNode next = api.body(api.get("/api/v1/training/next", access));
+            assertThat(next.get("sessionTemplateId").isNull())
+                    .as(name + " has a block under way")
+                    .isFalse();
+            assertThat(next.get("weekNo").asInt()).as(name).isGreaterThan(1);
+            JsonNode sessions = api.body(
+                            api.get("/api/v1/workouts?from=" + today.minusDays(91) + "&to=" + today, access))
+                    .get("workouts");
+            assertThat(sessions.size()).as(name + "'s three months of sessions").isGreaterThan(30);
+
+            JsonNode sections = api.body(api.get("/api/v1/context/sections", access));
+            assertThat(sections.toString()).as(name).contains("coach_persona", "health_medical", "events", "reports");
+            JsonNode reminders = api.body(api.get("/api/v1/reminders?date=" + today, access));
+            assertThat(reminders.get("reminders").size())
+                    .as(name + "'s reminders")
+                    .isPositive();
+
+            JsonNode status = api.body(api.get("/api/v1/sync/status", access));
+            List<String> connected = new ArrayList<>();
+            status.get("types").forEach(type -> {
+                if ("OK".equals(type.get("health").asString())) {
+                    connected.add(type.get("key").asString());
+                }
+            });
+            assertThat(connected)
+                    .as(name + "'s watch")
+                    .contains("steps", "sleep", "heartRate", "restingHeartRate", "heartRateVariability", "exercise");
+        }
+    }
+
+    @Test
+    void aSessionDoneLiveIsLoggedWithEverySetOnceItEnds() {
+        JsonNode profile = profiles().stream()
+                .filter(p -> p.get("name").asString().startsWith("Ethan"))
+                .findFirst()
+                .orElseThrow();
+        String access = signIn(profile).get("accessToken").asString();
+        UUID userId = UUID.fromString(Jwts.claims(access).get("sub").asString());
+        LocalDate today = LocalDate.now(ZONE);
+        String week = "/api/v1/workouts?from=" + today.minusDays(7) + "&to=" + today;
+        int before = api.body(api.get(week, access)).get("workouts").size();
+
+        // As if the profile had been built a week ago and fed only up to then.
+        Instant now = Instant.now();
+        transactions.executeWithoutResult(status -> seeder.feed(
+                userId,
+                personas.get("client_ethan").orElseThrow(),
+                ZONE,
+                today.minusDays(7),
+                now.minus(Duration.ofDays(7)),
+                now));
+
+        JsonNode after = api.body(api.get(week, access)).get("workouts");
+        assertThat(after.size()).isGreaterThan(before);
+        JsonNode latest = after.get(0);
+        assertThat(latest.get("status").asString()).isEqualTo("FINISHED");
+        assertThat(latest.get("volume").asDouble()).isPositive();
+    }
+
+    /**
+     * The trainer's People once {@code count} have filled in, built in the background after the
+     * trainer first opens, giving up after a few minutes.
+     */
+    static JsonNode people(TestApi api, String access, int count) {
+        long until = System.nanoTime() + java.time.Duration.ofMinutes(5).toNanos();
+        while (true) {
+            JsonNode people = api.body(api.get("/api/v1/people", access)).get("people");
+            if (people.size() >= count || System.nanoTime() > until) {
+                return people;
+            }
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return people;
+            }
+        }
+    }
+
+    private JsonNode trainer() {
+        return profiles().stream()
+                .filter(p -> p.get("name").asString().startsWith("Marco"))
+                .findFirst()
+                .orElseThrow();
     }
 
     @Test

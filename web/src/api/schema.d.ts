@@ -3184,6 +3184,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/foods/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Each library food's latest entry on a day, for its chip's count (D76) */
+        get: operations["getLibraryFoodsOnDay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/foods/from-entry/{entryId}": {
         parameters: {
             query?: never;
@@ -3219,6 +3236,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/foods/{id}/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set how much of a food the day holds, in serves or its unit; logs it when there's none (D76) */
+        put: operations["setLibraryFoodOnDay"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/foods/{id}/log": {
         parameters: {
             query?: never;
@@ -3230,6 +3264,23 @@ export interface paths {
         put?: never;
         /** Log a library food, with no AI call */
         post: operations["logLibraryFood"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/foods/{id}/tap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A tap on a food's chip: one serve more on the day's entry of it, or one serve logged (D76) */
+        post: operations["tapLibraryFood"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3624,6 +3675,26 @@ export interface paths {
         patch: operations["updateManagerProfile"];
         trace?: never;
     };
+    "/api/v1/me/manager/only": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Use Relentless only for the people you look after, or for yourself too
+         * @description true skips your own health consents and setup and opens on People (FR-SHR-01).
+         */
+        put: operations["setManagerOnly"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/manager/terms": {
         parameters: {
             query?: never;
@@ -3877,6 +3948,97 @@ export interface paths {
         /** Every version of a type's definition */
         get: operations["getMeasurementTypeVersions"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/ignored": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ignore a late metric until newer data of it arrives (FR-MET-04) */
+        post: operations["ignoreMetric"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/ignored/{metric}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop ignoring a metric */
+        delete: operations["stopIgnoringMetric"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The person's key metrics and what's coming in (FR-MET-05)
+         * @description The source map's key metrics, then any other metric an active goal measures.
+         */
+        get: operations["getKeyMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/states": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Each metric's state: coming in, late, no source or ignored
+         * @description A metric with no source isn't shown or used; a late one is shown with the (!) (FR-MET-02). Metrics the stats service doesn't know are left out. At most 80 are checked.
+         */
+        get: operations["getMetricStates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/metrics/{metric}/not-tracked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a key metric I don't track this, or put it back (FR-MET-05) */
+        put: operations["setMetricNotTracked"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4515,7 +4677,11 @@ export interface paths {
         delete: operations["removePerson"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Your own label for someone
+         * @description Only you see it; blank clears it. 404 unless they share with you now.
+         */
+        patch: operations["labelPerson"];
         trace?: never;
     };
     "/api/v1/people/{shareId}/body": {
@@ -6242,6 +6408,7 @@ export interface components {
             requests?: number;
         };
         AdminNote: {
+            actionable?: boolean;
             /** Format: date-time */
             at?: string;
             build?: string;
@@ -6311,6 +6478,7 @@ export interface components {
             weeksActive?: number;
         };
         AdminProblem: {
+            actionable?: boolean;
             build?: string;
             client?: string;
             /** Format: int32 */
@@ -6456,6 +6624,20 @@ export interface components {
             rows?: string[];
             text?: string;
             yes?: boolean;
+        };
+        AppDayTotals: {
+            /** Format: double */
+            activeKcal?: number;
+            dataOrigin?: string;
+            /** Format: double */
+            distanceM?: number;
+            /** Format: double */
+            floors?: number;
+            /** Format: int32 */
+            steps?: number;
+            stepsByHour?: number[];
+            /** Format: double */
+            totalKcal?: number;
         };
         AppleLinkRequest: {
             authorizationCode?: string;
@@ -7251,6 +7433,26 @@ export interface components {
             /** Format: int32 */
             maxFeeds?: number;
         };
+        CalorieBudget: {
+            /** @enum {string} */
+            basis?: "DEFICIT" | "INTAKE_LIMIT";
+            /** Format: double */
+            budget?: number;
+            /** Format: double */
+            burn?: number;
+            /** Format: double */
+            deficit?: number;
+            /** Format: double */
+            eaten?: number;
+            /** Format: double */
+            left?: number;
+            /** Format: double */
+            severity?: number;
+            /** @enum {string} */
+            status?: "ON_TRACK" | "BEHIND" | "OVER";
+            /** Format: double */
+            targetDeficit?: number;
+        };
         CatalogExerciseItem: {
             aliases?: string[];
             /** @enum {string} */
@@ -7762,6 +7964,7 @@ export interface components {
             balance?: number | null;
             /** Format: double */
             balanceSmoothed?: number | null;
+            budget?: components["schemas"]["CalorieBudget"];
             /** Format: date */
             date?: string;
             estimatedBmr?: components["schemas"]["BmrView"];
@@ -7877,6 +8080,7 @@ export interface components {
         DeviceDayTotals: {
             /** Format: double */
             activeKcal?: number;
+            apps?: components["schemas"]["AppDayTotals"][];
             /** Format: date-time */
             asOf: string;
             dataOrigins?: string[];
@@ -8400,6 +8604,7 @@ export interface components {
             repMax?: number;
             /** Format: int32 */
             repMin?: number;
+            restAfter?: boolean;
             /** Format: int32 */
             restSeconds?: number;
             sets?: components["schemas"]["SetView"][];
@@ -8467,6 +8672,13 @@ export interface components {
             date?: string | null;
             logged: string;
         };
+        FeedingType: {
+            error?: string | null;
+            /** @enum {string} */
+            health?: "OFF" | "OK" | "WAITING" | "NO_DATA" | "STALE" | "ERROR";
+            ignored?: boolean;
+            key?: string;
+        };
         FigureConfidence: {
             note?: string;
             noun?: string;
@@ -8511,9 +8723,15 @@ export interface components {
         FinishWorkoutRequest: {
             /** Format: date-time */
             endedAt?: string;
+            /** Format: int32 */
+            heartRateAvg?: number | null;
+            /** Format: int32 */
+            heartRateMax?: number | null;
             totals?: {
                 [key: string]: number;
             } | null;
+            /** Format: int32 */
+            wearKcal?: number | null;
         };
         FoodFields: {
             alcoholStd?: number | null;
@@ -8543,6 +8761,7 @@ export interface components {
             proteinG?: number | null;
             /** @enum {string|null} */
             provenance?: "PRECISE" | "ESTIMATED" | "RECONSTRUCTED" | null;
+            serveSize?: number | null;
             servingNote?: string | null;
             sugarG?: number | null;
         };
@@ -8563,10 +8782,21 @@ export interface components {
             proteinG?: number | null;
             /** @enum {string} */
             provenance?: "PRECISE" | "ESTIMATED" | "RECONSTRUCTED";
+            serveSize?: number | null;
             servingNote?: string | null;
             sugarG?: number | null;
             /** Format: int32 */
             useCount?: number;
+        };
+        FoodOnDay: {
+            /** Format: uuid */
+            entryId?: string;
+            /** Format: uuid */
+            foodItemId?: string;
+            kcal?: number | null;
+            quantity?: number | null;
+            serves?: number | null;
+            unit?: string | null;
         };
         FoodSavedFromEntry: {
             created?: boolean;
@@ -8580,6 +8810,11 @@ export interface components {
             food?: components["schemas"]["FoodItemInput"];
             /** Format: int32 */
             times?: number;
+        };
+        FoodsOnDayResponse: {
+            /** Format: date */
+            date?: string;
+            foods?: components["schemas"]["FoodOnDay"][];
         };
         FoodsResponse: {
             foods?: components["schemas"]["FoodItemView"][];
@@ -8680,6 +8915,7 @@ export interface components {
             name?: string;
             /** Format: double */
             neededPerWeek?: number | null;
+            onDeficit?: boolean;
             parts?: components["schemas"]["GoalPart"][];
             /** Format: date */
             pausedOn?: string | null;
@@ -8696,6 +8932,7 @@ export interface components {
             /** Format: double */
             severity?: number;
             showOnToday?: boolean;
+            source?: components["schemas"]["GoalSource"];
             /** Format: double */
             start?: number | null;
             /** Format: date */
@@ -8711,6 +8948,13 @@ export interface components {
             unit?: string;
             /** Format: double */
             value?: number | null;
+        };
+        GoalSource: {
+            /** @enum {string} */
+            hold?: "WAITING_FOR_DATA" | "PAUSED" | "LATE";
+            metric?: components["schemas"]["MetricStateView"];
+            /** Format: date */
+            since?: string | null;
         };
         GoalsResponse: {
             /** Format: date */
@@ -8967,6 +9211,9 @@ export interface components {
             value?: number | null;
             /** Format: uuid */
             workoutExerciseId?: string;
+        };
+        IgnoreMetricRequest: {
+            metric: string;
         };
         IgnoreQuietTypesRequest: {
             types: string[];
@@ -9232,6 +9479,10 @@ export interface components {
             distanceMeters?: number;
             /** Format: int32 */
             durationSeconds?: number;
+            /** Format: int32 */
+            heartRateAvg?: number | null;
+            /** Format: int32 */
+            heartRateMax?: number | null;
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
@@ -9240,6 +9491,7 @@ export interface components {
             notes?: string;
             /** Format: int32 */
             reps?: number;
+            restOff?: boolean | null;
             /** Format: int32 */
             restSecondsActual?: number;
             rpe?: number;
@@ -9255,8 +9507,12 @@ export interface components {
             email: string;
             password: string;
         };
+        ManagerOnlyRequest: {
+            managerOnly?: boolean;
+        };
         ManagerProfileResponse: {
             displayName?: string;
+            managerOnly?: boolean;
             termsAccepted?: boolean;
             /** Format: int32 */
             termsVersion?: number;
@@ -9450,6 +9706,42 @@ export interface components {
             /** Format: date */
             date?: string;
             normals?: components["schemas"]["MetricNormal"][];
+        };
+        MetricStateView: {
+            about?: string | null;
+            /** @enum {string|null} */
+            cause?: "NEVER" | "SWITCHED_OFF" | "STOPPED" | "PHONE_NOT_SYNCED" | "READ_FAILED" | "NOT_ALLOWED" | "NOT_LOGGED" | "GONE" | "NOT_IN_USE" | "INPUTS" | "IGNORED" | null;
+            from?: string[];
+            /** Format: date */
+            hiddenOn?: string | null;
+            inputs?: string[];
+            /** Format: int32 */
+            key?: number | null;
+            label?: string;
+            lastApp?: string | null;
+            lastDevice?: string | null;
+            /** Format: date */
+            lastOn?: string | null;
+            /** Format: date */
+            lateOn?: string | null;
+            logged?: boolean;
+            metric?: string;
+            notTracked?: boolean;
+            /** Format: double */
+            plausibleMax?: number | null;
+            /** Format: double */
+            plausibleMin?: number | null;
+            /** @enum {string} */
+            state?: "COMING_IN" | "LATE" | "NO_SOURCE" | "IGNORED";
+            types?: components["schemas"]["FeedingType"][];
+        };
+        MetricStates: {
+            hub?: components["schemas"]["SyncHub"];
+            /** Format: date-time */
+            lastSyncedAt?: string | null;
+            states?: components["schemas"]["MetricStateView"][];
+            /** Format: date */
+            today?: string;
         };
         MetricsWithData: {
             metrics?: components["schemas"]["MetricDays"][];
@@ -9896,6 +10188,9 @@ export interface components {
             /** Format: int32 */
             weeks?: number | null;
         };
+        NotTrackedRequest: {
+            notTracked?: boolean;
+        };
         Nutrition: {
             /** Format: double */
             alcoholStd?: number | null;
@@ -10079,6 +10374,9 @@ export interface components {
             /** Format: date */
             day?: string;
             e1rm?: number | null;
+            enteredAmount?: number;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
             loadCounted?: number | null;
             loadEntered?: number;
             /** Format: int32 */
@@ -10118,6 +10416,8 @@ export interface components {
             stallWeeks?: number;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonExerciseItem: {
             bodyweightLeftOut?: boolean;
@@ -10134,6 +10434,8 @@ export interface components {
             sessions?: number;
             /** Format: int32 */
             sets?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonExerciseRecords: {
             bestE1rm?: number | null;
@@ -10215,6 +10517,9 @@ export interface components {
             unit?: string;
             value?: number;
         };
+        PersonLabelRequest: {
+            label?: string;
+        };
         PersonLastSession: {
             /** Format: date */
             day?: string;
@@ -10261,6 +10566,8 @@ export interface components {
             /** Format: int32 */
             weeklyTarget?: number | null;
             weeks?: components["schemas"]["PersonWeekCount"][];
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonPlan: {
             /** Format: uuid */
@@ -10276,6 +10583,8 @@ export interface components {
             weekTotals?: components["schemas"]["PersonPlanWeek"][];
             /** Format: int32 */
             weeks?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonPlanCell: {
             /** Format: date */
@@ -10315,6 +10624,9 @@ export interface components {
             sessionTemplateId?: string;
         };
         PersonPlanSet: {
+            enteredAmount?: number;
+            /** @enum {string} */
+            enteredUnit?: "KG" | "LB";
             /** @enum {string} */
             kind?: "WARMUP" | "WORKING" | "DROP";
             loadEntered?: number;
@@ -10354,6 +10666,8 @@ export interface components {
             /** Format: uuid */
             sessionId?: string;
             value?: number;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonRepsAtLoad: {
             /** Format: date */
@@ -10371,6 +10685,8 @@ export interface components {
             percentChange?: number | null;
             records?: components["schemas"]["PersonRecord"][];
             session?: components["schemas"]["PersonSessionItem"];
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonSessionExercise: {
             bodyweightLeftOut?: boolean;
@@ -10384,6 +10700,8 @@ export interface components {
             volume?: number | null;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonSessionItem: {
             bodyweightLeftOut?: boolean;
@@ -10408,6 +10726,8 @@ export interface components {
             sessions?: components["schemas"]["PersonSessionItem"][];
             /** Format: date */
             to?: string;
+            /** @enum {string} */
+            weightUnit?: "KG" | "LB";
         };
         PersonSet: {
             /** Format: int32 */
@@ -10415,6 +10735,9 @@ export interface components {
             distanceMeters?: number | null;
             /** Format: int32 */
             durationSeconds?: number | null;
+            enteredAmount?: number | null;
+            /** @enum {string|null} */
+            enteredUnit?: "KG" | "LB" | null;
             /** @enum {string} */
             kind?: "WARMUP" | "WORKING" | "DROP";
             loadCounted?: number | null;
@@ -10428,6 +10751,7 @@ export interface components {
         PersonSummary: {
             /** Format: date-time */
             endedAt?: string | null;
+            label?: string | null;
             lastSession?: components["schemas"]["PersonLastSession"];
             /** Format: date-time */
             lastViewedAt?: string | null;
@@ -11256,6 +11580,10 @@ export interface components {
             enteredAmount?: number | null;
             /** @enum {string|null} */
             enteredUnit?: "KG" | "LB" | null;
+            /** Format: int32 */
+            heartRateAvg?: number | null;
+            /** Format: int32 */
+            heartRateMax?: number | null;
             /** Format: uuid */
             id?: string | null;
             /** @enum {string|null} */
@@ -11266,6 +11594,7 @@ export interface components {
             notes?: string;
             /** Format: int32 */
             reps?: number | null;
+            restOff?: boolean;
             /** Format: int32 */
             restSeconds?: number;
             rpe?: number | null;
@@ -11282,15 +11611,24 @@ export interface components {
             value?: unknown;
         };
         SettingValue: {
+            also?: string[];
+            /** @enum {string} */
+            category?: "DETAILS" | "COACH" | "NOTIFICATIONS" | "TRAINING" | "DEVICES" | "PRIVACY" | "MONEY" | "HELP";
             choices?: string[];
+            clients?: ("PHONE" | "WEB")[];
             /** @description The default from settings/defaults.yml */
             defaultValue?: unknown;
             description?: string;
+            /** @description The anchor of a client screen's own control for it; null when it's listed under More on its category's page (FR-SET-09) */
+            home?: string | null;
             key?: string;
+            /** @enum {string} */
+            level?: "EVERYDAY" | "ADVANCED";
             max?: number | null;
             min?: number | null;
             nullable?: boolean;
             overridden?: boolean;
+            title?: string;
             /** @enum {string} */
             type?: "INTEGER" | "DECIMAL" | "BOOLEAN" | "CHOICE" | "NUMBERS" | "STEPS";
             /** @description The value in effect: the user's, or the default */
@@ -11674,6 +12012,10 @@ export interface components {
             /** Format: int64 */
             durationMinutes?: number;
             headline?: components["schemas"]["SessionHeadline"];
+            /** Format: int32 */
+            heartRateAvg?: number | null;
+            /** Format: int32 */
+            heartRateMax?: number | null;
             /** @enum {string|null} */
             kcalSource?: "WATCH" | "COACH" | "LEARNED" | "DEFAULT" | null;
             /** Format: double */
@@ -11789,6 +12131,7 @@ export interface components {
             versions?: components["schemas"]["TargetVersion"][];
         };
         TargetView: {
+            byDefault?: boolean;
             comparator?: string;
             metric?: string;
             name?: string;
@@ -11823,6 +12166,7 @@ export interface components {
             repMax: number;
             /** Format: int32 */
             repMin: number;
+            restAfter?: boolean;
             /** Format: int32 */
             restSeconds?: number;
             /** Format: int32 */
@@ -11849,6 +12193,7 @@ export interface components {
             repMax?: number;
             /** Format: int32 */
             repMin?: number;
+            restAfter?: boolean;
             restIsDefault?: boolean;
             /** Format: int32 */
             restSeconds?: number;
@@ -11898,9 +12243,11 @@ export interface components {
             goal?: components["schemas"]["GoalProgress"];
             key?: string;
             /** @enum {string} */
-            kind?: "GOAL_REACHED" | "GOAL_DATE_PASSED" | "MILESTONE_PASSED" | "DRAFT" | "COACH_QUESTION";
+            kind?: "GOAL_REACHED" | "GOAL_DATE_PASSED" | "MILESTONE_PASSED" | "DRAFT" | "COACH_QUESTION" | "GOAL_TO_CONFIRM";
+            replaces?: components["schemas"]["Target"];
             /** Format: date */
             since?: string;
+            target?: components["schemas"]["Target"];
             title?: string | null;
         };
         TodayChecks: {
@@ -12003,6 +12350,7 @@ export interface components {
             firstArrivedAt?: string;
             /** Format: date-time */
             lastArrivedAt?: string;
+            name?: string | null;
         };
         TypeStatus: {
             /** @enum {string} */
@@ -17212,6 +17560,28 @@ export interface operations {
             };
         };
     };
+    getLibraryFoodsOnDay: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodsOnDayResponse"];
+                };
+            };
+        };
+    };
     saveLibraryFoodFromEntry: {
         parameters: {
             query?: never;
@@ -17282,6 +17652,34 @@ export interface operations {
             };
         };
     };
+    setLibraryFoodOnDay: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogFoodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryChangeResult"];
+                };
+            };
+        };
+    };
     logLibraryFood: {
         parameters: {
             query?: never;
@@ -17301,6 +17699,34 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryChangeResult"];
+                };
+            };
+        };
+    };
+    tapLibraryFood: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogFoodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17878,6 +18304,30 @@ export interface operations {
             };
         };
     };
+    setManagerOnly: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManagerOnlyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerProfileResponse"];
+                };
+            };
+        };
+    };
     acceptManagerTerms: {
         parameters: {
             query?: never;
@@ -18244,6 +18694,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeasurementDefinitionVersionsResponse"];
+                };
+            };
+        };
+    };
+    ignoreMetric: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IgnoreMetricRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStateView"];
+                };
+            };
+        };
+    };
+    stopIgnoringMetric: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                metric: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStateView"];
+                };
+            };
+        };
+    };
+    getKeyMetrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStates"];
+                };
+            };
+        };
+    };
+    getMetricStates: {
+        parameters: {
+            query: {
+                /** @description Such as sleep.duration, measurement.waist or activity.steps */
+                metrics: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStates"];
+                };
+            };
+        };
+    };
+    setMetricNotTracked: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                metric: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotTrackedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStateView"];
                 };
             };
         };
@@ -19308,6 +19873,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    labelPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonLabelRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {

@@ -25,6 +25,7 @@ import '../log/log_features.dart';
 import '../shell/tab_page.dart';
 import '../stats/balance_words.dart';
 import '../stats/body_units.dart';
+import '../stats/metric_states.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
 import '../train/session_kinds_providers.dart';
@@ -653,7 +654,7 @@ class _MoreCharts extends ConsumerWidget {
         window: window,
       )),
     );
-    final metrics = switch (withData) {
+    final inPeriod = switch (withData) {
       AsyncValue(:final value?) => [
         for (final c in candidates)
           if (value.containsKey(c.$1)) c,
@@ -661,6 +662,57 @@ class _MoreCharts extends ConsumerWidget {
       AsyncError() => candidates,
       _ => null,
     };
+    // A chart whose metric has no source, or is ignored, keeps its history
+    // under Past data, collapsed (FR-MET-03). Unknown states show.
+    final states = statesOf(ref, [
+      for (final (metric, _, _) in candidates) metric,
+    ]);
+    final metrics = inPeriod == null
+        ? null
+        : [
+            for (final c in inPeriod)
+              if (showMetric(states, c.$1)) c,
+          ];
+    final past = inPeriod == null
+        ? const <(String, String, IconData)>[]
+        : [
+            for (final c in inPeriod)
+              if (!showMetric(states, c.$1)) c,
+          ];
+    final hub = ref.watch(metricHubProvider);
+
+    Widget chartRow((String, String, IconData) c, {bool quiet = false}) {
+      final (metric, label, icon) = c;
+      final state = states?[metric];
+      return ListTile(
+        key: ValueKey('chart-$metric'),
+        leading: Icon(icon, size: 20, color: TokenColors.textMuted),
+        title: Text(
+          label,
+          style: TokenText.bodyS.copyWith(
+            color: quiet ? TokenColors.textMuted : null,
+          ),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (state != null && state.isLate)
+              MetricLateBadge(
+                key: ValueKey('late-$metric'),
+                onTap: () => showMetricStateSheet(context, state, hub: hub),
+              ),
+            const SizedBox(width: TokenSpace.s8),
+            const Icon(
+              LucideIcons.chevronRight,
+              size: 18,
+              color: TokenColors.textMuted,
+            ),
+          ],
+        ),
+        onTap: () => context.push(AppRoutes.trendsMetric(metric)),
+      );
+    }
+
     return GlassCard(
       padding: const EdgeInsets.symmetric(vertical: TokenSpace.s10),
       child: Column(
@@ -683,17 +735,27 @@ class _MoreCharts extends ConsumerWidget {
                 style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
               ),
             ),
-          for (final (metric, label, icon)
-              in metrics ?? const <(String, String, IconData)>[])
-            ListTile(
-              leading: Icon(icon, size: 20, color: TokenColors.textMuted),
-              title: Text(label, style: TokenText.bodyS),
-              trailing: const Icon(
-                LucideIcons.chevronRight,
-                size: 18,
-                color: TokenColors.textMuted,
+          for (final c in metrics ?? const <(String, String, IconData)>[])
+            chartRow(c),
+          if (past.isNotEmpty)
+            Theme(
+              data: Theme.of(context)
+                  .copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                key: const ValueKey('pastData'),
+                tilePadding: const EdgeInsets.symmetric(horizontal: 18),
+                title: Text(
+                  l10n.trendsPastData(past.length),
+                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+                ),
+                subtitle: Text(
+                  l10n.trendsPastDataNote,
+                  style: TokenText.caption.copyWith(
+                    color: TokenColors.textMuted,
+                  ),
+                ),
+                children: [for (final c in past) chartRow(c, quiet: true)],
               ),
-              onTap: () => context.push(AppRoutes.trendsMetric(metric)),
             ),
         ],
       ),

@@ -2,6 +2,7 @@
 
 import 'person_plan_session.dart';
 import 'person_plan_week.dart';
+import 'person_plan_weight_unit.dart';
 
 class PersonPlan {
   const PersonPlan({
@@ -14,6 +15,7 @@ class PersonPlan {
     this.sessionsPlanned,
     this.weekTotals,
     this.weeks,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
@@ -48,6 +50,9 @@ class PersonPlan {
               .toList()
         : null,
     weeks: json.containsKey("weeks") ? json["weeks"] as int : null,
+    weightUnit: json.containsKey("weightUnit")
+        ? PersonPlanWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -72,6 +77,8 @@ class PersonPlan {
 
   final int? weeks;
 
+  final PersonPlanWeightUnit? weightUnit;
+
   static const _knownKeys = <String>{
     "blockId",
     "blockVolume",
@@ -82,6 +89,7 @@ class PersonPlan {
     "sessionsPlanned",
     "weekTotals",
     "weeks",
+    "weightUnit",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -101,5 +109,6 @@ class PersonPlan {
     if (this.weekTotals != null)
       "weekTotals": this.weekTotals?.map((item) => item.toJson()).toList(),
     if (this.weeks != null) "weeks": this.weeks,
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

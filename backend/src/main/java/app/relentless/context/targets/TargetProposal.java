@@ -56,6 +56,43 @@ public record TargetProposal(
     public static final Map<String, Object> LIST_SCHEMA = Schemas.object(Schemas.properties(
             "targets", Schemas.array("The targets the section implies; empty when there are none", SCHEMA)));
 
+    /**
+     * A section's targets as {@link TargetProposer} asks for them: each may say which confirmed target
+     * it would change, by the tag it was given (D78).
+     */
+    static final Map<String, Object> CHANGES_SCHEMA = Schemas.object(Schemas.properties(
+            "targets", Schemas.array("The targets the section implies; empty when there are none", withReplaces())));
+
+    private static Map<String, Object> withReplaces() {
+        @SuppressWarnings("unchecked")
+        Map<String, Object> properties = new java.util.LinkedHashMap<>((Map<String, Object>) SCHEMA.get("properties"));
+        properties.put(
+                "replaces",
+                Schemas.string("The tag of the confirmed target this changes, such as T1; only for a change"));
+        return Schemas.object(properties, "valueHigh", "validFrom", "validTo", "replaces");
+    }
+
+    /** A proposal and the tag of the confirmed target it would change, or null for a new one. */
+    record Tagged(TargetProposal proposal, String replaces) {}
+
+    /** Like {@link #listFrom}, keeping each one's {@code replaces} tag. */
+    static List<Tagged> taggedFrom(JsonNode array) {
+        List<Tagged> found = new ArrayList<>();
+        if (array == null || !array.isArray()) {
+            return found;
+        }
+        for (JsonNode node : array) {
+            if (found.size() >= MAX_PER_ANSWER) {
+                break;
+            }
+            from(node).ifPresent(p -> {
+                String tag = text(node, "replaces");
+                found.add(new Tagged(p, tag.isEmpty() ? null : tag));
+            });
+        }
+        return found;
+    }
+
     /** The usable targets in a JSON array, at most {@link #MAX_PER_ANSWER}. */
     public static List<TargetProposal> listFrom(JsonNode array) {
         List<TargetProposal> proposals = new ArrayList<>();

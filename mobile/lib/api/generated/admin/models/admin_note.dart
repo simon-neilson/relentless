@@ -4,6 +4,7 @@ import 'admin_problem.dart';
 
 class AdminNote {
   const AdminNote({
+    this.actionable,
     this.at,
     this.build,
     this.client,
@@ -17,6 +18,9 @@ class AdminNote {
   });
 
   factory AdminNote.fromJson(Map<String, Object?> json) => AdminNote(
+    actionable: json.containsKey("actionable")
+        ? json["actionable"] as bool
+        : null,
     at: json.containsKey("at")
         ? DateTime.parse(json["at"] as String).toUtc()
         : null,
@@ -42,6 +46,8 @@ class AdminNote {
     },
   );
 
+  final bool? actionable;
+
   final DateTime? at;
 
   final String? build;
@@ -61,6 +67,7 @@ class AdminNote {
   final String? words;
 
   static const _knownKeys = <String>{
+    "actionable",
     "at",
     "build",
     "client",
@@ -77,6 +84,7 @@ class AdminNote {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.actionable != null) "actionable": this.actionable,
     if (this.at != null) "at": this.at?.toUtc().toIso8601String(),
     if (this.build != null) "build": this.build,
     if (this.client != null) "client": this.client,

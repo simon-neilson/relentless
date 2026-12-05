@@ -3,6 +3,7 @@
 class ManagerProfileResponse {
   const ManagerProfileResponse({
     this.displayName,
+    this.managerOnly,
     this.termsAccepted,
     this.termsVersion,
     this.title,
@@ -14,6 +15,9 @@ class ManagerProfileResponse {
       ManagerProfileResponse(
         displayName: json.containsKey("displayName")
             ? json["displayName"] as String
+            : null,
+        managerOnly: json.containsKey("managerOnly")
+            ? json["managerOnly"] as bool
             : null,
         termsAccepted: json.containsKey("termsAccepted")
             ? json["termsAccepted"] as bool
@@ -35,6 +39,8 @@ class ManagerProfileResponse {
 
   final String? displayName;
 
+  final bool? managerOnly;
+
   final bool? termsAccepted;
 
   final int? termsVersion;
@@ -45,6 +51,7 @@ class ManagerProfileResponse {
 
   static const _knownKeys = <String>{
     "displayName",
+    "managerOnly",
     "termsAccepted",
     "termsVersion",
     "title",
@@ -57,6 +64,7 @@ class ManagerProfileResponse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.displayName != null) "displayName": this.displayName,
+    if (this.managerOnly != null) "managerOnly": this.managerOnly,
     if (this.termsAccepted != null) "termsAccepted": this.termsAccepted,
     if (this.termsVersion != null) "termsVersion": this.termsVersion,
     if (this.title != null) "title": this.title,

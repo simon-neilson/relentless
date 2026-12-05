@@ -160,6 +160,68 @@ void main() {
     expect(find.text('Not ticked yet'), findsOneWidget);
   });
 
+  testWidgets('a goal whose metric has no source waits for data, one that '
+      'lost it is paused, and a late one gets the (!) (FR-MET-07)', (
+    tester,
+  ) async {
+    Map<String, Object?> source(String hold, String state, String cause) => {
+      'hold': hold,
+      'metric': {
+        'metric': 'sleep.duration',
+        'label': 'Sleep',
+        'state': state,
+        'cause': cause,
+        'lastOn': '2026-06-08',
+        'types': [
+          {'key': 'sleep', 'health': 'NO_DATA'},
+        ],
+        'logged': false,
+      },
+    };
+    await pumpToday(
+      tester,
+      shownGoals: [
+        goal(
+          'w1',
+          'Sleep 8 hours',
+          metric: 'sleep.duration',
+          cadence: 'DAILY',
+          status: 'NO_DATA',
+          unit: 'h',
+          value: null,
+          more: {'source': source('WAITING_FOR_DATA', 'NO_SOURCE', 'NEVER')},
+        ),
+        goal(
+          'p1',
+          'Resting heart rate under 60',
+          metric: 'heart.resting',
+          cadence: 'DAILY',
+          status: 'PAUSED',
+          unit: 'bpm',
+          more: {'source': source('PAUSED', 'NO_SOURCE', 'GONE')},
+        ),
+        goal(
+          'l1',
+          'Walk 10,000 steps',
+          metric: 'activity.steps',
+          cadence: 'DAILY',
+          status: 'NO_DATA',
+          unit: 'steps',
+          value: null,
+          more: {'source': source('LATE', 'LATE', 'STOPPED')},
+        ),
+      ],
+    );
+
+    expect(find.text('Waiting for data'), findsOneWidget);
+    expect(find.text('Behind'), findsNothing);
+    expect(
+      find.textContaining('Paused: Sleep stopped coming in'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('goalLate-l1')), findsOneWidget);
+  });
+
   testWidgets('a habit ticks off for the day', (tester) async {
     final backend = await pumpToday(tester);
 

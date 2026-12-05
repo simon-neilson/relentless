@@ -21,6 +21,9 @@ const profile = {
 const settings = [
   {
     key: 'feedback.postLog',
+    title: 'A word from the coach after each log',
+    category: 'COACH',
+    level: 'EVERYDAY',
     type: 'BOOLEAN',
     value: false,
     defaultValue: true,
@@ -29,6 +32,10 @@ const settings = [
   },
   {
     key: 'web.lockAfterMinutes',
+    title: 'Lock the web after this many minutes away',
+    category: 'PRIVACY',
+    level: 'EVERYDAY',
+    clients: ['WEB'],
     type: 'INTEGER',
     value: 30,
     defaultValue: 30,
@@ -49,7 +56,8 @@ let server: FakeApi;
 
 afterEach(() => server.restore());
 
-async function open(routes: Record<string, Handler> = {}) {
+/** Opens Settings at [at], such as `/?c=privacy` for a category. */
+async function open(routes: Record<string, Handler> = {}, at = '/') {
   server = await signedInApi({
     'GET /api/v1/me': () => profile,
     'PATCH /api/v1/me': (call) => ({ ...profile, ...(call.body as object) }),
@@ -59,7 +67,13 @@ async function open(routes: Record<string, Handler> = {}) {
     'DELETE /api/v1/me/sessions/:id': () => json(204),
     ...routes,
   });
-  const router = createMemoryRouter([{ path: '/', element: <SettingsPage /> }]);
+  const router = createMemoryRouter(
+    [
+      { path: '/', element: <SettingsPage /> },
+      { path: '/you/settings', element: <SettingsPage /> },
+    ],
+    { initialEntries: [at] },
+  );
   render(
     <QueryClientProvider client={testClient()}>
       <PanelProvider>
@@ -110,10 +124,10 @@ describe('About you', () => {
   });
 });
 
-describe('Your day and the coach', () => {
+describe('More (FR-SET-09)', () => {
   it('saves a switch as soon as it changes, and Reset sends the default back', async () => {
-    const user = await open();
-    const card = (await screen.findByRole('heading', { name: 'Your day and the coach' })).closest('section')!;
+    const user = await open({}, '/?c=coach');
+    const card = (await screen.findByRole('heading', { name: 'More' })).closest('section')!;
 
     await user.click(
       await within(card).findByRole('switch', { name: 'A word from the coach after each log' }),
@@ -127,8 +141,8 @@ describe('Your day and the coach', () => {
   });
 
   it('saves a number on Enter, and not while it’s out of range', async () => {
-    const user = await open();
-    const card = (await screen.findByRole('heading', { name: 'Your day and the coach' })).closest('section')!;
+    const user = await open({}, '/?c=privacy');
+    const card = (await screen.findByRole('heading', { name: 'More' })).closest('section')!;
     const minutes = await within(card).findByRole('textbox', {
       name: 'Lock the web after this many minutes away',
     });
@@ -147,7 +161,7 @@ describe('Your day and the coach', () => {
 
 describe('Signed-in devices', () => {
   it('signs out one device', async () => {
-    const user = await open();
+    const user = await open({}, '/?c=privacy');
 
     await user.click(await screen.findByRole('button', { name: 'Sign out Phone' }));
 
@@ -157,7 +171,7 @@ describe('Signed-in devices', () => {
   });
 
   it('signs out everywhere else after asking, but never this browser', async () => {
-    const user = await open();
+    const user = await open({}, '/?c=privacy');
 
     await user.click(await screen.findByRole('button', { name: 'Sign out everywhere else' }));
     const confirm = screen.getByRole('group', { name: 'Sign out everywhere else' });
@@ -172,8 +186,8 @@ describe('Signed-in devices', () => {
 
 describe('A demo account (FR-ACC-12)', () => {
   it('shows neither your own AI nor signed-in devices', async () => {
-    await open({ 'GET /api/v1/me': () => ({ ...profile, demo: true }) });
-    await screen.findByDisplayValue('Sam');
+    await open({ 'GET /api/v1/me': () => ({ ...profile, demo: true }) }, '/?c=privacy');
+    await screen.findByRole('heading', { name: 'Your data' });
     // Once the account is known to be a demo, the devices card goes, and your own AI never shows.
     await expect.poll(() => screen.queryByRole('heading', { name: 'Signed-in devices' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Your own AI' })).not.toBeInTheDocument();
@@ -218,25 +232,31 @@ describe('Your own AI', () => {
   };
 
   it('isn’t offered while the server’s switch is off', async () => {
-    await open({ 'GET /api/v1/ai/own': () => ({ enabled: false, consentVersion: 1, providers: [] }) });
-    await screen.findByRole('heading', { name: 'Signed-in devices' });
+    await open(
+      { 'GET /api/v1/ai/own': () => ({ enabled: false, consentVersion: 1, providers: [] }) },
+      '/?c=coach',
+    );
+    await screen.findByRole('heading', { name: 'More' });
     expect(screen.queryByRole('heading', { name: 'Your own AI' })).not.toBeInTheDocument();
   });
 
   it('connects only with a key and the consent naming the provider', async () => {
     let saved: unknown = null;
-    const user = await open({
-      'GET /api/v1/ai/own': () => ({
-        enabled: true,
-        consentVersion: 1,
-        providers: [provider],
-        connection: saved,
-      }),
-      'PUT /api/v1/ai/own': () => {
-        saved = connection;
-        return connection;
+    const user = await open(
+      {
+        'GET /api/v1/ai/own': () => ({
+          enabled: true,
+          consentVersion: 1,
+          providers: [provider],
+          connection: saved,
+        }),
+        'PUT /api/v1/ai/own': () => {
+          saved = connection;
+          return connection;
+        },
       },
-    });
+      '/?c=coach',
+    );
     const card = (await screen.findByRole('heading', { name: 'Your own AI' })).closest('section')!;
 
     await user.click(within(card).getByRole('radio', { name: /Made-up AI/ }));
@@ -266,16 +286,19 @@ describe('Your own AI', () => {
 
   it('cancels while the check runs, and nothing is saved', async () => {
     let finish: (answer: Response) => void = () => {};
-    const user = await open({
-      'GET /api/v1/ai/own': () => ({
-        enabled: true,
-        consentVersion: 1,
-        providers: [provider],
-        connection: null,
-      }),
-      'PUT /api/v1/ai/own': () => new Promise<Response>((resolve) => (finish = resolve)),
-      'POST /api/v1/ai/own/attempts/:id/cancel': () => json(204),
-    });
+    const user = await open(
+      {
+        'GET /api/v1/ai/own': () => ({
+          enabled: true,
+          consentVersion: 1,
+          providers: [provider],
+          connection: null,
+        }),
+        'PUT /api/v1/ai/own': () => new Promise<Response>((resolve) => (finish = resolve)),
+        'POST /api/v1/ai/own/attempts/:id/cancel': () => json(204),
+      },
+      '/?c=coach',
+    );
     const card = (await screen.findByRole('heading', { name: 'Your own AI' })).closest('section')!;
 
     await user.click(within(card).getByRole('radio', { name: /Made-up AI/ }));
@@ -296,10 +319,13 @@ describe('Your own AI', () => {
   });
 
   it('disconnects after asking', async () => {
-    const user = await open({
-      'GET /api/v1/ai/own': () => ({ enabled: true, consentVersion: 1, providers: [provider], connection }),
-      'DELETE /api/v1/ai/own': () => json(204),
-    });
+    const user = await open(
+      {
+        'GET /api/v1/ai/own': () => ({ enabled: true, consentVersion: 1, providers: [provider], connection }),
+        'DELETE /api/v1/ai/own': () => json(204),
+      },
+      '/?c=coach',
+    );
     const card = (await screen.findByRole('heading', { name: 'Your own AI' })).closest('section')!;
 
     await user.click(await within(card).findByRole('button', { name: 'Disconnect' }));
@@ -308,5 +334,100 @@ describe('Your own AI', () => {
     await user.click(screen.getAllByRole('button', { name: 'Disconnect', hidden: true }).at(-1)!);
 
     await expect.poll(() => server.to('DELETE /api/v1/ai/own')).toHaveLength(1);
+  });
+});
+
+describe('Categories and Search settings (FR-SET-08, FR-SET-10)', () => {
+  it('lists the web’s six categories beside the page and opens one', async () => {
+    const user = await open();
+    const nav = screen.getByRole('navigation', { name: 'Settings categories' });
+    expect(
+      within(nav)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual([
+      'Your details',
+      'Coach & AI',
+      'Sessions & training',
+      'Apps & devices',
+      'Privacy & security',
+      'Help & advanced',
+    ]);
+    await user.click(within(nav).getByRole('button', { name: 'Privacy & security' }));
+    expect(await screen.findByRole('heading', { name: 'Signed-in devices' })).toBeInTheDocument();
+  });
+
+  it('finds a setting by a word it’s also called and lands on it, glowing', async () => {
+    const user = await open();
+    await screen.findByPlaceholderText('What the coach calls you');
+    await user.keyboard('/');
+    const box = screen.getByRole('combobox', { name: 'Search settings' });
+    expect(box).toHaveFocus();
+    await user.type(box, 'pounds');
+
+    const found = screen.getByRole('listbox', { name: 'Settings found' });
+    const gym = within(found).getByRole('option', { name: /Gym weights/ });
+    expect(gym).toHaveTextContent('Also called “pounds”');
+    await user.click(gym);
+
+    const anchor = document.querySelector('[data-anchor="details.gymWeight"]')!;
+    expect(anchor.className).toMatch(/glow/);
+  });
+
+  it('opens a server setting on its category’s More', async () => {
+    const user = await open();
+    await user.type(screen.getByRole('combobox', { name: 'Search settings' }), 'lock web');
+    await user.click(await screen.findByRole('option', { name: /Lock the web after/ }));
+
+    const card = (await screen.findByRole('heading', { name: 'More' })).closest('section')!;
+    expect(within(card).getByText('Lock the web after this many minutes away')).toBeInTheDocument();
+    expect(document.querySelector('[data-anchor="setting.web.lockAfterMinutes"]')!.className).toMatch(/glow/);
+  });
+
+  it('offers Tell us when nothing matches, with the words filled in', async () => {
+    const user = await open();
+    await user.type(screen.getByRole('combobox', { name: 'Search settings' }), 'zqxv');
+    expect(screen.getByText('Nothing in settings matches “zqxv”.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Tell us what you looked for' }));
+    expect(await screen.findByDisplayValue('Looked for in settings: zqxv')).toBeInTheDocument();
+  });
+});
+
+describe('Daily macro targets (FR-TRD-17, D78)', () => {
+  const macros = [
+    {
+      key: 'macros.defaultProteinShare',
+      type: 'DECIMAL',
+      value: 0.25,
+      defaultValue: 0.25,
+      min: 0.05,
+      max: 0.6,
+    },
+    { key: 'macros.defaultFatShare', type: 'DECIMAL', value: 0.3, defaultValue: 0.3, min: 0.05, max: 0.7 },
+    { key: 'macros.fibrePerThousandKcal', type: 'DECIMAL', value: 14, defaultValue: 14, min: 0, max: 40 },
+  ].map((s) => ({ ...s, category: 'DETAILS', level: 'EVERYDAY', home: 'defaultMacros', overridden: false }));
+
+  it('saves a share typed as a percentage, and carbs take the rest', async () => {
+    const user = await open({ 'GET /api/v1/settings': () => ({ settings: [...settings, ...macros] }) });
+    const card = (await screen.findByRole('heading', { name: 'Daily macro targets' })).closest('section')!;
+    expect(within(card).getByTestId('carbs-share')).toHaveTextContent('45%');
+
+    const protein = within(card).getByRole('textbox', { name: 'Protein' });
+    await user.clear(protein);
+    await user.type(protein, '30{Enter}');
+    await expect.poll(() => server.to('PATCH /api/v1/settings')).toHaveLength(1);
+    expect(server.to('PATCH /api/v1/settings')[0]!.body).toEqual({ 'macros.defaultProteinShare': 0.3 });
+  });
+
+  it('won’t save protein and fat over the whole budget', async () => {
+    const high = macros.map((s) => (s.key === 'macros.defaultProteinShare' ? { ...s, value: 0.5 } : s));
+    const user = await open({ 'GET /api/v1/settings': () => ({ settings: [...settings, ...high] }) });
+    const card = (await screen.findByRole('heading', { name: 'Daily macro targets' })).closest('section')!;
+
+    const fat = within(card).getByRole('textbox', { name: 'Fat' });
+    await user.clear(fat);
+    await user.type(fat, '70{Enter}');
+    expect(within(card).getByText('Protein and fat come to more than the whole budget')).toBeInTheDocument();
+    expect(server.to('PATCH /api/v1/settings')).toHaveLength(0);
   });
 });

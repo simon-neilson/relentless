@@ -54,6 +54,14 @@ public class ContextService {
     private final AuditService audit;
     private final Clock clock;
 
+    private final org.springframework.context.ApplicationEventPublisher events;
+
+    /**
+     * A section's text was changed by the person (FR-CTX-06, D78). Listeners that call Claude act
+     * after the change commits.
+     */
+    public record SectionTextSaved(UUID userId, UUID sectionId) {}
+
     ContextService(
             ContextSectionRepository sections,
             ContextSectionVersionRepository versions,
@@ -63,7 +71,9 @@ public class ContextService {
             SealedValues sealed,
             ConsentService consents,
             AuditService audit,
-            Clock clock) {
+            Clock clock,
+            org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
         this.sections = sections;
         this.versions = versions;
         this.templates = templates;
@@ -291,7 +301,11 @@ public class ContextService {
                 request.taskScope() == null
                         ? section.getTaskScope()
                         : request.taskScope().stream().distinct().toList());
-        return change(section, body, wanted, AuditAction.CONTEXT_SECTION_UPDATED, ChangedBy.USER);
+        ContextApi.Section saved = change(section, body, wanted, AuditAction.CONTEXT_SECTION_UPDATED, ChangedBy.USER);
+        if (!wanted.body().equals(body)) {
+            events.publishEvent(new SectionTextSaved(userId, sectionId));
+        }
+        return saved;
     }
 
     /**

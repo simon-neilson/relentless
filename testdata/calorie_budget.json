@@ -1,0 +1,104 @@
+{
+  "about": "Today's calorie budget (FR-TRD-07, SPEC §5.4, D74), worked out on the server and shown by the phone and the web. The server's tests and both clients' tests run these cases, so the sums can't drift apart. burn = the day's out (Estimated BMR for the whole day + active burn so far); budget = burn - target deficit, or a daily calorie limit; left = budget - eaten. Figures are made up.",
+  "cases": [
+    {
+      "name": "a target deficit, eaten under the budget: on track",
+      "out": 2400, "eaten": 1500,
+      "targets": [{ "metric": "energy.balance", "comparator": "atMost", "value": -500 }],
+      "budget": { "basis": "DEFICIT", "burn": 2400, "targetDeficit": 500, "budget": 1900, "eaten": 1500, "left": 400, "deficit": 900, "severity": 0, "status": "ON_TRACK" }
+    },
+    {
+      "name": "eaten exactly the budget is still on track",
+      "out": 2400, "eaten": 1900,
+      "targets": [{ "metric": "energy.balance", "comparator": "atMost", "value": -500 }],
+      "budget": { "basis": "DEFICIT", "burn": 2400, "targetDeficit": 500, "budget": 1900, "eaten": 1900, "left": 0, "deficit": 500, "severity": 0, "status": "ON_TRACK" }
+    },
+    {
+      "name": "over the budget, some deficit left: behind, partly red",
+      "out": 2400, "eaten": 2100,
+      "targets": [{ "metric": "energy.balance", "comparator": "atMost", "value": -500 }],
+      "budget": { "basis": "DEFICIT", "burn": 2400, "targetDeficit": 500, "budget": 1900, "eaten": 2100, "left": -200, "deficit": 300, "severity": 0.4, "status": "BEHIND" }
+    },
+    {
+      "name": "the whole target deficit eaten: over, fully red",
+      "out": 2400, "eaten": 2500,
+      "targets": [{ "metric": "energy.balance", "comparator": "atMost", "value": -500 }],
+      "budget": { "basis": "DEFICIT", "burn": 2400, "targetDeficit": 500, "budget": 1900, "eaten": 2500, "left": -600, "deficit": -100, "severity": 1, "status": "OVER" }
+    },
+    {
+      "name": "a balance of about a figure is a target deficit too",
+      "out": 2250.5, "eaten": 1200.25,
+      "targets": [{ "metric": "energy.balance", "comparator": "about", "value": -300 }],
+      "budget": { "basis": "DEFICIT", "burn": 2250.5, "targetDeficit": 300, "budget": 1950.5, "eaten": 1200.25, "left": 750.25, "deficit": 1050.25, "severity": 0, "status": "ON_TRACK" }
+    },
+    {
+      "name": "with no balance target, the smoothed balance's",
+      "out": 2000, "eaten": 1800,
+      "targets": [{ "metric": "energy.balanceSmoothed", "comparator": "atMost", "value": -250 }],
+      "budget": { "basis": "DEFICIT", "burn": 2000, "targetDeficit": 250, "budget": 1750, "eaten": 1800, "left": -50, "deficit": 200, "severity": 0.2, "status": "BEHIND" }
+    },
+    {
+      "name": "the balance target comes before the smoothed one",
+      "out": 2000, "eaten": 1000,
+      "targets": [
+        { "metric": "energy.balanceSmoothed", "comparator": "atMost", "value": -250 },
+        { "metric": "energy.balance", "comparator": "atMost", "value": -400 }
+      ],
+      "budget": { "basis": "DEFICIT", "burn": 2000, "targetDeficit": 400, "budget": 1600, "eaten": 1000, "left": 600, "deficit": 1000, "severity": 0, "status": "ON_TRACK" }
+    },
+    {
+      "name": "holding steady: a target deficit of zero",
+      "out": 2200, "eaten": 2300,
+      "targets": [{ "metric": "energy.balance", "comparator": "about", "value": 0 }],
+      "budget": { "basis": "DEFICIT", "burn": 2200, "targetDeficit": 0, "budget": 2200, "eaten": 2300, "left": -100, "deficit": -100, "severity": 0.45, "status": "BEHIND" }
+    },
+    {
+      "name": "no target deficit: a daily calorie limit is the budget",
+      "out": 2400, "eaten": 1700,
+      "targets": [{ "metric": "intake.kcal", "comparator": "atMost", "value": 1800 }],
+      "budget": { "basis": "INTAKE_LIMIT", "burn": 2400, "targetDeficit": 600, "budget": 1800, "eaten": 1700, "left": 100, "deficit": 700, "severity": 0, "status": "ON_TRACK" }
+    },
+    {
+      "name": "a limit above the burn implies no deficit: red runs over a tenth of the burn",
+      "out": 2000, "eaten": 2300,
+      "targets": [{ "metric": "intake.kcal", "comparator": "about", "value": 2200 }],
+      "budget": { "basis": "INTAKE_LIMIT", "burn": 2000, "targetDeficit": -200, "budget": 2200, "eaten": 2300, "left": -100, "deficit": -300, "severity": 0.5, "status": "BEHIND" }
+    },
+    {
+      "name": "a target deficit comes before a limit",
+      "out": 2400, "eaten": 1000,
+      "targets": [
+        { "metric": "intake.kcal", "comparator": "atMost", "value": 1800 },
+        { "metric": "energy.balance", "comparator": "atMost", "value": -500 }
+      ],
+      "budget": { "basis": "DEFICIT", "burn": 2400, "targetDeficit": 500, "budget": 1900, "eaten": 1000, "left": 900, "deficit": 1400, "severity": 0, "status": "ON_TRACK" }
+    },
+    {
+      "name": "nothing eaten yet counts as nothing",
+      "out": 2400, "eaten": null,
+      "targets": [{ "metric": "energy.balance", "comparator": "atMost", "value": -500 }],
+      "budget": { "basis": "DEFICIT", "burn": 2400, "targetDeficit": 500, "budget": 1900, "eaten": 0, "left": 1900, "deficit": 2400, "severity": 0, "status": "ON_TRACK" }
+    },
+    {
+      "name": "a target that only sets a floor isn't a budget",
+      "out": 2400, "eaten": 1500,
+      "targets": [
+        { "metric": "energy.balance", "comparator": "atLeast", "value": -800 },
+        { "metric": "intake.kcal", "comparator": "atLeast", "value": 1400 }
+      ],
+      "budget": null
+    },
+    {
+      "name": "no target deficit or limit: no budget",
+      "out": 2400, "eaten": 1500,
+      "targets": [{ "metric": "intake.proteinG", "comparator": "atLeast", "value": 150 }],
+      "budget": null
+    },
+    {
+      "name": "no burn worked out: no budget",
+      "out": null, "eaten": 1500,
+      "targets": [{ "metric": "energy.balance", "comparator": "atMost", "value": -500 }],
+      "budget": null
+    }
+  ]
+}

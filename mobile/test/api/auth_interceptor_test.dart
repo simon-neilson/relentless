@@ -40,7 +40,7 @@ void main() {
       validAccess = issued['accessToken']! as String;
       return FakeBackend.json(200, issued);
     };
-    await signedInWith(freshTokens());
+    await signedInWith(freshTokens(access: 'access-0'));
     api = RelentlessApi(
       buildDio(
         tokens: tokens,

@@ -117,7 +117,8 @@ public class SessionBurns {
             When a rate from one of their devices is given for sessions like this one, use it to \
             calibrate, not as a rule. Give realistic whole numbers.""";
 
-    private final WorkoutService workouts;
+    private final WorkoutCalories calories;
+    private final WorkoutOverview overview;
     private final WorkoutSessionRepository sessions;
     private final UserCalendar calendar;
     private final Bodyweights bodyweights;
@@ -137,7 +138,8 @@ public class SessionBurns {
     private final Set<UUID> running = ConcurrentHashMap.newKeySet();
 
     SessionBurns(
-            WorkoutService workouts,
+            WorkoutCalories calories,
+            WorkoutOverview overview,
             WorkoutSessionRepository sessions,
             UserCalendar calendar,
             Bodyweights bodyweights,
@@ -152,7 +154,8 @@ public class SessionBurns {
             TransactionTemplate transactions,
             JsonMapper json,
             SessionEnergy energy) {
-        this.workouts = workouts;
+        this.calories = calories;
+        this.overview = overview;
         this.sessions = sessions;
         this.calendar = calendar;
         this.bodyweights = bodyweights;
@@ -328,7 +331,7 @@ public class SessionBurns {
             log.warn("Session burn was out of range");
             return false;
         }
-        workouts.saveCoachBurn(
+        calories.saveCoachBurn(
                 userId,
                 sessionId,
                 answer.totalKcal(),
@@ -355,7 +358,7 @@ public class SessionBurns {
         if (total == null || !made.sameAs(session.coachKcalFingerprint())) {
             return false;
         }
-        workouts.saveCoachBurn(
+        calories.saveCoachBurn(
                 userId, sessionId, total, total, session.getCoachKcalBasis(), made, session.getCoachKcalFrom());
         return true;
     }
@@ -379,7 +382,7 @@ public class SessionBurns {
                     + earlier.getName() + " on " + DAY.format(earlier.getOccurredOn()) + " ("
                     + earlier.getCoachTotalKcal() + " kcal in total at " + kg(was.volume())
                     + " kg) by this session's volume of " + kg(made.volume()) + " kg.";
-            workouts.saveCoachBurn(userId, sessionId, total, total, basis(basis), made, earlier.getId());
+            calories.saveCoachBurn(userId, sessionId, total, total, basis(basis), made, earlier.getId());
             // Counted as a call saved, for the usage screen's cache figures (FR-AI-05).
             ledger.recordReuse(userId, TASK);
             return true;
@@ -398,7 +401,7 @@ public class SessionBurns {
             return Optional.empty();
         }
         WorkoutSession session = found.get();
-        WorkoutApi.WorkoutView view = workouts.view(userId, session);
+        WorkoutApi.WorkoutView view = overview.view(userId, session);
         ZoneId zone = calendar.zone(userId);
         StringBuilder out = new StringBuilder();
         for (ContextSource.ContextBlock block :
@@ -445,7 +448,7 @@ public class SessionBurns {
         if (bodyweight != null) {
             out.append("\nBodyweight: ").append(plain(bodyweight)).append(" kg");
         }
-        BigDecimal rate = workouts.learnedRate(userId, session);
+        BigDecimal rate = calories.learnedRate(userId, session);
         if (rate != null) {
             out.append("\nTheir device's rate for sessions like this: ")
                     .append(plain(rate.setScale(1, java.math.RoundingMode.HALF_EVEN)))

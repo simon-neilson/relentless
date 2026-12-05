@@ -32,43 +32,23 @@
   padding: 16px 18px 12px;
 }
 
-.top > :first-child {
+.title {
   flex: 1;
-}
-
-.top [role='radiogroup'] {
-  display: flex;
-}
-
-.top [role='radio'] {
-  flex: 1;
-}
-
-.body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.tab {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.tab[hidden] {
-  display: none;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--type-display-m-font);
+  font-size: var(--type-display-m-size);
+  font-weight: var(--type-display-m-weight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .details {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 4px 18px 24px;
-}
-
-.empty {
-  padding: 24px 18px;
 }
 
 .scrim {
@@ -99,6 +79,16 @@
   }
 }
 
-.panel[hidden] {
-  display: none;
+/* On a phone the panel is a sheet from the bottom (FR-WEB-05). */
+@media (max-width: 599px) {
+  .panel {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    height: 85dvh;
+    border-left: 0;
+    border-top: 1px solid var(--color-border-glass);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
 }

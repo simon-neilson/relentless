@@ -300,6 +300,8 @@ conversation.continues READABLE
 conversation.created_at READABLE
 conversation.updated_at READABLE
 conversation.failure_dismissed_at READABLE
+conversation.archive SEALED
+conversation.archived_at READABLE
 
 # conversation_message
 conversation_message.id READABLE
@@ -418,6 +420,7 @@ derived_target.created_at READABLE
 derived_target.updated_at READABLE
 derived_target.priority READABLE
 derived_target.show_on_today READABLE
+derived_target.replaces_id READABLE
 
 # derived_target_version
 derived_target_version.id READABLE
@@ -589,6 +592,9 @@ external_ref.created_at READABLE
 external_ref.updated_at READABLE
 external_ref.active_kcal SEALED
 external_ref.total_kcal SEALED
+external_ref.reading_value SEALED
+external_ref.reading_value2 SEALED
+external_ref.held_record SEALED
 
 # food_entry
 food_entry.id READABLE
@@ -643,6 +649,7 @@ food_item.name SEALED
 food_item.aliases SEALED
 food_item.basis READABLE
 food_item.serving_note SEALED
+food_item.serve_size SEALED
 food_item.kcal SEALED
 food_item.protein_g SEALED
 food_item.carbs_g SEALED
@@ -724,6 +731,15 @@ hr_sample.at READABLE
 hr_sample.bpm SEALED
 hr_sample.created_at READABLE
 hr_sample.updated_at READABLE
+
+# hr_sample_day
+hr_sample_day.user_id READABLE
+hr_sample_day.date READABLE
+hr_sample_day.samples SEALED
+hr_sample_day.first_at READABLE
+hr_sample_day.last_at READABLE
+hr_sample_day.created_at READABLE
+hr_sample_day.updated_at READABLE
 
 # import_job
 import_job.id READABLE
@@ -884,6 +900,14 @@ bank_feed_connection.consent_expires_on READABLE
 bank_feed_connection.last_synced_at READABLE
 bank_feed_connection.created_at READABLE
 bank_feed_connection.updated_at READABLE
+
+# metric_choice
+metric_choice.user_id READABLE
+metric_choice.metric READABLE
+metric_choice.ignored_through READABLE
+metric_choice.not_tracked READABLE
+metric_choice.created_at READABLE
+metric_choice.updated_at READABLE
 
 # money_account
 money_account.id READABLE
@@ -1209,6 +1233,9 @@ set_entry.count SEALED
 set_entry.value SEALED
 set_entry.entered_unit READABLE
 set_entry.entered_amount SEALED
+set_entry.heart_rate_avg SEALED
+set_entry.heart_rate_max SEALED
+set_entry.rest_off READABLE
 
 # setting
 setting.id READABLE
@@ -1267,6 +1294,7 @@ template_exercise.rep_max SEALED
 template_exercise.rest_s SEALED
 template_exercise.start_load SEALED
 template_exercise.superset_with_next READABLE
+template_exercise.rest_after READABLE
 template_exercise.notes SEALED
 template_exercise.created_at READABLE
 template_exercise.updated_at READABLE
@@ -1333,6 +1361,7 @@ workout_exercise.rep_min SEALED
 workout_exercise.rep_max SEALED
 workout_exercise.rest_s SEALED
 workout_exercise.superset_with_next READABLE
+workout_exercise.rest_after READABLE
 workout_exercise.created_at READABLE
 workout_exercise.updated_at READABLE
 
@@ -1367,6 +1396,9 @@ workout_session.coach_kcal_volume SEALED
 workout_session.coach_kcal_from READABLE
 workout_session.coach_total_kcal SEALED
 workout_session.session_type_id READABLE
+workout_session.wear_kcal SEALED
+workout_session.heart_rate_avg SEALED
+workout_session.heart_rate_max SEALED
 
 # workout_session_removed
 workout_session_removed.session_id READABLE
@@ -1395,6 +1427,20 @@ first_use.user_id READABLE
 first_use.step READABLE
 first_use.at READABLE
 
+# investigation_poke (FR-ADM-19): times and flags, no person
+investigation_poke.id READABLE
+investigation_poke.last_at READABLE
+investigation_poke.window_from READABLE
+investigation_poke.note_pending READABLE
+investigation_poke.problem_pending READABLE
+investigation_poke.last_ok_at READABLE
+investigation_poke.last_status READABLE
+investigation_poke.last_error READABLE
+
+# feedback_actioner (FR-ADM-19): who, and when the operator said so
+feedback_actioner.user_id READABLE
+feedback_actioner.granted_at READABLE
+
 # problem_report (FR-ADM-15): stripped of health data before it's kept
 problem_report.id READABLE
 problem_report.user_id READABLE
@@ -1414,6 +1460,7 @@ problem_report.last_at READABLE
 manager.user_id READABLE
 manager.display_name READABLE
 manager.title READABLE
+manager.manager_only READABLE
 manager.signup_allowance READABLE
 manager.granted_at READABLE
 manager.created_at READABLE
@@ -1442,6 +1489,7 @@ share.started_at READABLE
 share.ended_at READABLE
 share.ended_by READABLE
 share.last_viewed_at READABLE
+share.label ENCRYPTED
 share.created_at READABLE
 share.updated_at READABLE
 
@@ -1456,3 +1504,16 @@ referral.user_id READABLE
 referral.code_id READABLE
 referral.manager_id READABLE
 referral.joined_at READABLE
+
+# cold_pack
+cold_pack.id READABLE
+cold_pack.user_id READABLE
+cold_pack.source READABLE
+cold_pack.bytes READABLE
+cold_pack.value_count READABLE
+cold_pack.created_at READABLE
+cold_pack.unreferenced_at READABLE
+
+# cold_sweep_day
+cold_sweep_day.day READABLE
+cold_sweep_day.started_at READABLE

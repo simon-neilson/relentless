@@ -28,6 +28,29 @@ class FakeStats {
     1380, 1720, 1510, 1540, 1820, 1870, 1590, 1450, 1050,
   ];
 
+  /// Metric states other than Coming in, by metric (FR-MET-02).
+  final metricStates = <String, Map<String, Object?>>{};
+
+  /// The key metrics (FR-MET-05).
+  List<String> keyMetrics = const [
+    'activity.steps',
+    'sleep.duration',
+    'heart.resting',
+  ];
+
+  /// [metric]'s state: [metricStates]' entry, or coming in and logged.
+  Map<String, Object?> metricState(String metric) => {
+    'metric': metric,
+    'label': metric,
+    'state': 'COMING_IN',
+    'types': <Object?>[],
+    'logged': true,
+    'lastOn': '2026-06-15',
+    'from': <Object?>[],
+    'inputs': <Object?>[],
+    ...?metricStates[metric],
+  };
+
   /// The coach's suggestions on resting burn's sheet (FR-TRD-10), made up.
   final suggestions = <Map<String, Object?>>[
     {
@@ -102,6 +125,20 @@ class FakeStats {
   /// Every day of the chart, all time.
   final List<Map<String, Object?>> days = _build();
 
+  /// The budget the server sends for [day] with a target deficit of zero:
+  /// holding steady (NFR-UX-12, FR-TRD-07).
+  static const Map<String, Object?> holdingBudget = {
+    'basis': 'DEFICIT',
+    'burn': 3006,
+    'targetDeficit': 0,
+    'budget': 3006,
+    'eaten': 1954,
+    'left': 1052,
+    'deficit': 1052,
+    'severity': 0,
+    'status': 'ON_TRACK',
+  };
+
   /// What `GET /stats/days/{date}` answers: Today on the canvas.
   Map<String, Object?> day(String date) => {
     'date': date,
@@ -140,6 +177,16 @@ class FakeStats {
         'value': 160,
         'unit': 'g',
       },
+      // A default from the day's budget, with no carbs target of its own
+      // (FR-TRD-17).
+      {
+        'name': 'Carbs',
+        'metric': 'intake.carbs',
+        'comparator': 'about',
+        'value': 240,
+        'unit': 'g',
+        'byDefault': true,
+      },
       {
         'name': 'Daily deficit',
         'metric': 'energy.balance',
@@ -149,6 +196,18 @@ class FakeStats {
       },
     ],
     'paramsHash': '5f1c0e9a7d2b4c61',
+    // As the server works it out (FR-TRD-07, D74).
+    'budget': {
+      'basis': 'DEFICIT',
+      'burn': 3006,
+      'targetDeficit': 500,
+      'budget': 2506,
+      'eaten': 1954,
+      'left': 552,
+      'deficit': 1052,
+      'severity': 0,
+      'status': 'ON_TRACK',
+    },
   };
 
   /// What `GET /stats/days/{date}/tiles` answers (FR-TRD-09): the same day
@@ -679,6 +738,22 @@ class FakeStats {
         200,
         chart('${request.options.queryParameters['window'] ?? 'all'}'),
       ),
+      // Every metric is coming in, logged by you, but those in
+      // [metricStates] (FR-MET-02).
+      'GET /api/v1/metrics/states': (request) {
+        final asked = request.options.queryParameters['metrics'];
+        final metrics = asked is ListParam ? asked.value : asked as List;
+        return FakeBackend.json(200, {
+          'today': '2026-06-15',
+          'hub': 'HEALTH_CONNECT',
+          'states': [for (final m in metrics) metricState('$m')],
+        });
+      },
+      'GET /api/v1/metrics/key': (_) => FakeBackend.json(200, {
+        'today': '2026-06-15',
+        'hub': 'HEALTH_CONNECT',
+        'states': [for (final m in keyMetrics) metricState(m)],
+      }),
       // Every chart has data but drinking and heart rate.
       'GET /api/v1/trends/with-data': (request) {
         final asked = request.options.queryParameters['metrics'];

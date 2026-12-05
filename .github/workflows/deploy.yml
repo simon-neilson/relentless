@@ -150,6 +150,7 @@ jobs:
             SPRING_PROFILES_ACTIVE=prod
             FIELD_ENCRYPTION_KMS_KEY=${{ vars.GCP_KMS_KEY }}
             GOOGLE_OAUTH_CLIENT_ID=${{ vars.GOOGLE_OAUTH_WEB_CLIENT_ID }}
+            COLD_BUCKET=${{ vars.GCP_PROJECT_ID }}-cold
           secrets: |-
             ANTHROPIC_API_KEY=anthropic-api-key:latest
             DB_URL_APP=db-url-app:latest

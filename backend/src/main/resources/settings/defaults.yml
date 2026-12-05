@@ -5,6 +5,13 @@
 #
 # Each setting has: key, type (integer, decimal, boolean or choice), default, and optionally
 # min, max, choices, nullable (may be unset) and description.
+#
+# For finding and placing it (FR-SET-08 to FR-SET-10), each also has: title (its plain name, as a
+# person reads it), category (details, coach, notifications, training, devices, privacy, money or
+# help: where it's listed), level (everyday, or advanced for the engine's own parameters, shown only
+# with advanced tools), and optionally also (other words people use for it), clients (phone, web;
+# both when left out) and home (the anchor of a screen's own control for it; without one it's
+# listed under More on its category's page). A new setting is then searchable and listed by itself.
 
 version: 11
 
@@ -12,11 +19,23 @@ settings:
   # --- User settings (FR-SET-01). Units, timezone and week start are on the profile. ---
 
   - key: appLock.enabled
+    title: "App lock"
+    category: privacy
+    level: everyday
+    also: ["lock", "fingerprint", "face", "biometric", "pin", "passcode", "security"]
+    clients: [phone]
+    home: appLock
     type: boolean
     default: true
     description: Biometric app lock (FR-ACC-07)
 
   - key: appLock.timeoutMinutes
+    title: "Lock after"
+    category: privacy
+    level: everyday
+    also: ["lock", "timeout", "minutes away"]
+    clients: [phone]
+    home: lockAfter
     type: integer
     default: 5
     min: 0
@@ -24,11 +43,19 @@ settings:
     description: Minutes of inactivity before the app locks again; 0 locks on every switch away
 
   - key: feedback.postLog
+    title: "A word from the coach after each log"
+    category: coach
+    level: everyday
+    also: ["reaction", "feedback", "comment", "reply"]
     type: boolean
     default: true
     description: A short reaction from the coach after each log (FR-COACH-02)
 
   - key: photos.retention
+    title: "Keep food photos"
+    category: privacy
+    level: everyday
+    also: ["pictures", "images", "delete", "storage", "meal photos"]
     type: choice
     default: none
     choices: [none, 30d, forever]
@@ -37,11 +64,20 @@ settings:
   # Body progress photos (SPEC §4.17).
 
   - key: bodyPhotos.coachCanSee
+    title: "Your coach can see body photos"
+    category: privacy
+    level: everyday
+    also: ["progress photos", "pictures", "privacy"]
     type: boolean
     default: true
     description: The coach may see processed body photos, at most two at a time (FR-PHOTO-08)
 
   - key: bodyPhotos.timerSeconds
+    title: "Body photo self-timer"
+    category: privacy
+    level: everyday
+    also: ["camera", "countdown", "progress photos"]
+    clients: [phone]
     type: integer
     default: 10
     min: 0
@@ -49,6 +85,10 @@ settings:
     description: The body photo camera's self-timer, in seconds; 0 is off (FR-PHOTO-02)
 
   - key: bodyPhotos.purgeAfterDays
+    title: "Erase deleted body photos after"
+    category: privacy
+    level: everyday
+    also: ["delete", "progress photos", "bin", "trash"]
     type: integer
     default: 30
     min: 1
@@ -56,6 +96,10 @@ settings:
     description: Days after deletion before a body photo's image is erased for good (FR-PHOTO-07)
 
   - key: bodyPhotos.calibrationDays
+    title: "Days a tape measurement can be from a photo pair"
+    category: help
+    level: advanced
+    also: ["calibrate"]
     type: integer
     default: 3
     min: 0
@@ -66,11 +110,23 @@ settings:
   # midnight on the phone's clock: 420 is 7:00 am.
 
   - key: reminders.morning.enabled
+    title: "Morning briefing"
+    category: notifications
+    level: everyday
+    also: ["reminder", "notification", "alert", "morning"]
+    clients: [phone]
+    home: reminder.morning
     type: boolean
     default: true
     description: A morning reminder that opens the briefing
 
   - key: reminders.morning.minuteOfDay
+    title: "Morning briefing time"
+    category: notifications
+    level: everyday
+    also: ["reminder", "notification", "time"]
+    clients: [phone]
+    home: reminder.morning
     type: integer
     default: 420
     min: 0
@@ -78,11 +134,23 @@ settings:
     description: When the morning reminder arrives, in minutes after midnight
 
   - key: reminders.evening.enabled
+    title: "Evening nudge"
+    category: notifications
+    level: everyday
+    also: ["reminder", "notification", "alert", "evening", "food"]
+    clients: [phone]
+    home: reminder.evening
     type: boolean
     default: true
     description: An evening nudge to finish logging the day
 
   - key: reminders.evening.minuteOfDay
+    title: "Evening nudge time"
+    category: notifications
+    level: everyday
+    also: ["reminder", "notification", "time"]
+    clients: [phone]
+    home: reminder.evening
     type: integer
     default: 1230
     min: 0
@@ -90,6 +158,11 @@ settings:
     description: When the evening nudge arrives, in minutes after midnight
 
   - key: reminders.evening.foodRecentDays
+    title: "Days of food logging that turn on the evening nudge"
+    category: help
+    level: advanced
+    also: ["reminder"]
+    clients: [phone]
     type: integer
     default: 7
     min: 1
@@ -99,6 +172,12 @@ settings:
       otherwise a goal nudge comes instead (FR-NOT-01)
 
   - key: reminders.measurements.enabled
+    title: "Measurements reminder"
+    category: notifications
+    level: everyday
+    also: ["reminder", "notification", "weigh-in", "weight", "tape"]
+    clients: [phone]
+    home: reminder.measurements
     type: boolean
     default: true
     description: >-
@@ -106,6 +185,12 @@ settings:
       sync from a device are left out (FR-DEV-09)
 
   - key: reminders.measurements.minuteOfDay
+    title: "Measurements reminder time"
+    category: notifications
+    level: everyday
+    also: ["reminder", "notification", "time"]
+    clients: [phone]
+    home: reminder.measurements
     type: integer
     default: 435
     min: 0
@@ -113,6 +198,12 @@ settings:
     description: When the measurement reminder arrives, in minutes after midnight
 
   - key: reminders.unlogged.enabled
+    title: "Days with nothing logged"
+    category: notifications
+    level: everyday
+    also: ["reminder", "notification", "missed", "gaps"]
+    clients: [phone]
+    home: reminder.unlogged
     type: boolean
     default: true
     description: >-
@@ -120,6 +211,12 @@ settings:
       (FR-BACK-07). How far back it looks is gaps.promptWindowDays
 
   - key: reminders.unlogged.minuteOfDay
+    title: "Days with nothing logged time"
+    category: notifications
+    level: everyday
+    also: ["reminder", "notification", "time"]
+    clients: [phone]
+    home: reminder.unlogged
     type: integer
     default: 720
     min: 0
@@ -127,6 +224,12 @@ settings:
     description: When the prompt for unlogged days arrives, in minutes after midnight
 
   - key: reminders.lockScreenDetails
+    title: "Details on the lock screen"
+    category: notifications
+    level: everyday
+    also: ["privacy", "notification", "lock screen"]
+    clients: [phone]
+    home: reminder.lockScreen
     type: boolean
     default: false
     description: >-
@@ -134,6 +237,11 @@ settings:
       details out of notifications, so nothing shows on the lock screen (FR-NOT-02)
 
   - key: reminders.maxCustom
+    title: "Most reminders of your own"
+    category: help
+    level: advanced
+    also: ["reminder", "limit"]
+    clients: [phone]
     type: integer
     default: 8
     min: 0
@@ -144,7 +252,66 @@ settings:
 
   # Today (SPEC §4.10).
 
+  - key: macros.defaultProteinShare
+    title: "Default protein share of the budget"
+    category: details
+    level: everyday
+    home: defaultMacros
+    also: ["macros", "protein", "targets"]
+    type: decimal
+    default: 0.25
+    min: 0.05
+    max: 0.6
+    description: >-
+      With no protein target of your own, Today's protein bar fills against this share of the
+      day's calorie budget, at 4 kcal a gram (FR-TRD-17)
+
+  - key: macros.defaultFatShare
+    title: "Default fat share of the budget"
+    category: details
+    level: everyday
+    home: defaultMacros
+    also: ["macros", "fat", "targets"]
+    type: decimal
+    default: 0.30
+    min: 0.05
+    max: 0.7
+    description: >-
+      With no fat target of your own, Today's fat bar fills against this share of the day's
+      calorie budget, at 9 kcal a gram. Carbs get what's left (FR-TRD-17)
+
+  - key: macros.fibrePerThousandKcal
+    title: "Default fibre per 1,000 kcal"
+    category: details
+    level: everyday
+    home: defaultMacros
+    also: ["macros", "fibre", "fiber", "targets"]
+    type: decimal
+    default: 14
+    min: 0
+    max: 40
+    description: >-
+      With no fibre target of your own, Today's fibre bar fills against this many grams for each
+      1,000 kcal of the day's calorie budget (FR-TRD-17)
+
+  - key: goals.steadyKcal
+    title: "Deficit that counts as holding steady"
+    category: help
+    level: advanced
+    also: ["weight goal", "deficit", "on track"]
+    type: integer
+    default: 100
+    min: 0
+    max: 500
+    description: >-
+      While weigh-ins are too few to judge an ongoing weight goal, a day's deficit within this many
+      kcal of zero counts as holding steady (FR-GOAL-04)
+
   - key: today.foodRecentDays
+    title: "Days of food logging that show food on Today"
+    category: help
+    level: advanced
+    also: ["calories", "macros"]
     type: integer
     default: 14
     min: 1
@@ -153,9 +320,28 @@ settings:
       Food logged within this many days shows Today's food cards, Calories left, the energy ring
       and Macros, unless you've set them yourself (FR-TRD-12)
 
+  # Where each metric comes from (SPEC §4.28).
+
+  - key: metrics.goneAfterDays
+    title: "Days a figure that stopped arriving stays shown"
+    category: help
+    level: advanced
+    also: ["missing", "not coming in", "late"]
+    type: integer
+    default: 14
+    min: 1
+    max: 90
+    description: >-
+      A figure that has stopped arriving shows with a (!) for this many days, then it's hidden until
+      data comes back (FR-MET-02)
+
   # Your normal (FR-TRD-13).
 
   - key: stats.normalDays
+    title: "Days your normal is worked out over"
+    category: help
+    level: advanced
+    also: ["normal", "average"]
     type: integer
     default: 56
     min: 14
@@ -163,6 +349,10 @@ settings:
     description: Days your normal is worked out over (FR-TRD-13)
 
   - key: stats.normalMinDays
+    title: "Days of data a normal needs"
+    category: help
+    level: advanced
+    also: ["normal", "average"]
     type: integer
     default: 14
     min: 7
@@ -172,6 +362,12 @@ settings:
   # The app's layout (SPEC §7.3).
 
   - key: ui.goalsLayout
+    title: "Goals layout"
+    category: training
+    level: everyday
+    also: ["bottom bar", "tabs", "navigation", "menu", "layout"]
+    clients: [phone]
+    home: goalsLayout
     type: boolean
     default: false
     description: >-
@@ -179,9 +375,28 @@ settings:
       in place of Today, Log, your categories, Trends and Coach (D51). Off until it becomes the
       default
 
+  # The iPhone app's half-built parts (SPEC §4.20, DESIGN IPHONE.md §1).
+
+  - key: ios.preview
+    title: "iPhone preview"
+    category: devices
+    level: advanced
+    also: ["iphone", "ios", "apple health", "apple"]
+    clients: [phone]
+    type: boolean
+    default: false
+    description: >-
+      Shows the parts of the iPhone app that are still being built and can't yet be tested on an
+      iPhone, such as Apple Health (M10). Off until the iPhone app is finished; it changes nothing
+      on Android
+
   # Goals and milestones (SPEC §4.18).
 
   - key: today.checkDays
+    title: "Days an item stays on To check"
+    category: help
+    level: advanced
+    also: ["to check"]
     type: integer
     default: 7
     min: 1
@@ -190,6 +405,10 @@ settings:
       An item on To check that's left this many days leaves the card, and what it was about stays
       as it was (FR-TRD-16)
   - key: money.earlyRoomShare
+    title: "Room a money month allows for early bills"
+    category: help
+    level: advanced
+    also: ["budget", "bills"]
     type: decimal
     default: 0.25
     min: 0
@@ -199,6 +418,10 @@ settings:
       bills that fall early (FR-MON-11)
 
   - key: goals.milestoneMinWeeks
+    title: "Weeks away a goal must be for milestones"
+    category: help
+    level: advanced
+    also: ["milestones"]
     type: integer
     default: 8
     min: 4
@@ -208,6 +431,10 @@ settings:
       milestones (FR-GOAL-18)
 
   - key: goals.milestoneWeeks
+    title: "Weeks between milestones"
+    category: help
+    level: advanced
+    also: ["milestones"]
     type: integer
     default: 4
     min: 2
@@ -216,6 +443,10 @@ settings:
       Weeks between milestones in a plan, until the person picks 2, 4 or 6 (FR-GOAL-18)
 
   - key: goals.maxMilestones
+    title: "Most milestones a goal can have"
+    category: help
+    level: advanced
+    also: ["milestones"]
     type: integer
     default: 12
     min: 2
@@ -226,6 +457,10 @@ settings:
   # Your week (FR-COACH-11).
 
   - key: recap.todayDays
+    title: "Days Today offers last week's story"
+    category: help
+    level: advanced
+    also: ["your week", "recap"]
     type: integer
     default: 3
     min: 0
@@ -233,6 +468,10 @@ settings:
     description: Days at the start of a week that Today offers the last week's story (FR-COACH-11)
 
   - key: recap.minDays
+    title: "Days of data a week needs for a story"
+    category: help
+    level: advanced
+    also: ["your week", "recap"]
     type: integer
     default: 3
     min: 1
@@ -240,6 +479,10 @@ settings:
     description: A week needs data on this many of its days, or a goal judged, to have a story (FR-COACH-11)
 
   - key: recap.maxGoalCards
+    title: "Most goal cards in a week's story"
+    category: help
+    level: advanced
+    also: ["your week", "recap"]
     type: integer
     default: 5
     min: 1
@@ -247,6 +490,10 @@ settings:
     description: Most goal cards in a week's story; any others are counted on its first card (FR-COACH-11)
 
   - key: recap.cardSeconds
+    title: "Seconds before a story card moves on"
+    category: help
+    level: advanced
+    also: ["your week", "recap"]
     type: integer
     default: 7
     min: 3
@@ -254,6 +501,10 @@ settings:
     description: Seconds before a story card moves on by itself; reduced motion stops it (FR-COACH-11)
 
   - key: recap.metricMinDays
+    title: "Days of data a figure needs in your week"
+    category: help
+    level: advanced
+    also: ["your week", "recap"]
     type: integer
     default: 4
     min: 1
@@ -263,6 +514,11 @@ settings:
   # The web client (SPEC §4.19).
 
   - key: web.lockAfterMinutes
+    title: "Lock the web after this many minutes away"
+    category: privacy
+    level: everyday
+    also: ["lock", "timeout", "sign in", "browser"]
+    clients: [web]
     type: integer
     default: 30
     min: 5
@@ -272,6 +528,10 @@ settings:
   # --- Engine (Appendix B) ---
 
   - key: day.cutoffHour
+    title: "Late-night entries count to the day before until"
+    category: details
+    level: everyday
+    also: ["midnight", "day end", "cut-off", "late night", "day starts"]
     type: integer
     default: 3
     min: 0
@@ -281,6 +541,10 @@ settings:
       auto-close after this hour the next day
 
   - key: trend.weightAlpha
+    title: "How quickly trend weight follows weigh-ins"
+    category: help
+    level: advanced
+    also: ["smoothing", "trend"]
     type: decimal
     default: 0.1
     min: 0.01
@@ -288,12 +552,20 @@ settings:
     description: Smoothing for trend weight
 
   - key: trend.method
+    title: "Trend method"
+    category: help
+    level: advanced
+    also: ["smoothing", "average"]
     type: choice
     default: ewma
     choices: [ewma, rollingMean]
     description: Trend method for weight, waist and other measurements
 
   - key: trend.windowDays
+    title: "Days in a rolling-mean trend"
+    category: help
+    level: advanced
+    also: ["average"]
     type: integer
     default: 14
     min: 2
@@ -301,6 +573,10 @@ settings:
     description: Window used by rollingMean
 
   - key: trend.restartGapDays
+    title: "Days without a reading before the trend starts again"
+    category: help
+    level: advanced
+    also: ["trend"]
     type: integer
     default: 28
     min: 0
@@ -310,6 +586,10 @@ settings:
       an old reading doesn't hold it back. 0 is off
 
   - key: trend.restartReadings
+    title: "Readings away from the trend that start it again"
+    category: help
+    level: advanced
+    also: ["trend"]
     type: integer
     default: 3
     min: 0
@@ -319,6 +599,10 @@ settings:
       side, from their average. 0 is off
 
   - key: trend.restartPct
+    title: "How far from the trend counts as away (%)"
+    category: help
+    level: advanced
+    also: ["trend"]
     type: decimal
     default: 2.5
     min: 0.5
@@ -326,6 +610,10 @@ settings:
     description: How far from the trend, as a percentage of it, counts as well away
 
   - key: bmr.method
+    title: "How resting burn is worked out"
+    category: help
+    level: advanced
+    also: ["bmr", "metabolism"]
     type: choice
     default: evidence
     choices: [evidence, windowed]
@@ -335,6 +623,10 @@ settings:
       is the earlier method, which reads it from your weight trend
 
   - key: bmr.windowDays
+    title: "Days resting burn looks back over"
+    category: help
+    level: advanced
+    also: ["bmr", "metabolism"]
     type: integer
     default: 28
     min: 7
@@ -344,6 +636,10 @@ settings:
       a weight change tighter, so it firms up sooner; fewer read only your most recent weigh-ins
 
   - key: bmr.kcalPerKg
+    title: "Energy in a kg of body weight (kcal)"
+    category: help
+    level: advanced
+    also: ["bmr", "calories"]
     type: integer
     default: 7700
     min: 5000
@@ -351,6 +647,10 @@ settings:
     description: The energy in a kg of body weight, which turns a weight change into kcal a day
 
   - key: bmr.minCoverage
+    title: "Share of days logged to count in full (earlier method)"
+    category: help
+    level: advanced
+    also: ["bmr"]
     type: decimal
     default: 0.7
     min: 0
@@ -360,6 +660,10 @@ settings:
       full. The usual method widens the give or take by how many days aren't logged instead
 
   - key: bmr.weightEstimated
+    title: "How much estimated food counts"
+    category: help
+    level: advanced
+    also: ["bmr", "photo food"]
     type: decimal
     default: 1.0
     min: 0
@@ -369,6 +673,10 @@ settings:
       label. At 1 (100%) it counts the same
 
   - key: bmr.weightReconstructed
+    title: "How much days filled in later count (earlier method)"
+    category: help
+    level: advanced
+    also: ["bmr"]
     type: decimal
     default: 0.5
     min: 0
@@ -378,6 +686,10 @@ settings:
       counts them: they're estimates, and some are worked out from resting burn itself
 
   - key: bmr.smoothingBeta
+    title: "How far resting burn moves each day (earlier method)"
+    category: help
+    level: advanced
+    also: ["bmr"]
     type: decimal
     default: 0.15
     min: 0.01
@@ -387,6 +699,10 @@ settings:
       days say. The usual method works that out from how much there is to go on
 
   - key: bmr.startKcal
+    title: "Your starting resting burn (kcal)"
+    category: help
+    level: advanced
+    also: ["bmr", "metabolism"]
     type: integer
     default: null
     nullable: true
@@ -398,6 +714,10 @@ settings:
       your height, weight, age and sex
 
   - key: bmr.priorFactor
+    title: "Scale for the starting resting burn"
+    category: help
+    level: advanced
+    also: ["bmr", "mifflin"]
     type: decimal
     default: 1.0
     min: 0.5
@@ -407,6 +727,10 @@ settings:
       Jeor equation), when you haven't set one
 
   - key: bmr.bandLow
+    title: "Bottom of the expected resting burn range"
+    category: help
+    level: advanced
+    also: ["bmr"]
     type: decimal
     default: 0.75
     min: 0.1
@@ -416,6 +740,10 @@ settings:
       the figure is flagged as looking too low
 
   - key: bmr.bandHigh
+    title: "Top of the expected resting burn range"
+    category: help
+    level: advanced
+    also: ["bmr"]
     type: decimal
     default: 1.35
     min: 1
@@ -425,6 +753,10 @@ settings:
       figure is flagged as looking too high
 
   - key: bmr.holdToBand
+    title: "Count far-off days for less"
+    category: help
+    level: advanced
+    also: ["bmr"]
     type: boolean
     default: true
     description: >-
@@ -434,6 +766,10 @@ settings:
       slowly. In the earlier (windowed) method they're held to the edge of the range expected instead
 
   - key: bmr.weighInSwingPct
+    title: "Day-to-day weigh-in swing (%)"
+    category: help
+    level: advanced
+    also: ["bmr", "water"]
     type: decimal
     default: 0.5
     min: 0.1
@@ -443,6 +779,10 @@ settings:
       It sets how loosely weigh-ins a few days apart pin a weight change
 
   - key: bmr.driftPerWeek
+    title: "Weekly change in resting burn (kcal)"
+    category: help
+    level: advanced
+    also: ["bmr"]
     type: decimal
     default: 40.0
     min: 0
@@ -453,6 +793,10 @@ settings:
       steadier
 
   - key: bmr.startSpreadPct
+    title: "How far off the starting figure may be (%)"
+    category: help
+    level: advanced
+    also: ["bmr"]
     type: decimal
     default: 15.0
     min: 2
@@ -462,6 +806,10 @@ settings:
       of weigh-ins and logged days move it further
 
   - key: bmr.daySwingPct
+    title: "Day-to-day eating swing (%)"
+    category: help
+    level: advanced
+    also: ["bmr"]
     type: decimal
     default: 25.0
     min: 0
@@ -472,6 +820,10 @@ settings:
       between your weigh-ins aren't logged
 
   - key: bmr.fastestChangePct
+    title: "Fastest weekly weight change from fat (%)"
+    category: help
+    level: advanced
+    also: ["bmr"]
     type: decimal
     default: 1.0
     min: 0.25
@@ -482,6 +834,10 @@ settings:
       and a weigh-in that far out of line with the ones around it is left out or set aside
 
   - key: energy.smoothingDays
+    title: "Days in the smoothed deficit"
+    category: help
+    level: advanced
+    also: ["deficit", "calories"]
     type: integer
     default: 14
     min: 1
@@ -489,6 +845,10 @@ settings:
     description: Window for the smoothed deficit
 
   - key: training.e1rmMaxReps
+    title: "Most reps used for estimated one-rep max"
+    category: help
+    level: advanced
+    also: ["1rm", "e1rm"]
     type: integer
     default: 12
     min: 1
@@ -496,12 +856,20 @@ settings:
     description: Highest rep count used for estimated one-rep max
 
   - key: training.progression
+    title: "How next-set weights are suggested"
+    category: help
+    level: advanced
+    also: ["progression"]
     type: choice
     default: doubleProgression
     choices: [doubleProgression]
     description: Method for suggested next-set weights (SPEC §5.6)
 
   - key: training.dropRepsThreshold
+    title: "Reps short that lower the next suggestion"
+    category: help
+    level: advanced
+    also: ["progression"]
     type: integer
     default: 2
     min: 0
@@ -509,6 +877,10 @@ settings:
     description: Reps below the target range that lower the next suggestion by one step
 
   - key: training.fatigueRepDrop
+    title: "Reps short that lower the next set"
+    category: help
+    level: advanced
+    also: ["fatigue"]
     type: integer
     default: 2
     min: 0
@@ -516,11 +888,19 @@ settings:
     description: Reps below today's suggestion that lower the next set by one step (0 is off)
 
   - key: training.autoAdjust
+    title: "Lower the next set after a short one"
+    category: training
+    level: everyday
+    also: ["fatigue", "auto adjust", "weight"]
     type: boolean
     default: true
     description: Lower the next set by one step after a set falls short (training.fatigueRepDrop), switchable during a session
 
   - key: training.learnStepMinSeen
+    title: "Times a weight jump is made before steppers use it"
+    category: help
+    level: advanced
+    also: ["stepper"]
     type: integer
     default: 2
     min: 1
@@ -528,6 +908,10 @@ settings:
     description: Times a weight jump must have been made on an exercise before the steppers use it
 
   - key: training.secondaryMuscleWeight
+    title: "Volume credited to secondary muscles"
+    category: help
+    level: advanced
+    also: ["muscles", "volume"]
     type: decimal
     default: 0.5
     min: 0
@@ -535,6 +919,10 @@ settings:
     description: Share of a set's volume credited to secondary muscles
 
   - key: training.blockInterview.maxQuestions
+    title: "Most questions in the block interview"
+    category: help
+    level: advanced
+    also: ["block"]
     type: integer
     default: 4
     min: 0
@@ -542,6 +930,10 @@ settings:
     description: Most questions the block interview asks after "Here's what I'll go with"
 
   - key: training.setSeconds
+    title: "Seconds a set takes, for session length"
+    category: help
+    level: advanced
+    also: ["duration"]
     type: integer
     default: 40
     min: 10
@@ -549,24 +941,40 @@ settings:
     description: Time a set takes, for a drafted session's estimated length
 
   - key: training.pairsEnteredAs
+    title: "Dumbbell pairs are entered as"
+    category: training
+    level: everyday
+    also: ["dumbbells", "two-sided", "each side", "weight"]
     type: choice
     default: bothTogether
     choices: [bothTogether, eachSide]
     description: Dumbbell pairs and two-sided exercises are entered as both together and counted as entered, or as one side counted twice
 
   - key: training.effortScale
+    title: "Effort scale"
+    category: training
+    level: everyday
+    also: ["rpe", "rir", "reps in reserve", "effort", "how hard"]
     type: choice
     default: rpe
     choices: [rpe, rir]
     description: How a set's effort is entered and shown, as RPE (1 to 10) or reps in reserve; it's stored as RPE either way
 
   - key: training.bodyweightSource
+    title: "Bodyweight used for bodyweight exercises"
+    category: help
+    level: advanced
+    also: ["bodyweight"]
     type: choice
     default: dayWeighInElseTrend
     choices: [dayWeighInElseTrend, trend]
     description: Bodyweight for bodyweight-based weight rules
 
   - key: training.defaultRestSeconds
+    title: "Rest for new exercises"
+    category: training
+    level: everyday
+    also: ["rest timer", "rest", "seconds"]
     type: integer
     default: 90
     min: 0
@@ -574,6 +982,10 @@ settings:
     description: Rest time for new exercises
 
   - key: training.plates.kg
+    title: "Plates you have (kg)"
+    category: training
+    level: everyday
+    also: ["plates", "barbell", "plate calculator", "kilograms", "metric"]
     type: numbers
     default: [25, 20, 15, 10, 5, 2.5, 1.25]
     min: 0.25
@@ -581,6 +993,10 @@ settings:
     description: The plates you have in kg, for the plate calculator. The bar is the exercise's own
 
   - key: training.plates.lb
+    title: "Plates you have (lb)"
+    category: training
+    level: everyday
+    also: ["plates", "barbell", "plate calculator", "pounds", "lbs", "imperial"]
     type: numbers
     default: [45, 35, 25, 10, 5, 2.5]
     min: 0.25
@@ -588,6 +1004,10 @@ settings:
     description: The plates you have in lb, for the plate calculator
 
   - key: training.warmupRamp
+    title: "Warm-up sets"
+    category: training
+    level: everyday
+    also: ["warm up", "warmup", "ramp"]
     type: steps
     default:
       - {percent: 0, reps: 10}
@@ -599,22 +1019,41 @@ settings:
     description: Warm-up sets before an exercise's first working set, each a share of its weight and reps; 0% is the empty bar
 
   - key: watch.enabled
+    title: "Watch link"
+    category: devices
+    level: everyday
+    also: ["watch", "wear os", "smartwatch", "wrist"]
+    clients: [phone]
     type: boolean
-    default: false
+    default: true
     description: >-
-      The phone's link to the watch app (FR-WATCH-12). Off until the watch app's slices are done
+      The phone's link to the watch app (FR-WATCH-12). On now the watch app's slices are done;
+      turning it off stops the phone talking to the watch
 
   - key: training.timerSound
+    title: "Sound when rest ends"
+    category: training
+    level: everyday
+    also: ["rest timer", "sound", "beep", "alarm"]
     type: boolean
     default: true
     description: Play a sound when rest ends
 
   - key: training.keepScreenAwake
+    title: "Keep the screen on during a session"
+    category: training
+    level: everyday
+    also: ["screen", "awake", "sleep", "display"]
+    clients: [phone]
     type: boolean
     default: true
     description: Keep the screen on during a session
 
   - key: training.defaultKcalPerMin
+    title: "Session burn rate until one is learned (kcal/min)"
+    category: help
+    level: advanced
+    also: ["calories", "burn"]
     type: decimal
     default: 6
     min: 1
@@ -622,6 +1061,10 @@ settings:
     description: Session burn rate until one has been learned from your watch
 
   - key: nutrition.gramsAlcoholPerStandardDrink
+    title: "Grams of alcohol in a standard drink"
+    category: details
+    level: everyday
+    also: ["alcohol", "drinks", "beer", "wine"]
     type: decimal
     default: 10
     min: 5
@@ -629,6 +1072,10 @@ settings:
     description: Grams of alcohol in one standard drink, for the calories from alcohol (10 in Australia)
 
   - key: gaps.promptWindowDays
+    title: "Days back that unlogged-day prompts look"
+    category: help
+    level: advanced
+    also: ["gaps", "missed"]
     type: integer
     default: 14
     min: 0
@@ -636,6 +1083,10 @@ settings:
     description: How far back prompts for unlogged days look
 
   - key: backfill.lookbackDays
+    title: "Days back that backfilled estimates look"
+    category: help
+    level: advanced
+    also: ["backfill"]
     type: integer
     default: 90
     min: 0
@@ -643,6 +1094,10 @@ settings:
     description: How far back backfilled estimates look for gaps in food logging (FR-BACK-08)
 
   - key: backfill.anchorDays
+    title: "Days either side of a gap for its weigh-ins"
+    category: help
+    level: advanced
+    also: ["backfill"]
     type: integer
     default: 3
     min: 1
@@ -650,6 +1105,10 @@ settings:
     description: Days either side of a gap whose weigh-ins set the weight change
 
   - key: backfill.fullTrustDays
+    title: "Gap length that's fully trusted"
+    category: help
+    level: advanced
+    also: ["backfill"]
     type: integer
     default: 14
     min: 1
@@ -657,6 +1116,10 @@ settings:
     description: Gap length at which the weight change is fully trusted; shorter gaps lean on your recent average
 
   - key: backfill.maxDailyBalance
+    title: "Largest daily balance a backfill assumes (kcal)"
+    category: help
+    level: advanced
+    also: ["backfill"]
     type: integer
     default: 1000
     min: 100
@@ -664,6 +1127,10 @@ settings:
     description: Largest daily deficit or surplus a backfilled estimate assumes, in kcal
 
   - key: backfill.partialShare
+    title: "Share of burn below which a day is a gap"
+    category: help
+    level: advanced
+    also: ["backfill"]
     type: decimal
     default: 0.5
     min: 0
@@ -671,6 +1138,10 @@ settings:
     description: A day with less food logged than this share of its burn counts as part of a gap
 
   - key: backfill.typicalDays
+    title: "Days before a gap that set your typical day"
+    category: help
+    level: advanced
+    also: ["backfill"]
     type: integer
     default: 28
     min: 7
@@ -678,6 +1149,10 @@ settings:
     description: Days before a gap that set your everyday movement, and logged days before it that set your macro split
 
   - key: backfill.historyMaxAnchorDays
+    title: "Backfill history: furthest weigh-in from a gap"
+    category: help
+    level: advanced
+    also: ["backfill"]
     type: integer
     default: 60
     min: 3
@@ -685,6 +1160,10 @@ settings:
     description: For Backfill history, how far from a gap the nearest weigh-in may be
 
   - key: backfill.historyPartialShare
+    title: "Backfill history: share of burn that's topped up"
+    category: help
+    level: advanced
+    also: ["backfill"]
     type: decimal
     default: 0.0
     min: 0
@@ -692,6 +1171,10 @@ settings:
     description: For Backfill history, days with less food than this share of their burn are topped up; 0 fills only days with nothing logged
 
   - key: interview.followUpBudget
+    title: "Follow-up questions per checklist item"
+    category: help
+    level: advanced
+    also: ["interview"]
     type: integer
     default: 3
     min: 0
@@ -699,6 +1182,10 @@ settings:
     description: Follow-up questions allowed per checklist item
 
   - key: undo.seconds
+    title: "Seconds Undo stays offered"
+    category: help
+    level: advanced
+    also: ["undo"]
     type: integer
     default: 10
     min: 3
@@ -706,6 +1193,10 @@ settings:
     description: Undo window after saving
 
   - key: ai.monthlyBudgetAud
+    title: "Monthly AI budget (A$)"
+    category: coach
+    level: everyday
+    also: ["ai", "spend", "cost", "limit", "usage"]
     type: decimal
     default: 10
     min: 0
@@ -715,11 +1206,33 @@ settings:
       3 Dec 2026 were given 80, the old default
 
   - key: ai.skipExactRepeats
+    title: "Log exact repeats without the AI"
+    category: help
+    level: advanced
+    also: ["ai", "repeat"]
     type: boolean
     default: false
     description: Log an exact repeat of a confirmed phrase without calling Claude
 
+  - key: conversations.retentionMonths
+    title: "Keep conversations for (months)"
+    category: coach
+    level: everyday
+    also: ["chat", "history", "delete", "retention", "messages"]
+    type: integer
+    default: 12
+    min: 1
+    max: 120
+    description: >-
+      How long conversations are kept in full; after that only what you and the coach said and
+      what was saved is kept (SPEC §9.5, D68)
+
   - key: sync.backgroundIntervalMinutes
+    title: "Background sync every (minutes)"
+    category: help
+    level: advanced
+    also: ["sync", "health connect"]
+    clients: [phone]
     type: integer
     default: 60
     min: 15
@@ -727,6 +1240,11 @@ settings:
     description: Background sync interval (Android may delay it)
 
   - key: sync.historyDays
+    title: "Days of history read on first connection"
+    category: help
+    level: advanced
+    also: ["sync", "health connect"]
+    clients: [phone]
     type: integer
     default: 365
     min: 0
@@ -734,6 +1252,10 @@ settings:
     description: History back-filled on first connection
 
   - key: sync.hrRawRetentionDays
+    title: "Days raw heart rate is kept"
+    category: help
+    level: advanced
+    also: ["heart rate", "sync"]
     type: integer
     default: 30
     min: 0
@@ -741,6 +1263,10 @@ settings:
     description: How long raw heart-rate samples are kept
 
   - key: sync.measurementMergeMinutes
+    title: "Minutes within which a reading merges with yours"
+    category: help
+    level: advanced
+    also: ["sync", "duplicate"]
     type: integer
     default: 30
     min: 0
@@ -748,12 +1274,20 @@ settings:
     description: Time window for merging a manual entry with a matching device reading
 
   - key: activity.activeKcalSource
+    title: "How active burn is worked out"
+    category: help
+    level: advanced
+    also: ["active calories", "steps"]
     type: choice
     default: added
     choices: [added, highest, device, logged, deviceWhenAvailable]
     description: How active burn is worked out; "added" counts all your steps, plus gym sessions and other activity, plus workouts your devices recorded, each at its whole burn, and never shows less than your devices' all-day figure; "highest" takes only the largest of the device, your steps and logged sessions; with any choice, your steps are a floor
 
   - key: activity.kcalPerStepPerKg
+    title: "Active kcal per step per kg"
+    category: help
+    level: advanced
+    also: ["steps", "calories"]
     type: decimal
     default: 0.00038
     min: 0
@@ -761,6 +1295,10 @@ settings:
     description: Active kcal a step burns per kg of bodyweight, for turning steps into calories when the day has no distance
 
   - key: activity.kcalPerKmPerKg
+    title: "Active kcal per km per kg"
+    category: help
+    level: advanced
+    also: ["walking", "calories"]
     type: decimal
     default: 0.5
     min: 0
@@ -768,6 +1306,10 @@ settings:
     description: Active kcal walking burns per km per kg of bodyweight, for turning steps into calories from the distance they covered
 
   - key: activity.activeHourSteps
+    title: "Steps that make an hour active"
+    category: help
+    level: advanced
+    also: ["active hours", "steps"]
     type: integer
     default: 250
     min: 1
@@ -775,6 +1317,10 @@ settings:
     description: Steps in an hour that make it an active hour, for your active hours and your longest spell without moving
 
   - key: activity.weeklyActiveMinutes
+    title: "Weekly active minutes target"
+    category: details
+    level: everyday
+    also: ["exercise", "activity", "movement", "minutes"]
     type: integer
     default: 150
     min: 0
@@ -782,6 +1328,10 @@ settings:
     description: The week's active minutes are shown against this until a goal of yours sets its own target
 
   - key: activity.wakingFromHour
+    title: "Your waking day starts at"
+    category: details
+    level: everyday
+    also: ["wake", "morning", "sitting", "spell without moving"]
     type: integer
     default: 7
     min: 0
@@ -789,6 +1339,10 @@ settings:
     description: When your waking day starts, as an hour of the day, for your longest spell without moving on a day your devices recorded no sleep
 
   - key: activity.wakingToHour
+    title: "Your waking day ends at"
+    category: details
+    level: everyday
+    also: ["bedtime", "night", "sitting", "spell without moving"]
     type: integer
     default: 22
     min: 1
@@ -796,11 +1350,21 @@ settings:
     description: When your waking day ends, as an hour of the day, for your longest spell without moving on a day your devices recorded no sleep
 
   - key: voice.autoSend
+    title: "Send voice input after a pause"
+    category: coach
+    level: everyday
+    also: ["voice", "microphone", "speech", "dictation"]
+    clients: [phone]
     type: boolean
     default: true
     description: Send automatically after a pause; off means you review the transcript first
 
   - key: voice.pauseMs
+    title: "Pause that ends voice input (ms)"
+    category: help
+    level: advanced
+    also: ["voice", "microphone"]
+    clients: [phone]
     type: integer
     default: 1200
     min: 300

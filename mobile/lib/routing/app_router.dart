@@ -45,13 +45,18 @@ import '../features/profile/profile_setup.dart';
 import '../features/settings/connection_health/connection_health_screen.dart';
 import '../features/money/money_screen.dart';
 import '../features/settings/own_ai/own_ai_screen.dart';
+import '../features/settings/sign_in_methods_screen.dart';
 import '../features/settings/signed_in_devices_screen.dart';
 import '../features/settings/calendar/calendar_feeds.dart';
 import '../features/settings/sources/app_usage_screens.dart';
 import '../features/settings/sources/connected_sources.dart';
 import '../features/settings/menu_settings_screen.dart';
-import '../features/settings/settings_screen.dart';
+import '../features/settings/watch_settings_screen.dart';
+import '../features/settings/structure/category_screen.dart';
+import '../features/settings/structure/every_setting_screen.dart';
+import '../features/settings/structure/settings_search_screen.dart';
 import '../features/sharing/add_code_screen.dart';
+import '../features/sharing/manager_only.dart';
 import '../features/sharing/people_screen.dart';
 import '../features/sharing/person_screen.dart';
 import '../features/sharing/sharing_screen.dart';
@@ -100,6 +105,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(sessionProvider, changed)
     ..listen(googleLinkNeededProvider, changed)
     ..listen(consentsCompleteProvider, changed)
+    ..listen(managerOnlyProvider, changed)
     ..listen(profileSetupDoneProvider, changed)
     ..listen<SetupStep?>(setupStepProvider, changed)
     ..listen(tourSeenProvider, changed);
@@ -400,6 +406,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const SharingScreen(),
       ),
       GoRoute(
+        path: AppRoutes.shareLink,
+        redirect: (_, state) =>
+            AppRoutes.sharingAdd(state.pathParameters['code']),
+      ),
+      GoRoute(
         path: AppRoutes.sharingAdd(),
         builder: (_, state) =>
             AddCodeScreen(code: state.uri.queryParameters['code']),
@@ -439,9 +450,24 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) =>
             SectionHistoryScreen(sectionId: state.pathParameters['id']!),
       ),
+      // The old Settings screen is now Profile's categories (FR-SET-10).
+      GoRoute(path: AppRoutes.settings, redirect: (_, _) => AppRoutes.profile),
       GoRoute(
-        path: AppRoutes.settings,
-        builder: (_, _) => const SettingsScreen(),
+        path: AppRoutes.settingsCategory(':category'),
+        builder: (_, state) => switch (SettingValueCategory.values
+            .where((c) => c.name == state.pathParameters['category'])
+            .firstOrNull) {
+          final category? => SettingsCategoryScreen(category: category),
+          null => const ProfileScreen(),
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.settingsSearch,
+        builder: (_, _) => const SettingsSearchScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.everySetting,
+        builder: (_, _) => const EverySettingScreen(),
       ),
       GoRoute(
         path: AppRoutes.healthConnect,
@@ -450,6 +476,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settingsMenu,
         builder: (_, _) => const MenuSettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.watchSettings,
+        builder: (_, _) => const WatchSettingsScreen(),
       ),
       GoRoute(
         path: AppRoutes.sources,
@@ -491,6 +521,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.signedInDevices,
         builder: (_, _) => const SignedInDevicesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.signInMethods,
+        builder: (_, _) => const SignInMethodsScreen(),
       ),
       GoRoute(
         path: AppRoutes.calculations,
@@ -538,6 +572,15 @@ String? _redirect(Ref ref, String location) {
 
   if (!ref.read(consentsCompleteProvider)) {
     return location == AppRoutes.consent ? null : AppRoutes.consent;
+  }
+
+  // A manager here only for the people they look after skips their own
+  // profile and setup, and has People, Profile and Settings (FR-SHR-01).
+  if (ref.read(managerOnlyProvider)) {
+    final allowed = AppRoutes.managerOnly.any(
+      (place) => location == place || location.startsWith('$place/'),
+    );
+    return allowed ? null : AppRoutes.people;
   }
 
   if (!ref.read(profileSetupDoneProvider)) {

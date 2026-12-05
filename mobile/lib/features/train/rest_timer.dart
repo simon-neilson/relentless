@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
+import 'live_session.dart';
 import 'rest_alerts.dart';
 import 'rest_buzz.dart';
+import 'watch_link.dart';
+import 'watch_settings.dart';
 
 /// The rest between sets (FR-TRN-10).
 class RestState {
@@ -14,6 +17,8 @@ class RestState {
     required this.now,
     required this.exerciseName,
     this.nextLabel,
+    this.nextSetNo,
+    this.nextFigures,
     this.done = false,
   });
 
@@ -24,6 +29,11 @@ class RestState {
 
   /// "Set 3 · 78.2 kg × 6"; null after the last set.
   final String? nextLabel;
+
+  /// The set up next, and its target as "78.2 × 6" where it has weight and
+  /// reps, shown large when the rest is over.
+  final int? nextSetNo;
+  final String? nextFigures;
 
   /// The rest has ended and the "Go" screen is showing.
   final bool done;
@@ -49,6 +59,8 @@ class RestState {
     now: now ?? this.now,
     exerciseName: exerciseName,
     nextLabel: nextLabel,
+    nextSetNo: nextSetNo,
+    nextFigures: nextFigures,
     done: done ?? this.done,
   );
 }
@@ -81,10 +93,22 @@ class RestTimerController extends Notifier<RestState?> {
 
   DateTime _now() => ref.read(clockProvider)();
 
+  /// The phone's buzz, unless the watch is being used and buzzes instead
+  /// (FR-WATCH-11).
+  RestBuzz? _buzz() => phoneRestBuzz(
+    buzz: ref.read(restBuzzProvider),
+    watch: ref.read(watchSettingsProvider),
+    linkOn: ref.read(watchEnabledProvider),
+    watchInUse: ref.read(watchInUseProvider),
+    workoutId: ref.read(liveSessionProvider).workout?.id,
+  );
+
   void start({
     required int seconds,
     required String exerciseName,
     String? nextLabel,
+    int? nextSetNo,
+    String? nextFigures,
     required String notificationTitle,
     required String notificationBody,
     void Function(int seconds)? onLengthChanged,
@@ -97,6 +121,8 @@ class RestTimerController extends Notifier<RestState?> {
       now: now,
       exerciseName: exerciseName,
       nextLabel: nextLabel,
+      nextSetNo: nextSetNo,
+      nextFigures: nextFigures,
     );
     _title = notificationTitle;
     _body = notificationBody;
@@ -132,24 +158,10 @@ class RestTimerController extends Notifier<RestState?> {
     _tick();
   }
 
-  /// Skipping with more than this left saves the rest actually taken.
-  static const skipLearnsAfter = Duration(seconds: 30);
-
-  /// Skips the rest (FR-TRN-27). Skipped with more than [skipLearnsAfter]
-  /// still to go, the set's rest becomes the time actually rested, to the
-  /// nearest 15 s, so next time starts from it. Skipped near the end, or
-  /// within the first 15 s, it keeps the length set.
-  void skip() {
-    final current = state;
-    if (current != null && !current.done) {
-      final left = current.endsAt.difference(_now());
-      final rested = current.total - left;
-      if (left > skipLearnsAfter && rested >= const Duration(seconds: 15)) {
-        _onLengthChanged?.call((rested.inSeconds / 15).round() * 15);
-      }
-    }
-    dismiss();
-  }
+  /// Ends the rest early. Skipping never changes the set's rest: only
+  /// −15 s and +15 s do, so the next set's timer starts from the length set
+  /// (FR-TRN-10, Simon 5 Dec 2026).
+  void skip() => dismiss();
 
   /// Puts away the timer or the Go screen.
   void dismiss() {
@@ -169,10 +181,7 @@ class RestTimerController extends Notifier<RestState?> {
       unawaited(
         ref
             .read(restAlertsProvider)
-            .finished(
-              sound: ref.read(restSoundProvider),
-              buzz: ref.read(restBuzzProvider).buzz,
-            ),
+            .finished(sound: ref.read(restSoundProvider), buzz: _buzz()),
       );
     } else {
       state = current.copyWith(now: now);
@@ -189,7 +198,7 @@ class RestTimerController extends Notifier<RestState?> {
             current.endsAt,
             title: _title,
             body: _body,
-            buzz: ref.read(restBuzzProvider).buzz,
+            buzz: _buzz(),
             sound: ref.read(restSoundProvider),
           ),
     );

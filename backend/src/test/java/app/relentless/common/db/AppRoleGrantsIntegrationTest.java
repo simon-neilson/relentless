@@ -98,6 +98,7 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("sleep_session", FULL),
             entry("hr_daily", FULL),
             entry("hr_sample", FULL),
+            entry("hr_sample_day", FULL),
             entry("health_sync_state", FULL),
             entry("steps_by_hour", FULL),
             entry("device_day_hub", FULL),
@@ -110,6 +111,7 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("goal_milestone", FULL),
             entry("goal_pause", FULL),
             entry("today_layout", FULL),
+            entry("metric_choice", FULL),
             entry("session_category", FULL),
             entry("session_type", FULL),
             entry("session_proposal", FULL),
@@ -145,6 +147,10 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             // Something's off notes (FR-ADM-16) and first uses (FR-ADM-17): written once, gone with the account.
             entry("feedback_note", READ_APPEND),
             entry("first_use", READ_APPEND),
+            // When the investigation task was last poked (FR-ADM-19): reached only through its functions.
+            entry("investigation_poke", Set.of()),
+            // Whose reports may be actioned without asking (FR-ADM-19): the operator's command only.
+            entry("feedback_actioner", Set.of()),
             // Coach suggestions per figure (FR-TRD-10): written over in place; gone with the account.
             entry("working_suggestion", NO_DELETE),
             // Demo profiles (FR-ACC-12): shared by every demo account, kept by the app.
@@ -160,6 +166,10 @@ class AppRoleGrantsIntegrationTest extends IntegrationTest {
             entry("share_view", READ_APPEND),
             // Who joined with a code: written only by the database's own function (FR-SHR-10).
             entry("referral", Set.of("SELECT")),
+            // The cold tier (D68): packs are written, marked and removed by the app; the days the
+            // move ran are only added.
+            entry("cold_pack", FULL),
+            entry("cold_sweep_day", READ_APPEND),
             // Flyway's own history: the app has no business with it.
             entry("flyway_schema_history", Set.of()));
 

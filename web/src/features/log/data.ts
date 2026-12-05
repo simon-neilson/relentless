@@ -112,6 +112,40 @@ export interface Favourite {
   kind: 'meal' | 'food' | 'activity';
   id: string;
   name: string;
+  /** A food's unit when it's measured by weight or volume, so a click asks how much first. */
+  unit?: 'g' | 'ml';
+  /**
+   * A food's standard serve (D76), so a click asks how many: one piece or serving of a food counted
+   * that way, or a size in its unit for a food measured by weight or volume.
+   */
+  serve?: { size?: number; note?: string };
+}
+
+/** How much of a food to log: a number of serves, or an amount in its unit. */
+export interface FoodAmount {
+  value: number;
+  in: 'serves' | 'g' | 'ml';
+}
+
+/** The unit a food measured per 100 g or per 100 ml is logged in; none for a piece or a serving. */
+export function amountUnit(basis: string | undefined): 'g' | 'ml' | undefined {
+  return basis === 'PER_100G' ? 'g' : basis === 'PER_100ML' ? 'ml' : undefined;
+}
+
+/** What one serve of a food is, in words: "1 cup, 250 ml", "250 ml", "1 large", or nothing. */
+export function serveInWords(favourite: Favourite): string {
+  const { serve, unit } = favourite;
+  if (!serve) return '';
+  const size = serve.size !== undefined && unit ? `${serve.size} ${unit}` : '';
+  return [serve.note, size].filter(Boolean).join(', ');
+}
+
+/** What a favourite logged in an amount is called: "2 × latte", "250 ml latte". */
+export function described(favourite: Favourite, amount?: FoodAmount): string {
+  if (amount === undefined) return favourite.name;
+  if (amount.in === 'serves')
+    return amount.value === 1 ? favourite.name : `${amount.value} × ${favourite.name}`;
+  return `${amount.value} ${amount.in} ${favourite.name}`;
 }
 
 /** The one-click chips, meals first, then foods, then activities, most used first. */
@@ -123,23 +157,98 @@ export function useFavourites() {
   });
 }
 
+type ChipItem = {
+  id?: string;
+  name?: string;
+  basis?: string;
+  servingNote?: string | null;
+  serveSize?: number | null;
+};
+
 export function favouritesOf(chips: ChipsResponse): Favourite[] {
-  const of = (kind: Favourite['kind'], items: { id?: string; name?: string }[] | undefined) =>
-    (items ?? []).filter((item) => item.id).map((item) => ({ kind, id: item.id!, name: item.name ?? '' }));
+  const of = (kind: Favourite['kind'], items: ChipItem[] | undefined) =>
+    (items ?? [])
+      .filter((item) => item.id)
+      .map((item) => {
+        const favourite: Favourite = { kind, id: item.id!, name: item.name ?? '' };
+        if (kind !== 'food') return favourite;
+        const unit = amountUnit(item.basis);
+        if (unit) favourite.unit = unit;
+        const note = item.servingNote?.trim() || undefined;
+        if (!unit) favourite.serve = note ? { note } : {};
+        else if (item.serveSize != null)
+          favourite.serve = { size: item.serveSize, ...(note ? { note } : {}) };
+        return favourite;
+      });
   return [...of('meal', chips.meals), ...of('food', chips.foods), ...of('activity', chips.activities)];
 }
 
-/** Logs a favourite on a day, with no AI call (FR-FOOD-09). */
-export async function logFavourite(favourite: Favourite, occurredOn: string) {
+/**
+ * Logs a favourite on a day, with no AI call (FR-FOOD-09). A food logs a number of serves, or an
+ * amount in grams or millilitres; with neither, one serve, piece or serving.
+ */
+export async function logFavourite(favourite: Favourite, occurredOn: string, amount?: FoodAmount) {
   const path = { params: { path: { id: favourite.id } } };
   switch (favourite.kind) {
-    case 'food':
-      return data(await api.POST('/api/v1/library/foods/{id}/log', { ...path, body: { occurredOn } }));
+    case 'food': {
+      const body =
+        amount === undefined
+          ? { occurredOn }
+          : amount.in === 'serves'
+            ? // A food measured by weight or volume logs its serves as "serve"; one counted logs pieces.
+              favourite.unit
+              ? { occurredOn, quantity: amount.value, unit: 'serve' }
+              : { occurredOn, quantity: amount.value }
+            : { occurredOn, quantity: amount.value, unit: amount.in };
+      return data(await api.POST('/api/v1/library/foods/{id}/log', { ...path, body }));
+    }
     case 'meal':
       return data(await api.POST('/api/v1/library/meals/{id}/log', { ...path, body: { occurredOn } }));
     case 'activity':
       return data(await api.POST('/api/v1/library/activities/{id}/log', { ...path, body: { occurredOn } }));
   }
+}
+
+export type FoodOnDay = components['schemas']['FoodOnDay'];
+
+/** Each library food's entry on a day, by its id, for the chips' counts (D76). */
+export function useFoodsOnDay(date: string) {
+  return useQuery({
+    queryKey: ['library', 'foods', 'day', date],
+    queryFn: async () => {
+      const day = data(await api.GET('/api/v1/library/foods/day', { params: { query: { date } } }));
+      return new Map((day.foods ?? []).map((f) => [f.foodItemId, f] as const));
+    },
+  });
+}
+
+/**
+ * A tap on a chip (D76): a food gets one serve more on the day's entry of it, or one serve
+ * logged; a meal or an activity logs as it is.
+ */
+export async function tapFavourite(favourite: Favourite, occurredOn: string) {
+  if (favourite.kind !== 'food') return logFavourite(favourite, occurredOn);
+  return data(
+    await api.POST('/api/v1/library/foods/{id}/tap', {
+      params: { path: { id: favourite.id } },
+      body: { occurredOn },
+    }),
+  );
+}
+
+/** Sets how much of a food the day holds, in serves or its unit, logging it when there's none (D76). */
+export async function setFoodOnDay(favourite: Favourite, occurredOn: string, amount: FoodAmount) {
+  const unit = amount.in === 'serves' ? (favourite.unit ? 'serve' : null) : amount.in;
+  return data(
+    await api.PUT('/api/v1/library/foods/{id}/day', {
+      params: { path: { id: favourite.id } },
+      body: { occurredOn, quantity: amount.value, unit },
+    }),
+  );
+}
+
+export async function deleteEntry(entryId: string) {
+  return data(await api.DELETE('/api/v1/entries/{id}', { params: { path: { id: entryId } } }));
 }
 
 /** The longest edge a photo is sent at, as the phone sends it. */

@@ -93,9 +93,22 @@ public final class SharingApi {
      *
      * @param termsVersion the Manager terms' current version, to accept before making a code
      * @param titleSuggestions titles to pick from; any other can be typed
+     * @param managerOnly they use Relentless only for the people they look after: no health setup of
+     *     their own, and the app opens on People (FR-SHR-01)
      */
     public record ManagerProfileResponse(
-            String displayName, String title, boolean termsAccepted, int termsVersion, List<String> titleSuggestions) {}
+            String displayName,
+            String title,
+            boolean termsAccepted,
+            int termsVersion,
+            List<String> titleSuggestions,
+            boolean managerOnly) {}
+
+    /**
+     * "I'm here for the people I look after" (FR-SHR-01): true skips the manager's own health consents
+     * and setup and opens on People; false is "Use Relentless for yourself".
+     */
+    public record ManagerOnlyRequest(boolean managerOnly) {}
 
     /** Change the name and title people see (FR-SHR-01). */
     public record ManagerProfileUpdate(

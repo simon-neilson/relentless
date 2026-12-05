@@ -21,7 +21,7 @@
         <java.version>25</java.version>
         <!-- The AI evals call Claude and cost money (SPEC §6.9): never in an ordinary test run. -->
         <excludedGroups>eval</excludedGroups>
-        <anthropic-java.version>3.14.0</anthropic-java.version>
+        <anthropic-java.version>3.15.0</anthropic-java.version>
         <!-- The same OkHttp the Anthropic SDK uses, for calling a person's own AI (SPEC FR-OWN-07). -->
         <okhttp.version>5.5.1</okhttp.version>
         <google-cloud-kms.version>2.106.0</google-cloud-kms.version>
@@ -264,7 +264,7 @@
                 </executions>
             </plugin>
             <!-- Line coverage, measured on every test run. CI's coverage gate (tool/coverage_gate.py)
-                 reads the report: at least 80% in engine, stats and ai (SPEC NFR-MAINT-01). Skip it
+                 holds every package to its floor in tool/coverage_floors.txt (SPEC NFR-MAINT-01). Skip it
                  locally with -Djacoco.skip=true. -->
             <plugin>
                 <groupId>org.jacoco</groupId>

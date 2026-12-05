@@ -1,5 +1,5 @@
 {
-  "about": "Each set's rest (FR-TRN-27): the rest logged with a done set, else the rest after the set before it; set 1 takes the exercise's planned rest (90 s when it has none). expect is each set's rest in seconds, in order.",
+  "about": "Each set's rest (FR-TRN-27): the rest logged with a done set, else the rest after the set before it; set 1 takes the exercise's planned rest (90 s when it has none). expect is each set's rest in seconds, in order. expectOff, where given, is each set's Rest tick off (FR-TRN-10): as logged with a done set, else as the set before it; set 1 takes the exercise's restAfter (on when absent).",
   "cases": [
     {
       "name": "set 1 takes the planned rest, and each set the one before",
@@ -129,6 +129,105 @@
       "expect": [
         100,
         100
+      ]
+    },
+    {
+      "name": "a done set with its Rest tick off passes on the tick and the rest before it",
+      "exercise": {
+        "restSeconds": 120,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true,
+            "restSeconds": 150,
+            "restOff": false
+          },
+          {
+            "setNo": 2,
+            "done": true,
+            "restSeconds": 150,
+            "restOff": true
+          },
+          {
+            "setNo": 3,
+            "done": false
+          },
+          {
+            "setNo": 4,
+            "done": false
+          }
+        ]
+      },
+      "expect": [
+        150,
+        150,
+        150,
+        150
+      ],
+      "expectOff": [
+        false,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "an exercise that doesn't rest after each set starts with the tick off",
+      "exercise": {
+        "restAfter": false,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": false
+          },
+          {
+            "setNo": 2,
+            "done": false
+          }
+        ]
+      },
+      "expect": [
+        90,
+        90
+      ],
+      "expectOff": [
+        true,
+        true
+      ]
+    },
+    {
+      "name": "a later done set with the tick on turns it back on",
+      "exercise": {
+        "restAfter": false,
+        "restSeconds": 90,
+        "sets": [
+          {
+            "setNo": 1,
+            "done": true,
+            "restSeconds": 90,
+            "restOff": true
+          },
+          {
+            "setNo": 2,
+            "done": true,
+            "restSeconds": 120,
+            "restOff": false
+          },
+          {
+            "setNo": 3,
+            "done": false
+          }
+        ]
+      },
+      "expect": [
+        90,
+        120,
+        120
+      ],
+      "expectOff": [
+        true,
+        false,
+        false
       ]
     }
   ]

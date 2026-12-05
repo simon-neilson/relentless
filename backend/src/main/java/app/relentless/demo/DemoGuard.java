@@ -71,7 +71,7 @@ class DemoGuard implements WebMvcConfigurer {
             new Rule(Set.of("DELETE"), "/api/v1/me"),
             new Rule(Set.of("DELETE"), "/api/v1/me/sessions/*"));
 
-    private static final Duration TOP_UP_EVERY = Duration.ofMinutes(10);
+    private static final Duration TOP_UP_EVERY = DemoService.FRESH_FOR;
     private static final Logger log = LoggerFactory.getLogger(DemoGuard.class);
 
     private final AntPathMatcher paths = new AntPathMatcher();

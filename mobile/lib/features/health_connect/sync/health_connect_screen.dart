@@ -15,6 +15,7 @@ import '../../../ui/glass_card.dart';
 import '../../../ui/gradient_button.dart';
 import '../../../ui/screen_background.dart';
 import '../../../ui/section_label.dart';
+import '../device_hub.dart';
 import '../health_connect_gateway.dart';
 import 'device_days.dart';
 import 'device_override_sheet.dart';
@@ -22,10 +23,17 @@ import 'health_sync.dart';
 import 'health_sync_controller.dart';
 import '../../setup/setup_step.dart';
 import 'health_sync_source.dart';
+import 'healthkit_channel.dart';
 import 'session_writes.dart';
 import 'quiet_types.dart';
 import 'quiet_types_card.dart';
 import 'sync_types.dart';
+import '../../stats/whats_coming_in.dart';
+
+/// Whether this phone's hub is Apple Health: the same screen, in the iPhone's
+/// words (FR-IOS-03).
+bool _appleHealth(WidgetRef ref) =>
+    ref.watch(deviceHubProvider) == DeviceHub.appleHealth;
 
 final _availabilityProvider =
     FutureProvider.autoDispose<HealthConnectAvailability>(
@@ -48,6 +56,7 @@ class HealthConnectScreen extends ConsumerWidget {
     final sync = ref.watch(healthSyncProvider);
     final status = ref.watch(syncStatusProvider);
     final availability = ref.watch(_availabilityProvider);
+    final apple = _appleHealth(ref);
 
     return ScreenBackground(
       child: Scaffold(
@@ -61,7 +70,13 @@ class HealthConnectScreen extends ConsumerWidget {
                   tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   onPressed: context.pop,
                 ),
-          title: Text(onboarding ? l10n.setupDevicesTitle : l10n.syncTitle),
+          title: Text(
+            onboarding
+                ? l10n.setupDevicesTitle
+                : apple
+                ? l10n.syncTitleApple
+                : l10n.syncTitle,
+          ),
         ),
         body: RefreshIndicator(
           onRefresh: () => ref.refresh(syncStatusProvider.future),
@@ -74,7 +89,7 @@ class HealthConnectScreen extends ConsumerWidget {
             ).clearSystemBar(context),
             children: [
               Text(
-                l10n.syncIntro,
+                apple ? l10n.syncIntroApple : l10n.syncIntro,
                 style: TokenText.body.copyWith(color: TokenColors.textMuted),
               ),
               const SizedBox(height: TokenSpace.s20),
@@ -90,6 +105,14 @@ class HealthConnectScreen extends ConsumerWidget {
                     ],
                     _ => [const Center(child: CircularProgressIndicator())],
                   },
+                AsyncData() when apple => [
+                  GlassCard(
+                    child: Text(
+                      l10n.syncAppleUnavailable,
+                      style: TokenText.body,
+                    ),
+                  ),
+                ],
                 AsyncData(:final value) => [
                   GlassCard(
                     child: Text(
@@ -105,7 +128,11 @@ class HealthConnectScreen extends ConsumerWidget {
                     onPressed: ref.read(healthConnectGatewayProvider).install,
                   ),
                 ],
-                AsyncError() => [ErrorMessage(l10n.syncRunUnavailable)],
+                AsyncError() => [
+                  ErrorMessage(
+                    apple ? l10n.syncAppleUnavailable : l10n.syncRunUnavailable,
+                  ),
+                ],
                 _ => [const Center(child: CircularProgressIndicator())],
               },
               if (onboarding) ...[
@@ -262,6 +289,8 @@ class HealthConnectScreen extends ConsumerWidget {
         QuietTypesCard(groups: quiet),
       ],
       const SizedBox(height: TokenSpace.s24),
+      const WhatsComingInCard(),
+      const SizedBox(height: TokenSpace.s24),
       const _RecentDays(),
       const SizedBox(height: TokenSpace.s24),
       if (ignored.isNotEmpty) ...[
@@ -281,9 +310,20 @@ class HealthConnectScreen extends ConsumerWidget {
           ],
         ),
       ),
+      if (_appleHealth(ref)) ...[
+        const SizedBox(height: TokenSpace.s8),
+        Text(
+          l10n.syncAppleNoDataHelp,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
+      ],
       const SizedBox(height: TokenSpace.s24),
-      const _WriteSessions(),
-      const SizedBox(height: TokenSpace.s24),
+      // INTEGRATION(M10): writing finished sessions to Apple Health
+      // (FR-DEV-13) once the iPhone has a writer; hidden until then.
+      if (!_appleHealth(ref)) ...[
+        const _WriteSessions(),
+        const SizedBox(height: TokenSpace.s24),
+      ],
       Center(
         child: TextButton.icon(
           onPressed: () => _disconnect(context, ref, l10n),
@@ -291,13 +331,22 @@ class HealthConnectScreen extends ConsumerWidget {
           label: Text(l10n.syncDisconnect),
         ),
       ),
-      Center(
-        child: TextButton.icon(
-          onPressed: ref.read(healthConnectGatewayProvider).openSettings,
-          icon: const Icon(LucideIcons.externalLink, size: 18),
-          label: Text(l10n.hcOpenSettings),
+      if (_appleHealth(ref))
+        Center(
+          child: TextButton.icon(
+            onPressed: ref.read(healthKitChannelProvider).openHealthApp,
+            icon: const Icon(LucideIcons.externalLink, size: 18),
+            label: Text(l10n.syncOpenHealthApp),
+          ),
+        )
+      else
+        Center(
+          child: TextButton.icon(
+            onPressed: ref.read(healthConnectGatewayProvider).openSettings,
+            icon: const Icon(LucideIcons.externalLink, size: 18),
+            label: Text(l10n.hcOpenSettings),
+          ),
         ),
-      ),
     ];
   }
 
@@ -310,7 +359,11 @@ class HealthConnectScreen extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.syncDisconnectTitle),
-        content: Text(l10n.syncDisconnectBody),
+        content: Text(
+          _appleHealth(ref)
+              ? l10n.syncDisconnectBodyApple
+              : l10n.syncDisconnectBody,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),

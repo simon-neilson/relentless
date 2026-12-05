@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:clock/clock.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -114,7 +115,7 @@ void main() {
   );
 
   testWidgets(
-    'completing a set starts the rest timer, and its end shows Go (FR-TRN-10)',
+    'completing a set starts the rest timer, and its end shows Rest over (FR-TRN-10)',
     (tester) async {
       final (backend, alerts) = await openLiveSession(tester);
       await tester.tap(find.text('Start Push'));
@@ -150,9 +151,10 @@ void main() {
       expect(find.text('1:18'), findsOneWidget);
       await tester.pump(const Duration(seconds: 79));
       await tester.pump();
-      expect(find.text('Go'), findsOneWidget);
-      expect(find.text('120 s complete'), findsOneWidget);
-      expect(find.text('Set 4 · 68.2 kg × 7'), findsOneWidget);
+      expect(find.text('REST OVER'), findsOneWidget);
+      expect(find.text('Unilateral Bench Machine · Set 4'), findsOneWidget);
+      // Large, over the session's own line for the set.
+      expect(find.text('68.2 × 7'), findsNWidgets(2));
       expect(find.text('Beat it: last week 68.2 × 7'), findsOneWidget);
       expect(alerts.finishedCount, 1);
       // With the default buzz, in the notification and with the app open.
@@ -161,7 +163,7 @@ void main() {
 
       await tester.tap(find.text('Start the next set'));
       await tester.pump();
-      expect(find.text('Go'), findsNothing);
+      expect(find.text('REST OVER'), findsNothing);
     },
   );
 
@@ -208,6 +210,53 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       // Set 4, open now, follows set 3's new rest.
       expect(find.text('2:45'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'with its Rest tick off, a set goes straight on and records no rest (FR-TRN-10)',
+    (tester) async {
+      final (backend, alerts) = await openLiveSession(tester);
+      await tester.tap(find.text('Start Push'));
+      await tester.settle();
+
+      await tester.tap(find.byKey(const ValueKey('trainRestTick')));
+      await tester.pump();
+      // Off, the length stays but can't be changed.
+      expect(find.text('2:00'), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, LucideIcons.plus).last,
+            )
+            .onPressed,
+        isNull,
+      );
+
+      await tester.tap(find.text('Complete set 3'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final sent =
+          backend.sentTo('POST /api/v1/workouts/$workoutId/sets').single.body!
+              as Map;
+      expect(sent['restOff'], isTrue);
+      expect(sent.containsKey('restSecondsActual'), isFalse);
+      // No timer: set 4 is open straight away, its tick off too.
+      expect(alerts.scheduled, isEmpty);
+      // Only set 4's own rest shows, no countdown.
+      expect(find.text('2:00'), findsOneWidget);
+      expect(find.text('Complete set 4'), findsOneWidget);
+      expect(
+        tester
+            .widget<Checkbox>(
+              find.descendant(
+                of: find.byKey(const ValueKey('trainRestTick')),
+                matching: find.byType(Checkbox),
+              ),
+            )
+            .value,
+        isFalse,
+      );
     },
   );
 
@@ -622,6 +671,61 @@ void main() {
     await tester.pump(const Duration(seconds: 100));
   });
 
+  testWidgets('a set the server fails on is kept and sent again, not lost '
+      '(D80)', (tester) async {
+    final (backend, _) = await openLiveSession(tester);
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+    final key = 'POST /api/v1/workouts/$workoutId/sets';
+    final served = backend.handlers[key]!;
+    backend.handlers[key] = (_) =>
+        FakeBackend.problem(503, 'The server is starting.');
+
+    await tester.tap(find.text('Complete set 3'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Waiting, never shown as an error, and still counted on screen.
+    expect(find.textContaining('1 on phone'), findsNothing);
+    expect(find.text('Syncing 1'), findsOneWidget);
+    expect(find.text('1,872'), findsOneWidget);
+
+    backend.handlers[key] = served;
+    await tester.tap(find.text('Complete set 4'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final sent = backend.requests.where((r) => r.key == key).toList();
+    expect([for (final r in sent) (r.body! as Map)['setNo']], [3, 3, 4]);
+    expect(find.text('Syncing 1'), findsNothing);
+    await tester.pump(const Duration(seconds: 100));
+  });
+
+  testWidgets('a set logged on another device first is let go, the saved '
+      'session is shown, and it says so once (D80)', (tester) async {
+    final (backend, _) = await openLiveSession(tester);
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+    final reads = backend.sentTo('GET /api/v1/workouts/$workoutId').length;
+    backend.handlers['POST /api/v1/workouts/$workoutId/sets'] = (_) =>
+        FakeBackend.problem(
+          409,
+          'That set is already logged; change it instead.',
+        );
+
+    await tester.tap(find.text('Complete set 3'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.textContaining('Changed on another device'), findsOneWidget);
+    expect(
+      backend.sentTo('GET /api/v1/workouts/$workoutId'),
+      hasLength(reads + 1),
+    );
+    expect(find.textContaining('on phone'), findsNothing);
+    await tester.pump(const Duration(seconds: 100));
+  });
+
   testWidgets(
     'with no connection, a session starts from its preview (FR-TRN-15)',
     (tester) async {
@@ -709,6 +813,38 @@ void main() {
       expect(finish, hasLength(1));
       expect((finish.single.body! as Map)['endedAt'], isNotNull);
       expect(find.textContaining('on phone'), findsNothing);
+      await tester.pump(const Duration(seconds: 100));
+    },
+  );
+
+  testWidgets(
+    'a session the server no longer has is let go, and the block carries on',
+    (tester) async {
+      tester.usePhoneScreen();
+      final backend = FakeBackend()..serveTraining(underWay: true);
+      await tester.pumpApp(
+        backend: backend,
+        overrides: [
+          restAlertsProvider.overrideWithValue(FakeRestAlerts()),
+          clockProvider.overrideWithValue(clock.now),
+        ],
+      );
+      await tester.skipSplash();
+      await tester.tap(find.text('Workout').last);
+      await tester.settle();
+      expect(find.text('Back to the session'), findsOneWidget);
+
+      // Discarded on another device: the server has nothing under way.
+      backend.serveTraining();
+      backend.handlers['GET /api/v1/workouts/$workoutId'] = (_) =>
+          FakeBackend.json(404, {'status': 404, 'detail': 'No such session'});
+      await tester.tap(find.text('Back to the session'));
+      await tester.settle();
+
+      expect(find.textContaining('no longer saved'), findsOneWidget);
+      expect(find.text('Back to the session'), findsNothing);
+      expect(find.text('Start Push'), findsOneWidget);
+      expect(backend.sentTo('DELETE /api/v1/workouts/$workoutId'), isEmpty);
       await tester.pump(const Duration(seconds: 100));
     },
   );

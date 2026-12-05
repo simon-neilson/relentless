@@ -35,7 +35,7 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
             "external_ref",
             "sleep_session",
             "hr_daily",
-            "hr_sample",
+            "hr_sample_day",
             "health_sync_state",
             "steps_by_hour",
             "device_day_hub");

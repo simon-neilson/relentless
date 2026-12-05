@@ -86,7 +86,7 @@ The phone reads Health Connect and sends batches. Each record is matched on its 
 - **Steps, calories, distance, floors** become one device activity entry per day. Active calories are total minus basal where no app shares them (`ActiveEnergy`): the BMR record in force, else the engine's Estimated BMR. The working goes in the entry's assumptions.
 - **Exercise** that overlaps a logged workout for at least half of the shorter one attaches to it (`OverlapRules.sameSession`); otherwise it's an activity entry.
 - **Measurements** that match one logged by hand (same type, within the registry's tolerance, within `sync.measurementMergeMinutes`) merge with it instead of adding a second reading.
-- **Sleep and heart rate** live in `sleep_session`, `hr_daily` and `hr_sample` (raw samples kept for `sync.hrRawRetentionDays`).
+- **Sleep and heart rate** live in `sleep_session`, `hr_daily` and `hr_sample_day` (a day of raw samples packed into one sealed value, kept for `sync.hrRawRetentionDays`; the old row-per-sample `hr_sample` is read until it empties).
 - A day's **effective** steps and active calories come from M4's `OverrideService.effective`, which applies overrides (FR-HIST-04) to the device entries.
 - `DeviceSummaryService` gives daily sleep, heart-rate and hourly-steps summaries (`GET /api/v1/sync/daily`).
 - `GetSyncStatusTool` is the `get_sync_status()` tool contract for the coach.
@@ -304,6 +304,16 @@ docker run --rm -e DB_URL="$(gcloud secrets versions access latest --secret=db-u
 ```
 
 It prints `Member N is now an admin`. `app.revoke_admin('…')` takes the role away, and it works at once: the API checks the role in the database on every admin request, and each `admin_*` function checks it again. The console's figures come only from those functions, which return counts, tokens, durations and costs by label, never ids, emails or health data (FR-ADM-02).
+
+### Whose reports are actioned
+
+The investigation (SPEC FR-ADM-19, D71) fixes a report straight away only when its sender is an admin or has been given this permission; anyone else's is reviewed, and the fix waits for the owner's yes. Give it the same way as the admin role:
+
+```bash
+docker run --rm -e DB_URL="$(gcloud secrets versions access latest --secret=db-url-migrator --project=relentless-prod-4f56)" postgres:18-alpine sh -c 'psql "$DB_URL" -c "select app.grant_feedback_actioner('"'"'you@example.com'"'"')"'
+```
+
+`app.revoke_feedback_actioner('…')` takes it away. Both are audited. A demo account never has it.
 
 ### Managers
 

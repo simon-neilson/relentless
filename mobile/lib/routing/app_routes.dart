@@ -24,6 +24,10 @@ abstract final class AppRoutes {
   /// People, a manager's section (FR-SHR-06): the list, a person's page, and
   /// a session or exercise of theirs.
   static const people = '/people';
+
+  /// Where a manager-only account can go (FR-SHR-01): People, Profile and
+  /// Settings, and a code's link.
+  static const managerOnly = [people, profile, settings, '/share'];
   static String person(String shareId) => '$people/$shareId';
   static String personSession(String shareId, String sessionId) =>
       '$people/$shareId/sessions/$sessionId';
@@ -173,12 +177,33 @@ abstract final class AppRoutes {
     queryParameters: {'a': a, 'b': b},
   ).toString();
 
+  /// Profile and settings in one level (FR-SET-10): your name, Search
+  /// settings, the categories and Sign out.
   static const profile = '/profile';
+
+  /// One category of settings (FR-SET-10), by its name in the server's list
+  /// (`details`, `coach` and so on), landing on a control when [at] names
+  /// its anchor (FR-SET-08).
+  static String settingsCategory(String category, {String? at}) => Uri(
+    path: '$profile/settings/$category',
+    queryParameters: at == null ? null : {'at': at},
+  ).toString();
+
+  /// Search settings, full screen (FR-SET-08).
+  static const settingsSearch = '$profile/search';
+
+  /// Help & advanced → Every setting: the advanced ones (FR-SET-09).
+  static const everySetting = '$profile/every-setting';
+
   static const dataPrivacy = '/profile/data-privacy';
 
   /// Data & privacy → Sharing (FR-SHR-04), and Add a code, with a code to
   /// look up straight away (FR-SHR-02).
   static const sharing = '$dataPrivacy/sharing';
+
+  /// A manager's code link, `/share/{code}` (FR-SHR-02): opened on the
+  /// phone (Android App Links), it goes to Add a code with the code.
+  static const shareLink = '/share/:code';
   static String sharingAdd([String? code]) => Uri(
     path: '$sharing/add',
     queryParameters: code == null ? null : {'code': code},
@@ -186,11 +211,17 @@ abstract final class AppRoutes {
 
   /// What the AI costs, by task, and the monthly budget (FR-AI-05, FR-SET-04).
   static const usage = '/profile/usage';
+
+  /// The old Settings screen: now Profile, which holds every category
+  /// (FR-SET-10).
   static const settings = '/settings';
 
   /// Settings → Menu: your session categories in the bottom bar
   /// (FR-TRN-46).
   static const settingsMenu = '/settings/menu';
+
+  /// Settings → Watch (FR-WATCH-11).
+  static const watchSettings = '/settings/watch';
 
   /// Advanced → Calculations (SPEC §5.8).
   static const calculations = '/settings/calculations';
@@ -242,6 +273,9 @@ abstract final class AppRoutes {
   /// The phones and browsers signed in to the account (FR-WEB-04).
   static const signedInDevices = '/settings/devices';
 
+  /// Settings → Sign-in methods (FR-IOS-02).
+  static const signInMethods = '/settings/sign-in-methods';
+
   /// The M2 Health Connect probe (SPEC §4.14).
   static const healthConnectProbe = '/health-connect-probe';
 
@@ -277,6 +311,7 @@ abstract final class AppRoutes {
     calendarFeeds,
     ownAi,
     signedInDevices,
+    signInMethods,
     yourKey,
     bodyPhotos,
     logImports,

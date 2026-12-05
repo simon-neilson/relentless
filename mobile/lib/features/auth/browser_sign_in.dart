@@ -9,6 +9,7 @@ import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import '../../api/api_config.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
+import 'apple_sign_in.dart';
 
 /// The providers signed in to through the browser (D59): Microsoft, and Apple,
 /// which has no sign-in sheet on Android. Named as the API's paths name them.
@@ -59,13 +60,17 @@ final signInProvidersProvider = FutureProvider<SignInProviders>((ref) async {
   }
 });
 
-/// Whether [provider] can be offered, from what the server said.
+/// Whether [provider] can be offered, from what the server said. Apple can be
+/// through the browser, or on an iPhone through Apple's own sheet.
 bool browserProviderAvailable(
   SignInProviders? providers,
-  BrowserProvider provider,
-) => switch (provider) {
+  BrowserProvider provider, {
+  TargetPlatform? platform,
+}) => switch (provider) {
   BrowserProvider.microsoft => providers?.microsoft ?? false,
-  BrowserProvider.apple => providers?.appleInBrowser ?? false,
+  BrowserProvider.apple =>
+    (providers?.appleInBrowser ?? false) ||
+        appleOnThisPhone(providers, platform: platform),
 };
 
 /// [BrowserSignIn] through a Custom Tab, with flutter_web_auth_2.

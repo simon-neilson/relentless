@@ -88,4 +88,70 @@ describe('Today', () => {
 
     expect(await screen.findByText(/figures couldn’t be loaded/)).toBeInTheDocument();
   });
+
+  it('offers a goal suggested from About you, and Confirm sends it (D78)', async () => {
+    const target = (id: string, summary: string, version: number) => ({
+      id,
+      sectionId: 's1',
+      sectionTitle: 'Goals',
+      summary,
+      version,
+    });
+    const { user } = await open('/', {
+      'GET /api/v1/today/checks': () => ({
+        items: [
+          {
+            key: 'target:t2',
+            kind: 'GOAL_TO_CONFIRM',
+            since: '2026-12-05',
+            actions: [],
+            target: target('t2', 'Target weight: at most 80 kg by 1 March', 1),
+            replaces: target('t1', 'Target weight: at most 80 kg', 3),
+          },
+        ],
+      }),
+      'PATCH /api/v1/context/targets/:id': () => target('t1', 'changed', 4),
+    });
+
+    expect(
+      await screen.findByText(
+        'Change a goal to Target weight: at most 80 kg by 1 March. It was Target weight: at most 80 kg.',
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    await expect.poll(() => server.to('PATCH /api/v1/context/targets/t2')).toHaveLength(1);
+    expect(server.to('PATCH /api/v1/context/targets/t2')[0]!.body).toEqual({
+      expectedVersion: 1,
+      status: 'CONFIRMED',
+    });
+  });
+
+  it('takes an answered goal away at once, keeps the others live, and lets a 409 go quietly', async () => {
+    const item = (id: string) => ({
+      key: `target:${id}`,
+      kind: 'GOAL_TO_CONFIRM',
+      since: '2026-12-05',
+      actions: [],
+      target: { id, sectionId: 's1', sectionTitle: 'Goals', summary: `Goal ${id}`, version: 1 },
+    });
+    const { user } = await open('/', {
+      'GET /api/v1/today/checks': () => ({ items: [item('a'), item('b'), item('c')] }),
+      // Never answers, so the request stays pending.
+      'PATCH /api/v1/context/targets/a': () => new Promise(() => {}),
+      'PATCH /api/v1/context/targets/b': () => json(409),
+    });
+
+    expect(await screen.findByText('New goal from Goals: Goal a')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Confirm' })[0]!);
+    expect(screen.queryByText('New goal from Goals: Goal a')).not.toBeInTheDocument();
+    // The other rows don't wait on it.
+    for (const button of screen.getAllByRole('button', { name: /Confirm|No thanks/ })) {
+      expect(button).toBeEnabled();
+    }
+    await user.click(screen.getAllByRole('button', { name: 'No thanks' })[0]!);
+    await expect.poll(() => server.to('PATCH /api/v1/context/targets/b')).toHaveLength(1);
+    expect(screen.queryByText('New goal from Goals: Goal b')).not.toBeInTheDocument();
+    expect(screen.queryByText('That didn’t save. Try again.')).not.toBeInTheDocument();
+    expect(screen.getByText('New goal from Goals: Goal c')).toBeInTheDocument();
+  });
 });

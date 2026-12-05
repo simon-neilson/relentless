@@ -4,7 +4,10 @@ import { useNavigate } from 'react-router';
 import { CoachProblem } from '../coach/stream';
 import {
   dismissFailure,
-  logFavourite,
+  deleteEntry,
+  setFoodOnDay,
+  tapFavourite,
+  described,
   preparePhoto,
   sendPhotos as postPhotos,
   startConversation,
@@ -15,6 +18,7 @@ import {
   type AgentQuestion,
   type Answer,
   type Favourite,
+  type FoodAmount,
 } from './data';
 import {
   followed,
@@ -142,21 +146,27 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
   }, []);
 
   /** The conversation the next message goes to. */
-  const target = () => sideRef.current?.id ?? conversation.current;
+  const target = useCallback(() => sideRef.current?.id ?? conversation.current, []);
 
-  const retarget = (id: string) => {
-    const current = sideRef.current;
-    if (current) setSide({ ...current, id });
-    else conversation.current = id;
-  };
+  const retarget = useCallback(
+    (id: string) => {
+      const current = sideRef.current;
+      if (current) setSide({ ...current, id });
+      else conversation.current = id;
+    },
+    [setSide],
+  );
 
   /** Questions left unanswered are closed when the conversation moves on. */
-  const closeQuestions = () =>
-    setItems((all) =>
-      all.map((item) =>
-        item.kind === 'question' && !item.answered ? { ...item, answered: 'Not answered' } : item,
+  const closeQuestions = useCallback(
+    () =>
+      setItems((all) =>
+        all.map((item) =>
+          item.kind === 'question' && !item.answered ? { ...item, answered: 'Not answered' } : item,
+        ),
       ),
-    );
+    [],
+  );
 
   const startBackfill = useCallback(
     async (input?: string) => {
@@ -263,9 +273,7 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       }
       after(effects);
     },
-    // retarget and target read refs only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [add, after, change, keys],
+    [add, after, change, keys, retarget, target],
   );
 
   /** Sends a message already shown as said. */
@@ -280,7 +288,7 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       change(key, (item) => ({ ...item, waiting: false, conversationId: id }) as ChatItem);
       await follow(async (signal) => streamMessage(id, text, screen, signal), key);
     },
-    [change, follow],
+    [change, closeQuestions, follow, target],
   );
 
   /**
@@ -315,7 +323,7 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       await sendShown(key, trimmed, screen);
       await drainRef.current();
     },
-    [add, day, keys, sendShown],
+    [add, day, keys, sendShown, target],
   );
 
   /** Sends what waited while the coach worked, one at a time. */
@@ -379,9 +387,7 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       }
       await drainRef.current();
     },
-    // closeQuestions and retarget read refs and set state only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [add, after, change, keys, setSide],
+    [add, after, change, closeQuestions, keys, retarget, setSide],
   );
 
   /** Sends a message that got no reply again; the failed one goes, here and on the server. */
@@ -418,18 +424,25 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
     [add, change, client, keys],
   );
 
-  /** Logs a favourite on the day being looked at, with no AI call (FR-FOOD-09). */
+  /**
+   * Logs a favourite on the day being looked at, with no AI call (FR-FOOD-09). A tap on a food adds
+   * a serve to the day's entry of it; with an [amount], the day's entry is set to it (D76).
+   */
   const logOne = useCallback(
-    async (favourite: Favourite) => {
+    async (favourite: Favourite, amount?: FoodAmount) => {
       try {
-        const result = await logFavourite(favourite, day().date);
+        const date = day().date;
+        const result = amount
+          ? await setFoodOnDay(favourite, date, amount)
+          : await tapFavourite(favourite, date);
+        const entry = favourite.kind === 'food' ? result.entries?.[0]?.description : undefined;
         add([
           {
             kind: 'applied',
             key: keys.take(),
             applied: {
               kind: 'entries_logged',
-              summary: `Logged ${favourite.name}`,
+              summary: `Logged ${entry ?? described(favourite, amount)}`,
               changesetId: result.changesetId,
             },
           },
@@ -440,6 +453,30 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       }
     },
     [add, client, day, keys],
+  );
+
+  /** Deletes the day's entry of a food, from its chip (D76). */
+  const removeOne = useCallback(
+    async (favourite: Favourite, entryId: string) => {
+      try {
+        const result = await deleteEntry(entryId);
+        add([
+          {
+            kind: 'applied',
+            key: keys.take(),
+            applied: {
+              kind: 'entries_deleted',
+              summary: `Deleted ${favourite.name}`,
+              changesetId: result.changesetId,
+            },
+          },
+        ]);
+        void client.invalidateQueries();
+      } catch (error) {
+        add([{ kind: 'notice', key: keys.take(), tone: 'error', text: problemInWords(error) }]);
+      }
+    },
+    [add, client, keys],
   );
 
   return {
@@ -458,6 +495,9 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
     remove,
     undo,
     logOne,
+    removeOne,
+    /** The day being looked at, as yyyy-MM-dd. */
+    logDate: () => day().date,
     endSide: () => setSide(null),
     startBackfill,
   };

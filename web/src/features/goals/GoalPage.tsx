@@ -6,12 +6,13 @@ import { addDays, isoDate, parseIsoDate, today } from '../../lib/dates';
 import { figureOf, figureText } from '../../lib/figures';
 import { MISSING } from '../../lib/format';
 import { usePanel } from '../../shell/panel';
+import { useAskCoach } from '../coach/conversation';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
 import { StatusChip } from '../../ui/StatusChip';
-import { GOAL_STATUS, goalTone } from '../today/Cards';
+import { goalStatusWord, goalTone } from '../today/Cards';
 import { useTrends } from '../trends/data';
 import { pointsOf, type Series } from '../trends/series';
 import { TrendChart } from '../trends/TrendChart';
@@ -40,6 +41,7 @@ export default function GoalPage() {
   const day = isoDate(today());
   const page = useGoalPage(id, day);
   const panel = usePanel();
+  const askCoach = useAskCoach();
   const goal = page.data?.goal;
   const moving = page.data?.moving ?? [];
 
@@ -60,7 +62,7 @@ export default function GoalPage() {
   const side = (
     <>
       <MovingWith figures={moving} />
-      <CoachLine goal={goal} onAsk={() => panel.askCoach(`How is my goal “${goal.name}” going?`)} />
+      <CoachLine goal={goal} onAsk={() => askCoach(`How is my goal “${goal.name}” going?`)} />
     </>
   );
   return (
@@ -104,7 +106,7 @@ function Headline({ goal }: { goal: GoalProgress }) {
       )}
       <div className={styles.chips}>
         <StatusChip tone={goalTone(goal.status)} severity={goal.severity ?? 0}>
-          {GOAL_STATUS[goal.status ?? ''] ?? MISSING}
+          {goalStatusWord(goal)}
         </StatusChip>
         {goal.status === 'PAUSED' && goal.pausedOn && (
           <span className="muted">Paused since {shortDate.format(parseIsoDate(goal.pausedOn)!)}</span>

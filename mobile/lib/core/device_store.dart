@@ -10,6 +10,10 @@ abstract final class DeviceKeys {
   /// The signed-in user has every consent at its current version (FR-ACC-03).
   static const consentsComplete = 'consents.complete';
 
+  /// The signed-in manager uses Relentless only for the people they look
+  /// after (FR-SHR-01): no health setup of their own, and People first.
+  static const managerOnly = 'manager.only';
+
   /// The Quick profile step is behind the signed-in user: saved, skipped, or
   /// already on the server (FR-ACC-04).
   static const profileSetupDone = 'profile.setupDone';
@@ -44,6 +48,13 @@ abstract final class DeviceKeys {
   /// one sent again is answered the same and done once (SPEC §8.9). No
   /// figures.
   static const watchAnswered = 'watch.answered';
+
+  /// Settings → Watch (FR-WATCH-11): about this phone and its watch, so
+  /// they're kept here.
+  static const watchBuzzOnWatch = 'watch.buzzOnWatch';
+  static const watchHeartRate = 'watch.heartRate';
+  static const watchAskEffort = 'watch.askEffort';
+  static const watchKeepScreenOn = 'watch.keepScreenOn';
 
   /// The next session as last seen, and a preview of it with its suggested
   /// weights, so a session can start with no connection (FR-TRN-15).
@@ -144,7 +155,33 @@ abstract final class DeviceKeys {
   static const somethingOffTab = 'problems.somethingOffTab';
   static const somethingOffTabAt = 'problems.somethingOffTabAt';
 
+  /// The last few settings picked in Search settings, as ids only, never
+  /// what was typed (FR-SET-08).
+  static const settingsSearchRecent = 'settings.searchRecent';
+
+  /// This install has started once, on iPhone (FR-IOS-09). iOS keeps
+  /// Keychain items when an app is deleted, so the first start without this
+  /// clears any left over, and a reinstall starts signed out.
+  static const installStarted = 'install.started';
+
+  /// Copy of `ios.preview`, the switch that shows the iPhone's half-built
+  /// parts (DESIGN IPHONE.md §1), so it's right before the server answers.
+  static const iosPreview = 'ios.preview';
+
+  /// The ids and times of the sleep sessions sent from Apple Health in the
+  /// last month, so a regrouped night can delete what's gone (IPHONE.md §3).
+  static const healthKitSleep = 'healthKit.sleep';
+
+  /// The account whose data the phone holds, by its id, so another account
+  /// signing in never sees or sends it (`AccountData`).
+  static const account = 'account.id';
+
   static const all = {
+    account,
+    installStarted,
+    iosPreview,
+    healthKitSleep,
+    settingsSearchRecent,
     somethingOffTab,
     somethingOffTabAt,
     healthWriteSessions,
@@ -166,6 +203,7 @@ abstract final class DeviceKeys {
     trainingFinished,
     tourSeen,
     consentsComplete,
+    managerOnly,
     profileSetupDone,
     appLockEnabled,
     appLockTimeoutMinutes,
@@ -176,6 +214,10 @@ abstract final class DeviceKeys {
     trainingPlates,
     watchEnabled,
     watchAnswered,
+    watchBuzzOnWatch,
+    watchHeartRate,
+    watchAskEffort,
+    watchKeepScreenOn,
     trainingNext,
     trainingPreview,
     reminderSettings,

@@ -15,6 +15,8 @@ class SetView {
     this.durationSeconds,
     this.enteredAmount,
     this.enteredUnit,
+    this.heartRateAvg,
+    this.heartRateMax,
     this.id,
     this.kind,
     this.last,
@@ -22,6 +24,7 @@ class SetView {
     this.loadEntered,
     this.notes,
     this.reps,
+    this.restOff,
     this.restSeconds,
     this.rpe,
     this.setNo,
@@ -56,6 +59,12 @@ class SetView {
               ? null
               : SetViewEnteredUnit.fromJson(json["enteredUnit"])
         : null,
+    heartRateAvg: json.containsKey("heartRateAvg")
+        ? json["heartRateAvg"] as int?
+        : null,
+    heartRateMax: json.containsKey("heartRateMax")
+        ? json["heartRateMax"] as int?
+        : null,
     id: json.containsKey("id") ? json["id"] as String? : null,
     kind: json.containsKey("kind")
         ? json["kind"] == null
@@ -75,6 +84,7 @@ class SetView {
         : null,
     notes: json.containsKey("notes") ? json["notes"] as String : null,
     reps: json.containsKey("reps") ? json["reps"] as int? : null,
+    restOff: json.containsKey("restOff") ? json["restOff"] as bool : null,
     restSeconds: json.containsKey("restSeconds")
         ? json["restSeconds"] as int
         : null,
@@ -113,6 +123,10 @@ class SetView {
 
   final SetViewEnteredUnit? enteredUnit;
 
+  final int? heartRateAvg;
+
+  final int? heartRateMax;
+
   final String? id;
 
   final SetViewKind? kind;
@@ -126,6 +140,8 @@ class SetView {
   final String? notes;
 
   final int? reps;
+
+  final bool? restOff;
 
   final int? restSeconds;
 
@@ -148,6 +164,8 @@ class SetView {
     "durationSeconds",
     "enteredAmount",
     "enteredUnit",
+    "heartRateAvg",
+    "heartRateMax",
     "id",
     "kind",
     "last",
@@ -155,6 +173,7 @@ class SetView {
     "loadEntered",
     "notes",
     "reps",
+    "restOff",
     "restSeconds",
     "rpe",
     "setNo",
@@ -177,6 +196,8 @@ class SetView {
     if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
     if (this.enteredAmount != null) "enteredAmount": this.enteredAmount,
     if (this.enteredUnit != null) "enteredUnit": this.enteredUnit?.toJson(),
+    if (this.heartRateAvg != null) "heartRateAvg": this.heartRateAvg,
+    if (this.heartRateMax != null) "heartRateMax": this.heartRateMax,
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.last != null) "last": this.last?.toJson(),
@@ -184,6 +205,7 @@ class SetView {
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.notes != null) "notes": this.notes,
     if (this.reps != null) "reps": this.reps,
+    if (this.restOff != null) "restOff": this.restOff,
     if (this.restSeconds != null) "restSeconds": this.restSeconds,
     if (this.rpe != null) "rpe": this.rpe,
     if (this.setNo != null) "setNo": this.setNo,

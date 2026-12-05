@@ -10,11 +10,14 @@ class LogSetRequest {
     this.count,
     this.distanceMeters,
     this.durationSeconds,
+    this.heartRateAvg,
+    this.heartRateMax,
     this.id,
     this.kind,
     this.loadEntered,
     this.notes,
     this.reps,
+    this.restOff,
     this.restSecondsActual,
     this.rpe,
     required this.setNo,
@@ -38,6 +41,12 @@ class LogSetRequest {
     durationSeconds: json.containsKey("durationSeconds")
         ? json["durationSeconds"] as int
         : null,
+    heartRateAvg: json.containsKey("heartRateAvg")
+        ? json["heartRateAvg"] as int?
+        : null,
+    heartRateMax: json.containsKey("heartRateMax")
+        ? json["heartRateMax"] as int?
+        : null,
     id: json.containsKey("id") ? json["id"] as String : null,
     kind: json.containsKey("kind")
         ? LogSetRequestKind.fromJson(json["kind"])
@@ -47,6 +56,7 @@ class LogSetRequest {
         : null,
     notes: json.containsKey("notes") ? json["notes"] as String : null,
     reps: json.containsKey("reps") ? json["reps"] as int : null,
+    restOff: json.containsKey("restOff") ? json["restOff"] as bool? : null,
     restSecondsActual: json.containsKey("restSecondsActual")
         ? json["restSecondsActual"] as int
         : null,
@@ -75,6 +85,10 @@ class LogSetRequest {
 
   final int? durationSeconds;
 
+  final int? heartRateAvg;
+
+  final int? heartRateMax;
+
   final String? id;
 
   final LogSetRequestKind? kind;
@@ -84,6 +98,8 @@ class LogSetRequest {
   final String? notes;
 
   final int? reps;
+
+  final bool? restOff;
 
   final int? restSecondsActual;
 
@@ -103,11 +119,14 @@ class LogSetRequest {
     "count",
     "distanceMeters",
     "durationSeconds",
+    "heartRateAvg",
+    "heartRateMax",
     "id",
     "kind",
     "loadEntered",
     "notes",
     "reps",
+    "restOff",
     "restSecondsActual",
     "rpe",
     "setNo",
@@ -127,11 +146,14 @@ class LogSetRequest {
     if (this.count != null) "count": this.count,
     if (this.distanceMeters != null) "distanceMeters": this.distanceMeters,
     if (this.durationSeconds != null) "durationSeconds": this.durationSeconds,
+    if (this.heartRateAvg != null) "heartRateAvg": this.heartRateAvg,
+    if (this.heartRateMax != null) "heartRateMax": this.heartRateMax,
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.notes != null) "notes": this.notes,
     if (this.reps != null) "reps": this.reps,
+    if (this.restOff != null) "restOff": this.restOff,
     if (this.restSecondsActual != null)
       "restSecondsActual": this.restSecondsActual,
     if (this.rpe != null) "rpe": this.rpe,

@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../api/api_problem.dart';
+import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
@@ -10,6 +12,7 @@ import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import '../stats/stats_format.dart';
+import '../today/goals_data.dart';
 import '../today/milestones.dart';
 import 'goal_page_data.dart';
 
@@ -65,6 +68,33 @@ class _Item extends ConsumerWidget {
 
   final TodayCheck item;
 
+  /// Confirms a suggested goal, or a change to one, or says no to it (D78).
+  /// A change confirmed updates the goal it changes.
+  Future<void> _decide(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+    int version,
+    UpdateTargetRequestStatus answer,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(apiProvider)
+          .targets
+          .patchContextTargetsById(
+            id: id,
+            body: UpdateTargetRequest(expectedVersion: version, status: answer),
+          );
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+      );
+    }
+    ref.read(goalsChangedProvider.notifier).changed();
+  }
+
   static final _day = DateFormat('d MMM', 'en_AU');
 
   @override
@@ -80,6 +110,13 @@ class _Item extends ConsumerWidget {
       TodayCheckKind.goalDatePassed => l10n.toCheckGoalDatePassed(name),
       TodayCheckKind.milestonePassed => l10n.toCheckMilestonePassed(name),
       TodayCheckKind.draft => l10n.toCheckDraft(item.title ?? ''),
+      TodayCheckKind.goalToConfirm => switch (item.replaces?.summary) {
+        final was? => l10n.toCheckGoalChanged(item.target?.summary ?? '', was),
+        null => l10n.toCheckGoalNew(
+          item.target?.summary ?? '',
+          item.target?.sectionTitle ?? '',
+        ),
+      },
       _ => l10n.toCheckCoach(
         item.day == null ? '' : _day.format(ApiDate.parse(item.day!)),
       ),
@@ -108,6 +145,16 @@ class _Item extends ConsumerWidget {
           onPressed: () => context.push(AppRoutes.logDraft(id)),
           child: Text(l10n.toCheckReview),
         ),
+      if (item.target case TodayCheckTarget(:final id?, :final version))
+        for (final (answer, label) in [
+          (UpdateTargetRequestStatus.confirmed, l10n.toCheckConfirm),
+          (UpdateTargetRequestStatus.rejected, l10n.toCheckNoThanks),
+        ])
+          TextButton(
+            key: ValueKey('toCheck-${item.key}-${answer.value}'),
+            onPressed: () => _decide(context, ref, id, version ?? 1, answer),
+            child: Text(label),
+          ),
       if (item.kind == TodayCheckKind.coachQuestion && item.day != null)
         TextButton(
           key: ValueKey('toCheck-${item.key}-answer'),
@@ -122,9 +169,13 @@ class _Item extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InkWell(
-            onTap: goal?.id == null
-                ? null
-                : () => context.push(AppRoutes.goal(goal!.id!)),
+            onTap: switch ((goal?.id, item.target?.sectionId)) {
+              (final id?, _) => () => context.push(AppRoutes.goal(id)),
+              (_, final section?) => () => context.push(
+                AppRoutes.coachSection(section),
+              ),
+              _ => null,
+            },
             child: Text(text, style: TokenText.bodyS),
           ),
           Wrap(spacing: TokenSpace.s4, children: buttons),

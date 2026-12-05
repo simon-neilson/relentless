@@ -147,18 +147,29 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ErrorMessage(error),
               ],
               const SizedBox(height: TokenSpace.s24),
+              if (appleFirst(others)) ...[
+                ProviderButton(
+                  provider: BrowserProvider.apple,
+                  onPressed: _busy
+                      ? null
+                      : () => _submit(timezone, BrowserProvider.apple),
+                ),
+                const SizedBox(height: TokenSpace.s12),
+              ],
               GradientButton(
                 label: l10n.registerButton,
                 busy: _busy,
                 onPressed: available ? () => _submit(timezone) : null,
               ),
-              for (final provider in others) ...[
-                const SizedBox(height: TokenSpace.s12),
-                ProviderButton(
-                  provider: provider,
-                  onPressed: _busy ? null : () => _submit(timezone, provider),
-                ),
-              ],
+              for (final provider in others)
+                if (!appleFirst(others) ||
+                    provider != BrowserProvider.apple) ...[
+                  const SizedBox(height: TokenSpace.s12),
+                  ProviderButton(
+                    provider: provider,
+                    onPressed: _busy ? null : () => _submit(timezone, provider),
+                  ),
+                ],
               const SizedBox(height: TokenSpace.s8),
               TextButton(
                 onPressed: () => context.go(AppRoutes.signIn),

@@ -11,17 +11,27 @@ import app.relentless.context.targets.TargetsApi;
 import app.relentless.goals.GoalsApi.GoalKind;
 import app.relentless.goals.GoalsApi.GoalProgress;
 import app.relentless.goals.GoalsApi.GoalsResponse;
+import app.relentless.metrics.MetricStateService;
+import app.relentless.metrics.MetricStatesApi.MetricAvailability;
+import app.relentless.metrics.MetricStatesApi.MetricStateView;
 import app.relentless.money.MoneyService;
 import app.relentless.settings.SettingsService;
+import app.relentless.stats.CalorieBudgets;
 import app.relentless.stats.MetricSeries;
 import app.relentless.stats.Metrics;
 import app.relentless.stats.Snapshot;
 import app.relentless.stats.SnapshotLoader;
+import app.relentless.stats.StatsApi.CalorieBudget;
 import app.relentless.stats.source.DailyValue;
+import app.relentless.stats.source.DayRecord;
+import app.relentless.stats.source.DerivedTargets;
+import app.relentless.stats.source.Target;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -57,6 +67,8 @@ public class GoalsService {
     private final GoalPauses pauses;
     private final MoneyService money;
     private final List<GoalParts> partSources;
+    private final ObjectProvider<MetricStateService> metricStates;
+    private final ObjectProvider<DerivedTargets> derivedTargets;
 
     GoalsService(
             TargetService targets,
@@ -70,7 +82,9 @@ public class GoalsService {
             ObjectProvider<TodayLayouts> layouts,
             GoalPauses pauses,
             MoneyService money,
-            List<GoalParts> partSources) {
+            List<GoalParts> partSources,
+            ObjectProvider<MetricStateService> metricStates,
+            ObjectProvider<DerivedTargets> derivedTargets) {
         this.targets = targets;
         this.loader = loader;
         this.metrics = metrics;
@@ -83,6 +97,8 @@ public class GoalsService {
         this.pauses = pauses;
         this.money = money;
         this.partSources = List.copyOf(partSources);
+        this.metricStates = metricStates;
+        this.derivedTargets = derivedTargets;
     }
 
     /** Every goal that applies on the date, in the user's order, with how it's going that day. */
@@ -90,6 +106,17 @@ public class GoalsService {
     public GoalsResponse progress(UUID userId, LocalDate date) {
         rowLevelSecurity.bindUser(userId);
         return progressBound(userId, date);
+    }
+
+    /**
+     * The ids of the goals that apply on the date, by name, in the user's order: what {@link
+     * #progressBound} lists, without reading the history to work out how each is going.
+     */
+    public Map<String, UUID> idsByNameBound(UUID userId, LocalDate date) {
+        Map<String, UUID> byName = new LinkedHashMap<>();
+        targets.goalsBound(userId, date)
+                .forEach(g -> byName.put(g.target().name(), g.target().id()));
+        return byName;
     }
 
     /** As {@link #progress}, for callers already inside a transaction bound to the user. */
@@ -107,6 +134,17 @@ public class GoalsService {
             UUID id = goal.target().id();
             found.add(judge(userId, goal, snapshot, date, plans.get(id), minWeeks, paused.get(id)));
         }
+        // Each goal's metric's source (FR-MET-07): waiting for data, paused by itself, or Late.
+        Map<String, MetricStateView> sources = metricStates
+                .getObject()
+                .forGoals(
+                        userId,
+                        snapshot,
+                        found.stream()
+                                .map(GoalProgress::metric)
+                                .filter(Objects::nonNull)
+                                .toList());
+        found.replaceAll(g -> g.metric() == null ? g : held(g, sources.get(g.metric()), date));
         return new GoalsResponse(date, found, TodayLines.of(found));
     }
 
@@ -210,6 +248,18 @@ public class GoalsService {
     }
 
     /**
+     * Ticks a habit goal on several past days at once, as a made-up demo history does (FR-ACC-12):
+     * the checks {@link #tick} makes, once for them all. Days to come are left out.
+     */
+    @Transactional
+    public void tickDays(UUID userId, UUID goalId, java.util.Collection<LocalDate> dates) {
+        rowLevelSecurity.bindUser(userId);
+        targets.requireHabitBound(userId, goalId);
+        LocalDate today = loader.load(userId).today();
+        dates.stream().filter(date -> !date.isAfter(today)).forEach(date -> ticks.tick(userId, goalId, date));
+    }
+
+    /**
      * A goal's figures: each day's value, and the days with a real reading behind them.
      *
      * @param metric the stats metric read; null for a habit or a goal the app can't measure
@@ -304,6 +354,8 @@ public class GoalsService {
      * @param metric the stats metric it reads; null for a habit or a goal the app can't measure
      * @param measurable false when there's nothing to judge it on, or it's paused
      * @param pausedOn the day the person paused it, while it's paused (FR-GOAL-22); null otherwise
+     * @param onDeficit for a weight goal, the days' deficits that judge it while weigh-ins are few
+     *     (FR-GOAL-04, D75); null otherwise
      */
     record Prepared(
             Goal goal,
@@ -316,7 +368,8 @@ public class GoalsService {
             GoalMaths.Spec spec,
             GoalMaths.Days days,
             List<PreparedPart> parts,
-            LocalDate pausedOn) {
+            LocalDate pausedOn,
+            GoalMaths.@Nullable OnDeficit onDeficit) {
 
         Prepared(
                 Goal goal,
@@ -328,7 +381,7 @@ public class GoalsService {
                 LocalDate startedOn,
                 GoalMaths.Spec spec,
                 GoalMaths.Days days) {
-            this(goal, target, habit, metric, measurable, paused, startedOn, spec, days, List.of(), null);
+            this(goal, target, habit, metric, measurable, paused, startedOn, spec, days, List.of(), null, null);
         }
     }
 
@@ -407,7 +460,42 @@ public class GoalsService {
                 spec,
                 days,
                 List.copyOf(parts),
-                null);
+                null,
+                "weight.trend".equals(figures.metric()) && GoalMaths.level(spec)
+                        ? onDeficit(userId, snapshot, from, date)
+                        : null);
+    }
+
+    /**
+     * Each day's deficit on course, from {@code from} to {@code date}, for judging a weight goal
+     * while weigh-ins are few (FR-GOAL-04, D75). A day with no food logged, or no budget, has none:
+     * nothing is assumed for it. The targets in effect on {@code date} set every day's budget.
+     */
+    private GoalMaths.OnDeficit onDeficit(UUID userId, Snapshot snapshot, LocalDate from, LocalDate date) {
+        DerivedTargets source = derivedTargets.getIfAvailable();
+        List<Target> own = source == null ? List.of() : source.activeOn(userId, date);
+        TreeMap<LocalDate, Double> deficits = new TreeMap<>();
+        LocalDate first = from.isBefore(date.minusDays(LOOKBACK_DAYS)) ? date.minusDays(LOOKBACK_DAYS) : from;
+        for (LocalDate d = first; !d.isAfter(date); d = d.plusDays(1)) {
+            DayRecord record = snapshot.records().get(d);
+            Double eaten = record == null || record.nutrition() == null
+                    ? null
+                    : record.nutrition().kcal();
+            if (eaten == null || eaten <= 0) {
+                continue;
+            }
+            var result = snapshot.timeline().on(d);
+            Double burn = result == null ? null : result.out();
+            boolean open = !d.isBefore(snapshot.today());
+            CalorieBudget budget = CalorieBudgets.of(burn, eaten, own);
+            if (budget != null) {
+                deficits.put(d, CalorieBudgets.deficitOnCourse(budget, open));
+            }
+        }
+        return new GoalMaths.OnDeficit(
+                deficits,
+                snapshot.params().bmrKcalPerKg(),
+                settings.value(userId, "goals.steadyKcal").asDouble());
     }
 
     private GoalProgress judge(
@@ -432,7 +520,8 @@ public class GoalsService {
                     p.spec(),
                     p.days(),
                     p.parts(),
-                    pausedOn);
+                    pausedOn,
+                    p.onDeficit());
         }
         return judge(p, date, plan, minWeeks);
     }
@@ -447,7 +536,7 @@ public class GoalsService {
         double target = spec.target();
         boolean measurable = p.measurable();
         GoalMaths.Judgement j = measurable
-                ? GoalMaths.judge(spec, days, date)
+                ? GoalMaths.onDeficit(spec, GoalMaths.judge(spec, days, date), date, p.onDeficit())
                 : new GoalMaths.Judgement(
                         null,
                         p.paused() ? GoalsApi.GoalStatus.PAUSED : GoalsApi.GoalStatus.NO_DATA,
@@ -521,7 +610,40 @@ public class GoalsService {
                                     round(pj.expected()));
                         })
                         .toList(),
-                p.pausedOn());
+                p.pausedOn(),
+                j.onDeficit() && status == j.status());
+    }
+
+    /**
+     * The goal as its metric's source holds it on {@code date} (FR-MET-07). A metric that has never
+     * had data and has no source waits for data: never judged, so never Behind. One that had data and
+     * lost its source (gone quiet past {@code metrics.goneAfterDays}, switched off, not allowed or
+     * ignored) is paused by itself from the day it went Late, and resumes by itself when data comes
+     * back, as its state does. A Late one is judged as usual and carries the (!). A goal the person
+     * paused stays as it is.
+     */
+    static GoalProgress held(GoalProgress g, MetricStateView view, LocalDate date) {
+        if (view == null || g.pausedOn() != null || view.state() == MetricAvailability.COMING_IN) {
+            return g;
+        }
+        if (view.state() == MetricAvailability.LATE) {
+            return g.held(g.status(), g.actions(), new GoalsApi.GoalSource(GoalsApi.GoalSourceHold.LATE, view, null));
+        }
+        if (view.lastOn() == null) {
+            return g.held(
+                    GoalsApi.GoalStatus.NO_DATA,
+                    List.of(),
+                    new GoalsApi.GoalSource(GoalsApi.GoalSourceHold.WAITING_FOR_DATA, view, null));
+        }
+        LocalDate since = view.lateOn() != null ? view.lateOn() : view.lastOn().plusDays(1);
+        if (date.isBefore(since)) {
+            // A day before it stopped: judged on what came in then.
+            return g;
+        }
+        return g.held(
+                GoalsApi.GoalStatus.PAUSED,
+                List.of(),
+                new GoalsApi.GoalSource(GoalsApi.GoalSourceHold.PAUSED, view, since));
     }
 
     /**

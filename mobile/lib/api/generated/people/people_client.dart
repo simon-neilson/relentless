@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/manager_only_request.dart' as models show ManagerOnlyRequest;
 import 'models/manager_profile_response.dart'
     as models
     show ManagerProfileResponse;
@@ -16,6 +17,7 @@ import 'models/people_response.dart' as models show PeopleResponse;
 import 'models/person_body.dart' as models show PersonBody;
 import 'models/person_exercise.dart' as models show PersonExercise;
 import 'models/person_exercises.dart' as models show PersonExercises;
+import 'models/person_label_request.dart' as models show PersonLabelRequest;
 import 'models/person_overview.dart' as models show PersonOverview;
 import 'models/person_plan.dart' as models show PersonPlan;
 import 'models/person_session.dart' as models show PersonSession;
@@ -93,6 +95,49 @@ class PeopleClient {
     );
     final response = await _transport.request<dynamic>(
       "/api/v1/me/manager",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ManagerProfileResponse.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Use Relentless only for the people you look after, or for yourself too
+  ///
+  /// true skips your own health consents and setup and opens on People (FR-SHR-01).
+  Future<models.ManagerProfileResponse> putMeManagerOnly({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.ManagerOnlyRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/me/manager/only",
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
@@ -317,6 +362,50 @@ class PeopleClient {
     await _transport.request<dynamic>(
       "/api/v1/people/" + Uri.encodeComponent(shareId),
       options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Your own label for someone
+  ///
+  /// Only you see it; blank clears it. 404 unless they share with you now.
+  Future<void> patchPeopleByShareId({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String shareId,
+    required models.PersonLabelRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(shareId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PATCH",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/people/" + Uri.encodeComponent(shareId),
+      options: _options,
+      data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
   }

@@ -34,7 +34,8 @@ import tools.jackson.databind.json.JsonMapper;
  * changeset that can be undone), its sleep (also in the history), and its figures on workouts. A day
  * both hubs sent keeps its entry with the other hub's figures. Heart rate and hourly steps are kept
  * per person, not per hub, so they go only when no other hub is in use. Measurements logged by hand
- * that a reading merged with stay: they were the user's own.
+ * that a reading merged with stay: they were the user's own. The other hub's readings that lost to
+ * this hub's count again.
  */
 @Service
 public class SyncDisconnectService {
@@ -49,6 +50,8 @@ public class SyncDisconnectService {
     private final DeviceDays deviceDays;
     private final DeviceDayHubRepository hubDays;
     private final DeviceEntryWriter entries;
+    private final ReadingContest readingContest;
+    private final SyncIngestService ingest;
     private final WorkoutSessions workouts;
     private final ChangesetService changesets;
     private final RowLevelSecurity rowLevelSecurity;
@@ -66,6 +69,8 @@ public class SyncDisconnectService {
             DeviceDays deviceDays,
             DeviceDayHubRepository hubDays,
             DeviceEntryWriter entries,
+            ReadingContest readingContest,
+            SyncIngestService ingest,
             WorkoutSessions workouts,
             ChangesetService changesets,
             RowLevelSecurity rowLevelSecurity,
@@ -81,6 +86,8 @@ public class SyncDisconnectService {
         this.deviceDays = deviceDays;
         this.hubDays = hubDays;
         this.entries = entries;
+        this.readingContest = readingContest;
+        this.ingest = ingest;
         this.workouts = workouts;
         this.changesets = changesets;
         this.rowLevelSecurity = rowLevelSecurity;
@@ -128,6 +135,8 @@ public class SyncDisconnectService {
             sleeps.deleteAllInBatch(sleep);
         }
         refs.deleteAllInBatch(own);
+        settleReadings(userId, hub, own);
+        ingest.settleSessionsAfterDisconnect(userId, hub, own);
         hubDays.deleteAllInBatch(hubDays.findByUserIdAndHub(userId, hub.id()));
         int days = 0;
         if (!otherHubInUse) {
@@ -200,13 +209,34 @@ public class SyncDisconnectService {
         return all.size();
     }
 
+    /**
+     * The other hub's readings that lost to this hub's are weighed again without them (FR-DEV-06,
+     * D74), so the next best counts.
+     */
+    private void settleReadings(UUID userId, Hub hub, List<ExternalRef> own) {
+        ReadingContest.Round round = new ReadingContest.Round();
+        for (ExternalRef ref : own) {
+            if (SyncIngestService.MEASUREMENT.equals(ref.getEntityType())
+                    && (ref.getLink() == RefLink.OWN || ref.getLink() == RefLink.OUTRANKED)) {
+                round.vacate(ref.getRecordType(), ref.getRecordStartAt());
+            }
+        }
+        if (round.isEmpty()) {
+            return;
+        }
+        PendingEntries pending = new PendingEntries();
+        readingContest.settle(userId, round, pending);
+        pending.apply(entries, userId, hub);
+    }
+
     private void deleteEntries(UUID userId, List<ExternalRef> all, Set<UUID> kept, Hub hub) {
         // Daily totals of several types share one entry, so each entry is deleted once.
         Set<UUID> activities = new LinkedHashSet<>();
         Set<UUID> measurements = new LinkedHashSet<>();
         for (ExternalRef ref : all) {
             switch (ref.getLink()) {
-                case MERGED -> {}
+                // An outranked reading has no entry; another app's has.
+                case MERGED, OUTRANKED -> {}
                 case ATTACHED -> {
                     // Only a device's record put figures on the Train session; a source's just joined it.
                     if (Hub.ofId(ref.getSource()).isPresent()) {

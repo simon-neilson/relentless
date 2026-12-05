@@ -1,5 +1,6 @@
 package app.relentless.stats;
 
+import app.relentless.common.db.TransactionMemo;
 import app.relentless.engine.BodyProfile;
 import app.relentless.engine.DayInput;
 import app.relentless.engine.DayRules;
@@ -56,7 +57,9 @@ public class SnapshotLoader {
     /** With the user's own parameters. */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public Snapshot load(UUID userId) {
-        return load(userId, null);
+        // Many screens load it more than once in one request (a goal's progress, then its metric's
+        // state), and it reads the person's whole history each time.
+        return TransactionMemo.get(List.of("snapshot", userId), () -> load(userId, null));
     }
 
     /**

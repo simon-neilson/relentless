@@ -7,6 +7,7 @@ class TemplateExerciseInput {
     this.notes,
     required this.repMax,
     required this.repMin,
+    this.restAfter,
     this.restSeconds,
     required this.sets,
 
@@ -19,37 +20,37 @@ class TemplateExerciseInput {
     this.additionalProperties = const {},
   });
 
-  factory TemplateExerciseInput.fromJson(Map<String, Object?> json) =>
-      TemplateExerciseInput(
-        exerciseId: json["exerciseId"] as String,
-        id: json.containsKey("id") ? json["id"] as String : null,
-        notes: json.containsKey("notes") ? json["notes"] as String : null,
-        repMax: json["repMax"] as int,
-        repMin: json["repMin"] as int,
-        restSeconds: json.containsKey("restSeconds")
-            ? json["restSeconds"] as int
-            : null,
-        sets: json["sets"] as int,
-        startLoad: json.containsKey("startLoad")
-            ? json["startLoad"] as num
-            : null,
-        supersetWithNext: json.containsKey("supersetWithNext")
-            ? json["supersetWithNext"] as bool
-            : null,
-        targetCount: json.containsKey("targetCount")
-            ? json["targetCount"] as int
-            : null,
-        targetMeters: json.containsKey("targetMeters")
-            ? json["targetMeters"] as num
-            : null,
-        targetSeconds: json.containsKey("targetSeconds")
-            ? json["targetSeconds"] as int
-            : null,
-        additionalProperties: {
-          for (final entry in json.entries)
-            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-        },
-      );
+  factory TemplateExerciseInput.fromJson(
+    Map<String, Object?> json,
+  ) => TemplateExerciseInput(
+    exerciseId: json["exerciseId"] as String,
+    id: json.containsKey("id") ? json["id"] as String : null,
+    notes: json.containsKey("notes") ? json["notes"] as String : null,
+    repMax: json["repMax"] as int,
+    repMin: json["repMin"] as int,
+    restAfter: json.containsKey("restAfter") ? json["restAfter"] as bool : null,
+    restSeconds: json.containsKey("restSeconds")
+        ? json["restSeconds"] as int
+        : null,
+    sets: json["sets"] as int,
+    startLoad: json.containsKey("startLoad") ? json["startLoad"] as num : null,
+    supersetWithNext: json.containsKey("supersetWithNext")
+        ? json["supersetWithNext"] as bool
+        : null,
+    targetCount: json.containsKey("targetCount")
+        ? json["targetCount"] as int
+        : null,
+    targetMeters: json.containsKey("targetMeters")
+        ? json["targetMeters"] as num
+        : null,
+    targetSeconds: json.containsKey("targetSeconds")
+        ? json["targetSeconds"] as int
+        : null,
+    additionalProperties: {
+      for (final entry in json.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    },
+  );
 
   final String exerciseId;
 
@@ -60,6 +61,8 @@ class TemplateExerciseInput {
   final int repMax;
 
   final int repMin;
+
+  final bool? restAfter;
 
   final int? restSeconds;
 
@@ -82,6 +85,7 @@ class TemplateExerciseInput {
     "notes",
     "repMax",
     "repMin",
+    "restAfter",
     "restSeconds",
     "sets",
     "startLoad",
@@ -101,6 +105,7 @@ class TemplateExerciseInput {
     if (this.notes != null) "notes": this.notes,
     "repMax": this.repMax,
     "repMin": this.repMin,
+    if (this.restAfter != null) "restAfter": this.restAfter,
     if (this.restSeconds != null) "restSeconds": this.restSeconds,
     "sets": this.sets,
     if (this.startLoad != null) "startLoad": this.startLoad,

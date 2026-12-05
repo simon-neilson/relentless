@@ -9,6 +9,7 @@ import app.relentless.training.RecordKind;
 import app.relentless.training.ReportApi.CellStatus;
 import app.relentless.training.SetKind;
 import app.relentless.training.WeightRule;
+import app.relentless.user.WeightUnit;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -23,6 +24,10 @@ import java.util.UUID;
  * bodyweight or a goal's why. Where body measurements aren't shared, an exercise that counts
  * bodyweight shows its reps and the load as entered, and its volume is left out of every figure,
  * which say so with {@code bodyweightLeftOut}.
+ *
+ * <p>Every weight is in kg. Where the person logs pounds (FR-TRN-49), {@code weightUnit} says which unit
+ * to show figures in, and each set carries the weight as typed ({@code enteredAmount} in {@code
+ * enteredUnit}), to show as it is rather than converted.
  */
 public final class PersonApi {
 
@@ -46,6 +51,7 @@ public final class PersonApi {
      * @param weeklyTarget the target of a shared goal counting sessions each week, if they have one
      * @param records the latest personal records, newest first
      * @param block the active block's place; null without one of shared sessions
+     * @param weightUnit the person's gym-weights unit, for the figures here
      */
     public record PersonOverview(
             PersonHeader person,
@@ -56,7 +62,8 @@ public final class PersonApi {
             List<PersonWeekCount> weeks,
             @Schema(nullable = true) Integer weeklyTarget,
             List<PersonRecord> records,
-            @Schema(nullable = true) PersonBlock block) {}
+            @Schema(nullable = true) PersonBlock block,
+            WeightUnit weightUnit) {}
 
     /** Sessions in one of the person's weeks. */
     public record PersonWeekCount(LocalDate weekStart, int sessions) {}
@@ -123,6 +130,7 @@ public final class PersonApi {
      * @param exerciseId null for a session's volume
      * @param value the load, estimated one-rep max or volume in kg; for most reps, the reps
      * @param atLoad for most reps at a load: that load
+     * @param weightUnit the unit to show it in: its exercise's, else the person's gym default
      */
     public record PersonRecord(
             RecordKind kind,
@@ -132,7 +140,8 @@ public final class PersonApi {
             @Schema(nullable = true) BigDecimal atLoad,
             @Schema(nullable = true) BigDecimal previousValue,
             Instant achievedAt,
-            UUID sessionId) {}
+            UUID sessionId,
+            WeightUnit weightUnit) {}
 
     /**
      * A finished session in a list (FR-TRN-25).
@@ -153,21 +162,28 @@ public final class PersonApi {
             @Schema(nullable = true) BigDecimal previousVolume,
             boolean bodyweightLeftOut) {}
 
-    /** Finished sessions from {@code from} to {@code to}, newest first. */
-    public record PersonSessions(LocalDate from, LocalDate to, List<PersonSessionItem> sessions) {}
+    /**
+     * Finished sessions from {@code from} to {@code to}, newest first.
+     *
+     * @param weightUnit the person's gym-weights unit, for the volumes
+     */
+    public record PersonSessions(
+            LocalDate from, LocalDate to, List<PersonSessionItem> sessions, WeightUnit weightUnit) {}
 
     /**
      * A finished session's summary with every set (FR-TRN-13), read-only.
      *
      * @param percentChange volume against the previous same session; null if none
      * @param headline its type's headline total, where it has one
+     * @param weightUnit the person's gym-weights unit, for the session's volume
      */
     public record PersonSession(
             PersonSessionItem session,
             @Schema(nullable = true) Double percentChange,
             @Schema(nullable = true) PersonHeadline headline,
             List<PersonSessionExercise> exercises,
-            List<PersonRecord> records) {}
+            List<PersonRecord> records,
+            WeightUnit weightUnit) {}
 
     /** A session type's headline total (FR-TRN-40). */
     public record PersonHeadline(
@@ -182,6 +198,7 @@ public final class PersonApi {
      * @param measures what each set records (FR-TRN-40)
      * @param unit the unit of a number it records, such as a score; null if none
      * @param volume null when bodyweight was left out
+     * @param weightUnit the unit its weights are in: its own, else the person's gym default
      */
     public record PersonSessionExercise(
             UUID exerciseId,
@@ -192,12 +209,14 @@ public final class PersonApi {
             @Schema(nullable = true) BigDecimal volume,
             @Schema(nullable = true) BigDecimal previousVolume,
             boolean bodyweightLeftOut,
-            List<PersonSet> sets) {}
+            List<PersonSet> sets,
+            WeightUnit weightUnit) {}
 
     /**
      * A set as done. What its exercise doesn't record is null (FR-TRN-40).
      *
      * @param loadCounted null when it counts bodyweight and body measurements aren't shared
+     * @param enteredAmount the weight as typed, in {@code enteredUnit}: show this, never a conversion
      */
     public record PersonSet(
             int setNo,
@@ -208,7 +227,9 @@ public final class PersonApi {
             @Schema(nullable = true) Integer durationSeconds,
             @Schema(nullable = true) BigDecimal distanceMeters,
             @Schema(nullable = true) Integer count,
-            @Schema(nullable = true) BigDecimal value) {}
+            @Schema(nullable = true) BigDecimal value,
+            @Schema(nullable = true) BigDecimal enteredAmount,
+            @Schema(nullable = true) WeightUnit enteredUnit) {}
 
     /** Every exercise done in a shared session (FR-TRN-47). */
     public record PersonExercises(List<PersonExerciseItem> exercises) {}
@@ -218,6 +239,7 @@ public final class PersonApi {
      *
      * @param lastBest the best set of weight and reps the last time; null for one measured another way
      * @param heaviestLoad null as for {@code lastBest}, or when bodyweight was left out
+     * @param weightUnit the unit its weights are in: its own, else the person's gym default
      */
     public record PersonExerciseItem(
             UUID exerciseId,
@@ -228,12 +250,14 @@ public final class PersonApi {
             LocalDate lastDone,
             @Schema(nullable = true) PersonBestSet lastBest,
             @Schema(nullable = true) BigDecimal heaviestLoad,
-            boolean bodyweightLeftOut) {}
+            boolean bodyweightLeftOut,
+            WeightUnit weightUnit) {}
 
     /**
      * A set of weight and reps, and the session it was in.
      *
      * @param loadCounted null, with {@code e1rm}, when bodyweight was left out
+     * @param enteredAmount the weight as typed, in {@code enteredUnit}
      */
     public record PersonBestSet(
             LocalDate day,
@@ -241,7 +265,9 @@ public final class PersonApi {
             @Schema(nullable = true) BigDecimal loadCounted,
             int reps,
             @Schema(nullable = true) BigDecimal e1rm,
-            @Schema(nullable = true) UUID sessionId) {}
+            @Schema(nullable = true) UUID sessionId,
+            BigDecimal enteredAmount,
+            WeightUnit enteredUnit) {}
 
     /**
      * An exercise's page (FR-TRN-47), from shared sessions alone: records, chart and history.
@@ -249,6 +275,7 @@ public final class PersonApi {
      * @param history each session's work on it, oldest first
      * @param records null when bodyweight was left out
      * @param stallWeeks weeks in a row with no new best (§5.6)
+     * @param weightUnit the unit its weights are in: its own, else the person's gym default
      */
     public record PersonExercise(
             UUID exerciseId,
@@ -259,7 +286,8 @@ public final class PersonApi {
             List<PersonBestSet> bestSets,
             @Schema(nullable = true) PersonExerciseRecords records,
             int stallWeeks,
-            boolean bodyweightLeftOut) {}
+            boolean bodyweightLeftOut,
+            WeightUnit weightUnit) {}
 
     /** One session's work on an exercise. Figures are null when bodyweight was left out. */
     public record PersonExerciseSession(
@@ -293,6 +321,7 @@ public final class PersonApi {
      * The active block's grid (FR-TRN-16), with its shared sessions alone.
      *
      * @param blockVolume the shared sessions' volume over the block
+     * @param weightUnit the person's gym-weights unit, for the volumes
      */
     public record PersonPlan(
             UUID blockId,
@@ -303,7 +332,8 @@ public final class PersonApi {
             BigDecimal blockVolume,
             int sessionsDone,
             int sessionsPlanned,
-            boolean bodyweightLeftOut) {}
+            boolean bodyweightLeftOut,
+            WeightUnit weightUnit) {}
 
     public record PersonPlanSession(
             UUID sessionTemplateId, String name, List<PersonPlanCell> cells, List<PersonPlanExercise> exercises) {}
@@ -329,7 +359,9 @@ public final class PersonApi {
             @Schema(nullable = true) BigDecimal previousVolume,
             @Schema(nullable = true) Double percentChange) {}
 
-    public record PersonPlanSet(BigDecimal loadEntered, int reps, SetKind kind) {}
+    /** A set in the grid: loadEntered in kg, and the weight as typed in its unit (FR-TRN-49). */
+    public record PersonPlanSet(
+            BigDecimal loadEntered, int reps, SetKind kind, BigDecimal enteredAmount, WeightUnit enteredUnit) {}
 
     public record PersonPlanWeek(
             int week,

@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../core/build_info.dart';
 import '../core/clock.dart';
@@ -15,9 +14,10 @@ import 'auth_interceptor.dart';
 import 'generated/relentless_api.dart';
 import 'key_interceptor.dart';
 import 'problem_interceptor.dart';
+import '../core/secure_storage.dart';
 
 final tokenStoreProvider = Provider<TokenStore>(
-  (ref) => TokenStore(const FlutterSecureStorage()),
+  (ref) => TokenStore(secureStorage),
 );
 
 /// The one Dio instance every API call goes through.

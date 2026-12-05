@@ -285,6 +285,9 @@ class KeysIntegrationTest extends IntegrationTest {
         JsonNode statement = api.body(result).get(0);
         assertThat(statement.get("relation").get(0).stringValue())
                 .isEqualTo("delegate_permission/common.get_login_creds");
+        // And the app may open its links, such as a manager's code link (FR-SHR-02).
+        assertThat(statement.get("relation").get(1).stringValue())
+                .isEqualTo("delegate_permission/common.handle_all_urls");
         assertThat(statement.get("target").get("package_name").stringValue()).isEqualTo("app.relentless");
         assertThat(statement
                         .get("target")

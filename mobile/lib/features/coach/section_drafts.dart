@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../core/secure_storage.dart';
+
 /// What someone has typed into a section but not saved (FR-CTX-10: "drafts
 /// that survive leaving the screen").
 class SectionDraft {
@@ -68,7 +70,7 @@ class SectionDraftStore {
 }
 
 final sectionDraftStoreProvider = Provider<SectionDraftStore>(
-  (ref) => SectionDraftStore(const FlutterSecureStorage()),
+  (ref) => SectionDraftStore(secureStorage),
 );
 
 /// The unsaved draft of one section, if there is one.

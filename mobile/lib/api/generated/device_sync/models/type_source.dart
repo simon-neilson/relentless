@@ -6,6 +6,7 @@ class TypeSource {
     this.device,
     this.firstArrivedAt,
     this.lastArrivedAt,
+    this.name,
     this.additionalProperties = const {},
   });
 
@@ -18,6 +19,7 @@ class TypeSource {
     lastArrivedAt: json.containsKey("lastArrivedAt")
         ? DateTime.parse(json["lastArrivedAt"] as String).toUtc()
         : null,
+    name: json.containsKey("name") ? json["name"] as String? : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -32,11 +34,14 @@ class TypeSource {
 
   final DateTime? lastArrivedAt;
 
+  final String? name;
+
   static const _knownKeys = <String>{
     "app",
     "device",
     "firstArrivedAt",
     "lastArrivedAt",
+    "name",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -50,5 +55,6 @@ class TypeSource {
       "firstArrivedAt": this.firstArrivedAt?.toUtc().toIso8601String(),
     if (this.lastArrivedAt != null)
       "lastArrivedAt": this.lastArrivedAt?.toUtc().toIso8601String(),
+    if (this.name != null) "name": this.name,
   };
 }

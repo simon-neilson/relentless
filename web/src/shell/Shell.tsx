@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import {
   Ellipsis,
@@ -18,6 +18,8 @@ import { session } from '../auth/session';
 import { forgetGoogleChoice } from '../auth/google';
 import { Wordmark } from '../ui/Wordmark';
 import { AREAS } from './areas';
+import { useMenuChoice } from './menuChoices';
+import { useMoneySettings } from '../features/money/data';
 import { usePanel } from './panel';
 import { useAccess } from '../features/admin/data';
 import { useManager } from '../features/sharing/data';
@@ -35,7 +37,7 @@ import { useGoals } from '../features/today/data';
 import { isoDate, today } from '../lib/dates';
 import { setProblemSender } from '../problems/reporter';
 import { captureScreen } from '../problems/screenshot';
-import { SomethingOffDialog } from './SomethingOff';
+import { SomethingOffDialog, useSentThanks } from './SomethingOff';
 import styles from './Shell.module.css';
 
 function useMe() {
@@ -51,11 +53,11 @@ export function Shell() {
   const [navOpen, setNavOpen] = useState(false);
   // Open with the picture being taken of the screen as it was (FR-ADM-16).
   const [somethingOff, setSomethingOff] = useState<{ screenshot: Promise<Blob | null> } | null>(null);
-  const [thanks, setThanks] = useState(false);
+  const [thanks, setThanks] = useSentThanks();
   const openSomethingOff = useCallback(() => {
     setThanks(false);
     setSomethingOff({ screenshot: captureScreen() });
-  }, []);
+  }, [setThanks]);
 
   // While someone is signed in, problems the page meets go to the server (FR-ADM-15).
   useEffect(() => {
@@ -74,12 +76,18 @@ export function Shell() {
 
   const goalsLayout = useGoalsLayout();
   const goals = useGoals(isoDate(today())).data?.goals ?? [];
-  // In the Goals layout (FR-WEB-14), Add takes Log's place at the top, and Goals takes Trends'.
-  const main = AREAS.filter(
-    (a) => !a.personal && !(goalsLayout && (a.panel === 'log' || a.path === '/trends')),
-  );
+  // In the Goals layout (FR-WEB-14), Add sits at the top, and Goals takes Trends' place.
+  const main = AREAS.filter((a) => !a.personal && !(goalsLayout && a.path === '/trends'));
   const demo = useIsDemo();
-  const personal = AREAS.filter((a) => a.personal && !(demo && a.notInDemo));
+  // A manager here only for the people they look after has People and Settings (FR-SHR-01).
+  const managerOnly = manager.data?.managerOnly === true;
+  const importsShown = useMenuChoice('imports');
+  const moneyOn = useMoneySettings().data?.enabled === true;
+  const wanted = (a: (typeof AREAS)[number]) =>
+    a.optional == null || (a.optional === 'imports' ? importsShown : moneyOn);
+  const personal = AREAS.filter(
+    (a) => a.personal && wanted(a) && !(demo && a.notInDemo) && (!managerOnly || a.path === '/you/settings'),
+  );
   // Your session categories go after Log (FR-TRN-46), or after Goals in the Goals layout. The sidebar
   // has room for them all; the rail and the compact menu follow the phone's rule, with More for the rest.
   const before = main.slice(
@@ -91,30 +99,18 @@ export function Shell() {
   const { more } = splitMenu(categories);
   const [moreOpen, setMoreOpen] = useState(false);
   const location = useLocation();
+  // Leaving a page closes what was picked on it (FR-WEB-07).
+  const { leftFor } = panel;
+  useLayoutEffect(() => leftFor(location.pathname), [leftFor, location.pathname]);
   const onTrain = location.pathname === '/train';
   const shownKey = new URLSearchParams(location.search).get('category') ?? categories[0]?.key;
 
   const areaItem = (area: (typeof AREAS)[number]) => (
     <li key={area.path}>
-      {area.panel ? (
-        <button
-          type="button"
-          className={styles.item}
-          aria-pressed={panel.open && panel.tab === area.panel}
-          onClick={() => {
-            panel.show(area.panel!);
-            setNavOpen(false);
-          }}
-        >
-          <area.icon aria-hidden />
-          <span className={styles.text}>{area.label}</span>
-        </button>
-      ) : (
-        <NavLink to={area.path} end={area.path === '/'} className={styles.item}>
-          <area.icon aria-hidden />
-          <span className={styles.text}>{area.label}</span>
-        </NavLink>
-      )}
+      <NavLink to={area.path} end={area.path === '/'} className={styles.item}>
+        <area.icon aria-hidden />
+        <span className={styles.text}>{area.label}</span>
+      </NavLink>
     </li>
   );
 
@@ -149,12 +145,12 @@ export function Shell() {
             <Wordmark />
           </span>
         </div>
-        {goalsLayout && (
+        {!managerOnly && goalsLayout && (
           <button
             type="button"
             className={`${styles.item} ${styles.add}`}
             onClick={() => {
-              panel.ask();
+              panel.setFinding(true);
               setNavOpen(false);
             }}
             title={`Add (${COMMAND_KEY} to find or add)`}
@@ -163,70 +159,74 @@ export function Shell() {
             <span className={styles.text}>Add</span>
           </button>
         )}
-        <ul className={styles.list}>
-          {before.map(areaItem)}
-          {goalsLayout && (
-            <li>
-              <NavLink to="/goals" end className={styles.item}>
-                <Goal aria-hidden />
-                <span className={styles.text}>Goals</span>
-              </NavLink>
-              <ul className={`${styles.list} ${styles.nested}`} aria-label="Goals">
-                {goals.map((goal) => (
-                  <li key={goal.id}>
-                    <NavLink to={`/goals/${goal.id}`} className={styles.item}>
-                      <span className={styles.dot} aria-hidden />
-                      <span className={styles.text}>{goal.name}</span>
+        {!managerOnly && (
+          <ul className={styles.list}>
+            {before.map(areaItem)}
+            {goalsLayout && (
+              <li>
+                <NavLink to="/goals" end className={styles.item}>
+                  <Goal aria-hidden />
+                  <span className={styles.text}>Goals</span>
+                </NavLink>
+                <ul className={`${styles.list} ${styles.nested}`} aria-label="Goals">
+                  {goals.map((goal) => (
+                    <li key={goal.id}>
+                      <NavLink to={`/goals/${goal.id}`} className={styles.item}>
+                        <span className={styles.dot} aria-hidden />
+                        <span className={styles.text}>{goal.name}</span>
+                      </NavLink>
+                    </li>
+                  ))}
+                  <li>
+                    <NavLink to="/trends" className={styles.item}>
+                      <LayoutList aria-hidden />
+                      <span className={styles.text}>Everything else</span>
                     </NavLink>
                   </li>
-                ))}
-                <li>
-                  <NavLink to="/trends" className={styles.item}>
-                    <LayoutList aria-hidden />
-                    <span className={styles.text}>Everything else</span>
-                  </NavLink>
-                </li>
-              </ul>
-            </li>
-          )}
-          {categories.map((category, index) => {
-            const Icon = sessionIcon(category.icon);
-            const active = onTrain && shownKey === category.key;
-            const extra = more.length > 0 && index > 0;
-            return (
-              <li
-                key={category.categoryId}
-                className={
-                  extra ? [styles.extra, moreOpen && styles.extraShown].filter(Boolean).join(' ') : undefined
-                }
-              >
-                {/* A Link, not a NavLink: every category is /train, told apart by its query. */}
-                <Link
-                  to={categoryPath(category.key)}
-                  className={[styles.item, active && 'active'].filter(Boolean).join(' ')}
-                  aria-current={active ? 'page' : undefined}
-                >
-                  <Icon aria-hidden />
-                  <span className={styles.text}>{category.name}</span>
-                </Link>
+                </ul>
               </li>
-            );
-          })}
-          {more.length > 0 && (
-            <li className={styles.more}>
-              <button
-                type="button"
-                className={styles.item}
-                aria-expanded={moreOpen}
-                onClick={() => setMoreOpen((open) => !open)}
-              >
-                <Ellipsis aria-hidden />
-                <span className={styles.text}>More</span>
-              </button>
-            </li>
-          )}
-          {after.map(areaItem)}
-        </ul>
+            )}
+            {categories.map((category, index) => {
+              const Icon = sessionIcon(category.icon);
+              const active = onTrain && shownKey === category.key;
+              const extra = more.length > 0 && index > 0;
+              return (
+                <li
+                  key={category.categoryId}
+                  className={
+                    extra
+                      ? [styles.extra, moreOpen && styles.extraShown].filter(Boolean).join(' ')
+                      : undefined
+                  }
+                >
+                  {/* A Link, not a NavLink: every category is /train, told apart by its query. */}
+                  <Link
+                    to={categoryPath(category.key)}
+                    className={[styles.item, active && 'active'].filter(Boolean).join(' ')}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <Icon aria-hidden />
+                    <span className={styles.text}>{category.name}</span>
+                  </Link>
+                </li>
+              );
+            })}
+            {more.length > 0 && (
+              <li className={styles.more}>
+                <button
+                  type="button"
+                  className={styles.item}
+                  aria-expanded={moreOpen}
+                  onClick={() => setMoreOpen((open) => !open)}
+                >
+                  <Ellipsis aria-hidden />
+                  <span className={styles.text}>More</span>
+                </button>
+              </li>
+            )}
+            {after.map(areaItem)}
+          </ul>
+        )}
         {personal.length > 0 && (
           <>
             <p className={`label ${styles.section}`}>You</p>

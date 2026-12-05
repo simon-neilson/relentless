@@ -7,6 +7,7 @@ import 'goal_progress_comparator.dart';
 import 'goal_progress_history_item.dart';
 import 'goal_progress_kind.dart';
 import 'goal_progress_milestones.dart';
+import 'goal_progress_source.dart';
 import 'goal_progress_status.dart';
 
 class GoalProgress {
@@ -26,6 +27,7 @@ class GoalProgress {
     this.milestones,
     this.name,
     this.neededPerWeek,
+    this.onDeficit,
     this.parts,
     this.pausedOn,
     this.periodFrom,
@@ -35,6 +37,7 @@ class GoalProgress {
     this.sectionId,
     this.severity,
     this.showOnToday,
+    this.source,
     this.start,
     this.startedOn,
     this.status,
@@ -90,6 +93,7 @@ class GoalProgress {
     neededPerWeek: json.containsKey("neededPerWeek")
         ? json["neededPerWeek"] as num?
         : null,
+    onDeficit: json.containsKey("onDeficit") ? json["onDeficit"] as bool : null,
     parts: json.containsKey("parts")
         ? (json["parts"] as List<Object?>)
               .map((item) => GoalPart.fromJson(item as Map<String, Object?>))
@@ -110,6 +114,13 @@ class GoalProgress {
     severity: json.containsKey("severity") ? json["severity"] as num : null,
     showOnToday: json.containsKey("showOnToday")
         ? json["showOnToday"] as bool
+        : null,
+    source: json.containsKey("source")
+        ? json["source"] == null
+              ? null
+              : GoalProgressSource.fromJson(
+                  json["source"] as Map<String, Object?>,
+                )
         : null,
     start: json.containsKey("start") ? json["start"] as num? : null,
     startedOn: json.containsKey("startedOn")
@@ -163,6 +174,8 @@ class GoalProgress {
 
   final num? neededPerWeek;
 
+  final bool? onDeficit;
+
   final List<GoalPart>? parts;
 
   final String? pausedOn;
@@ -180,6 +193,8 @@ class GoalProgress {
   final num? severity;
 
   final bool? showOnToday;
+
+  final GoalProgressSource? source;
 
   final num? start;
 
@@ -217,6 +232,7 @@ class GoalProgress {
     "milestones",
     "name",
     "neededPerWeek",
+    "onDeficit",
     "parts",
     "pausedOn",
     "periodFrom",
@@ -226,6 +242,7 @@ class GoalProgress {
     "sectionId",
     "severity",
     "showOnToday",
+    "source",
     "start",
     "startedOn",
     "status",
@@ -260,6 +277,7 @@ class GoalProgress {
     if (this.milestones != null) "milestones": this.milestones?.toJson(),
     if (this.name != null) "name": this.name,
     if (this.neededPerWeek != null) "neededPerWeek": this.neededPerWeek,
+    if (this.onDeficit != null) "onDeficit": this.onDeficit,
     if (this.parts != null)
       "parts": this.parts?.map((item) => item.toJson()).toList(),
     if (this.pausedOn != null) "pausedOn": this.pausedOn,
@@ -270,6 +288,7 @@ class GoalProgress {
     if (this.sectionId != null) "sectionId": this.sectionId,
     if (this.severity != null) "severity": this.severity,
     if (this.showOnToday != null) "showOnToday": this.showOnToday,
+    if (this.source != null) "source": this.source?.toJson(),
     if (this.start != null) "start": this.start,
     if (this.startedOn != null) "startedOn": this.startedOn,
     if (this.status != null) "status": this.status?.toJson(),

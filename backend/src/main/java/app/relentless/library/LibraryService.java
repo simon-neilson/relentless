@@ -195,6 +195,8 @@ public class LibraryService {
                 List.of(),
                 basis,
                 servingNote,
+                // The amount logged is its standard serve (D76).
+                Library.measured(basis, f.quantity(), f.unit()),
                 perUnit(f.kcal(), per, 1),
                 perUnit(f.proteinG(), per, 1),
                 perUnit(f.carbsG(), per, 1),
@@ -232,7 +234,167 @@ public class LibraryService {
         LocalDate day = request.occurredOn() == null ? entries.currentDay(userId) : request.occurredOn();
         EntryInput input =
                 foodEntry(userId, id, request.quantity(), request.unit(), day, request.time(), request.mealSlot());
+        learnServe(food(userId, id), request.quantity(), request.unit());
         return entries.logBound(userId, List.of(input), ChangeMeta.of(ChangeOrigin.FORM, idempotencyKey));
+    }
+
+    /**
+     * A food per 100 g or per 100 ml with no standard serve takes the first amount logged from its
+     * chip as one, so its chip adds serves from then on (D76).
+     */
+    private static void learnServe(FoodItem item, BigDecimal quantity, String unit) {
+        if (item.getServeSize() != null || Library.isServing(unit)) {
+            return;
+        }
+        BigDecimal measured = Library.measured(item.getBasis(), quantity, unit);
+        if (measured != null && measured.signum() > 0 && measured.compareTo(BigDecimal.valueOf(10_000)) <= 0) {
+            item.setServeSize(measured);
+        }
+    }
+
+    /**
+     * Each library food's latest entry on a day, for the chips' counts (FR-FOOD-05, D76). Foods
+     * archived since aren't listed.
+     */
+    @Transactional(readOnly = true)
+    public LibraryApi.FoodsOnDayResponse foodsOnDay(UUID userId, LocalDate date) {
+        rowLevelSecurity.bindUser(userId);
+        LocalDate day = date == null ? entries.currentDay(userId) : date;
+        Map<UUID, FoodItem> listed =
+                foods.listed(userId).stream().collect(Collectors.toMap(FoodItem::getId, f -> f, (a, b) -> a));
+        Map<UUID, EntriesApi.Entry> latest = new LinkedHashMap<>();
+        for (EntriesApi.Entry e : entries.entriesBound(userId, day, day, Set.of(EntryKind.FOOD), false)) {
+            if (e.food() == null
+                    || e.food().foodItemId() == null
+                    || !listed.containsKey(e.food().foodItemId())) {
+                continue;
+            }
+            latest.merge(e.food().foodItemId(), e, (a, b) -> b.createdAt().isAfter(a.createdAt()) ? b : a);
+        }
+        List<LibraryApi.FoodOnDay> out = latest.values().stream()
+                .map(e -> new LibraryApi.FoodOnDay(
+                        e.food().foodItemId(),
+                        e.id(),
+                        serves(listed.get(e.food().foodItemId()), e.food()),
+                        e.food().quantity(),
+                        e.food().unit(),
+                        e.food().kcal()))
+                .toList();
+        return new LibraryApi.FoodsOnDayResponse(day, out);
+    }
+
+    /**
+     * A tap on a food's chip (D76): one serve more on the day's entry of it, or one serve logged
+     * when there's none yet. One entry per food a day, so the day reads "2 × Latte", not two lines.
+     */
+    @Transactional
+    public EntriesApi.ChangeResult tapFood(
+            UUID userId, UUID id, LibraryApi.LogFoodRequest request, String idempotencyKey) {
+        rowLevelSecurity.bindUser(userId);
+        LocalDate day = request.occurredOn() == null ? entries.currentDay(userId) : request.occurredOn();
+        Optional<EntriesApi.Entry> existing = dayEntry(userId, id, day);
+        if (existing.isEmpty()) {
+            return logFood(
+                    userId,
+                    id,
+                    new LibraryApi.LogFoodRequest(day, request.time(), null, null, request.mealSlot()),
+                    idempotencyKey);
+        }
+        FoodItem item = food(userId, id);
+        BigDecimal serves = serves(item, existing.get().food());
+        if (serves == null) {
+            throw Problems.badRequest("That entry isn't in serves. Set how much instead.");
+        }
+        return setEntry(
+                userId,
+                id,
+                existing.get(),
+                serves.add(BigDecimal.ONE),
+                servesUnit(item, existing.get()),
+                idempotencyKey);
+    }
+
+    /**
+     * Sets how much of a food the day holds (D76): its entry that day changed to the amount, in
+     * serves or in its unit, or logged when there's none yet.
+     */
+    @Transactional
+    public EntriesApi.ChangeResult setFoodOnDay(
+            UUID userId, UUID id, LibraryApi.LogFoodRequest request, String idempotencyKey) {
+        rowLevelSecurity.bindUser(userId);
+        if (request.quantity() == null) {
+            throw Problems.badRequest("Say how much.");
+        }
+        LocalDate day = request.occurredOn() == null ? entries.currentDay(userId) : request.occurredOn();
+        Optional<EntriesApi.Entry> existing = dayEntry(userId, id, day);
+        if (existing.isEmpty()) {
+            return logFood(userId, id, request, idempotencyKey);
+        }
+        FoodItem item = food(userId, id);
+        String unit = request.unit() == null || Library.isServing(request.unit())
+                ? servesUnit(item, existing.get())
+                : request.unit();
+        learnServe(item, request.quantity(), request.unit());
+        return setEntry(userId, id, existing.get(), request.quantity(), unit, idempotencyKey);
+    }
+
+    private EntriesApi.ChangeResult setEntry(
+            UUID userId, UUID id, EntriesApi.Entry entry, BigDecimal quantity, String unit, String idempotencyKey) {
+        EntryInput scaled = foodEntry(
+                userId,
+                id,
+                quantity,
+                unit,
+                entry.occurredOn(),
+                entry.time(),
+                entry.food().mealSlot());
+        EntriesApi.EntryPatch patch = new EntriesApi.EntryPatch(
+                null, null, null, scaled.description(), null, null, null, scaled.food(), null, null);
+        return entries.updateBound(
+                userId,
+                Map.of(entry.id(), patch),
+                ChangeMeta.of(ChangeOrigin.FORM, idempotencyKey).withDescription(scaled.description()));
+    }
+
+    /** The day's latest entry logged from a library food. */
+    private Optional<EntriesApi.Entry> dayEntry(UUID userId, UUID id, LocalDate day) {
+        return entries.entriesBound(userId, day, day, Set.of(EntryKind.FOOD), false).stream()
+                .filter(e -> e.food() != null && id.equals(e.food().foodItemId()))
+                .max(Comparator.comparing(EntriesApi.Entry::createdAt));
+    }
+
+    /** The unit serves are set in: "serve" for a food measured by weight or volume, else its count unit. */
+    private static String servesUnit(FoodItem item, EntriesApi.Entry entry) {
+        return switch (item.getBasis()) {
+            case PER_100G, PER_100ML -> "serve";
+            case PER_PIECE, PER_SERVING -> entry.food().unit();
+        };
+    }
+
+    /**
+     * How many serves an entry of a food is: its count for a food per piece or serving, or its
+     * amount over the serve for one measured by weight or volume. Null when it can't be counted so.
+     */
+    static BigDecimal serves(FoodItem item, EntriesApi.FoodFields f) {
+        if (item == null || f == null) {
+            return null;
+        }
+        BigDecimal quantity = f.quantity() == null ? BigDecimal.ONE : f.quantity();
+        return switch (item.getBasis()) {
+            case PER_PIECE, PER_SERVING -> quantity;
+            case PER_100G, PER_100ML -> {
+                if (item.getServeSize() == null || item.getServeSize().signum() <= 0) {
+                    yield null;
+                }
+                try {
+                    BigDecimal measured = Library.measured(item.getBasis(), quantity, f.unit());
+                    yield measured.divide(item.getServeSize(), 2, RoundingMode.HALF_UP)
+                            .stripTrailingZeros();
+                } catch (RuntimeException e) {
+                    yield null;
+                }
+            }
+        };
     }
 
     /**
@@ -246,9 +408,21 @@ public class LibraryService {
         if (item.getArchivedAt() != null) {
             throw Problems.badRequest("That library food is archived.");
         }
+        String description;
+        if (item.getServeSize() != null && (quantity == null || Library.isServing(unit))) {
+            // Standard serves are logged as their weight or volume, so the entry scales and edits
+            // like any other (D76).
+            BigDecimal serves = quantity == null ? BigDecimal.ONE : quantity;
+            description = serves.compareTo(BigDecimal.ONE) == 0
+                    ? item.getName()
+                    : Library.plain(serves) + " × " + item.getName();
+            quantity = serves.multiply(item.getServeSize()).setScale(1, RoundingMode.HALF_UP);
+            unit = servingUnit(item.getBasis());
+        } else {
+            description = describe(item, quantity, unit);
+        }
         BigDecimal factor = Library.factor(item.getBasis(), quantity, unit);
         item.used(clock.instant());
-        String description = describe(item, quantity, unit);
         return new EntryInput(
                 EntryKind.FOOD,
                 day,
@@ -731,6 +905,7 @@ public class LibraryService {
                 List.copyOf(f.getAliases()),
                 f.getBasis(),
                 f.getServingNote(),
+                Library.plain(f.getServeSize()),
                 Library.plain(f.getKcal()),
                 Library.plain(f.getProteinG()),
                 Library.plain(f.getCarbsG()),

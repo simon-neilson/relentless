@@ -1,11 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { json, signedInApi, testClient, type FakeApi, type Handler } from '../../test/fakeApi';
 import { codeLink, lastSessionWords, sortPeople, weekWords, type PersonSummary } from './data';
 import { SharingCard } from './SharingCard';
+import PersonPage from './PersonPage';
+import { PanelProvider } from '../../shell/panel';
 
 // Sharing with a manager on the web (SPEC §4.26). Made-up people and codes.
 
@@ -132,5 +134,61 @@ describe('Sharing', () => {
       categoryIds: ['c1'],
       body: false,
     });
+  });
+});
+
+describe('A person’s page, for their manager', () => {
+  it('shows volumes in the unit they lift in, and keeps the manager’s own label', async () => {
+    server = await signedInApi({
+      'GET /api/v1/people': () => ({
+        people: [{ ...person('Riley', '2026-12-01'), shareId: 'p1', label: 'Tuesday 6am' }],
+        code: null,
+        joined: 1,
+      }),
+      'GET /api/v1/people/p1/sessions': () => ({
+        from: '2026-09-17',
+        to: '2026-12-10',
+        weightUnit: 'LB',
+        sessions: [
+          {
+            id: 's1',
+            day: '2026-12-01',
+            name: 'Push',
+            type: null,
+            startedAt: null,
+            endedAt: null,
+            weekNo: null,
+            volume: 1000,
+            previousVolume: null,
+            bodyweightLeftOut: false,
+          },
+        ],
+      }),
+      'PATCH /api/v1/people/p1': () => json(204, null),
+    });
+    render(
+      <QueryClientProvider client={testClient()}>
+        <MemoryRouter initialEntries={['/people/p1/sessions']}>
+          <PanelProvider>
+            <Routes>
+              <Route path="/people/:shareId/:tab" element={<PersonPage />} />
+            </Routes>
+          </PanelProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+
+    // 1,000 kg is 2,205 lb (FR-TRN-49).
+    expect(await screen.findByText(/1 session · 2,205 lb/)).toBeInTheDocument();
+    expect(screen.getByText(/Tuesday 6am/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Change your label' }));
+    const input = screen.getByRole('textbox', { name: 'Your label' });
+    await user.clear(input);
+    await user.type(input, 'Mornings');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await expect.poll(() => server!.to('PATCH /api/v1/people/p1').length).toBe(1);
+    expect(server!.to('PATCH /api/v1/people/p1')[0]!.body).toEqual({ label: 'Mornings' });
   });
 });

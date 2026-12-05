@@ -2,6 +2,7 @@
 
 import 'person_session_exercise_measures_item.dart';
 import 'person_session_exercise_weight_rule.dart';
+import 'person_session_exercise_weight_unit.dart';
 import 'person_set.dart';
 
 class PersonSessionExercise {
@@ -15,6 +16,7 @@ class PersonSessionExercise {
     this.unit,
     this.volume,
     this.weightRule,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
@@ -46,6 +48,9 @@ class PersonSessionExercise {
     weightRule: json.containsKey("weightRule")
         ? PersonSessionExerciseWeightRule.fromJson(json["weightRule"])
         : null,
+    weightUnit: json.containsKey("weightUnit")
+        ? PersonSessionExerciseWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -70,6 +75,8 @@ class PersonSessionExercise {
 
   final PersonSessionExerciseWeightRule? weightRule;
 
+  final PersonSessionExerciseWeightUnit? weightUnit;
+
   static const _knownKeys = <String>{
     "bodyweightLeftOut",
     "exerciseId",
@@ -80,6 +87,7 @@ class PersonSessionExercise {
     "unit",
     "volume",
     "weightRule",
+    "weightUnit",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -99,5 +107,6 @@ class PersonSessionExercise {
     if (this.unit != null) "unit": this.unit,
     if (this.volume != null) "volume": this.volume,
     if (this.weightRule != null) "weightRule": this.weightRule?.toJson(),
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

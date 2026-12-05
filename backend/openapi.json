@@ -915,6 +915,9 @@
       },
       "AdminNote": {
         "properties": {
+          "actionable": {
+            "type": "boolean"
+          },
           "at": {
             "format": "date-time",
             "type": "string"
@@ -1100,6 +1103,9 @@
       },
       "AdminProblem": {
         "properties": {
+          "actionable": {
+            "type": "boolean"
+          },
           "build": {
             "type": "string"
           },
@@ -1568,6 +1574,57 @@
         "required": [
           "questionId"
         ],
+        "type": "object"
+      },
+      "AppDayTotals": {
+        "properties": {
+          "activeKcal": {
+            "format": "double",
+            "maximum": 50000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "dataOrigin": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "distanceM": {
+            "format": "double",
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "floors": {
+            "format": "double",
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "steps": {
+            "format": "int32",
+            "maximum": 200000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "stepsByHour": {
+            "items": {
+              "format": "int32",
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 24,
+            "minItems": 24,
+            "type": "array"
+          },
+          "totalKcal": {
+            "format": "double",
+            "maximum": 50000,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
         "type": "object"
       },
       "AppleLinkRequest": {
@@ -4077,6 +4134,54 @@
         },
         "type": "object"
       },
+      "CalorieBudget": {
+        "properties": {
+          "basis": {
+            "enum": [
+              "DEFICIT",
+              "INTAKE_LIMIT"
+            ],
+            "type": "string"
+          },
+          "budget": {
+            "format": "double",
+            "type": "number"
+          },
+          "burn": {
+            "format": "double",
+            "type": "number"
+          },
+          "deficit": {
+            "format": "double",
+            "type": "number"
+          },
+          "eaten": {
+            "format": "double",
+            "type": "number"
+          },
+          "left": {
+            "format": "double",
+            "type": "number"
+          },
+          "severity": {
+            "format": "double",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "ON_TRACK",
+              "BEHIND",
+              "OVER"
+            ],
+            "type": "string"
+          },
+          "targetDeficit": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
       "CatalogExerciseItem": {
         "properties": {
           "aliases": {
@@ -5911,6 +6016,10 @@
               "null"
             ]
           },
+          "budget": {
+            "$ref": "#/components/schemas/CalorieBudget",
+            "type": "null"
+          },
           "date": {
             "format": "date",
             "type": "string"
@@ -6286,6 +6395,14 @@
             "maximum": 50000,
             "minimum": 0,
             "type": "number"
+          },
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/AppDayTotals"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
           },
           "asOf": {
             "format": "date-time",
@@ -8131,6 +8248,9 @@
             "format": "int32",
             "type": "integer"
           },
+          "restAfter": {
+            "type": "boolean"
+          },
           "restSeconds": {
             "format": "int32",
             "type": "integer"
@@ -8354,6 +8474,34 @@
         ],
         "type": "object"
       },
+      "FeedingType": {
+        "properties": {
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "health": {
+            "enum": [
+              "OFF",
+              "OK",
+              "WAITING",
+              "NO_DATA",
+              "STALE",
+              "ERROR"
+            ],
+            "type": "string"
+          },
+          "ignored": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "FigureConfidence": {
         "properties": {
           "note": {
@@ -8493,12 +8641,39 @@
             "format": "date-time",
             "type": "string"
           },
+          "heartRateAvg": {
+            "format": "int32",
+            "maximum": 250,
+            "minimum": 20,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "heartRateMax": {
+            "format": "int32",
+            "maximum": 250,
+            "minimum": 20,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "totals": {
             "additionalProperties": {
               "type": "number"
             },
             "type": [
               "object",
+              "null"
+            ]
+          },
+          "wearKcal": {
+            "format": "int32",
+            "maximum": 10000,
+            "minimum": 0,
+            "type": [
+              "integer",
               "null"
             ]
           }
@@ -8689,6 +8864,14 @@
               "null"
             ]
           },
+          "serveSize": {
+            "maximum": 10000,
+            "minimum": 0.1,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "servingNote": {
             "maxLength": 120,
             "minLength": 0,
@@ -8785,6 +8968,12 @@
             ],
             "type": "string"
           },
+          "serveSize": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "servingNote": {
             "type": [
               "string",
@@ -8800,6 +8989,43 @@
           "useCount": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "FoodOnDay": {
+        "properties": {
+          "entryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "foodItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kcal": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "serves": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -8834,6 +9060,21 @@
           "times": {
             "format": "int32",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "FoodsOnDayResponse": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": "string"
+          },
+          "foods": {
+            "items": {
+              "$ref": "#/components/schemas/FoodOnDay"
+            },
+            "type": "array"
           }
         },
         "type": "object"
@@ -9195,6 +9436,9 @@
               "null"
             ]
           },
+          "onDeficit": {
+            "type": "boolean"
+          },
           "parts": {
             "items": {
               "$ref": "#/components/schemas/GoalPart"
@@ -9237,6 +9481,10 @@
           },
           "showOnToday": {
             "type": "boolean"
+          },
+          "source": {
+            "$ref": "#/components/schemas/GoalSource",
+            "type": "null"
           },
           "start": {
             "format": "double",
@@ -9294,6 +9542,29 @@
             "format": "double",
             "type": [
               "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "GoalSource": {
+        "properties": {
+          "hold": {
+            "enum": [
+              "WAITING_FOR_DATA",
+              "PAUSED",
+              "LATE"
+            ],
+            "type": "string"
+          },
+          "metric": {
+            "$ref": "#/components/schemas/MetricStateView"
+          },
+          "since": {
+            "format": "date",
+            "type": [
+              "string",
               "null"
             ]
           }
@@ -10238,6 +10509,18 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "IgnoreMetricRequest": {
+        "properties": {
+          "metric": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric"
+        ],
         "type": "object"
       },
       "IgnoreQuietTypesRequest": {
@@ -11243,6 +11526,24 @@
             "minimum": 0,
             "type": "integer"
           },
+          "heartRateAvg": {
+            "format": "int32",
+            "maximum": 250,
+            "minimum": 20,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "heartRateMax": {
+            "format": "int32",
+            "maximum": 250,
+            "minimum": 20,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -11270,6 +11571,12 @@
             "maximum": 200,
             "minimum": 0,
             "type": "integer"
+          },
+          "restOff": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "restSecondsActual": {
             "format": "int32",
@@ -11334,10 +11641,21 @@
         ],
         "type": "object"
       },
+      "ManagerOnlyRequest": {
+        "properties": {
+          "managerOnly": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "ManagerProfileResponse": {
         "properties": {
           "displayName": {
             "type": "string"
+          },
+          "managerOnly": {
+            "type": "boolean"
           },
           "termsAccepted": {
             "type": "boolean"
@@ -12092,6 +12410,155 @@
               "$ref": "#/components/schemas/MetricNormal"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MetricStateView": {
+        "properties": {
+          "about": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cause": {
+            "enum": [
+              "NEVER",
+              "SWITCHED_OFF",
+              "STOPPED",
+              "PHONE_NOT_SYNCED",
+              "READ_FAILED",
+              "NOT_ALLOWED",
+              "NOT_LOGGED",
+              "GONE",
+              "NOT_IN_USE",
+              "INPUTS",
+              "IGNORED",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "hiddenOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "key": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "lastApp": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastDevice": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lateOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logged": {
+            "type": "boolean"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "notTracked": {
+            "type": "boolean"
+          },
+          "plausibleMax": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "plausibleMin": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "state": {
+            "enum": [
+              "COMING_IN",
+              "LATE",
+              "NO_SOURCE",
+              "IGNORED"
+            ],
+            "type": "string"
+          },
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/FeedingType"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "MetricStates": {
+        "properties": {
+          "hub": {
+            "$ref": "#/components/schemas/SyncHub"
+          },
+          "lastSyncedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/MetricStateView"
+            },
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "type": "string"
           }
         },
         "type": "object"
@@ -13603,6 +14070,14 @@
         },
         "type": "object"
       },
+      "NotTrackedRequest": {
+        "properties": {
+          "notTracked": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "Nutrition": {
         "properties": {
           "alcoholStd": {
@@ -14243,6 +14718,16 @@
               "null"
             ]
           },
+          "enteredAmount": {
+            "type": "number"
+          },
+          "enteredUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          },
           "loadCounted": {
             "type": [
               "number",
@@ -14370,6 +14855,13 @@
               "BASE_PLUS"
             ],
             "type": "string"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -14411,6 +14903,13 @@
           "sets": {
             "format": "int32",
             "type": "integer"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -14706,6 +15205,16 @@
         },
         "type": "object"
       },
+      "PersonLabelRequest": {
+        "properties": {
+          "label": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PersonLastSession": {
         "properties": {
           "day": {
@@ -14845,6 +15354,13 @@
               "$ref": "#/components/schemas/PersonWeekCount"
             },
             "type": "array"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -14887,6 +15403,13 @@
           "weeks": {
             "format": "int32",
             "type": "integer"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -15022,6 +15545,16 @@
       },
       "PersonPlanSet": {
         "properties": {
+          "enteredAmount": {
+            "type": "number"
+          },
+          "enteredUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
+          },
           "kind": {
             "enum": [
               "WARMUP",
@@ -15143,6 +15676,13 @@
           },
           "value": {
             "type": "number"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -15197,6 +15737,13 @@
           },
           "session": {
             "$ref": "#/components/schemas/PersonSessionItem"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -15260,6 +15807,13 @@
               "BODYWEIGHT_MINUS",
               "BODYWEIGHT_PLUS",
               "BASE_PLUS"
+            ],
+            "type": "string"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
             ],
             "type": "string"
           }
@@ -15339,6 +15893,13 @@
           "to": {
             "format": "date",
             "type": "string"
+          },
+          "weightUnit": {
+            "enum": [
+              "KG",
+              "LB"
+            ],
+            "type": "string"
           }
         },
         "type": "object"
@@ -15362,6 +15923,23 @@
             "format": "int32",
             "type": [
               "integer",
+              "null"
+            ]
+          },
+          "enteredAmount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "enteredUnit": {
+            "enum": [
+              "KG",
+              "LB",
+              null
+            ],
+            "type": [
+              "string",
               "null"
             ]
           },
@@ -15409,6 +15987,12 @@
         "properties": {
           "endedAt": {
             "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
             "type": [
               "string",
               "null"
@@ -18332,6 +18916,20 @@
               "null"
             ]
           },
+          "heartRateAvg": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "heartRateMax": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "id": {
             "format": "uuid",
             "type": [
@@ -18376,6 +18974,9 @@
               "integer",
               "null"
             ]
+          },
+          "restOff": {
+            "type": "boolean"
           },
           "restSeconds": {
             "format": "int32",
@@ -18427,8 +19028,37 @@
       },
       "SettingValue": {
         "properties": {
+          "also": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "category": {
+            "enum": [
+              "DETAILS",
+              "COACH",
+              "NOTIFICATIONS",
+              "TRAINING",
+              "DEVICES",
+              "PRIVACY",
+              "MONEY",
+              "HELP"
+            ],
+            "type": "string"
+          },
           "choices": {
             "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "clients": {
+            "items": {
+              "enum": [
+                "PHONE",
+                "WEB"
+              ],
               "type": "string"
             },
             "type": "array"
@@ -18439,7 +19069,21 @@
           "description": {
             "type": "string"
           },
+          "home": {
+            "description": "The anchor of a client screen's own control for it; null when it's listed under More on its category's page (FR-SET-09)",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "key": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "EVERYDAY",
+              "ADVANCED"
+            ],
             "type": "string"
           },
           "max": {
@@ -18459,6 +19103,9 @@
           },
           "overridden": {
             "type": "boolean"
+          },
+          "title": {
+            "type": "string"
           },
           "type": {
             "enum": [
@@ -19643,6 +20290,20 @@
             "$ref": "#/components/schemas/SessionHeadline",
             "type": "null"
           },
+          "heartRateAvg": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "heartRateMax": {
+            "format": "int32",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "kcalSource": {
             "enum": [
               "WATCH",
@@ -20031,6 +20692,9 @@
       },
       "TargetView": {
         "properties": {
+          "byDefault": {
+            "type": "boolean"
+          },
           "comparator": {
             "type": "string"
           },
@@ -20119,6 +20783,9 @@
             "minimum": 1,
             "type": "integer"
           },
+          "restAfter": {
+            "type": "boolean"
+          },
           "restSeconds": {
             "format": "int32",
             "maximum": 900,
@@ -20193,6 +20860,9 @@
           "repMin": {
             "format": "int32",
             "type": "integer"
+          },
+          "restAfter": {
+            "type": "boolean"
           },
           "restIsDefault": {
             "type": "boolean"
@@ -20381,13 +21051,22 @@
               "GOAL_DATE_PASSED",
               "MILESTONE_PASSED",
               "DRAFT",
-              "COACH_QUESTION"
+              "COACH_QUESTION",
+              "GOAL_TO_CONFIRM"
             ],
             "type": "string"
+          },
+          "replaces": {
+            "$ref": "#/components/schemas/Target",
+            "type": "null"
           },
           "since": {
             "format": "date",
             "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Target",
+            "type": "null"
           },
           "title": {
             "type": [
@@ -20750,6 +21429,12 @@
           "lastArrivedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -29297,6 +29982,38 @@
         ]
       }
     },
+    "/api/v1/library/foods/day": {
+      "get": {
+        "operationId": "getLibraryFoodsOnDay",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodsOnDayResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Each library food's latest entry on a day, for its chip's count (D76)",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
     "/api/v1/library/foods/from-entry/{entryId}": {
       "post": {
         "operationId": "saveLibraryFoodFromEntry",
@@ -29402,6 +30119,56 @@
         ]
       }
     },
+    "/api/v1/library/foods/{id}/day": {
+      "put": {
+        "operationId": "setLibraryFoodOnDay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogFoodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryChangeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Set how much of a food the day holds, in serves or its unit; logs it when there's none (D76)",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
     "/api/v1/library/foods/{id}/log": {
       "post": {
         "operationId": "logLibraryFood",
@@ -29447,6 +30214,56 @@
           }
         },
         "summary": "Log a library food, with no AI call",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/api/v1/library/foods/{id}/tap": {
+      "post": {
+        "operationId": "tapLibraryFood",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogFoodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryChangeResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A tap on a food's chip: one serve more on the day's entry of it, or one serve logged (D76)",
         "tags": [
           "Library"
         ]
@@ -30145,6 +30962,38 @@
         ]
       }
     },
+    "/api/v1/me/manager/only": {
+      "put": {
+        "description": "true skips your own health consents and setup and opens on People (FR-SHR-01).",
+        "operationId": "setManagerOnly",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManagerOnlyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagerProfileResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Use Relentless only for the people you look after, or for yourself too",
+        "tags": [
+          "People"
+        ]
+      }
+    },
     "/api/v1/me/manager/terms": {
       "post": {
         "description": "At their current version, before making a code (FR-SHR-11).",
@@ -30673,6 +31522,167 @@
         "summary": "Every version of a type's definition",
         "tags": [
           "Measurement types"
+        ]
+      }
+    },
+    "/api/v1/metrics/ignored": {
+      "post": {
+        "operationId": "ignoreMetric",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IgnoreMetricRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricStateView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Ignore a late metric until newer data of it arrives (FR-MET-04)",
+        "tags": [
+          "Metric states"
+        ]
+      }
+    },
+    "/api/v1/metrics/ignored/{metric}": {
+      "delete": {
+        "operationId": "stopIgnoringMetric",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "metric",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricStateView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Stop ignoring a metric",
+        "tags": [
+          "Metric states"
+        ]
+      }
+    },
+    "/api/v1/metrics/key": {
+      "get": {
+        "description": "The source map's key metrics, then any other metric an active goal measures.",
+        "operationId": "getKeyMetrics",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricStates"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "The person's key metrics and what's coming in (FR-MET-05)",
+        "tags": [
+          "Metric states"
+        ]
+      }
+    },
+    "/api/v1/metrics/states": {
+      "get": {
+        "description": "A metric with no source isn't shown or used; a late one is shown with the (!) (FR-MET-02). Metrics the stats service doesn't know are left out. At most 80 are checked.",
+        "operationId": "getMetricStates",
+        "parameters": [
+          {
+            "description": "Such as sleep.duration, measurement.waist or activity.steps",
+            "in": "query",
+            "name": "metrics",
+            "required": true,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricStates"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Each metric's state: coming in, late, no source or ignored",
+        "tags": [
+          "Metric states"
+        ]
+      }
+    },
+    "/api/v1/metrics/{metric}/not-tracked": {
+      "put": {
+        "operationId": "setMetricNotTracked",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "metric",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotTrackedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricStateView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Mark a key metric I don't track this, or put it back (FR-MET-05)",
+        "tags": [
+          "Metric states"
         ]
       }
     },
@@ -32145,6 +33155,40 @@
           }
         },
         "summary": "Stop following someone",
+        "tags": [
+          "People"
+        ]
+      },
+      "patch": {
+        "description": "Only you see it; blank clears it. 404 unless they share with you now.",
+        "operationId": "labelPerson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shareId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonLabelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "summary": "Your own label for someone",
         "tags": [
           "People"
         ]
@@ -35469,6 +36513,10 @@
     {
       "description": "What you measure, and exactly how (FR-MEAS-01, FR-MEAS-04, FR-MEAS-05)",
       "name": "Measurement types"
+    },
+    {
+      "description": "Where each metric comes from and whether it's arriving (SPEC §4.28)",
+      "name": "Metric states"
     },
     {
       "description": "Money accounts, records, categories and the month's figures (SPEC §4.25)",

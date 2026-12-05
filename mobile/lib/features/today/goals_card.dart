@@ -22,6 +22,7 @@ import '../stats/stats_format.dart';
 import 'goal_hero.dart';
 import 'goals_data.dart';
 import 'milestones.dart';
+import '../stats/metric_states.dart';
 
 /// Your goals on Today (FR-GOAL-05): the goal hero with the ring, the count
 /// and Today's line, then one row per goal, in your order, each with its
@@ -66,10 +67,6 @@ class GoalsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final section = goals
-        .map((g) => g.sectionId)
-        .whereType<String>()
-        .firstOrNull;
     final card = GlassCard(
       child: Column(
         key: const ValueKey('goalsCard'),
@@ -79,7 +76,7 @@ class GoalsCard extends StatelessWidget {
             children: [
               SectionLabel(l10n.goalsTitle),
               const Spacer(),
-              if (section != null)
+              if (goals.isNotEmpty)
                 IconButton(
                   key: const ValueKey('editGoals'),
                   tooltip: l10n.goalsEdit,
@@ -88,8 +85,9 @@ class GoalsCard extends StatelessWidget {
                     size: 16,
                     color: TokenColors.textMuted,
                   ),
-                  onPressed: () =>
-                      context.push(AppRoutes.coachSection(section)),
+                  // Goals can live in any of Your coach's sections, so the
+                  // pencil opens them all.
+                  onPressed: () => context.push(AppRoutes.yourCoach),
                 ),
             ],
           ),
@@ -178,17 +176,28 @@ Color goalStatusColour(GoalProgressStatus? status, num? severity) =>
       _ => TokenColors.textMuted,
     };
 
-String goalStatusLabel(AppLocalizations l10n, GoalProgressStatus? status) =>
-    switch (status) {
-      GoalProgressStatus.done => l10n.goalStatusDone,
-      GoalProgressStatus.onTrack => l10n.goalStatusOnTrack,
-      GoalProgressStatus.behind => l10n.goalStatusBehind,
-      GoalProgressStatus.offTrack => l10n.goalStatusOffTrack,
-      GoalProgressStatus.toGo => l10n.goalStatusToGo,
-      GoalProgressStatus.tooEarly => l10n.goalStatusTooEarly,
-      GoalProgressStatus.paused => l10n.goalStatusPaused,
-      GoalProgressStatus.noData || null => l10n.goalStatusNoData,
-    };
+/// A goal's status in a word. A goal waiting for its metric's first data
+/// says so rather than No data (FR-MET-07), and one judged on the day's
+/// deficit while weigh-ins are few says so too (FR-GOAL-04, D75).
+String goalStatusLabel(
+  AppLocalizations l10n,
+  GoalProgressStatus? status, {
+  GoalProgressSource? source,
+  bool onDeficit = false,
+}) => source?.hold == GoalProgressSourceHold.waitingForData
+    ? l10n.goalStatusWaiting
+    : onDeficit
+    ? l10n.goalStatusOnDeficit(goalStatusLabel(l10n, status))
+    : switch (status) {
+        GoalProgressStatus.done => l10n.goalStatusDone,
+        GoalProgressStatus.onTrack => l10n.goalStatusOnTrack,
+        GoalProgressStatus.behind => l10n.goalStatusBehind,
+        GoalProgressStatus.offTrack => l10n.goalStatusOffTrack,
+        GoalProgressStatus.toGo => l10n.goalStatusToGo,
+        GoalProgressStatus.tooEarly => l10n.goalStatusTooEarly,
+        GoalProgressStatus.paused => l10n.goalStatusPaused,
+        GoalProgressStatus.noData || null => l10n.goalStatusNoData,
+      };
 
 /// A goal's figure: whole numbers for counts and grams, one decimal place
 /// for kg, cm and the rest.
@@ -233,6 +242,15 @@ String goalFigure(AppLocalizations l10n, GoalProgress goal) {
     return goal.status == GoalProgressStatus.offTrack
         ? l10n.goalHabitMissed
         : l10n.goalHabitNotYet;
+  }
+  // Held by its metric's source (FR-MET-07).
+  if (goal.source case GoalProgressSource(:final hold?, metric: final view?)) {
+    if (hold == GoalProgressSourceHold.waitingForData) {
+      return l10n.goalFigureWaiting(metricNoSourceLine(l10n, view));
+    }
+    if (hold == GoalProgressSourceHold.paused) {
+      return l10n.goalFigureSourcePaused(view.label ?? view.metric ?? '');
+    }
   }
   if (goal.status == GoalProgressStatus.paused) return l10n.goalFigurePaused;
   final metric = goal.metric;
@@ -424,9 +442,29 @@ class _GoalRowState extends ConsumerState<GoalRow> {
           Row(
             children: [
               _StatusPill(
-                label: goalStatusLabel(l10n, goal.status),
+                label: goalStatusLabel(
+                  l10n,
+                  goal.status,
+                  source: goal.source,
+                  onDeficit: goal.onDeficit ?? false,
+                ),
                 colour: colour,
               ),
+              if (goal.source case GoalProgressSource(
+                hold: GoalProgressSourceHold.late2,
+                metric: final view?,
+              )) ...[
+                const SizedBox(width: TokenSpace.s8),
+                MetricLateBadge(
+                  key: ValueKey('goalLate-${goal.id}'),
+                  size: 18,
+                  onTap: () => showMetricStateSheet(
+                    context,
+                    view,
+                    hub: ref.read(metricHubProvider),
+                  ),
+                ),
+              ],
               const Spacer(),
               if (goal.cadence == GoalProgressCadence.daily ||
                   goal.cadence == GoalProgressCadence.weekly)
@@ -455,7 +493,12 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                 expanded: _open,
                 label: [
                   name,
-                  goalStatusLabel(l10n, goal.status),
+                  goalStatusLabel(
+                    l10n,
+                    goal.status,
+                    source: goal.source,
+                    onDeficit: goal.onDeficit ?? false,
+                  ),
                   ?milestoneLead(l10n, goal),
                   figure,
                 ].join(', '),

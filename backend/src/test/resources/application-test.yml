@@ -1,4 +1,8 @@
 relentless:
+  context:
+    # Suggesting targets after a save runs in the background, where it would race a test's own
+    # scripted answers; tests call TargetService.proposeAfterSave themselves (D78).
+    suggest-targets-on-save: false
   sharing:
     enabled: true
   money:
@@ -28,6 +32,10 @@ relentless:
       # Every MockMvc request comes from 127.0.0.1, so the per-address limit is covered by
       # FailedAttemptLimiterTest instead.
       max-failures-per-address: 10000
+  investigation:
+    # The investigator routes are open in tests with this made-up key (FR-ADM-19); no pokes, since
+    # there's no task to poke.
+    investigator-key: not-a-secret-not-a-secret-not-a-secret
   calendar-feeds:
     # A fake calendar on this machine may be read over http (SPEC FR-SRC-08). Prod refuses to start
     # with allow-local-addresses.
@@ -43,6 +51,10 @@ relentless:
       seal-values: true
       # Each test context would otherwise go through every account so far as it starts.
       sweep-on-start: false
+  # Cold storage in memory; tests run the move themselves (D68).
+  cold:
+    memory: true
+    sweep-on-start: false
   training:
     # Between batches that estimate nothing, so a paused coach stops the server's run quickly.
     burns-pause: PT0.1S

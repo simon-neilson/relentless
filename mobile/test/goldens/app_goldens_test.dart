@@ -341,6 +341,8 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Privacy & security'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Data & privacy'));
     await tester.pumpAndSettle();
 
@@ -369,7 +371,9 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Your coach'));
+    await tester.tap(find.text('Coach & AI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
 
     await expectLater(
@@ -397,7 +401,9 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Your coach'));
+    await tester.tap(find.text('Coach & AI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Goals & phases'));
     await tester.pumpAndSettle();
@@ -424,7 +430,9 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Your coach'));
+    await tester.tap(find.text('Coach & AI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Goals & phases'));
     await tester.pumpAndSettle();
@@ -450,7 +458,9 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Your coach'));
+    await tester.tap(find.text('Coach & AI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Health & medical'));
     await tester.pumpAndSettle();
@@ -486,7 +496,9 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Your coach'));
+    await tester.tap(find.text('Coach & AI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Goals & phases'));
     await tester.pumpAndSettle();
@@ -632,6 +644,7 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
+    await tester.tapText('Help & advanced');
     await tester.tapText('Health Connect probe');
     await tester.tap(find.text('Ask for access and run'));
     await tester.pumpAndSettle();

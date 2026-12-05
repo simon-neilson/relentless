@@ -42,12 +42,18 @@ public class ProblemReports {
     private final EntityManager entityManager;
     private final RowLevelSecurity rowLevelSecurity;
     private final ServerSealer sealer;
+    private final InvestigationPoke investigation;
     private final SecureRandom random = new SecureRandom();
 
-    ProblemReports(EntityManager entityManager, RowLevelSecurity rowLevelSecurity, ServerSealer sealer) {
+    ProblemReports(
+            EntityManager entityManager,
+            RowLevelSecurity rowLevelSecurity,
+            ServerSealer sealer,
+            InvestigationPoke investigation) {
         this.entityManager = entityManager;
         this.rowLevelSecurity = rowLevelSecurity;
         this.sealer = sealer;
+        this.investigation = investigation;
     }
 
     /** A batch from an app. {@code client} is the request's client: android, ios, web or other. */
@@ -74,6 +80,18 @@ public class ProblemReports {
         rowLevelSecurity.bindUser(userId);
         String detail = ProblemText.method(method) + " " + ProblemText.route(route) + " · " + status;
         upsert(userId, "server", "server", "", ProblemText.route(function), detail, "", 1);
+    }
+
+    /**
+     * A coach or log turn that ended with no reply because its AI call failed, counted against
+     * the task. {@code cause} is the kind of failure and the API's error type, never request or
+     * answer text. Called from the turn, so it never throws.
+     */
+    @Transactional
+    public void recordTurnFailure(UUID userId, String task, String cause) {
+        rowLevelSecurity.bindUser(userId);
+        String detail = "AI turn failed · " + ProblemText.detail(cause);
+        upsert(userId, "server", "server", "", ProblemText.route("ai/" + task), detail, "", 1);
     }
 
     /**
@@ -105,6 +123,7 @@ public class ProblemReports {
                         "screenshot", picture == null ? null : sealer.sealBytes(userId, SCREENSHOT_PURPOSE, picture))
                 .setParameter("ref", picture == null ? null : ref())
                 .executeUpdate();
+        investigation.noteSent();
     }
 
     /** Opens a note's screenshot for the admin console or the person's own export: a JPEG. */
@@ -136,8 +155,9 @@ public class ProblemReports {
             String detail,
             String stack,
             int count) {
-        entityManager
+        Object inserted = entityManager
                 .createNativeQuery("""
+                        with saved as (
                         insert into problem_report
                             (user_id, day, fingerprint, kind, client, build, screen, detail, stack, count)
                         values (:userId,
@@ -148,6 +168,8 @@ public class ProblemReports {
                             last_at = now(),
                             build = excluded.build,
                             stack = excluded.stack
+                        returning (xmax = 0) as inserted)
+                        select inserted from saved
                         """)
                 .setParameter("userId", userId)
                 .setParameter("fingerprint", fingerprint(kind, client, screen, detail, stack))
@@ -158,7 +180,11 @@ public class ProblemReports {
                 .setParameter("detail", detail)
                 .setParameter("stack", stack)
                 .setParameter("count", count)
-                .executeUpdate();
+                .getSingleResult();
+        // The first time today this person met this problem: an investigation may want it (FR-ADM-19).
+        if (Boolean.TRUE.equals(inserted)) {
+            investigation.problemSeen(kind);
+        }
     }
 
     /** A failed request's method, route and status, then the error's message. */

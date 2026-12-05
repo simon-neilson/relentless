@@ -78,6 +78,14 @@ class WorkoutOverview {
         return recorded != null ? recorded : before;
     }
 
+    /**
+     * Whether an exercise's sets start with the Rest tick on (FR-TRN-10): the block's "Rest after
+     * each set", and in a superset only for the group's last exercise, so A1 goes straight to B1.
+     */
+    static boolean restsByDefault(WorkoutExercise we) {
+        return we.isRestAfter() && !we.isSupersetWithNext();
+    }
+
     WorkoutApi.WorkoutView view(UUID userId, WorkoutSession session) {
         Inputs in = inputs(userId, session);
         Tally tally = new Tally();
@@ -247,10 +255,14 @@ class WorkoutOverview {
             List<WorkoutApi.SetView> rows = new ArrayList<>();
             // Set 1 rests for the planned rest; each later set as long as the set before it.
             int rest = we.getRestSeconds();
+            // The Rest tick likewise: as logged, else as the set before, else the default (FR-TRN-10).
+            boolean restDefault = restsByDefault(we);
+            boolean off = !restDefault;
             for (int n = 1; n <= slots; n++) {
                 SetEntry s = logged(n);
                 rest = restAfter(s == null ? null : s.getRestSecondsActual(), rest);
-                rows.add(row(n, s, rest));
+                off = s == null ? off : s.isRestOff();
+                rows.add(row(n, s, rest, off));
             }
             int counted = (int) mine.stream().filter(e -> e.getKind().counts()).count();
             // Warm-ups planned before the working sets aren't sets to beat (FR-TRN-20).
@@ -292,7 +304,8 @@ class WorkoutOverview {
                     unit,
                     exercise.getNotes(),
                     exercise.barLoadIn(unit),
-                    we.getWarmupSets());
+                    we.getWarmupSets(),
+                    restDefault);
         }
 
         private SetEntry logged(int setNo) {
@@ -300,7 +313,7 @@ class WorkoutOverview {
         }
 
         /** Set {@code n}: what was logged, if anything, beside last time's counterpart and the suggestion. */
-        private WorkoutApi.SetView row(int n, SetEntry s, int rest) {
+        private WorkoutApi.SetView row(int n, SetEntry s, int rest, boolean restOff) {
             // A set still to do is a warm-up when it's one planned before the working sets.
             boolean warm = s != null ? !s.getKind().counts() : n <= we.getWarmupSets();
             SetEntry counterpart = warm || working >= lastWorking.size() ? null : lastWorking.get(working);
@@ -330,6 +343,7 @@ class WorkoutOverview {
                     s,
                     warm ? SetKind.WARMUP : null,
                     rest,
+                    restOff,
                     counterpart == null ? null : lastSet(working, counterpart),
                     change,
                     suggestion,
@@ -342,6 +356,7 @@ class WorkoutOverview {
                 SetEntry s,
                 SetKind planned,
                 int rest,
+                boolean restOff,
                 WorkoutApi.LastSet last,
                 BigDecimal change,
                 Progression.Suggestion suggestion,
@@ -356,7 +371,7 @@ class WorkoutOverview {
             if (s == null) {
                 return new WorkoutApi.SetView(
                         n, null, false, planned, null, null, null, null, null, "", null, rest, last, change, suggested,
-                        null, null, null, null, null, null);
+                        null, null, null, null, null, null, null, null, restOff);
             }
             return new WorkoutApi.SetView(
                     n,
@@ -379,7 +394,10 @@ class WorkoutOverview {
                     s.getCount(),
                     s.getValue(),
                     s.enteredAmountOrNull(),
-                    s.loadEnteredOrNull() == null ? null : s.getEnteredUnit());
+                    s.loadEnteredOrNull() == null ? null : s.getEnteredUnit(),
+                    s.getHeartRateAvg(),
+                    s.getHeartRateMax(),
+                    restOff);
         }
 
         /**
@@ -479,7 +497,9 @@ class WorkoutOverview {
                 completesBlock(userId, session),
                 new WorkoutApi.SetTotals(
                         quantities.seconds(), TrainingMaths.kg(quantities.meters()), quantities.count()),
-                headline(userId, session, type, logged, minutes, comparable));
+                headline(userId, session, type, logged, minutes, comparable),
+                session.getHeartRateAvg(),
+                session.getHeartRateMax());
     }
 
     /** Each exercise's volume beside last time's, an exercise done twice counted once. */

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../api/api_problem.dart';
@@ -17,31 +16,12 @@ import 'set_plans.dart';
 import 'session_prompts.dart';
 import 'set_quantities.dart';
 import 'training_ids.dart';
+import 'training_op.dart';
+import 'training_outbox.dart';
+import 'live_draft.dart';
 import 'training_providers.dart';
 import 'weight_rules.dart';
 import 'weight_units.dart';
-
-/// A change to the session still to reach the server: replayed in order.
-/// Every one carries ids made on the phone, so replaying it twice is harmless.
-class TrainingOp {
-  const TrainingOp(this.method, this.path, this.body);
-
-  factory TrainingOp.fromJson(Map<String, Object?> json) => TrainingOp(
-    json['method']! as String,
-    json['path']! as String,
-    json['body'] as Map<String, Object?>?,
-  );
-
-  final String method;
-  final String path;
-  final Map<String, Object?>? body;
-
-  Map<String, Object?> toJson() => {
-    'method': method,
-    'path': path,
-    'body': body,
-  };
-}
 
 /// The session under way, as the live screen shows it.
 class LiveSessionState {
@@ -59,6 +39,7 @@ class LiveSessionState {
     this.draftCount,
     this.draftValue,
     this.draftRest,
+    this.draftRestOff = false,
     this.restTouched = false,
     this.touched = false,
     this.draftKind = 'WORKING',
@@ -101,6 +82,10 @@ class LiveSessionState {
   /// The rest after the current set, in seconds (FR-TRN-27): what was used
   /// after that set last time until changed.
   final int? draftRest;
+
+  /// The open set's Rest tick is off: no timer after it, and no rest
+  /// recorded (FR-TRN-10). From its row until changed.
+  final bool draftRestOff;
 
   /// The rest was changed by hand, so a refresh from the server keeps it.
   final bool restTouched;
@@ -166,6 +151,7 @@ class LiveSessionState {
     int? draftCount,
     num? draftValue,
     int? draftRest,
+    bool? draftRestOff,
     bool? restTouched,
     bool? touched,
     String? draftKind,
@@ -204,6 +190,7 @@ class LiveSessionState {
         ? null
         : draftValue ?? (newQuantities ? null : this.draftValue),
     draftRest: clearDraft ? null : draftRest ?? this.draftRest,
+    draftRestOff: draftRestOff ?? this.draftRestOff,
     restTouched: restTouched ?? this.restTouched,
     touched: touched ?? this.touched,
     draftKind: draftKind ?? this.draftKind,
@@ -222,9 +209,16 @@ class RestCue {
     required this.nextLabel,
     required this.exerciseName,
     this.setId,
+    this.nextSetNo,
+    this.nextFigures,
   });
 
   final int seconds;
+
+  /// The number of the set now open, and its target as "78.2 × 6" for a
+  /// set of weight and reps, for "Rest over" (FR-TRN-10).
+  final int? nextSetNo;
+  final String? nextFigures;
 
   /// The set just done, whose rest this is: changing the timer changes it.
   final String? setId;
@@ -245,6 +239,14 @@ final liveSessionProvider =
 class LiveSessionController extends Notifier<LiveSessionState> {
   Future<void>? _flushing;
 
+  /// Why a session can't be opened or finished: the server hasn't got it,
+  /// so it has gone from the phone too.
+  static const gone = ApiProblem(
+    kind: ApiProblemKind.refused,
+    status: 404,
+    reason: 'SESSION_GONE',
+  );
+
   @override
   LiveSessionState build() {
     final store = ref.read(deviceStoreProvider);
@@ -258,13 +260,13 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       pending: outbox.length,
       plans: _storedPlans(view?['id'] as String?),
     );
-    return _withDraft(initial);
+    return withDraft(initial);
   }
 
   /// Opens a session: the copy on the phone straight away, then the server's.
   Future<void> open(String workoutId) async {
     if (state.view?['id'] != workoutId) {
-      state = _withDraft(
+      state = withDraft(
         LiveSessionState(view: null, pending: _outbox().length),
       );
     }
@@ -280,6 +282,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       _show(fresh.toJson(), keepPlace: state.view?['id'] == workoutId);
     } on Object catch (error) {
       final problem = ApiProblem.from(error);
+      if (problem.notFound) {
+        // Discarded or removed elsewhere, or it never reached the server:
+        // the phone lets it go rather than offer it for ever.
+        _gone(workoutId, error: gone);
+        return;
+      }
       state = state.copyWith(
         error: problem,
         offline: problem.kind == ApiProblemKind.offline,
@@ -289,11 +297,17 @@ class LiveSessionController extends Notifier<LiveSessionState> {
 
   /// Starts a session from a template (FR-TRN-07). With no connection it
   /// starts from the preview kept on the phone, and the start reaches the
-  /// server with everything after it (FR-TRN-15).
-  Future<String> start(String sessionTemplateId, {int? weekNo}) async {
+  /// server with everything after it (FR-TRN-15). A session started on the
+  /// watch brings its own id, [withId], so asking twice starts it once
+  /// (SPEC §8.9).
+  Future<String> start(
+    String sessionTemplateId, {
+    int? weekNo,
+    String? withId,
+  }) async {
     final store = ref.read(deviceStoreProvider);
     final preview = TrainingCache.preview(store, sessionTemplateId, weekNo);
-    final id = TrainingIds.next();
+    final id = withId ?? TrainingIds.next();
     final exerciseIds = preview == null
         ? null
         : [for (final _ in preview['exercises']! as List) TrainingIds.next()];
@@ -311,26 +325,33 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       _show(view.toJson(), keepPlace: false);
       return view.id!;
     } on Object catch (error) {
+      // No connection or trouble on the server: it starts on the phone and
+      // the start goes with what follows (D80).
       if (preview == null ||
-          ApiProblem.from(error).kind != ApiProblemKind.offline) {
+          ApiProblem.from(error).queued != QueuedAnswer.retry) {
         rethrow;
       }
     }
-    final startedAt = ref.read(clockProvider)().toUtc().toIso8601String();
+    final startedAt = ref.read(clockProvider)().toUtc();
     final view = (jsonDecode(jsonEncode(preview)) as Map)
         .cast<String, Object?>();
     view['id'] = id;
-    view['startedAt'] = startedAt;
+    view['startedAt'] = startedAt.toIso8601String();
     view['status'] = 'ACTIVE';
     final exercises = (view['exercises']! as List).cast<Map<String, Object?>>();
     for (var i = 0; i < exercises.length; i++) {
       exercises[i]['id'] = exerciseIds![i];
     }
     _enqueue(
-      TrainingOp('POST', '/api/v1/workouts', {
-        ...request.toJson(),
-        'startedAt': startedAt,
-      }),
+      TrainingOp.start(
+        StartWorkoutRequest(
+          id: request.id,
+          sessionTemplateId: request.sessionTemplateId,
+          weekNo: request.weekNo,
+          exerciseIds: request.exerciseIds,
+          startedAt: startedAt,
+        ),
+      ),
     );
     _show(view, keepPlace: false);
     await TrainingCache.started(store, id);
@@ -339,9 +360,14 @@ class LiveSessionController extends Notifier<LiveSessionState> {
 
   /// Starts a session with no plan (FR-TRN-28): named [name], with no
   /// exercises until some are added. It needs a connection, since there's
-  /// no preview on the phone to start from.
-  Future<String> startFree(String name, {String? sessionTypeId}) async {
-    final id = TrainingIds.next();
+  /// no preview on the phone to start from. [withId] is the watch's id for
+  /// it, when started there.
+  Future<String> startFree(
+    String name, {
+    String? sessionTypeId,
+    String? withId,
+  }) async {
+    final id = withId ?? TrainingIds.next();
     final view = await ref
         .read(apiProvider)
         .training
@@ -391,12 +417,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     copy['exercises'] = exercises;
     copy['setsPlanned'] = (copy['setsPlanned'] as int? ?? 0) + sets;
     _enqueue(
-      TrainingOp('POST', '/api/v1/workouts/${view['id']}/exercises', {
-        'id': entryId,
-        'exerciseId': exerciseId,
-      }),
+      TrainingOp.addExercise(
+        view['id']! as String,
+        AddWorkoutExerciseRequest(id: entryId, exerciseId: exerciseId),
+      ),
     );
-    state = _withDraft(
+    state = withDraft(
       state.copyWith(view: copy, exerciseIndex: exercises.length - 1),
     );
     _cache();
@@ -404,13 +430,13 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   }
 
   void selectExercise(int index) {
-    state = _withDraft(state.copyWith(exerciseIndex: index));
+    state = withDraft(state.copyWith(exerciseIndex: index));
   }
 
   void selectSet(int setNo) {
     final e = state.exercise;
     if (e == null) return;
-    state = _withDraft(
+    state = withDraft(
       state.copyWith(currentSets: {...state.currentSets, e.id!: setNo}),
     );
   }
@@ -419,7 +445,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   void goTo(SetPlace place) {
     final exercises = state.workout?.exercises ?? const <ExerciseView>[];
     if (place.exercise < 0 || place.exercise >= exercises.length) return;
-    state = _withDraft(
+    state = withDraft(
       state.copyWith(
         exerciseIndex: place.exercise,
         currentSets: {
@@ -594,8 +620,34 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     );
   }
 
+  /// The open set's Rest tick (FR-TRN-10): off, the set goes straight on
+  /// to the next with no timer. Logging it carries it on to the sets after.
+  void setRestOff(bool off) {
+    state = state.copyWith(draftRestOff: off, restTouched: true);
+  }
+
   static const restStep = 15;
   static const maxRest = 900;
+
+  /// How hard a logged set was, as RPE (FR-TRN-12), given after it: the
+  /// watch asks over the rest that follows it (FR-WATCH-06).
+  void recordEffort(String setId, num rpe) {
+    final view = state.view;
+    if (view == null) return;
+    final copy = jsonDecode(jsonEncode(view)) as Map<String, Object?>;
+    Map<String, Object?>? row;
+    for (final e in (copy['exercises']! as List).cast<Map<String, Object?>>()) {
+      for (final s in (e['sets']! as List).cast<Map<String, Object?>>()) {
+        if (s['id'] == setId) row = s;
+      }
+    }
+    if (row == null || row['done'] != true) return;
+    row['rpe'] = rpe;
+    _enqueue(TrainingOp.updateSet(setId, UpdateSetRequest(rpe: rpe)));
+    state = state.copyWith(view: copy);
+    _cache();
+    unawaited(sync());
+  }
 
   /// The rest timer after a set was changed (−15 s, +15 s): that set's rest
   /// becomes the new length, so next time starts from it (FR-TRN-27).
@@ -615,18 +667,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     row['restSeconds'] = rest;
     // The sets after it follow it (FR-TRN-27).
     OverviewMath.cascadeRests(exercise);
-    final path = '/api/v1/sets/$setId';
-    final outbox = _outbox();
-    // Taps in a row make one change, not one each, unless the last is already
-    // on its way.
-    if (outbox.isNotEmpty &&
-        (_flushing == null || outbox.length > 1) &&
-        outbox.last.method == 'PATCH' &&
-        outbox.last.path == path &&
-        outbox.last.body?.keys.join() == 'restSecondsActual') {
-      _saveOutbox(outbox.sublist(0, outbox.length - 1));
-    }
-    _enqueue(TrainingOp('PATCH', path, {'restSecondsActual': rest}));
+    // Taps in a row make one change, not one each.
+    _replaceOrEnqueue(
+      TrainingOp.updateSet(setId, UpdateSetRequest(restSecondsActual: rest)),
+    );
     var next = state.copyWith(view: copy);
     // The open set's rest follows, unless it was changed by hand.
     if (!next.restTouched) {
@@ -651,16 +695,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   void setNotes(String notes) {
     final view = state.view;
     if (view == null || (view['notes'] ?? '') == notes) return;
-    final path = '/api/v1/workouts/${view['id']}';
-    final outbox = _outbox();
-    if (outbox.isNotEmpty &&
-        (_flushing == null || outbox.length > 1) &&
-        outbox.last.method == 'PATCH' &&
-        outbox.last.path == path &&
-        outbox.last.body?.keys.join() == 'notes') {
-      _saveOutbox(outbox.sublist(0, outbox.length - 1));
-    }
-    _enqueue(TrainingOp('PATCH', path, {'notes': notes}));
+    _replaceOrEnqueue(
+      TrainingOp.updateWorkout(
+        view['id']! as String,
+        UpdateWorkoutRequest(notes: notes),
+      ),
+    );
     state = state.copyWith(view: {...view, 'notes': notes});
     _cache();
     unawaited(sync());
@@ -668,12 +708,20 @@ class LiveSessionController extends Notifier<LiveSessionState> {
 
   /// Logs the current set and moves to the next. Returns what to rest for.
   /// A set logged on the watch brings its own [setId] and time [at], so
-  /// sending it twice logs it once (SPEC §8.9).
-  RestCue? completeSet({num? bodyweight, String? setId, DateTime? at}) {
+  /// sending it twice logs it once (SPEC §8.9), and the heart rate the watch
+  /// measured over it (FR-WATCH-08).
+  RestCue? completeSet({
+    num? bodyweight,
+    String? setId,
+    DateTime? at,
+    int? heartRateAvg,
+    int? heartRateMax,
+  }) {
     final view = state.view;
     final e = state.exercise;
     final setNo = state.currentSetNo;
     final rest = state.draftRest ?? e?.restSeconds ?? 90;
+    final restOff = state.draftRestOff;
     final figures = e == null ? null : _figures(e);
     if (view == null ||
         e == null ||
@@ -703,23 +751,41 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       kind: state.draftKind,
       rpe: state.draftRpe,
       bodyweight: known,
-      rest: rest,
+      // Off keeps the length for when it's back on, and records no rest.
+      rest: restOff ? null : rest,
+      restOff: restOff,
       at: when,
     );
     _enqueue(
-      TrainingOp('POST', '/api/v1/workouts/${view['id']}/sets', {
-        'id': id,
-        'workoutExerciseId': e.id,
-        'setNo': setNo,
-        'kind': state.draftKind,
-        ...figures,
-        'rpe': ?state.draftRpe,
-        'completedAt': when.toUtc().toIso8601String(),
-        'restSecondsActual': rest,
-        if (known != null &&
-            WeightRule.parse(e.weightRule?.value).needsBodyweight)
-          'bodyweightKg': known,
-      }),
+      TrainingOp.logSet(
+        view['id']! as String,
+        LogSetRequest(
+          id: id,
+          workoutExerciseId: e.id!,
+          setNo: setNo,
+          kind: LogSetRequestKind.fromJson(state.draftKind),
+          loadEntered: figures['loadEntered'] as num?,
+          unit: figures['unit'] == null
+              ? null
+              : LogSetRequestUnit.fromJson(figures['unit']),
+          reps: figures['reps'] as int?,
+          durationSeconds: figures['durationSeconds'] as int?,
+          distanceMeters: figures['distanceMeters'] as num?,
+          count: figures['count'] as int?,
+          value: figures['value'] as num?,
+          rpe: state.draftRpe,
+          completedAt: when.toUtc(),
+          restOff: restOff ? true : null,
+          restSecondsActual: restOff ? null : rest,
+          bodyweightKg:
+              known != null &&
+                  WeightRule.parse(e.weightRule?.value).needsBodyweight
+              ? known
+              : null,
+          heartRateAvg: heartRateAvg,
+          heartRateMax: heartRateMax,
+        ),
+      ),
     );
     // Move on: the next set left here, the other exercise of a superset in
     // turn, else the next exercise with a set left (FR-TRN-08).
@@ -749,7 +815,8 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         e.id == state.workout?.exercises?.lastOrNull?.id &&
         setNo >= (e.sets?.length ?? 0);
     return _cue(
-      rest: rest,
+      // The Rest tick off: no timer (FR-TRN-10).
+      rest: restOff ? 0 : rest,
       setId: id,
       fallbackName: e.name ?? '',
       done: lastOfSession,
@@ -768,14 +835,21 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final nextRow = nextExercise?.sets
         ?.where((s) => s.setNo == nextSet)
         .firstOrNull;
+    final open = !done && nextRow != null && nextSet != null;
+    final figures = open && isWeightAndReps(quantitiesOf(nextExercise))
+        ? '${_label(suggestedLoad(nextRow, unitOf(nextExercise)))} × '
+              '${nextRow.suggestion?.reps ?? '–'}'
+        : null;
     return RestCue(
       seconds: rest,
       setId: setId,
       exerciseName: nextExercise?.name ?? fallbackName,
-      nextLabel: done || nextRow == null || nextSet == null
+      nextSetNo: open ? nextSet : null,
+      nextFigures: figures,
+      nextLabel: !open
           ? null
-          : isWeightAndReps(quantitiesOf(nextExercise))
-          ? '$nextSet · ${_label(_suggested(nextRow, unitOf(nextExercise)))} '
+          : figures != null
+          ? '$nextSet · ${_label(suggestedLoad(nextRow, unitOf(nextExercise)))} '
                 '${unitOf(nextExercise).json.toLowerCase()} × '
                 '${nextRow.suggestion?.reps ?? '–'}'
           : '$nextSet',
@@ -848,7 +922,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         x['exerciseId'] == exerciseId ? {...x, 'notes': text} : x,
     ];
     _enqueue(
-      TrainingOp('PATCH', '/api/v1/exercises/$exerciseId', {'notes': text}),
+      TrainingOp.updateLibraryExercise(
+        exerciseId,
+        UpdateExerciseRequest(notes: text),
+      ),
     );
     state = state.copyWith(view: copy);
     _cache();
@@ -868,7 +945,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         x['exerciseId'] == exerciseId ? {...x, 'barLoad': bar} : x,
     ];
     _enqueue(
-      TrainingOp('PATCH', '/api/v1/exercises/$exerciseId', {'barLoad': bar}),
+      TrainingOp.updateLibraryExercise(
+        exerciseId,
+        UpdateExerciseRequest(barLoad: bar),
+      ),
     );
     state = state.copyWith(view: copy);
     _cache();
@@ -911,10 +991,11 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     exercise['warmupSets'] = n;
     OverviewMath.cascadeRests(exercise);
     _enqueue(
-      TrainingOp('PATCH', '/api/v1/workouts/${view['id']}/exercises/$entryId', {
-        'plannedSets': planned,
-        'warmupSets': n,
-      }),
+      TrainingOp.updateExercise(
+        view['id']! as String,
+        entryId,
+        UpdateWorkoutExerciseRequest(plannedSets: planned, warmupSets: n),
+      ),
     );
     var plans = state.plans.shifted(entryId, n);
     for (var i = 0; i < n; i++) {
@@ -926,7 +1007,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       );
     }
     _savePlans(plans);
-    state = _withDraft(
+    state = withDraft(
       state.copyWith(
         view: copy,
         plans: plans,
@@ -978,12 +1059,24 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       at: row.completedAt ?? ref.read(clockProvider)(),
     );
     _enqueue(
-      TrainingOp('PATCH', '/api/v1/sets/$setId', {
-        'kind': state.draftKind,
-        ...figures,
-        if (state.draftRpe case final rpe?) 'rpe': rpe else 'clearRpe': true,
-        'restSecondsActual': ?rest,
-      }),
+      TrainingOp.updateSet(
+        setId,
+        UpdateSetRequest(
+          kind: UpdateSetRequestKind.fromJson(state.draftKind),
+          loadEntered: figures['loadEntered'] as num?,
+          unit: figures['unit'] == null
+              ? null
+              : UpdateSetRequestUnit.fromJson(figures['unit']),
+          reps: figures['reps'] as int?,
+          durationSeconds: figures['durationSeconds'] as int?,
+          distanceMeters: figures['distanceMeters'] as num?,
+          count: figures['count'] as int?,
+          value: figures['value'] as num?,
+          rpe: state.draftRpe,
+          clearRpe: state.draftRpe == null ? true : null,
+          restSecondsActual: rest,
+        ),
+      ),
     );
     final exercises = WorkoutView.fromJson(updated).exercises ?? const [];
     final index = state.exerciseIndex.clamp(0, exercises.length - 1);
@@ -1046,10 +1139,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final exercises = s.workout?.exercises ?? const <ExerciseView>[];
     final currentSets = Map<String, int>.from(s.currentSets)..remove(from);
     if (place == null || place.exercise >= exercises.length) {
-      return _withDraft(s.copyWith(currentSets: currentSets));
+      return withDraft(s.copyWith(currentSets: currentSets));
     }
     currentSets[exercises[place.exercise].id!] = place.setNo;
-    return _withDraft(
+    return withDraft(
       s.copyWith(exerciseIndex: place.exercise, currentSets: currentSets),
     );
   }
@@ -1075,11 +1168,13 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     OverviewMath.cascadeRests(exercise);
     copy['setsPlanned'] = (copy['setsPlanned'] as int? ?? 0) + 1;
     _enqueue(
-      TrainingOp('PATCH', '/api/v1/workouts/${view['id']}/exercises/${e.id}', {
-        'plannedSets': planned,
-      }),
+      TrainingOp.updateExercise(
+        view['id']! as String,
+        e.id!,
+        UpdateWorkoutExerciseRequest(plannedSets: planned),
+      ),
     );
-    state = _withDraft(
+    state = withDraft(
       state.copyWith(
         view: copy,
         currentSets: {...state.currentSets, e.id!: planned},
@@ -1097,69 +1192,57 @@ class LiveSessionController extends Notifier<LiveSessionState> {
           .whenComplete(() => _flushing = null);
 
   Future<void> _flush() async {
-    final dio = ref.read(dioProvider);
-    var outbox = _outbox();
-    if (outbox.isEmpty) return;
-    Map<String, Object?>? latest;
-    final finished = <String>[];
+    final box = _box;
+    if (box.read().isEmpty) return;
     state = state.copyWith(syncing: true);
+    final OutboxRun run;
     try {
-      await _send(dio, outbox, (view) => latest = view, finished);
+      run = await box.send(
+        ref.read(dioProvider),
+        sent: (waiting) => state = state.copyWith(pending: waiting),
+        refused: (problem) => state = state.copyWith(error: problem),
+      );
+      if (run.waitingWith case final waiting?) {
+        // Waiting is normal, never an error (NFR-UX-06): the changes go
+        // again when the connection or the server is back.
+        state = state.copyWith(offline: run.offline, pending: waiting);
+      }
     } finally {
       if (ref.mounted) state = state.copyWith(syncing: false);
     }
     if (!ref.mounted) return;
-    outbox = _outbox();
-    if (outbox.isEmpty) state = state.copyWith(offline: false, pending: 0);
+    if (box.read().isEmpty) state = state.copyWith(offline: false, pending: 0);
     // Only the session on screen takes the server's view; one finished
     // offline has gone from here already.
-    if (latest case final view? when view['id'] == state.view?['id']) {
+    if (run.latest case final view? when view['id'] == state.view?['id']) {
       _show(view, keepPlace: true);
     }
-    if (finished.isNotEmpty) await _finishedOnServer(finished);
-  }
-
-  Future<void> _send(
-    Dio dio,
-    List<TrainingOp> outbox,
-    void Function(Map<String, Object?>) latest,
-    List<String> finished,
-  ) async {
-    while (outbox.isNotEmpty) {
-      final op = outbox.first;
-      try {
-        final response = await dio.request<Object?>(
-          op.path,
-          data: op.body,
-          options: securedOptions.copyWith(method: op.method),
-        );
-        if (response.data case final Map<dynamic, dynamic> body
-            when body.containsKey('exercises')) {
-          latest(body.cast<String, Object?>());
-        }
-        if (_finishedId(op) case final id?) finished.add(id);
-      } on DioException catch (error) {
-        final problem = ApiProblem.from(error);
-        if (problem.kind == ApiProblemKind.offline) {
-          state = state.copyWith(offline: true, pending: outbox.length);
-          return;
-        }
-        // The server refused it: drop it, say why, and take the server's view.
-        state = state.copyWith(error: problem);
-        if (_finishedId(op) case final id?) finished.add(id);
-      }
-      // Read it again: changes made while this one was on its way were added.
-      outbox = _outbox().sublist(1);
-      _saveOutbox(outbox);
-      state = state.copyWith(pending: outbox.length);
+    if (run.finished.isNotEmpty) await _finishedOnServer(run.finished);
+    // A change was let go, so what's on screen may show something the
+    // server never took: read the session again, once nothing waits.
+    if (run.reload && ref.mounted && box.read().isEmpty) {
+      if (state.view?['id'] case final String id) await _reread(id);
     }
   }
 
-  static final _finishPath = RegExp(r'^/api/v1/workouts/([^/]+)/finish$');
-
-  /// The session a queued finish is for.
-  static String? _finishedId(TrainingOp op) =>
-      _finishPath.firstMatch(op.path)?.group(1);
+  /// Reads session [id] again and shows the server's copy, keeping the
+  /// place. If the server hasn't got it, it goes from the phone as on
+  /// opening; any other failure leaves what's shown.
+  Future<void> _reread(String id) async {
+    try {
+      final fresh = await ref
+          .read(apiProvider)
+          .training
+          .getWorkoutsById(id: id);
+      if (ref.mounted && state.view?['id'] == id) {
+        _show(fresh.toJson(), keepPlace: true);
+      }
+    } on Object catch (error) {
+      if (ref.mounted && ApiProblem.from(error).notFound) {
+        _gone(id, error: gone);
+      }
+    }
+  }
 
   /// Sessions finished offline have reached the server: the phone's copies
   /// go, and the coach estimates their burn (FR-TRN-14).
@@ -1177,8 +1260,14 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   /// phone: the finish waits with the session's other changes, and the
   /// summary is worked out here until the server has it (FR-TRN-15,
   /// NFR-UX-06). [totals] are figures for the type's recorded totals, by
-  /// key, such as what a money check-in reviewed (FR-MON-13).
-  Future<WorkoutView> finish({Map<String, num>? totals}) async {
+  /// key, such as what a money check-in reviewed (FR-MON-13). [worn] is what
+  /// the watch app measured over the session (FR-WATCH-08): its burn, one
+  /// more device's that the server compares with the others, and its heart
+  /// rate.
+  Future<WorkoutView> finish({
+    Map<String, num>? totals,
+    WornMeasure? worn,
+  }) async {
     unawaited(ref.read(sessionPromptsProvider).cancel());
     final view = state.view!;
     final id = view['id']! as String;
@@ -1192,20 +1281,40 @@ class LiveSessionController extends Notifier<LiveSessionState> {
               .training
               .postWorkoutsByIdFinish(
                 id: id,
-                body: FinishWorkoutRequest(totals: totals),
+                body: FinishWorkoutRequest(
+                  totals: totals,
+                  wearKcal: worn?.kcal,
+                  heartRateAvg: worn?.heartRateAvg,
+                  heartRateMax: worn?.heartRateMax,
+                ),
               );
           _clear();
           return await _withCoachBurn(id, done);
         } on Object catch (error) {
-          if (ApiProblem.from(error).kind != ApiProblemKind.offline) rethrow;
+          final problem = ApiProblem.from(error);
+          // The server hasn't got it, so there's nothing to finish: it goes
+          // from the phone too, and nothing is made in its place (FR-TRN-45).
+          if (problem.notFound) {
+            _gone(id);
+            throw gone;
+          }
+          // Otherwise it finishes on the phone and the finish waits, as
+          // with no connection (D80).
+          if (problem.queued != QueuedAnswer.retry) rethrow;
         }
       }
       final endedAt = ref.read(clockProvider)();
       _enqueue(
-        TrainingOp('POST', '/api/v1/workouts/$id/finish', {
-          'endedAt': endedAt.toUtc().toIso8601String(),
-          'totals': ?totals,
-        }),
+        TrainingOp.finish(
+          id,
+          FinishWorkoutRequest(
+            endedAt: endedAt.toUtc(),
+            totals: totals,
+            wearKcal: worn?.kcal,
+            heartRateAvg: worn?.heartRateAvg,
+            heartRateMax: worn?.heartRateMax,
+          ),
+        ),
       );
       final finished = OverviewMath.finish(view, endedAt: endedAt);
       await TrainingCache.keepFinished(ref.read(deviceStoreProvider), finished);
@@ -1245,28 +1354,21 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final id = state.view?['id'] as String?;
     if (id == null) return _clear();
     final outbox = _outbox();
-    final neverSent = outbox.any(
-      (op) =>
-          op.method == 'POST' &&
-          op.path == '/api/v1/workouts' &&
-          op.body?['id'] == id,
-    );
-    if (neverSent) {
-      _saveOutbox([
-        for (final op in outbox)
-          if (!op.path.contains(id) && op.body?['id'] != id) op,
-      ]);
-      return _clearSession();
-    }
+    final neverSent = outbox.any((op) => op.starts && op.body?['id'] == id);
+    if (neverSent) return _gone(id);
     if (outbox.isEmpty) {
       try {
         await ref.read(apiProvider).training.deleteWorkoutsById(id: id);
         return _clear();
       } on Object catch (error) {
-        if (ApiProblem.from(error).kind != ApiProblemKind.offline) rethrow;
+        final problem = ApiProblem.from(error);
+        // Gone already, discarded on the watch or another device, say: what
+        // was asked for is done.
+        if (problem.notFound) return _gone(id);
+        if (problem.queued != QueuedAnswer.retry) rethrow;
       }
     }
-    _enqueue(TrainingOp('DELETE', '/api/v1/workouts/$id', null));
+    _enqueue(TrainingOp.discard(id));
     _clearSession();
   }
 
@@ -1282,82 +1384,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
             pending: state.pending,
             plans: _storedPlans(view['id'] as String?),
           );
-    state = _withDraft(next, keepTouched: keepPlace);
+    state = withDraft(next, keepTouched: keepPlace);
     _cache();
   }
 
   /// Fills the current set's weight and reps from its suggestion, or from
   /// what was logged, unless the user has already changed them.
-  LiveSessionState _withDraft(LiveSessionState s, {bool keepTouched = false}) {
-    if (keepTouched && s.touched) return s;
-    final keepRest = keepTouched && s.restTouched;
-    final e = s.exercise;
-    final setNo = s.currentSetNo;
-    final row = e?.sets?.where((x) => x.setNo == setNo).firstOrNull;
-    if (row == null) {
-      return s.copyWith(clearDraft: true, touched: false, restTouched: false);
-    }
-    final earlier = e!.sets!
-        .where((x) => x.done == true && (x.setNo ?? 0) < setNo!)
-        .lastOrNull;
-    final count = s.workout?.exercises?.length ?? 1;
-    // A set still to do that was planned by hand shows its plan, as yours.
-    final raw = (s.view?['exercises'] as List?)
-        ?.cast<Map<String, Object?>>()
-        .where((x) => x['id'] == e.id)
-        .firstOrNull;
-    final plan = row.done == true || raw == null
-        ? null
-        : s.plans.effective(raw, setNo!);
-    final own = row.done == true ? null : s.plans.own(e.id!, setNo!);
-    return s.copyWith(
-      upNext: row.done == true
-          ? null
-          : (exercise: s.exerciseIndex.clamp(0, count - 1), setNo: setNo!),
-      draftRest: keepRest
-          ? s.draftRest
-          : row.restSeconds ?? e.restSeconds ?? 90,
-      restTouched: keepRest,
-      // Weights in the exercise's unit (FR-TRN-49): a done set as typed, or
-      // converted when it was typed in the other unit.
-      draftLoad: row.done == true
-          ? amountIn(row.toJson(), unitOf(e))
-          : _suggested(row, unitOf(e)) ??
-                (earlier == null
-                    ? null
-                    : amountIn(earlier.toJson(), unitOf(e))),
-      draftReps: row.done == true
-          ? row.reps
-          : row.suggestion?.reps ?? earlier?.reps ?? e.repMin,
-      // A time starts at zero for the timer, a distance or count from its
-      // target or the set before; a number from the set before.
-      newQuantities: true,
-      draftSeconds: row.done == true ? row.durationSeconds : null,
-      draftMeters: row.done == true
-          ? row.distanceMeters
-          : plan?.meters ?? earlier?.distanceMeters ?? e.targetMeters,
-      draftCount: row.done == true
-          ? row.count
-          : plan?.count ?? earlier?.count ?? e.targetCount,
-      draftValue: row.done == true ? row.value : plan?.value ?? earlier?.value,
-      touched: own?.hasFigures ?? false,
-      // A set still to do is a working set unless it's a warm-up planned
-      // before them (FR-TRN-20).
-      draftKind: row.kind?.value ?? 'WORKING',
-      draftRpe: row.done == true ? row.rpe : null,
-      clearRpe: row.done != true || row.rpe == null,
-    );
-  }
-
-  /// The suggested weight for [row], in [unit]: the server gives it in the
-  /// exercise's unit, else in kg alone.
-  static num? _suggested(SetView row, WeightUnit unit) {
-    final suggestion = row.suggestion;
-    if (suggestion?.amount case final amount?) return amount;
-    final kg = suggestion?.load;
-    return kg == null ? null : (unit.fromKg(kg) * 100).round() / 100;
-  }
-
   /// After the open exercise's unit changed: the session from the server
   /// again, with the open set's figures in the new unit.
   Future<void> reloadForUnit() async {
@@ -1409,32 +1441,20 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     );
   }
 
-  List<TrainingOp> _outbox() {
-    final raw = ref
-        .read(deviceStoreProvider)
-        .getString(DeviceKeys.trainingOutbox);
-    if (raw == null) return [];
-    return (jsonDecode(raw) as List)
-        .map((e) => TrainingOp.fromJson((e as Map).cast<String, Object?>()))
-        .toList();
-  }
+  /// The changes still to send (FR-TRN-15).
+  TrainingOutbox get _box => TrainingOutbox(ref.read(deviceStoreProvider));
 
-  void _enqueue(TrainingOp op) {
-    final outbox = [..._outbox(), op];
-    _saveOutbox(outbox);
-    state = state.copyWith(pending: outbox.length);
-  }
+  List<TrainingOp> _outbox() => _box.read();
 
-  void _saveOutbox(List<TrainingOp> outbox) {
-    unawaited(
-      ref
-          .read(deviceStoreProvider)
-          .setString(
-            DeviceKeys.trainingOutbox,
-            jsonEncode([for (final op in outbox) op.toJson()]),
-          ),
-    );
-  }
+  void _saveOutbox(List<TrainingOp> outbox) => _box.save(outbox);
+
+  /// Queues [op], in place of the last change still waiting if it changes
+  /// the same thing the same way, unless that one is already on its way.
+  void _replaceOrEnqueue(TrainingOp op) => state = state.copyWith(
+    pending: _box.replaceOrAdd(op, sending: _flushing != null),
+  );
+
+  void _enqueue(TrainingOp op) => state = state.copyWith(pending: _box.add(op));
 
   void _cache() {
     final view = state.view;
@@ -1448,6 +1468,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
 
   void _clear() {
     final store = ref.read(deviceStoreProvider);
+    _ended(state.view?['id'] as String?);
     unawaited(store.remove(DeviceKeys.trainingSession));
     unawaited(store.remove(DeviceKeys.trainingOutbox));
     unawaited(store.remove(DeviceKeys.trainingPlans));
@@ -1455,11 +1476,47 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   }
 
   /// Ends the session on the phone, keeping its changes still to send.
-  void _clearSession() {
+  void _clearSession({ApiProblem? error}) {
     final store = ref.read(deviceStoreProvider);
+    _ended(state.view?['id'] as String?);
     unawaited(store.remove(DeviceKeys.trainingSession));
     unawaited(store.remove(DeviceKeys.trainingPlans));
     final pending = _outbox().length;
-    state = LiveSessionState(pending: pending, offline: pending > 0);
+    state = LiveSessionState(
+      pending: pending,
+      offline: pending > 0,
+      error: error,
+    );
+  }
+
+  /// The server hasn't got session [id]: discarded on another device, or
+  /// it never reached it. It goes from the phone with every change still
+  /// waiting for it; other sessions' changes stay. [error] is shown with it.
+  void _gone(String id, {ApiProblem? error}) {
+    _saveOutbox([
+      for (final op in _outbox())
+        if (!op.isFor(id)) op,
+    ]);
+    if (state.view?['id'] == id) {
+      _clearSession(error: error);
+    } else {
+      _ended(id);
+      state = state.copyWith(pending: _outbox().length, error: error);
+    }
+  }
+
+  /// Session [id] is no longer under way, so the Train tab and the watch
+  /// stop offering to go back to it, and ask the server what's next.
+  void _ended(String? id) {
+    if (id == null) return;
+    unawaited(
+      TrainingCache.ended(ref.read(deviceStoreProvider), id).whenComplete(() {
+        if (ref.mounted) ref.invalidate(nextSessionProvider);
+      }),
+    );
   }
 }
+
+/// What the watch app measured over a session (FR-WATCH-08); each null when
+/// it measured none.
+typedef WornMeasure = ({int? kcal, int? heartRateAvg, int? heartRateMax});

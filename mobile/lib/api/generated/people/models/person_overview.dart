@@ -3,6 +3,7 @@
 import 'person_goal.dart';
 import 'person_header.dart';
 import 'person_overview_block.dart';
+import 'person_overview_weight_unit.dart';
 import 'person_record.dart';
 import 'person_session_item.dart';
 import 'person_week_count.dart';
@@ -18,6 +19,7 @@ class PersonOverview {
     this.weekStart,
     this.weeklyTarget,
     this.weeks,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
@@ -67,6 +69,9 @@ class PersonOverview {
               )
               .toList()
         : null,
+    weightUnit: json.containsKey("weightUnit")
+        ? PersonOverviewWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -91,6 +96,8 @@ class PersonOverview {
 
   final List<PersonWeekCount>? weeks;
 
+  final PersonOverviewWeightUnit? weightUnit;
+
   static const _knownKeys = <String>{
     "block",
     "goals",
@@ -101,6 +108,7 @@ class PersonOverview {
     "weekStart",
     "weeklyTarget",
     "weeks",
+    "weightUnit",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -121,5 +129,6 @@ class PersonOverview {
     if (this.weeklyTarget != null) "weeklyTarget": this.weeklyTarget,
     if (this.weeks != null)
       "weeks": this.weeks?.map((item) => item.toJson()).toList(),
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

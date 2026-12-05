@@ -90,6 +90,16 @@ public class SetEntry extends AbstractEntity {
     @Sealed("set_entry.rpe")
     private BigDecimal rpe;
 
+    /**
+     * The average and highest heart rate over the set, from the end of the rest before it to Done,
+     * measured by the watch app (FR-WATCH-08); null without.
+     */
+    @Sealed("set_entry.heart_rate_avg")
+    private Integer heartRateAvg;
+
+    @Sealed("set_entry.heart_rate_max")
+    private Integer heartRateMax;
+
     @Sealed("set_entry.suggested_load")
     private BigDecimal suggestedLoad;
 
@@ -106,6 +116,10 @@ public class SetEntry extends AbstractEntity {
     @Sealed("set_entry.notes")
     private String notes = "";
 
+    /** Its Rest tick was off: no rest after it, and none recorded (FR-TRN-10). */
+    @Column(nullable = false)
+    private boolean restOff;
+
     protected SetEntry() {}
 
     /** What the database checked before these values were encrypted (FR-KEY-01). */
@@ -116,6 +130,8 @@ public class SetEntry extends AbstractEntity {
         ValueChecks.atLeast("counted load", loadCounted, 0);
         ValueChecks.between("reps", reps, 0, 200);
         ValueChecks.between("rpe", rpe, 1, 10);
+        ValueChecks.between("heart rate avg", heartRateAvg, 20, 250);
+        ValueChecks.between("heart rate max", heartRateMax, 20, 250);
         ValueChecks.atLeast("rest", restSecondsActual, 0);
         ValueChecks.text("notes", notes, 0, 300);
         ValueChecks.between("time", durationSeconds, 0, 86400);
@@ -239,6 +255,14 @@ public class SetEntry extends AbstractEntity {
         return value;
     }
 
+    public Integer getHeartRateAvg() {
+        return heartRateAvg;
+    }
+
+    public Integer getHeartRateMax() {
+        return heartRateMax;
+    }
+
     public BigDecimal getRpe() {
         return rpe;
     }
@@ -257,6 +281,18 @@ public class SetEntry extends AbstractEntity {
 
     public Integer getRestSecondsActual() {
         return restSecondsActual;
+    }
+
+    public boolean isRestOff() {
+        return restOff;
+    }
+
+    /** The Rest tick off records no rest, not a rest of 0 s (FR-TRN-10). */
+    void restOff(boolean off) {
+        this.restOff = off;
+        if (off) {
+            this.restSecondsActual = null;
+        }
     }
 
     public String getNotes() {
@@ -306,6 +342,12 @@ public class SetEntry extends AbstractEntity {
         this.completedAt = completedAt;
         this.restSecondsActual = restSecondsActual;
         this.notes = notes;
+    }
+
+    /** The heart rate over the set, from the watch app (FR-WATCH-08); null without. */
+    void heartRate(Integer avg, Integer max) {
+        this.heartRateAvg = avg;
+        this.heartRateMax = max;
     }
 
     /** What the set recorded besides weight and reps (FR-TRN-40); each null when not recorded. */

@@ -7,6 +7,7 @@ import '../../api/api_problem.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import 'structure/setting_anchor.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
@@ -286,26 +287,29 @@ class _GoalsLayoutSwitch extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return GlassCard(
-      padding: EdgeInsets.zero,
-      child: SwitchListTile(
-        key: const ValueKey('goalsLayoutSwitch'),
-        title: Text(l10n.menuGoalsLayout),
-        subtitle: Text(
-          l10n.menuGoalsLayoutBody,
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+    return SettingAnchor(
+      id: 'goalsLayout',
+      child: GlassCard(
+        padding: EdgeInsets.zero,
+        child: SwitchListTile(
+          key: const ValueKey('goalsLayoutSwitch'),
+          title: Text(l10n.menuGoalsLayout),
+          subtitle: Text(
+            l10n.menuGoalsLayoutBody,
+            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+          ),
+          value: ref.watch(goalsLayoutProvider),
+          onChanged: (on) async {
+            final messenger = ScaffoldMessenger.of(context);
+            try {
+              await ref.read(goalsLayoutProvider.notifier).set(on);
+            } on Object catch (error) {
+              messenger.showSnackBar(
+                SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
+              );
+            }
+          },
         ),
-        value: ref.watch(goalsLayoutProvider),
-        onChanged: (on) async {
-          final messenger = ScaffoldMessenger.of(context);
-          try {
-            await ref.read(goalsLayoutProvider.notifier).set(on);
-          } on Object catch (error) {
-            messenger.showSnackBar(
-              SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
-            );
-          }
-        },
       ),
     );
   }

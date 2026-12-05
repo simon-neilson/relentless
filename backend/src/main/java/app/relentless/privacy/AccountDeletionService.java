@@ -4,6 +4,7 @@ import app.relentless.auth.AppleSignInService;
 import app.relentless.auth.BrowserSignInService;
 import app.relentless.auth.GoogleSignInService;
 import app.relentless.auth.PasswordConfirmation;
+import app.relentless.common.cold.ColdValues;
 import app.relentless.common.crypto.UserKeys;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.user.AppUser;
@@ -23,8 +24,8 @@ import org.springframework.web.ErrorResponseException;
  * <p>Every copy of the account's data key is erased first (FR-KEY-08). Then deleting the {@code
  * app_user} row cascades to every user-owned table. Audit events are kept but unlinked ({@code
  * user_id} set to null), so the record of the deletion survives. Backups age out within their
- * 30-day retention (§9.5). Stored files (exports, photos) are added here when those features
- * arrive.
+ * 30-day retention (§9.5). What it had in cold storage (D68) is removed once the deletion is
+ * committed.
  */
 @Service
 public class AccountDeletionService {
@@ -37,6 +38,7 @@ public class AccountDeletionService {
     private final RowLevelSecurity rowLevelSecurity;
     private final AuditService audit;
     private final UserKeys keys;
+    private final ColdValues cold;
 
     public AccountDeletionService(
             AppUserRepository users,
@@ -46,7 +48,8 @@ public class AccountDeletionService {
             BrowserSignInService browser,
             RowLevelSecurity rowLevelSecurity,
             AuditService audit,
-            UserKeys keys) {
+            UserKeys keys,
+            ColdValues cold) {
         this.users = users;
         this.passwordConfirmation = passwordConfirmation;
         this.google = google;
@@ -55,6 +58,7 @@ public class AccountDeletionService {
         this.rowLevelSecurity = rowLevelSecurity;
         this.audit = audit;
         this.keys = keys;
+        this.cold = cold;
     }
 
     /**
@@ -94,6 +98,7 @@ public class AccountDeletionService {
         keys.eraseAll(userId);
         users.delete(user);
         users.flush();
+        cold.forgetAfterCommit(userId);
         audit.record(null, AuditActor.USER, AuditAction.ACCOUNT_DELETED, "app_user", userId);
     }
 

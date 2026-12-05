@@ -8,9 +8,9 @@ import app.relentless.engine.DayInput;
 import app.relentless.engine.EngineParams;
 import app.relentless.engine.EvidenceBmr.Place;
 import app.relentless.stats.ExplainApi.BmrWeighIn;
+import app.relentless.stats.RestingBurnChecks.FastSaid;
 import app.relentless.stats.RestingBurnFacts.Days;
 import app.relentless.stats.RestingBurnFacts.Told;
-import app.relentless.stats.RestingBurnNotes.FastSaid;
 import app.relentless.stats.RestingBurnNotes.WeighInNotes;
 import app.relentless.stats.StatsApi.BmrConfidence;
 import java.time.temporal.ChronoUnit;
@@ -115,7 +115,7 @@ final class RestingBurnNext {
             // eaten doesn't cover the rest, and the log is what's short.
             if (b.previous() == null
                     && b.observed() <= 0
-                    && RestingBurnNotes.fastSaid(b).isEmpty()) {
+                    && RestingBurnChecks.fastSaid(b).isEmpty()) {
                 return days.profileComplete()
                         ? LOG_THE_WHOLE_DAY
                         : ADD_PROFILE + " for a first estimate now. For one from your own days, log the whole day,"
@@ -201,7 +201,7 @@ final class RestingBurnNext {
      */
     private static String farOutNext(BmrPoint b) {
         String dates = "from " + Fmt.range(b.periodFrom(), b.periodTo());
-        Optional<FastSaid> fast = RestingBurnNotes.fastSaid(b);
+        Optional<FastSaid> fast = RestingBurnChecks.fastSaid(b);
         if (fast.isPresent()) {
             // Water is named here, since the note that explains it comes after this on the sheet.
             return "Check that your weigh-ins " + dates + " are right and from one scale. If they are, carry on as you"

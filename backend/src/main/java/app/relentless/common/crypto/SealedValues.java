@@ -12,7 +12,8 @@ import org.springframework.stereotype.Component;
  * Seals and opens health values stored in {@code bytea} columns (SPEC FR-KEY-01).
  *
  * <p>A stored value starts with a format byte. {@code 1} is a value encrypted with the person's
- * data key ({@link FieldCipher#encryptBytes}). {@code 0} is the same text not yet encrypted: what a
+ * data key ({@link FieldCipher#encryptText}), and {@code 2} the same with a long value compressed
+ * before it was encrypted (D68). {@code 0} is the same text not yet encrypted: what a
  * column holds after it moved to {@code bytea} and before the sealing backfill reached it, and what
  * is written while the operator's switch {@code relentless.privacy.user-keys.seal-values} is off
  * (FR-KEY-14). Both are read, so the switch can be turned on, and off again, at any time.
@@ -38,13 +39,14 @@ public class SealedValues {
 
     /** The bytes to store for a value, encrypted when sealing is on. */
     public byte[] seal(UUID userId, String field, String plaintext) {
-        byte[] bytes = plaintext.getBytes(StandardCharsets.UTF_8);
-        return sealing ? cipher.encryptBytes(userId, field, bytes) : plain(bytes);
+        return sealing
+                ? cipher.encryptText(userId, field, plaintext)
+                : plain(plaintext.getBytes(StandardCharsets.UTF_8));
     }
 
     /** Encrypts a value whatever the switch says: the backfill, and going Private. */
     byte[] sealNow(UUID userId, String field, String plaintext) {
-        return cipher.encryptBytes(userId, field, plaintext.getBytes(StandardCharsets.UTF_8));
+        return cipher.encryptText(userId, field, plaintext);
     }
 
     /** The text a stored value holds. */

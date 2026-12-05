@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The phone's own words for the watch link (WatchWakeService.kt). The app's screens take
+     theirs from lib/l10n/app_en.arb; these show while the app is closed. -->
+<resources>
+    <string name="watch_channel">Watch</string>
+    <string name="watch_channel_body">When your watch needs the app open on your phone</string>
+    <string name="watch_start_title">Your watch is starting a session</string>
+    <string name="watch_start_body">Tap to open Relentless, and it starts.</string>
+</resources>

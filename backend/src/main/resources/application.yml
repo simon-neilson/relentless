@@ -179,6 +179,19 @@ relentless:
     name: ${OPERATOR_NAME:}
     privacy-email: ${PRIVACY_CONTACT_EMAIL:}
 
+  # Investigations start themselves (SPEC FR-ADM-19, D70). A new Something's off note or problem
+  # pokes the owner's investigation task: a Claude scheduled task with an API trigger, whose fire
+  # URL and token are INVESTIGATION_FIRE_URL and INVESTIGATION_FIRE_TOKEN (Secret Manager). The task
+  # reads reports at /api/v1/investigator with INVESTIGATOR_KEY (Secret Manager too). Each is off
+  # until set: no pokes without the first two, and no investigator routes without the key.
+  investigation:
+    fire-url: ${INVESTIGATION_FIRE_URL:}
+    fire-token: ${INVESTIGATION_FIRE_TOKEN:}
+    investigator-key: ${INVESTIGATOR_KEY:}
+    # A note pokes within this; a problem, which comes in bursts, within problem-gap.
+    note-gap: 2m
+    problem-gap: 15m
+
   # Calendar feeds (SPEC FR-SRC-08): iCal links a person subscribes to, read while they use the app.
   calendar-feeds:
     # How far ahead a calendar's items are brought in, in days.
@@ -211,6 +224,13 @@ relentless:
     sign-ins-per-hour: 30
     # The most demo profiles there can be, built-in ones and copies made with Save as together.
     max-profiles: 20
+    # Build every demo nobody has opened yet in the background when the server starts, so the first
+    # person to open one doesn't wait minutes for it. On in prod only: elsewhere it would only slow
+    # tests down.
+    prebuild: false
+    # Start today's coach briefing in the background when a demo is opened, so Coach has it ready
+    # rather than writing it while they wait. Spends demo AI budget, so it's on in prod only.
+    briefing-ahead: false
 
   # Puts AI tasks on another model without a release (FR-AI-07, D66): task=model pairs separated by
   # commas, such as AI_TASK_MODELS=nutritionist=claude-opus-5-5. It's how a task goes
@@ -266,6 +286,15 @@ relentless:
       # Public, not secrets.
       android-package: app.relentless
       android-signing-keys: 95:E2:2B:79:1F:F0:D6:8A:E8:78:12:12:A4:16:7C:6A:78:55:99:9E:0A:82:5A:5A:F5:B4:EE:D9:67:E3:9B:92
+
+  # The cold tier (SPEC §9.5, D68): large sealed values past their age move, still encrypted, to
+  # this Cloud Storage bucket, made by infra/gcp-bootstrap.sh. Unset, nothing moves.
+  cold:
+    bucket: ${COLD_BUCKET:}
+    # Keep it in memory instead: tests and running locally.
+    memory: false
+    # Once a day, one instance moves what's due for every account.
+    sweep-on-start: true
 
   anthropic:
     api-key: ${ANTHROPIC_API_KEY:}

@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
-import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
@@ -15,13 +14,12 @@ import '../../ui/screen_background.dart';
 import 'sharing_choices.dart';
 import 'scan_code_screen.dart';
 import 'sharing_data.dart';
+import 'sharing_repository.dart';
 
 /// Add a code (FR-SHR-02, FR-SHR-03): enter a manager's code, see who is
 /// asking and for what, then share or not. Nothing is shared, and the manager
-/// is told nothing, until the person taps Share.
-///
-/// INTEGRATION(sharing): opening a code's link straight into this screen
-/// waits for app links on the phone; the link opens the web for now.
+/// is told nothing, until the person taps Share. A code's link opens here
+/// with the code (`AppRoutes.shareLink`).
 class AddCodeScreen extends ConsumerStatefulWidget {
   const AddCodeScreen({super.key, this.code});
 
@@ -60,10 +58,7 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
       _problem = null;
     });
     try {
-      final preview = await ref
-          .read(apiProvider)
-          .sharing
-          .postMeSharesPreview(body: SharingCodeRequest(code: code));
+      final preview = await ref.read(sharingRepositoryProvider).preview(code);
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -92,14 +87,11 @@ class _AddCodeScreenState extends ConsumerState<AddCodeScreen> {
     });
     try {
       await ref
-          .read(apiProvider)
-          .sharing
-          .postMeShares(
-            body: SharingCreateRequest(
-              code: tidyCode(_code.text),
-              categoryIds: [..._chosen],
-              body: _body,
-            ),
+          .read(sharingRepositoryProvider)
+          .share(
+            code: tidyCode(_code.text),
+            categoryIds: [..._chosen],
+            body: _body,
           );
       ref.invalidate(sharingProvider);
       if (!mounted) return;

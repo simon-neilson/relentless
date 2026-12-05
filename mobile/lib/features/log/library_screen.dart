@@ -245,10 +245,13 @@ class _Foods extends ConsumerWidget {
         leading: const Icon(LucideIcons.star),
         title: Text(food.name ?? ''),
         subtitle: Text(
-          l10n.libraryPer(
-            l10n.logKcal(shownNumber(food.kcal ?? 0)),
-            _basisLabel(l10n, food.basis?.value),
-          ),
+          [
+            l10n.libraryPer(
+              l10n.logKcal(shownNumber(food.kcal ?? 0)),
+              _basisLabel(l10n, food.basis?.value),
+            ),
+            ?_serveText(l10n, food),
+          ].join(' · '),
         ),
         trailing: ProvenanceBadge(switch (food.provenance) {
           FoodItemViewProvenance.precise => EntryProvenance.precise,
@@ -259,6 +262,18 @@ class _Foods extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A food's standard serve, as its tile says it: "serve 250 ml" (D76).
+String? _serveText(AppLocalizations l10n, FoodItemView food) {
+  final size = food.serveSize;
+  final unit = switch (food.basis) {
+    FoodItemViewBasis.per100g => 'g',
+    FoodItemViewBasis.per100ml => 'ml',
+    _ => null,
+  };
+  if (size == null || unit == null) return null;
+  return l10n.libraryServe('${shownNumber(size)} $unit');
 }
 
 String _basisLabel(AppLocalizations l10n, String? basis) => switch (basis) {
@@ -331,11 +346,30 @@ class _FoodFormState extends State<FoodForm> {
   late final _serving = TextEditingController(
     text: widget.food?.servingNote ?? widget.start?.servingNote ?? '',
   );
+  // A food per 100 g or per 100 ml: its standard serve, in g or ml (D76).
+  late final _serveSize = TextEditingController(
+    text: _text(widget.food?.serveSize ?? widget.start?.serveSize),
+  );
   String? _error;
+
+  /// The unit a serve is in: g or ml for a food measured that way, or none.
+  String? get _serveUnit => switch (_basis) {
+    FoodItemInputBasis.per100g => 'g',
+    FoodItemInputBasis.per100ml => 'ml',
+    _ => null,
+  };
 
   @override
   void dispose() {
-    for (final field in [_name, _kcal, _protein, _carbs, _fat, _serving]) {
+    for (final field in [
+      _name,
+      _kcal,
+      _protein,
+      _carbs,
+      _fat,
+      _serving,
+      _serveSize,
+    ]) {
       field.dispose();
     }
     super.dispose();
@@ -350,6 +384,11 @@ class _FoodFormState extends State<FoodForm> {
       return;
     }
     final serving = _serving.text.trim();
+    final serveSize = _serveUnit == null ? null : _number(_serveSize);
+    if (serveSize != null && (serveSize < 0.1 || serveSize > 10000)) {
+      setState(() => _error = l10n.libraryServeSizeRange);
+      return;
+    }
     Navigator.of(context).pop(
       _Saved(
         FoodItemInput(
@@ -360,6 +399,7 @@ class _FoodFormState extends State<FoodForm> {
           carbsG: _number(_carbs),
           fatG: _number(_fat),
           servingNote: serving.isEmpty ? null : serving,
+          serveSize: serveSize,
           aliases: widget.food?.aliases,
           provenance: FoodItemInputProvenance.fromJson(
             widget.food?.provenance?.value ??
@@ -411,6 +451,19 @@ class _FoodFormState extends State<FoodForm> {
           ],
           onChanged: (basis) => setState(() => _basis = basis ?? _basis),
         ),
+        if (_serveUnit case final unit?) ...[
+          const SizedBox(height: TokenSpace.s8),
+          TextField(
+            key: const ValueKey('serveSize'),
+            controller: _serveSize,
+            keyboardType: numberKeyboard,
+            decoration: InputDecoration(
+              labelText: l10n.libraryServeSize,
+              helperText: l10n.libraryServeSizeHelp,
+              suffixText: unit,
+            ),
+          ),
+        ],
         const SizedBox(height: TokenSpace.s8),
         TextField(
           controller: _kcal,
@@ -838,6 +891,7 @@ class _Suggestions extends ConsumerWidget {
             name: perUnit.name,
             basis: perUnit.basis,
             servingNote: perUnit.servingNote,
+            serveSize: perUnit.serveSize,
             kcal: perUnit.kcal,
             proteinG: perUnit.proteinG,
             carbsG: perUnit.carbsG,

@@ -7,6 +7,7 @@ import { IconButton } from '../../ui/IconButton';
 import { Page } from '../../ui/Page';
 import { useTodaysBriefing } from '../coach/data';
 import { isHoldingSteady } from './budget';
+import { GoalsToConfirmCard } from './GoalsToConfirmCard';
 import { BudgetCard, CoachCard, EnergyCard, GoalsCard, MacrosCard, MetricsCard } from './Cards';
 import {
   shownCards,
@@ -17,6 +18,7 @@ import {
   useTiles,
   useTodayLayout,
 } from './data';
+import { useMetricStates } from '../metrics/states';
 import { RecapTodayCard } from '../recap/RecapTodayCard';
 import { ComingUpCard } from './ComingUpCard';
 import { Timeline } from './Timeline';
@@ -68,6 +70,8 @@ export default function TodayPage() {
   const goals = useGoals(date);
   const metrics = todayMetrics(layout.data);
   const tiles = useTiles(date, metrics);
+  // Where each tile's figure comes from, and whether it's arriving (FR-MET-03, FR-MET-04).
+  const states = useMetricStates(metrics);
   const briefing = useTodaysBriefing();
 
   const cards = shownCards(layout.data);
@@ -110,6 +114,8 @@ export default function TodayPage() {
           {showGoals && (
             <GoalsCard key={date} goals={goalsShown} date={date} line={goals.data?.line} isToday={isToday} />
           )}
+          {/* Goals suggested from About you, waiting for a tap (FR-TRD-16, D78). */}
+          {isToday && <GoalsToConfirmCard date={date} />}
           {/* Dates from your calendars, never sessions (FR-SRC-08). */}
           {isToday && <ComingUpCard />}
           {cards.map((key) => {
@@ -129,7 +135,15 @@ export default function TodayPage() {
                 ) : null;
               case 'metrics':
                 return metrics.length > 0 ? (
-                  <MetricsCard key={key} tiles={tiles.data?.tiles ?? []} loading={tiles.isPending} />
+                  <MetricsCard
+                    key={key}
+                    tiles={tiles.data?.tiles ?? []}
+                    loading={tiles.isPending}
+                    states={states.data?.byMetric}
+                    hub={states.data?.hub}
+                    date={date}
+                    isToday={isToday}
+                  />
                 ) : null;
               default:
                 return null;

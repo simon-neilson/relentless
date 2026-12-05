@@ -29,7 +29,12 @@ import org.springframework.core.io.ClassPathResource;
 public class RecordedClaude implements ClaudeGateway {
 
     /** A queued response: played from its file, or, for a test being recorded, fetched live and saved there. */
-    private record Slot(String name, Map<String, String> values, Message message) {}
+    private record Slot(String name, Map<String, String> values, Message message, RuntimeException failure) {
+
+        Slot(String name, Map<String, String> values, Message message) {
+            this(name, values, message, null);
+        }
+    }
 
     private final Deque<Slot> responses = new ArrayDeque<>();
     private final List<MessageCreateParams> requests = new ArrayList<>();
@@ -59,6 +64,12 @@ public class RecordedClaude implements ClaudeGateway {
     public synchronized RecordedClaude enqueue(String name, Map<String, String> values) {
         boolean record = live != null && Recordings.recordingNow();
         responses.add(new Slot(name, values, record ? null : load(name, values)));
+        return this;
+    }
+
+    /** Queues a call that fails with this, as a dropped or overloaded call to Claude does. */
+    public synchronized RecordedClaude enqueueFailure(RuntimeException failure) {
+        responses.add(new Slot("failure", Map.of(), null, failure));
         return this;
     }
 
@@ -93,6 +104,9 @@ public class RecordedClaude implements ClaudeGateway {
             throw new AssertionError("No recorded response left for request " + requests.size());
         }
         Slot slot = responses.removeFirst();
+        if (slot.failure() != null) {
+            throw slot.failure();
+        }
         if (slot.message() != null) {
             Recordings.replayed("ai", slot.name(), params._body());
             return slot.message();

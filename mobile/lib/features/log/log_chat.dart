@@ -187,6 +187,10 @@ class LogChatController extends Notifier<LogChatState> {
 
   DateTime _now() => ref.read(clockProvider)();
 
+  /// The conversation a message goes to now: the side one, if any, else the
+  /// chat's. A turn moves it on when it continues in a new conversation.
+  String? get _current => state.side?.id ?? state.conversationId;
+
   /// What's waiting on the phone, as chat items.
   List<ChatItem> _queuedItems() => [
     for (final log in ref.read(logQueueProvider).items)
@@ -224,6 +228,15 @@ class LogChatController extends Notifier<LogChatState> {
     final trimmed = text.trim();
     final id = state.side?.id ?? state.conversationId;
     if (trimmed.isEmpty || !canSend) return;
+    // The same words sent again are Try again: the copy that got nowhere
+    // goes, so it doesn't sit above what this one saves.
+    for (final failed in failedItems) {
+      if (failed is PersonSaid &&
+          failed.canRetry &&
+          failed.text.trim() == trimmed) {
+        removeFailed(failed);
+      }
+    }
     final logDate = isoDate(ref.read(logDateProvider));
     final shown = screen ?? {'screen': 'log', 'date': logDate};
     final clientId = TrainingIds.next();
@@ -268,7 +281,9 @@ class LogChatController extends Notifier<LogChatState> {
           saidAt: saidAt,
         ),
       );
-      _markNoReply(said);
+      // A turn after one with no reply runs in a new conversation, so Remove
+      // and Try again take the failure off the one it was in.
+      _markNoReply(said, _current ?? id);
     } on Object catch (error) {
       if (state.side == null && _goesAgain(error)) {
         // Not a failure: there's no connection, or it reached the server and
@@ -286,7 +301,12 @@ class LogChatController extends Notifier<LogChatState> {
         _problem(ProblemKind.logFailed, error);
         _replace(
           said,
-          PersonSaid(said.key, trimmed, failed: error, conversationId: id),
+          PersonSaid(
+            said.key,
+            trimmed,
+            failed: error,
+            conversationId: _current ?? id,
+          ),
         );
       }
     } finally {
@@ -354,8 +374,9 @@ class LogChatController extends Notifier<LogChatState> {
   Future<void> logFavourite(
     Favourite favourite,
     DateTime day,
-    String summary,
-  ) async {
+    String summary, {
+    String Function(String entry)? summaryOf,
+  }) async {
     final id = TrainingIds.next();
     final queued = QueuedLog(
       id: id,
@@ -372,7 +393,14 @@ class LogChatController extends Notifier<LogChatState> {
           day,
           idempotencyKey: id,
         );
-        logged(summary, result);
+        // A tap on a food reads as the day's entry of it: "2 × Latte" (D76).
+        final entry = favourite.kind == FavouriteKind.food
+            ? result.entries?.firstOrNull?.description
+            : null;
+        logged(
+          entry != null && summaryOf != null ? summaryOf(entry) : summary,
+          result,
+        );
         return;
       } on Object catch (error) {
         if (ApiProblem.from(error).kind != ApiProblemKind.offline) rethrow;
@@ -531,20 +559,24 @@ class LogChatController extends Notifier<LogChatState> {
     return true;
   }
 
-  /// Whether a queued log that didn't go waits to be tried again: while
-  /// there's no connection, and for three tries in all when the server fails
-  /// or is busy, since it's back later. Otherwise it was refused for good.
+  /// Whether a queued log that didn't go waits to be tried again, by the
+  /// rule every queue shares ([ApiProblem.queued], D80): always while
+  /// there's no connection, and for [_maxServerTries] tries when the server
+  /// has trouble or is busy, which covers a cold start or a short outage as
+  /// the retries back off. Past that, or when the server turned it down, it
+  /// shows as failed, with Try again.
   bool _waits(QueuedLog log, Object error) {
     final problem = ApiProblem.from(error);
+    if (problem.kind == ApiProblemKind.offline) return true;
     final tries = (_attempts[log.id] ?? 0) + 1;
     _attempts[log.id] = tries;
-    final refused =
-        problem.kind == ApiProblemKind.refused &&
-        problem.status != 409 &&
-        problem.status != 429 &&
-        (problem.status ?? 500) < 500;
-    return problem.kind == ApiProblemKind.offline || (!refused && tries < 3);
+    return problem.queued == QueuedAnswer.retry && tries < _maxServerTries;
   }
+
+  /// Tries when the server has trouble before a log shows as failed. With
+  /// the sync runner backing off from 10 seconds to 2 minutes, about ten
+  /// minutes in all.
+  static const _maxServerTries = 8;
 
   /// Sends one queued log, and puts what came of it after it in the chat.
   Future<_Sent> _sendQueued(QueuedLog log) => switch (log.kind) {
@@ -651,7 +683,7 @@ class LogChatController extends Notifier<LogChatState> {
           said.key,
           said.text,
           failed: NoReply(items.whereType<Notice>().last.text),
-          conversationId: said.conversationId,
+          conversationId: _current ?? said.conversationId,
         ),
       );
       items = items.whereType<CareAlert>().toList();
@@ -926,7 +958,7 @@ class LogChatController extends Notifier<LogChatState> {
   /// A turn that ended with nothing but an error: the message is marked as
   /// having got no reply, with Retry and Remove, instead of a separate note.
   /// A prompt to seek care stays after it.
-  void _markNoReply(PersonSaid said) {
+  void _markNoReply(PersonSaid said, String conversationId) {
     final at = state.items.indexWhere((item) => item.key == said.key);
     if (at < 0) return;
     // Its reply, up to what's waiting to go after it.
@@ -940,7 +972,7 @@ class LogChatController extends Notifier<LogChatState> {
           said.key,
           said.text,
           failed: NoReply(after.whereType<Notice>().last.text),
-          conversationId: said.conversationId,
+          conversationId: conversationId,
         ),
         ...after.whereType<CareAlert>(),
         ...state.items.sublist(end),
@@ -994,6 +1026,9 @@ class LogChatController extends Notifier<LogChatState> {
   }
 
   /// Something logged without the coach, such as a favourite (FR-FOOD-09).
+  /// Another tap on a food changes the day's one entry of it (D76), so its
+  /// card takes the place of the earlier tap's card for that entry rather
+  /// than reading as a second thing logged.
   void logged(String summary, EntryChangeResult result) {
     final applied = CoachApplied(
       kind: 'entries_logged',
@@ -1001,8 +1036,36 @@ class LogChatController extends Notifier<LogChatState> {
       changesetId: result.changesetId,
       entries: result.entries ?? const [],
     );
+    final ids = {for (final entry in applied.entries) ?entry.id};
+    if (ids.isNotEmpty) {
+      state = state.copyWith(
+        items: [
+          for (final item in state.items)
+            if (!(item is AppliedCard &&
+                item.byTap &&
+                !item.undone &&
+                item.applied.entries.any((e) => ids.contains(e.id))))
+              item,
+        ],
+      );
+    }
     _add([AppliedCard(_nextKey++, applied, byTap: true)]);
     _signals.add(Saved(applied, undoSeconds: result.undoSeconds));
+  }
+
+  /// Deletes an entry from a food's chip (D76); the screen shows the toast,
+  /// with Undo. Shows nothing when it couldn't.
+  Future<void> deleteEntry(String entryId, String message) async {
+    try {
+      final result = await ref
+          .read(apiProvider)
+          .entries
+          .deleteEntriesById(id: entryId);
+      ref.read(entriesChangedProvider.notifier).changed();
+      changed(message, [?result.changesetId], undoSeconds: result.undoSeconds);
+    } on Object {
+      return;
+    }
   }
 
   /// Entries were changed or deleted from a card: the screen shows the toast,

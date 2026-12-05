@@ -19,6 +19,7 @@ import app.relentless.sync.seams.DeviceProvenance;
 import app.relentless.sync.seams.EntryChanges;
 import app.relentless.sync.seams.EntryReader;
 import app.relentless.sync.seams.LoggedMeasurement;
+import app.relentless.sync.seams.StoredReading;
 import app.relentless.user.ProfileService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -29,7 +30,6 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +41,7 @@ import java.util.OptionalDouble;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import org.springframework.web.ErrorResponseException;
 
 /**
  * Device data as entries, written through the logging feature's {@link EntryService}: entries get
@@ -288,7 +289,8 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
     @Override
     public List<LoggedMeasurement> loggedMeasurements(UUID userId, String measurementType, Instant from, Instant to) {
         ZoneId zone = zone(userId);
-        return measurements(userId, LocalDate.ofInstant(from, zone), LocalDate.ofInstant(to, zone)).stream()
+        return measurements(userId, measurementType, LocalDate.ofInstant(from, zone), LocalDate.ofInstant(to, zone))
+                .stream()
                 .filter(e -> !e.source().isDevice())
                 .filter(e -> measurementType.equals(e.measurement().typeKey()))
                 .filter(e -> e.time() != null && e.measurement().value() != null)
@@ -307,7 +309,7 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
     public OptionalDouble latestDeviceValue(UUID userId, String measurementType, Instant atOrBefore) {
         ZoneId zone = zone(userId);
         LocalDate last = LocalDate.ofInstant(atOrBefore, zone);
-        return measurements(userId, last.minusDays(LOOK_BACK_DAYS), last).stream()
+        return measurements(userId, measurementType, last.minusDays(LOOK_BACK_DAYS), last).stream()
                 .filter(e -> e.source().isDevice())
                 .filter(e -> measurementType.equals(e.measurement().typeKey()))
                 .filter(e -> e.measurement().value() != null)
@@ -317,8 +319,31 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
                 .orElse(OptionalDouble.empty());
     }
 
-    private List<Entry> measurements(UUID userId, LocalDate from, LocalDate to) {
-        return entries.entriesBound(userId, from, to, EnumSet.of(app.relentless.logging.EntryKind.MEASUREMENT), false);
+    @Override
+    public Optional<StoredReading> deviceReading(UUID userId, UUID entryId) {
+        Entry entry = entries.getBound(userId, entryId);
+        if (entry.measurement() == null || entry.measurement().value() == null) {
+            return Optional.empty();
+        }
+        BigDecimal value2 = entry.measurement().value2();
+        return Optional.of(new StoredReading(
+                entry.measurement().value().doubleValue(),
+                value2 == null ? null : value2.doubleValue(),
+                entry.deleted()));
+    }
+
+    @Override
+    public boolean deviceEntryLive(UUID userId, UUID entryId) {
+        try {
+            return !entries.getBound(userId, entryId).deleted();
+        } catch (ErrorResponseException e) {
+            return false;
+        }
+    }
+
+    /** One type's measurements: reading every type would pull a watch's thousands of readings each time. */
+    private List<Entry> measurements(UUID userId, String measurementType, LocalDate from, LocalDate to) {
+        return entries.measurementsBound(userId, measurementType, from, to);
     }
 
     // --- Helpers ---
