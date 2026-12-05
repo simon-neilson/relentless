@@ -111,7 +111,9 @@ class ChangeCheck extends Notifier<DateTime?> {
       (c) => trainingKinds.contains(c.kind) && (c.id == id || c.parentId == id),
     );
     if (mine.isEmpty) return;
-    final deleted = mine.any((c) => c.kind == 'session' && (c.deleted ?? false));
+    final deleted = mine.any(
+      (c) => c.kind == 'session' && (c.deleted ?? false),
+    );
     await live.changedElsewhere(id, deleted: deleted);
   }
 
