@@ -22,7 +22,6 @@ import '../money/money_data.dart';
 import '../reminders/reminders_section.dart';
 import '../train/rest_buzz_section.dart';
 import '../train/watch_link.dart';
-import '../train/watch_settings.dart';
 import 'advanced_tools.dart';
 import 'connection_health/connection_health.dart';
 import 'connection_health/connection_health_screen.dart';
@@ -286,12 +285,10 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   /// Which AI runs the coach now (FR-OWN-11).
-  /// Settings → Watch shows once the watch link is on (FR-WATCH-12) and a
-  /// watch is connected to this phone, with or without the app on it yet,
-  /// so the install steps are there to find (FR-WATCH-11).
-  bool _watchShown(WidgetRef ref) =>
-      ref.watch(watchEnabledProvider) &&
-      (ref.watch(watchStatusProvider).value?.paired ?? false);
+  /// Settings → Watch shows whenever the watch link is on (FR-WATCH-12),
+  /// watch or no watch, so the install steps and the reason nothing is
+  /// connected are always there to find (FR-WATCH-11).
+  bool _watchShown(WidgetRef ref) => ref.watch(watchEnabledProvider);
 
   String _ownAiSubtitle(AppLocalizations l10n, WidgetRef ref) {
     final connection = ref.watch(ownAiStatusProvider).value?.connection;
