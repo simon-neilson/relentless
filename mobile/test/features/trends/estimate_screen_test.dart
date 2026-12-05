@@ -15,7 +15,7 @@ void main() {
     tester.usePhoneScreen();
     await tester.pumpApp();
     await tester.skipSplash();
-    await tester.tap(find.bySemanticsLabel('Trends, tab 4 of 5'));
+    await tester.goTo(AppRoutes.trends);
     await tester.settle();
   }
 

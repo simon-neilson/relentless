@@ -10,7 +10,6 @@ import 'package:material_ui/material_ui.dart';
 import '../auth/demo_account.dart';
 import '../goals/goal_page_data.dart';
 import '../goals/to_check.dart';
-import '../shell/goals_layout.dart';
 import '../../api/api_problem.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
@@ -148,22 +147,19 @@ class TodayScreen extends ConsumerWidget {
     );
   }
 
-  /// What's waiting on an answer (FR-TRD-16): under Your goals, in the
-  /// standard layout too once something is waiting. A change to a goal comes
-  /// first, above them, since the goals shown wait on it (D78).
+  /// What's waiting on an answer (FR-TRD-16), under Your goals. A change to
+  /// a goal comes first, above them, since the goals shown wait on it (D78).
   ({Widget? card, bool first}) _toCheck(
     WidgetRef ref,
     String date,
     bool isPast,
-    bool goalsLayout,
   ) {
     if (isPast) return (card: null, first: false);
     final checks =
         ref.watch(todayChecksProvider(date)).value?.items ??
         const <TodayCheck>[];
-    final shown = goalsLayout || checks.isNotEmpty;
     return (
-      card: shown ? ToCheckCard(date: date) : null,
+      card: ToCheckCard(date: date),
       first: checks.any((c) => c.kind == TodayCheckKind.goalToConfirm),
     );
   }
@@ -184,18 +180,11 @@ class TodayScreen extends ConsumerWidget {
   }) {
     final date = apiDate(day);
     final holding = isHoldingSteady(value, goals: goals?.goals);
-    final goalsLayout = ref.watch(goalsLayoutProvider);
-    final goalsCard = _goalsCard(
-      goals,
-      cards,
-      date,
-      isToday: !isPast,
-      changedFirst: goalsLayout,
-    );
+    final goalsCard = _goalsCard(goals, cards, date, isToday: !isPast);
     // One hero a screen (DESIGN.md §2): with the goal hero up, the first
     // standard card is a plain one.
     final heroFree = goalsCard is! GoalsCard || goalsCard.goals.isEmpty;
-    final checks = _toCheck(ref, date, isPast, goalsLayout);
+    final checks = _toCheck(ref, date, isPast);
     return [
       if (!isPast) ..._leadCards(ref, goals, day),
       if (checks.first) ?checks.card,
@@ -215,7 +204,6 @@ class TodayScreen extends ConsumerWidget {
           metrics: metrics,
           entries: entries,
           syncing: syncing,
-          goalsLayout: goalsLayout,
         ),
       _DayActions(date: date),
     ];
@@ -254,7 +242,6 @@ class TodayScreen extends ConsumerWidget {
     required List<String> metrics,
     required AsyncValue<DayView> entries,
     required bool syncing,
-    required bool goalsLayout,
   }) {
     final date = apiDate(day);
     return switch (key) {
@@ -279,7 +266,6 @@ class TodayScreen extends ConsumerWidget {
           metrics: metrics,
           refreshingSteps: syncing,
           onStepsTap: () => _refreshSteps(context, ref),
-          showNormal: goalsLayout,
         ),
       ],
       'timeline' => [TodayTimeline(entries: entries, date: date)],
@@ -299,7 +285,6 @@ class TodayScreen extends ConsumerWidget {
     List<String> shown,
     String date, {
     required bool isToday,
-    bool changedFirst = false,
   }) {
     if (goals == null) return null;
     final list = [
@@ -317,7 +302,8 @@ class TodayScreen extends ConsumerWidget {
       openGoal: openGoal,
       line: goals.line,
       isToday: isToday,
-      changedFirst: changedFirst,
+      // Goals with a change come first (D78).
+      changedFirst: true,
       // The day's first look at its goals plays the entrance, once.
       reveal: list.isNotEmpty && Entrances.firstTime('today-goals-$date'),
     );

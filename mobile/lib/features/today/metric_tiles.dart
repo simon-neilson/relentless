@@ -347,12 +347,7 @@ class MetricsCard extends ConsumerWidget {
     required this.metrics,
     required this.refreshingSteps,
     required this.onStepsTap,
-    this.showNormal = false,
   });
-
-  /// Shows your normal under each figure that has one (FR-TRD-13), in the
-  /// Goals layout.
-  final bool showNormal;
 
   /// The day, as the API writes it.
   final String date;
@@ -424,8 +419,8 @@ class MetricsCard extends ConsumerWidget {
     };
   }
 
+  /// Your normal under each figure that has one (FR-TRD-13).
   Map<String, YourNormal> _normals(WidgetRef ref) {
-    if (!showNormal) return const {};
     final normalList =
         ref
             .watch(normalsProvider((date: date, metrics: metrics.join(','))))
@@ -439,7 +434,6 @@ class MetricsCard extends ConsumerWidget {
   }
 
   List<GoalProgress> _goals(WidgetRef ref) {
-    if (!showNormal) return const <GoalProgress>[];
     return ref.watch(goalsProvider(date)).value?.goals ??
         const <GoalProgress>[];
   }

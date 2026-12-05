@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/log/log_screen.dart';
 import 'package:relentless/features/log/universal_input.dart';
+import 'package:relentless/routing/app_routes.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_log_backend.dart';
@@ -12,7 +13,9 @@ void main() {
       'POST /api/v1/conversations/${FakeLogBackend.conversationId}/messages';
 
   Future<void> tell(WidgetTester tester, String text) async {
-    await tester.tap(find.byTooltip('Tell the coach'));
+    // The bar's Add on a tab; the floating button over a screen above them.
+    final add = find.bySemanticsLabel('Add, tab 3 of 5');
+    await tester.tap(tester.any(add) ? add : find.byTooltip('Tell the coach'));
     await tester.settle();
     expect(find.byType(QuickLogSheet), findsOneWidget);
     await tester.say(text);
@@ -21,21 +24,19 @@ void main() {
   group('type or talk on every screen (FR-NLI-01, FR-NLI-04)', () {
     testWidgets('is off when its switch is off', (tester) async {
       await startApp(tester);
+      await tester.tap(find.bySemanticsLabel('Profile'));
+      await tester.settle();
 
       expect(find.byTooltip('Tell the coach'), findsNothing);
     });
 
-    testWidgets('floats over other tabs, but not Log, which has its own', (
-      tester,
-    ) async {
+    testWidgets('the bar\'s Add does its job on the tabs, and it floats over '
+        'other screens (FR-NLI-11)', (tester) async {
       await startApp(tester, universalInput: true);
-      expect(find.byTooltip('Tell the coach'), findsOneWidget);
-
-      await tester.tap(find.bySemanticsLabel('Log, tab 2 of 5'));
-      await tester.settle();
       expect(find.byTooltip('Tell the coach'), findsNothing);
+      expect(find.bySemanticsLabel('Add, tab 3 of 5'), findsOneWidget);
 
-      await tester.tap(find.bySemanticsLabel('Workout, tab 3 of 5'));
+      await tester.tap(find.bySemanticsLabel('Profile'));
       await tester.settle();
       expect(find.byTooltip('Tell the coach'), findsOneWidget);
     });
@@ -87,7 +88,7 @@ void main() {
         prepare: (log) =>
             log.serveDays(DateTime(2026, 11, 20), DateTime(2026, 11, 29)),
       );
-      await tester.tap(find.bySemanticsLabel('Log, tab 2 of 5'));
+      await tester.goTo(AppRoutes.log);
       await tester.settle();
       await tester.tap(
         find.bySemanticsLabel('Logging to Today. Change the day'),
@@ -98,7 +99,6 @@ void main() {
       await tester.tap(find.byTooltip('Day before'));
       await tester.settle();
 
-      // The day screen is over the Log tab, so the button shows.
       await tell(tester, 'add a latte');
 
       expect((log.backend.sentTo(messages).single.body! as Json)['screen'], {

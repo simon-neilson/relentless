@@ -18,7 +18,6 @@ import '../train/rest_done_view.dart';
 import '../train/rest_pill.dart';
 import '../train/session_burns.dart';
 import 'app_tab.dart';
-import 'goals_layout.dart';
 import 'menu_more_sheet.dart';
 import 'session_menu.dart';
 
@@ -65,38 +64,29 @@ class AppShell extends ConsumerWidget {
       l10n,
       slots: manager ? 1 : 2,
     );
-    final slots = ref.watch(goalsLayoutProvider)
-        ? <_Slot>[
-            _tab(l10n, AppTab.today),
-            (
-              icon: AppTab.goals.icon,
-              label: AppTab.goals.label(l10n),
-              active:
-                  shell.currentIndex == AppTab.goals.index ||
-                  shell.currentIndex == AppTab.trends.index,
-              onTap: () => shell.goBranch(
-                AppTab.goals.index,
-                initialLocation: shell.currentIndex == AppTab.goals.index,
-              ),
-            ),
-            (
-              icon: LucideIcons.plus,
-              label: l10n.tabAdd,
-              active: shell.currentIndex == AppTab.log.index,
-              onTap: () => openQuickLog(context, ref),
-            ),
-            ...categories,
-            _tab(l10n, AppTab.coach),
-            if (manager) _tab(l10n, AppTab.people),
-          ]
-        : <_Slot>[
-            _tab(l10n, AppTab.today),
-            _tab(l10n, AppTab.log),
-            ...categories,
-            _tab(l10n, AppTab.trends),
-            _tab(l10n, AppTab.coach),
-            if (manager) _tab(l10n, AppTab.people),
-          ];
+    final slots = <_Slot>[
+      _tab(l10n, AppTab.today),
+      (
+        icon: AppTab.goals.icon,
+        label: AppTab.goals.label(l10n),
+        active:
+            shell.currentIndex == AppTab.goals.index ||
+            shell.currentIndex == AppTab.trends.index,
+        onTap: () => shell.goBranch(
+          AppTab.goals.index,
+          initialLocation: shell.currentIndex == AppTab.goals.index,
+        ),
+      ),
+      (
+        icon: LucideIcons.plus,
+        label: l10n.tabAdd,
+        active: shell.currentIndex == AppTab.log.index,
+        onTap: () => openQuickLog(context, ref),
+      ),
+      ...categories,
+      _tab(l10n, AppTab.coach),
+      if (manager) _tab(l10n, AppTab.people),
+    ];
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,

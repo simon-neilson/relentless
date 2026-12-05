@@ -21,7 +21,7 @@ void main() {
     tester.usePhoneScreen();
     await tester.pumpApp(backend: backend);
     await tester.skipSplash();
-    await tester.tap(find.bySemanticsLabel('Trends, tab 4 of 5'));
+    await tester.goTo(AppRoutes.trends);
     await tester.settle();
   }
 
@@ -64,7 +64,7 @@ void main() {
     tester.usePhoneScreen();
     final backend = await tester.pumpApp();
     await tester.skipSplash();
-    await tester.tap(find.bySemanticsLabel('Trends, tab 4 of 5'));
+    await tester.goTo(AppRoutes.trends);
     await tester.settle();
 
     await tester.tap(find.text('30D'));

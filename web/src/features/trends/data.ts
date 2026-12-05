@@ -127,7 +127,7 @@ export function useApplyChange() {
 export type MetricNormal = components['schemas']['MetricNormal'];
 
 /** Your normal for each metric on a day (FR-TRD-13); metrics without one are left out. */
-export function useNormals(metrics: string[], date: string, enabled: boolean) {
+export function useNormals(metrics: string[], date: string) {
   const body = useBodyUnit();
   return useQuery({
     queryKey: ['normals', date, metrics.join(',')],
@@ -139,6 +139,6 @@ export function useNormals(metrics: string[], date: string, enabled: boolean) {
         }),
       ),
     select: (normals) => normalsIn(normals, body),
-    enabled: enabled && metrics.length > 0,
+    enabled: metrics.length > 0,
   });
 }

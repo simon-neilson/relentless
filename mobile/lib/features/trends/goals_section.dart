@@ -9,7 +9,6 @@ import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
-import '../shell/goals_layout.dart';
 import '../today/goals_card.dart';
 import '../today/goals_data.dart';
 import '../today/today_data.dart';
@@ -38,7 +37,6 @@ class GoalsSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final goals = goalsOf(ref);
     if (goals == null) return const SizedBox.shrink();
-    final pages = ref.watch(goalsLayoutProvider);
     return GlassCard(
       child: Column(
         key: const ValueKey('trendsGoals'),
@@ -47,7 +45,7 @@ class GoalsSection extends ConsumerWidget {
           SectionLabel(l10n.goalsTitle),
           for (final goal in goals) ...[
             const SizedBox(height: TokenSpace.s12),
-            _GoalTrend(goal: goal, openPage: pages),
+            _GoalTrend(goal: goal),
           ],
         ],
       ),
@@ -82,13 +80,11 @@ List<GoalProgressStatus> goalStrip(GoalProgress goal) => [
 }
 
 class _GoalTrend extends StatelessWidget {
-  const _GoalTrend({required this.goal, required this.openPage});
+  const _GoalTrend({required this.goal});
 
+  /// Opens the goal's page (FR-GOAL-16), or its metric's chart when it has
+  /// no id.
   final GoalProgress goal;
-
-  /// Opens the goal's page rather than its metric's chart, in the Goals
-  /// layout (FR-GOAL-16).
-  final bool openPage;
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +104,7 @@ class _GoalTrend extends StatelessWidget {
     final name = goal.name ?? '';
     final metric = goal.metric;
     final id = goal.id;
-    final VoidCallback? open = openPage && id != null
+    final VoidCallback? open = id != null
         ? () => context.push(AppRoutes.goal(id))
         : metric == null
         ? null

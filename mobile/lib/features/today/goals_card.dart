@@ -17,7 +17,6 @@ import '../../ui/motion.dart';
 import '../../ui/section_label.dart';
 import '../../ui/streak_chip.dart';
 import '../goals/goal_changes.dart';
-import '../shell/goals_layout.dart';
 import '../stats/stats_format.dart';
 import 'goal_hero.dart';
 import 'goals_data.dart';
@@ -248,8 +247,8 @@ class _GoalRowState extends ConsumerState<GoalRow> {
                   figure,
                 ].join(', '),
                 child: InkWell(
-                  // In the Goals layout a goal opens its page (FR-GOAL-16).
-                  onTap: ref.watch(goalsLayoutProvider) && goal.id != null
+                  // A goal opens its page (FR-GOAL-16).
+                  onTap: goal.id != null
                       ? () => context.push(AppRoutes.goal(goal.id!))
                       : () => setState(() => _open = !_open),
                   borderRadius: BorderRadius.circular(TokenRadius.chip),

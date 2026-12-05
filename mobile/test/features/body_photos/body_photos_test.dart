@@ -10,6 +10,8 @@ import 'package:relentless/features/body_photos/body_photo_result_screen.dart';
 import 'package:relentless/features/body_photos/body_photos_data.dart';
 import 'package:relentless/features/body_photos/body_photos_screen.dart';
 
+import 'package:relentless/routing/app_routes.dart';
+
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_body_photos.dart';
 import '../log/log_test_helpers.dart';
@@ -37,7 +39,7 @@ void main() {
       ],
     );
     // Body photos are with Trends (app review, recommendation 15).
-    await tester.tap(find.text('Trends').last);
+    await tester.goTo(AppRoutes.trends);
     await tester.settle();
     await tester.tapText('Body photos');
     return photos;

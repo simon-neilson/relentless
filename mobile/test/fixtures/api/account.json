@@ -607,23 +607,6 @@
         "clients" : [ "PHONE", "WEB" ],
         "home" : null
       }, {
-        "key" : "ui.goalsLayout",
-        "type" : "BOOLEAN",
-        "value" : false,
-        "defaultValue" : false,
-        "overridden" : false,
-        "min" : null,
-        "max" : null,
-        "choices" : [ ],
-        "nullable" : false,
-        "description" : "The Goals layout: Today, Goals, the + button, your categories and Coach in the bottom bar, in place of Today, Log, your categories, Trends and Coach (D51). Off until it becomes the default",
-        "title" : "Goals layout",
-        "category" : "TRAINING",
-        "level" : "EVERYDAY",
-        "also" : [ "bottom bar", "tabs", "navigation", "menu", "layout" ],
-        "clients" : [ "PHONE" ],
-        "home" : "goalsLayout"
-      }, {
         "key" : "ios.preview",
         "type" : "BOOLEAN",
         "value" : false,

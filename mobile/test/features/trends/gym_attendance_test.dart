@@ -9,6 +9,7 @@ import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/trends/gym_attendance.dart';
 import 'package:relentless/features/trends/metric_screen.dart';
 import 'package:relentless/features/trends/trends_data.dart';
+import 'package:relentless/routing/app_routes.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -155,7 +156,7 @@ void main() {
       ],
     );
     await tester.skipSplash();
-    await tester.tap(find.bySemanticsLabel('Trends, tab 4 of 5'));
+    await tester.goTo(AppRoutes.trends);
     await tester.settle();
     return backend;
   }

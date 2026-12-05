@@ -101,7 +101,8 @@ void main() {
     );
     expect(find.textContaining('| Goal'), findsNothing);
     expect(find.textContaining('{{'), findsNothing);
-    expect(find.text('Goals'), findsOneWidget);
+    // The coach's heading, and the bar's Goals.
+    expect(find.text('Goals'), findsNWidgets(2));
     expect(find.text('Training'), findsOneWidget);
     expect(find.text("Read today's briefing"), findsOneWidget);
 
@@ -282,6 +283,11 @@ void main() {
     // Carbs has no target of its own, so it shows the budget's default.
     expect(find.text('of 240 g, default'), findsOneWidget);
     await showSteps(tester);
+    await tester.scrollUntilVisible(
+      find.text('84.4 kg', findRichText: true),
+      120,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('84.4 kg', findRichText: true), findsOneWidget);
     expect(find.text('trend 84.6'), findsOneWidget);
     expect(find.text('11,000'), findsOneWidget);
@@ -388,7 +394,7 @@ void main() {
       'tap away', (tester) async {
     await pumpToday(tester);
 
-    await tester.tap(find.text('Resting burn'));
+    await tester.tapCentred(find.text('Resting burn'));
     await tester.settle();
 
     expect(find.byType(WorkingPanel), findsOneWidget);
@@ -432,7 +438,7 @@ void main() {
     'the coach suggests a change, previews it with past days, and applies it',
     (tester) async {
       final backend = await pumpToday(tester);
-      await tester.tap(find.text('Resting burn'));
+      await tester.tapCentred(find.text('Resting burn'));
       await tester.settle();
       final sheet = find
           .descendant(
@@ -512,7 +518,7 @@ void main() {
           ),
         ),
       ]);
-      await tester.tap(find.text('Resting burn'));
+      await tester.tapCentred(find.text('Resting burn'));
       await tester.settle();
 
       // Pinned at the bottom of the sheet (FR-TRD-11).
@@ -555,7 +561,7 @@ void main() {
 
   testWidgets('Not now hides a suggestion', (tester) async {
     final backend = await pumpToday(tester);
-    await tester.tap(find.text('Resting burn'));
+    await tester.tapCentred(find.text('Resting burn'));
     await tester.settle();
     final sheet = find
         .descendant(

@@ -12,7 +12,6 @@ import { Brush } from './Brush';
 import { catalog, labelOf, MAX_METRICS, SLOTS, workingFigure } from './catalog';
 import { DayWorking } from './DayWorking';
 import { useHistory, useMeasurementTypes, useNormals, useTrends } from './data';
-import { useGoalsLayout } from '../goals/data';
 import { MetricFlag, SourceLine } from '../metrics/MetricFlag';
 import { useMetricStates } from '../metrics/states';
 import { MetricPicker } from './MetricPicker';
@@ -67,10 +66,9 @@ export default function TrendsPage() {
   const previous = useTrends(metrics, before);
   const shift = Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1;
   const history = useHistory(metrics[0]);
-  // In the Goals layout this is Everything else, with your normal behind each line (FR-GOAL-15).
-  const goalsLayout = useGoalsLayout();
-  const showNormal = goalsLayout && params.get('normal') !== '0';
-  const normals = useNormals(metrics, isoDate(today()), goalsLayout).data?.normals ?? [];
+  // Everything else, with your normal behind each line (FR-GOAL-15).
+  const showNormal = params.get('normal') !== '0';
+  const normals = useNormals(metrics, isoDate(today())).data?.normals ?? [];
   const normalOf = (metric: string) => {
     const n = normals.find((x) => x.metric === metric);
     return showNormal && n?.low != null && n.high != null ? { low: n.low, high: n.high } : undefined;
@@ -123,7 +121,7 @@ export default function TrendsPage() {
 
   return (
     <Page
-      title={goalsLayout ? 'Everything else' : 'Trends'}
+      title="Everything else"
       actions={
         <>
           <Link to="/trends/estimates" className={styles.photosLink}>
@@ -162,7 +160,7 @@ export default function TrendsPage() {
               />
               Compare with the {shift} days before
             </label>
-            {goalsLayout && normals.length > 0 && (
+            {normals.length > 0 && (
               <label className={styles.toggle}>
                 <input
                   type="checkbox"
