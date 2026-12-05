@@ -24,33 +24,38 @@ bool isHoldingSteady(DayResponse day, {List<GoalProgress>? goals}) {
 /// Whether one of [goals] holds a weight: a measured weight goal of about a
 /// figure, or between two, that's ongoing (or daily), or that's due by a date
 /// but started inside its range, so it isn't a loss or a gain.
-bool holdsWeight(List<GoalProgress>? goals) {
-  for (final goal in goals ?? const <GoalProgress>[]) {
-    final metric = goal.metric ?? '';
-    if (goal.kind == GoalProgressKind.habit) continue;
-    if (metric != 'weight' && !metric.startsWith('weight.')) continue;
-    final target = goal.target?.toDouble();
-    if (target == null) continue;
-    final (low, high) = switch (goal.comparator) {
-      GoalProgressComparator.equal => (target * 0.99, target * 1.01),
-      GoalProgressComparator.between => (
-        target,
-        goal.targetHigh?.toDouble() ?? target,
-      ),
-      _ => (null, null),
-    };
-    if (low == null || high == null) continue;
-    switch (goal.cadence) {
-      case GoalProgressCadence.byDate:
-        final start = goal.start?.toDouble();
-        if (start != null && start >= low && start <= high) return true;
-      case GoalProgressCadence.weekly || GoalProgressCadence.monthly:
-        break;
-      case _:
-        return true;
-    }
-  }
-  return false;
+bool holdsWeight(List<GoalProgress>? goals) =>
+    (goals ?? const <GoalProgress>[]).any(_holdsWeight);
+
+bool _holdsWeight(GoalProgress goal) {
+  final metric = goal.metric ?? '';
+  if (goal.kind == GoalProgressKind.habit) return false;
+  if (metric != 'weight' && !metric.startsWith('weight.')) return false;
+  final range = _range(goal);
+  if (range == null) return false;
+  return switch (goal.cadence) {
+    GoalProgressCadence.byDate => switch (goal.start?.toDouble()) {
+      final start? => start >= range.$1 && start <= range.$2,
+      null => false,
+    },
+    GoalProgressCadence.weekly || GoalProgressCadence.monthly => false,
+    _ => true,
+  };
+}
+
+/// The range a goal of about a figure, or between two, holds; null for any
+/// other goal.
+(double, double)? _range(GoalProgress goal) {
+  final target = goal.target?.toDouble();
+  if (target == null) return null;
+  return switch (goal.comparator) {
+    GoalProgressComparator.equal => (target * 0.99, target * 1.01),
+    GoalProgressComparator.between => (
+      target,
+      goal.targetHigh?.toDouble() ?? target,
+    ),
+    _ => null,
+  };
 }
 
 /// A day's or a week's balance against level, for someone holding steady:

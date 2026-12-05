@@ -539,7 +539,6 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
     final goal = widget.goal;
     final unit = goal.unit ?? '';
     final plan = _plan;
-    final paces = plan?.paces ?? const <MilestonePace>[];
     final needsDate = _due == null;
     final hasSaved = goal.milestones != null;
     // The goal itself is the last; only the ones before it are saved.
@@ -564,92 +563,7 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
           style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
         ),
         const SizedBox(height: TokenSpace.s16),
-        if (_loading)
-          const Center(child: CircularProgressIndicator())
-        else if (_failed)
-          Text(l10n.milestoneLoadFailed, style: TokenText.bodyS)
-        else if (plan?.problem case final problem? when !hasSaved)
-          Text(problem, style: TokenText.bodyS)
-        else if (needsDate) ...[
-          Text(l10n.milestoneByWhen, style: TokenText.bodyS),
-          const SizedBox(height: TokenSpace.s4),
-          Text(
-            l10n.milestoneByWhenBody,
-            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-          ),
-          const SizedBox(height: TokenSpace.s8),
-          for (final pace in paces)
-            ListTile(
-              key: ValueKey('milestonePace${pace.due}'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                l10n.milestonePace(
-                  '${StatsFormat.change(pace.perWeek ?? 0)} $unit'.trim(),
-                  _date(pace.due),
-                ),
-                style: TokenText.bodyS,
-              ),
-              subtitle: pace.own ?? false
-                  ? Text(
-                      l10n.milestoneYourPace,
-                      style: TokenText.caption.copyWith(
-                        color: TokenColors.statusGood,
-                      ),
-                    )
-                  : null,
-              onTap: () {
-                setState(() => _due = pace.due);
-                unawaited(_load());
-              },
-            ),
-        ] else ...[
-          Text(
-            l10n.milestoneEvery,
-            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-          ),
-          const SizedBox(height: TokenSpace.s8),
-          Segmented<int>(
-            segments: [
-              for (final w in const [2, 4, 6]) (w, l10n.milestoneEveryWeeks(w)),
-            ],
-            selected: _every,
-            semanticLabel: l10n.milestoneEvery,
-            onSelected: (w) {
-              setState(() => _every = w);
-              unawaited(_load());
-            },
-          ),
-          const SizedBox(height: TokenSpace.s12),
-          if (plan?.start case final start?)
-            Text(
-              l10n.milestoneStartsFrom(_amount(start, unit)),
-              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-            ),
-          const SizedBox(height: TokenSpace.s8),
-          for (final (i, m) in _milestones.indexed)
-            ListTile(
-              key: ValueKey('milestonePlan$i'),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              leading: Text(
-                '${_keptBefore.length + i + 1}',
-                style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-              ),
-              title: Text(
-                l10n.milestoneNextValue(_amount(m.value, unit), _date(m.due)),
-                style: TokenText.bodyS,
-              ),
-              trailing: m.due == _due
-                  ? Text(
-                      l10n.milestoneTheGoal,
-                      style: TokenText.caption.copyWith(
-                        color: TokenColors.textMuted,
-                      ),
-                    )
-                  : null,
-              onTap: m.due == _due ? null : () => _edit(i),
-            ),
-        ],
+        ..._body(l10n, plan, unit, hasSaved: hasSaved),
         const SizedBox(height: TokenSpace.s16),
         GradientButton(
           key: const ValueKey('saveMilestones'),
@@ -670,6 +584,120 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
       ],
     );
   }
+
+  /// What the sheet holds between its heading and its buttons: the paces to
+  /// choose a date from, or the plan.
+  List<Widget> _body(
+    AppLocalizations l10n,
+    MilestonePlan? plan,
+    String unit, {
+    required bool hasSaved,
+  }) {
+    if (_loading) return const [Center(child: CircularProgressIndicator())];
+    if (_failed) {
+      return [Text(l10n.milestoneLoadFailed, style: TokenText.bodyS)];
+    }
+    if (plan?.problem case final problem? when !hasSaved) {
+      return [Text(problem, style: TokenText.bodyS)];
+    }
+    if (_due == null) return _paces(l10n, plan, unit);
+    return _planned(l10n, plan, unit);
+  }
+
+  List<Widget> _paces(
+    AppLocalizations l10n,
+    MilestonePlan? plan,
+    String unit,
+  ) => [
+    Text(l10n.milestoneByWhen, style: TokenText.bodyS),
+    const SizedBox(height: TokenSpace.s4),
+    Text(
+      l10n.milestoneByWhenBody,
+      style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+    ),
+    const SizedBox(height: TokenSpace.s8),
+    for (final pace in plan?.paces ?? const <MilestonePace>[])
+      ListTile(
+        key: ValueKey('milestonePace${pace.due}'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(
+          l10n.milestonePace(
+            '${StatsFormat.change(pace.perWeek ?? 0)} $unit'.trim(),
+            _date(pace.due),
+          ),
+          style: TokenText.bodyS,
+        ),
+        subtitle: pace.own ?? false
+            ? Text(
+                l10n.milestoneYourPace,
+                style: TokenText.caption.copyWith(
+                  color: TokenColors.statusGood,
+                ),
+              )
+            : null,
+        onTap: () {
+          setState(() => _due = pace.due);
+          unawaited(_load());
+        },
+      ),
+  ];
+
+  List<Widget> _planned(
+    AppLocalizations l10n,
+    MilestonePlan? plan,
+    String unit,
+  ) => [
+    Text(
+      l10n.milestoneEvery,
+      style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+    ),
+    const SizedBox(height: TokenSpace.s8),
+    Segmented<int>(
+      segments: [
+        for (final w in const [2, 4, 6]) (w, l10n.milestoneEveryWeeks(w)),
+      ],
+      selected: _every,
+      semanticLabel: l10n.milestoneEvery,
+      onSelected: (w) {
+        setState(() => _every = w);
+        unawaited(_load());
+      },
+    ),
+    const SizedBox(height: TokenSpace.s12),
+    if (plan?.start case final start?)
+      Text(
+        l10n.milestoneStartsFrom(_amount(start, unit)),
+        style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+      ),
+    const SizedBox(height: TokenSpace.s8),
+    for (final (i, m) in _milestones.indexed) _planRow(l10n, i, m, unit),
+  ];
+
+  Widget _planRow(
+    AppLocalizations l10n,
+    int i,
+    MilestoneInput m,
+    String unit,
+  ) => ListTile(
+    key: ValueKey('milestonePlan$i'),
+    contentPadding: EdgeInsets.zero,
+    dense: true,
+    leading: Text(
+      '${_keptBefore.length + i + 1}',
+      style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+    ),
+    title: Text(
+      l10n.milestoneNextValue(_amount(m.value, unit), _date(m.due)),
+      style: TokenText.bodyS,
+    ),
+    trailing: m.due == _due
+        ? Text(
+            l10n.milestoneTheGoal,
+            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+          )
+        : null,
+    onTap: m.due == _due ? null : () => _edit(i),
+  );
 }
 
 /// What's waiting on the person's answer for a goal (FR-GOAL-22): Keep,
