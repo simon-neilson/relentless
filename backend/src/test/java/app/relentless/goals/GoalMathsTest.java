@@ -102,6 +102,22 @@ class GoalMathsTest {
     }
 
     @Test
+    void aWeeklyRangeShortOfItsLowEndIsJudgedOnPace() {
+        // 4 to 6 sessions a week, from its low end: 2 by Wednesday is on pace, none is behind.
+        Spec range = new Spec(
+                TargetComparator.BETWEEN, 4, 6.0, TargetCadence.WEEKLY, true, LocalDate.of(2026, 1, 1), null, false);
+        var values = new TreeMap<LocalDate, Double>();
+        values.put(MONDAY, 1.0);
+        values.put(MONDAY.plusDays(1), 1.0);
+        assertThat(GoalMaths.judge(range, days(values), TODAY).status()).isEqualTo(GoalStatus.ON_TRACK);
+        assertThat(GoalMaths.judge(range, days(new TreeMap<>()), TODAY).status())
+                .isIn(GoalStatus.BEHIND, GoalStatus.OFF_TRACK);
+
+        Spec exact = spec(TargetComparator.EQUAL, 4, TargetCadence.WEEKLY, true);
+        assertThat(GoalMaths.judge(exact, days(values), TODAY).status()).isEqualTo(GoalStatus.ON_TRACK);
+    }
+
+    @Test
     void aWeeklyLimitAheadOfPaceIsBehindAndOverItIsOff() {
         var values = new TreeMap<LocalDate, Double>();
         values.put(MONDAY, 7.0);

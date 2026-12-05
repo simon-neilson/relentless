@@ -288,9 +288,11 @@ final class GoalMaths {
         long elapsed = ChronoUnit.DAYS.between(from, date) + 1;
         double share = Math.min(1, (days.open(date) ? elapsed - 0.5 : elapsed) / (double) length);
         double expected = t * share;
-        if (spec.comparator() == TargetComparator.EQUAL || spec.comparator() == TargetComparator.BETWEEN) {
+        boolean ranged = spec.comparator() == TargetComparator.EQUAL || spec.comparator() == TargetComparator.BETWEEN;
+        if (ranged && (!open || value >= t)) {
             // Judged on the total at the end, but still a total with a pace, so Today's line says
-            // what's left this week rather than a daily average (FR-GOAL-13).
+            // what's left this week rather than a daily average (FR-GOAL-13). Short of its low
+            // end while the week is open, it's judged on pace like an at-least goal (D75).
             Point point = point(spec, value, open);
             return new Judgement(
                     value, point.status, point.severity, fill(spec, value), from, to, expected, null, null);
@@ -300,7 +302,7 @@ final class GoalMaths {
         }
         GoalStatus status;
         double severity = 0;
-        if (spec.comparator() == TargetComparator.AT_LEAST) {
+        if (spec.comparator() != TargetComparator.AT_MOST) {
             if (value >= t) {
                 status = GoalStatus.DONE;
             } else if (!open) {
