@@ -65,7 +65,7 @@ class QuietTypeRulesTest {
                 row("steps", "Phone B", "com.example.health", 200),
                 row("weight", null, "com.example.scales", 50));
 
-        var sources = SyncStatusService.sources(rows);
+        var sources = SyncStatusService.sources(rows, new SourceNames());
 
         assertThat(sources.get("steps")).extracting(SyncApi.TypeSource::device).containsExactly("Phone B", "Phone A");
         assertThat(sources.get("weight")).singleElement().satisfies(s -> {
@@ -73,7 +73,9 @@ class QuietTypeRulesTest {
             assertThat(s.app()).isEqualTo("com.example.scales");
             assertThat(s.firstArrivedAt()).isEqualTo(Instant.ofEpochSecond(40));
             assertThat(s.lastArrivedAt()).isEqualTo(Instant.ofEpochSecond(50));
+            assertThat(s.name()).isEqualTo("com.example.scales");
         });
+        assertThat(sources.get("steps")).extracting(SyncApi.TypeSource::name).containsExactly("Phone B", "Phone A");
     }
 
     private static SyncApi.TypeHealth health(Instant newest, @Nullable Duration limit) {

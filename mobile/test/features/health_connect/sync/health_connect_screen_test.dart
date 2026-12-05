@@ -69,6 +69,7 @@ void main() {
     'app': 'com.sec.android.app.shealth',
     'firstArrivedAt': '2026-09-01T00:00:00Z',
     'lastArrivedAt': last,
+    'name': 'Galaxy Watch',
   };
 
   /// Serves the sync endpoints, keeping what the app sends. [days] are M4's
@@ -535,7 +536,7 @@ void main() {
     backend.stats.metricStates.addAll({
       'activity.steps': {
         'label': 'Steps',
-        'lastDevice': 'SM-R960',
+        'lastDevice': 'Galaxy Watch',
         'types': [
           {'key': 'steps', 'health': 'OK'},
         ],

@@ -117,28 +117,9 @@ export function typeNames(view: MetricStateView): string {
   return [...new Set((view.types ?? []).map((t) => typeName(t.key ?? '')).filter(Boolean))].join(', ');
 }
 
-/** Device model codes by family, as the phone shows them; anything else as the hub named it. */
-const DEVICE_FAMILIES: [string, string][] = [
-  ['SM-R8', 'Galaxy Watch'],
-  ['SM-R9', 'Galaxy Watch'],
-  ['SM-L', 'Galaxy Watch'],
-  ['SM-Q5', 'Galaxy Ring'],
-  ['SM-S', 'Galaxy phone'],
-  ['SM-G', 'Galaxy phone'],
-  ['SM-N', 'Galaxy phone'],
-  ['SM-A', 'Galaxy phone'],
-  ['SM-F', 'Galaxy phone'],
-];
-
-function deviceName(model: string): string {
-  const m = model.trim().toUpperCase();
-  return DEVICE_FAMILIES.find(([prefix]) => m.startsWith(prefix))?.[1] ?? model.trim();
-}
-
+/** Who sent the newest data: the device where the hub names one, else the app. The server gives both by their friendly names (FR-MET-01). */
 function who(view: MetricStateView): string | null {
-  if (view.lastDevice?.trim()) return deviceName(view.lastDevice);
-  if (view.lastApp?.trim()) return view.lastApp.trim();
-  return null;
+  return view.lastDevice?.trim() || view.lastApp?.trim() || null;
 }
 
 /**

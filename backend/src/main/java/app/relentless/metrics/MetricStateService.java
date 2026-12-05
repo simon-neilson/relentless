@@ -19,6 +19,7 @@ import app.relentless.stats.SnapshotLoader;
 import app.relentless.stats.source.DailyValue;
 import app.relentless.sync.DataType;
 import app.relentless.sync.HealthConnectTypes;
+import app.relentless.sync.SourceNames;
 import app.relentless.sync.SyncApi;
 import app.relentless.sync.SyncStatusService;
 import app.relentless.user.ProfileService;
@@ -72,6 +73,7 @@ public class MetricStateService {
     private final ProfileService profiles;
     private final RowLevelSecurity rowLevelSecurity;
     private final JdbcTemplate jdbc;
+    private final SourceNames names;
 
     MetricStateService(
             MetricSourceMap map,
@@ -83,7 +85,8 @@ public class MetricStateService {
             SettingsService settings,
             ProfileService profiles,
             RowLevelSecurity rowLevelSecurity,
-            JdbcTemplate jdbc) {
+            JdbcTemplate jdbc,
+            SourceNames names) {
         this.map = map;
         this.metrics = metrics;
         this.loader = loader;
@@ -94,6 +97,7 @@ public class MetricStateService {
         this.profiles = profiles;
         this.rowLevelSecurity = rowLevelSecurity;
         this.jdbc = jdbc;
+        this.names = names;
     }
 
     /** The states of the given metrics. Metrics the stats service doesn't know are left out. */
@@ -297,8 +301,8 @@ public class MetricStateService {
                     source.logged(),
                     decision.cause() == MetricCause.INPUTS ? inputs : List.of(),
                     from,
-                    last == null ? null : last.device(),
-                    last == null ? null : last.app(),
+                    last == null ? null : names.device(last.device()),
+                    last == null ? null : names.app(last.app()),
                     source.key(),
                     choice != null && choice.notTracked(),
                     MetricStatesApi.min(source),

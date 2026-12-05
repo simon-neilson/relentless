@@ -12185,6 +12185,7 @@ export interface components {
             firstArrivedAt?: string;
             /** Format: date-time */
             lastArrivedAt?: string;
+            name?: string | null;
         };
         TypeStatus: {
             /** @enum {string} */
