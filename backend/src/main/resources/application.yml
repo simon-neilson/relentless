@@ -215,9 +215,9 @@ relentless:
 
   # The update check (SPEC §4.29, D79). latest-url is relentless-version.json, published beside the
   # APKs by the Android APK workflow; unset, the latest build isn't known and nothing nudges.
-  # floors are each app's minimum build in configuration: raise one in the same pull request as a
-  # server change that older builds can't work with, to the build number of the first APK that
-  # works with it (a versionCode: minutes since 1970). An admin can raise it further in the console.
+  # floors are each app's minimum build in configuration (a versionCode: minutes since 1970). An
+  # admin raises the minimum at once in the console; a floor here keeps it, set to a build that's
+  # already published (backend/README.md, "Stopping old app builds").
   app-versions:
     latest-url: https://github.com/simon-neilson/relentless/releases/download/latest-android/relentless-version.json
     refresh: 10m

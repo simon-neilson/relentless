@@ -14,8 +14,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param refresh how long a copy of it is kept before it's read again
  * @param timeout how long reading it may take
  * @param downloads each platform's download, by its id ({@code android}, {@code wear})
- * @param floors each platform's minimum build in configuration, by its id: raised in the same pull
- *     request as a server change older builds can't work with. The console can raise it further.
+ * @param floors each platform's minimum build in configuration, by its id: a build that's already
+ *     published, keeping a minimum the console set. The console can raise it further at once.
  */
 @ConfigurationProperties("relentless.app-versions")
 public record AppVersionProperties(
