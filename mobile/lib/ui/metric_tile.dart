@@ -14,6 +14,7 @@ class MetricTile extends StatelessWidget {
     this.footer,
     this.badge,
     this.onTap,
+    this.onLongPress,
   });
 
   final String label;
@@ -29,9 +30,11 @@ class MetricTile extends StatelessWidget {
   /// looks wrong (SPEC FR-MET-04).
   final Widget? badge;
 
-  /// Opens Show the working, or does what the tile offers, such as
-  /// refreshing steps.
+  /// Opens Show the working or the metric's chart.
   final VoidCallback? onTap;
+
+  /// A second thing the tile offers, such as refreshing steps.
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +52,7 @@ class MetricTile extends StatelessWidget {
         ),
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
           borderRadius: radius,
           child: Padding(
             padding: const EdgeInsets.all(TokenSpace.s12),

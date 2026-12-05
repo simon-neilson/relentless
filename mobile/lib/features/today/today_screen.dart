@@ -1,13 +1,9 @@
-import 'dart:async';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../auth/demo_account.dart';
 import '../goals/goal_page_data.dart';
 import '../goals/to_check.dart';
 import '../../api/api_problem.dart';
@@ -21,10 +17,8 @@ import '../../ui/glass_card.dart';
 import '../../ui/motion.dart';
 import '../../ui/section_label.dart';
 import '../../routing/app_routes.dart';
-import '../health_connect/sync/health_connect_screen.dart';
-import '../health_connect/sync/health_sync.dart';
 import '../health_connect/sync/health_sync_controller.dart';
-import '../health_connect/sync/sync_types.dart';
+import '../health_connect/sync/refresh_steps.dart';
 import '../recap/recap_data.dart';
 import '../recap/recap_today_card.dart';
 import '../shell/tab_page.dart';
@@ -43,15 +37,14 @@ import 'today_data.dart';
 import 'today_energy_card.dart';
 import 'today_macros_card.dart';
 import 'today_timeline.dart';
-import '../health_connect/device_hub.dart';
 
 /// Today (FR-TRD-01, SPEC §7.4): the energy ring with energy in, active burn,
 /// Estimated BMR and the balance; the calories left in the day's budget
 /// against the target deficit (FR-TRD-07); macros against derived targets; the
 /// metrics you choose (FR-TRD-09); and the timeline of entries. Swipe or use the
 /// arrows to change day. Every calculated figure opens Show the working.
-/// Tapping steps reads Health Connect again, and the day reloads whenever a
-/// sync finishes.
+/// A long press on steps reads Health Connect again, and the day reloads
+/// whenever a sync finishes.
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key, this.openGoal});
 
@@ -265,7 +258,7 @@ class TodayScreen extends ConsumerWidget {
           date: date,
           metrics: metrics,
           refreshingSteps: syncing,
-          onStepsTap: () => _refreshSteps(context, ref),
+          onStepsRefresh: () => refreshSteps(context, ref),
         ),
       ],
       'timeline' => [TodayTimeline(entries: entries, date: date)],
@@ -307,59 +300,6 @@ class TodayScreen extends ConsumerWidget {
       // The day's first look at its goals plays the entrance, once.
       reveal: list.isNotEmpty && Entrances.firstTime('today-goals-$date'),
     );
-  }
-}
-
-/// Tapping steps reads Health Connect again, and says why when it can't.
-Future<void> _refreshSteps(BuildContext context, WidgetRef ref) async {
-  // A demo account's steps come from its made-up sources, not this phone
-  // (FR-ACC-12).
-  if (ref.read(demoAccountProvider)) return;
-  final l10n = AppLocalizations.of(context);
-  unawaited(HapticFeedback.selectionClick());
-  final messenger = ScaffoldMessenger.of(context);
-  void tell(String text, {bool setUp = false}) {
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          duration: const Duration(seconds: 6),
-          action: SnackBarAction(
-            label: setUp ? l10n.stepsSetUp : l10n.stepsSyncDetails,
-            onPressed: () => context.push(AppRoutes.healthConnect),
-          ),
-        ),
-      );
-  }
-
-  // A phone without a health hub (an iPhone, for now) has nothing to read.
-  if (ref.read(deviceHubProvider) == null) return;
-  final sync = ref.read(healthSyncProvider);
-  if (!sync.connected) {
-    tell(l10n.stepsConnectHealthConnect, setUp: true);
-    return;
-  }
-  if (sync.running) {
-    tell(l10n.stepsSyncAlreadyRunning);
-    return;
-  }
-  final run = await ref.read(healthSyncProvider.notifier).refreshToday();
-  if (run == null) return;
-  final steps = SyncType.steps.name;
-  switch (run.outcome) {
-    case SyncOutcome.unavailable:
-      tell(l10n.syncRunUnavailable, setUp: true);
-    case SyncOutcome.failed:
-      tell(syncFailure(l10n, run));
-    case SyncOutcome.done when run.typeErrors[steps] == 'not_permitted':
-      tell(l10n.stepsNotPermitted, setUp: true);
-    case SyncOutcome.done when run.typeErrors.containsKey(steps):
-      tell(l10n.stepsReadFailed);
-    case SyncOutcome.done when !run.readTypes.contains(steps):
-      tell(l10n.stepsSwitchedOff, setUp: true);
-    case SyncOutcome.done:
-      break;
   }
 }
 

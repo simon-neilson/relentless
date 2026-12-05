@@ -754,7 +754,7 @@ void main() {
     });
   });
 
-  group('tapping steps', () {
+  group('long-pressing steps', () {
     const stats = 'GET /api/v1/stats/days/2026-06-15';
     const sync = 'POST /api/v1/sync/health-connect';
 
@@ -865,7 +865,7 @@ void main() {
       final statsBefore = backend.sentTo(stats).length;
 
       await showSteps(tester);
-      await tester.tap(find.text('Steps'));
+      await tester.longPress(find.text('Steps'));
       await tester.pump();
       await tester.settle();
 
@@ -879,7 +879,7 @@ void main() {
       await open(tester, syncFails: true);
 
       await showSteps(tester);
-      await tester.tap(find.text('Steps'));
+      await tester.longPress(find.text('Steps'));
       await tester.pump();
       await tester.settle();
 
@@ -900,7 +900,7 @@ void main() {
       final backend = await open(tester, connected: false);
 
       await showSteps(tester);
-      await tester.tap(find.text('Steps'));
+      await tester.longPress(find.text('Steps'));
       await tester.pump();
       await tester.settle();
 
@@ -926,7 +926,7 @@ void main() {
       );
 
       await showSteps(tester);
-      await tester.tap(find.text('Steps'));
+      await tester.longPress(find.text('Steps'));
       await tester.pump();
       await tester.settle();
 
@@ -944,13 +944,13 @@ void main() {
       health.hanging.add(SyncType.steps);
 
       await showSteps(tester);
-      await tester.tap(find.text('Steps'));
+      await tester.longPress(find.text('Steps'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Refreshing…'), findsOneWidget);
 
       await showSteps(tester);
-      await tester.tap(find.text('Steps'));
+      await tester.longPress(find.text('Steps'));
       await tester.pump();
 
       expect(

@@ -338,15 +338,15 @@ final weeklyActiveMinutesProvider = FutureProvider<int>((ref) async {
 
 /// Today's Metrics card (FR-TRD-09): the tiles you chose, three to a row,
 /// each with the day's figure and, muted, a measurement's trend or the
-/// 7-day average. A measurement opens Show the working for its trend, steps
-/// reads Health Connect again, and the rest open their chart.
+/// 7-day average. A measurement opens Show the working for its trend and the
+/// rest open their chart; a long press on steps reads Health Connect again.
 class MetricsCard extends ConsumerWidget {
   const MetricsCard({
     super.key,
     required this.date,
     required this.metrics,
     required this.refreshingSteps,
-    required this.onStepsTap,
+    required this.onStepsRefresh,
   });
 
   /// The day, as the API writes it.
@@ -358,8 +358,9 @@ class MetricsCard extends ConsumerWidget {
   /// A Health Connect sync is running, so steps may be about to change.
   final bool refreshingSteps;
 
-  /// Reads Health Connect again for a fresh step count.
-  final VoidCallback onStepsTap;
+  /// Reads Health Connect again for a fresh step count: a long press on the
+  /// steps tile.
+  final VoidCallback onStepsRefresh;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -389,7 +390,7 @@ class MetricsCard extends ConsumerWidget {
       hub: ref.watch(metricHubProvider),
       body: ref.watch(bodyWeightUnitProvider),
       refreshingSteps: refreshingSteps,
-      onStepsTap: onStepsTap,
+      onStepsRefresh: onStepsRefresh,
     );
 
     return Column(
@@ -501,7 +502,7 @@ class _MetricTiles {
     required this.hub,
     required this.body,
     required this.refreshingSteps,
-    required this.onStepsTap,
+    required this.onStepsRefresh,
   });
 
   final BuildContext context;
@@ -516,7 +517,7 @@ class _MetricTiles {
   final String hub;
   final WeightUnit body;
   final bool refreshingSteps;
-  final VoidCallback onStepsTap;
+  final VoidCallback onStepsRefresh;
 
   Widget tile(String metric) {
     final t = byMetric[metric];
@@ -530,6 +531,7 @@ class _MetricTiles {
       footer: _band(metric, t),
       badge: _badge(metric, t, figure),
       onTap: _onTap(metric, t),
+      onLongPress: metric == 'activity.steps' ? onStepsRefresh : null,
     );
   }
 
@@ -559,7 +561,6 @@ class _MetricTiles {
   }
 
   VoidCallback? _onTap(String metric, DayTile? t) => switch (metric) {
-    'activity.steps' => onStepsTap,
     _ when metric.startsWith('measurement.') =>
       t?.trend == null
           ? null
