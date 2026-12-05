@@ -143,32 +143,14 @@ class WorkingPanel extends ConsumerWidget {
     Explanation e,
     String weightUnit,
   ) {
-    final bmr = e.bmr;
-    final pictures = bmr != null;
+    final pictures = e.bmr != null;
     return [
       Semantics(
         header: true,
         child: Text(e.label ?? '', style: TokenText.title),
       ),
       const SizedBox(height: TokenSpace.s4),
-      if (pictures && e.value == null)
-        Text(l10n.workingNoFigure, style: TokenText.displayL)
-      else
-        Text.rich(
-          TextSpan(
-            text: StatsFormat.inUnit(e.value, e.unit),
-            children: [
-              if (e.unit != null)
-                TextSpan(
-                  text: ' ${pictures ? l10n.workingPerDay : e.unit}',
-                  style: TokenText.caption.copyWith(
-                    color: TokenColors.textMuted,
-                  ),
-                ),
-            ],
-          ),
-          style: TokenText.displayXL,
-        ),
+      _figure(l10n, e),
       // Resting burn leads with the answer (FR-TRD-06): what it is, how sure
       // it is, why in two lines and the one thing to do. Then its pictures:
       // the equation it's solved from, the days and weigh-ins behind it, and
@@ -179,75 +161,120 @@ class WorkingPanel extends ConsumerWidget {
         const SizedBox(height: TokenSpace.s8),
         BmrWorkingView(explanation: e),
         BmrPictures(explanation: e),
-      ] else if (e.picture case final picture?) ...[
-        // Every other figure as pictures too (FR-TRD-06): its equation and
-        // its last four weeks; the paragraph moves into How it's worked out.
-        const SizedBox(height: TokenSpace.s14),
-        FigureWorkingView(explanation: e, picture: picture),
-        // Suggestions only where the figure has settings to change.
-        if ((e.settings ?? const []).isNotEmpty) ...[
-          const SizedBox(height: TokenLayout.cardGap),
-          CoachSuggestionsCard(figure: e.figure ?? query.figure, date: e.date),
-        ],
-        for (final note in e.notes ?? const <String>[]) ...[
-          const SizedBox(height: TokenSpace.s10),
-          WorkingNote(note),
-        ],
-      ] else ...[
-        for (final note in e.notes ?? const <String>[]) ...[
-          const SizedBox(height: TokenSpace.s10),
-          WorkingNote(note),
-        ],
-        // In layers (app review, recommendation 16): one plain sentence, then
-        // the numbers that went in, then how it's worked out for anyone who
-        // wants it.
-        const SizedBox(height: TokenSpace.s14),
-        Text(e.summary ?? '', style: TokenText.body),
-      ],
-      // Today's energy figures show what they're made of (FR-TRD-08): the
-      // sources or meals, and which counted. Their numbers stay a layer down.
-      if ((e.parts ?? const []).isNotEmpty) ...[
-        const SizedBox(height: TokenSpace.s20),
-        // Resting burn's parts are how much of today's has gone by.
-        SectionLabel(pictures ? l10n.workingTodaySoFar : l10n.workingBreakdown),
-        const SizedBox(height: TokenSpace.s4),
-        for (final part in e.parts!) _PartRow(part: part, l10n: l10n),
-      ] else if (!pictures && (e.steps ?? const []).isNotEmpty) ...[
-        const SizedBox(height: TokenSpace.s20),
-        SectionLabel(l10n.workingYourNumbers),
-        const SizedBox(height: TokenSpace.s4),
-        for (final step in e.steps!)
-          _Row(
-            leading: '',
-            title: step.label ?? '',
-            trailing: _stepValue(step.value, step.unit),
-          ),
-      ],
+      ] else if (e.picture case final picture?)
+        ..._figurePictures(e, picture)
+      else
+        ..._plain(e),
+      ..._madeOf(l10n, e),
       const SizedBox(height: TokenSpace.s12),
       _WorkingTile(
         title: pictures ? l10n.workingFull : l10n.workingHow,
-        children: [
-          if (bmr != null) ...[
-            // What's already said, under the figure or with the picture of
-            // the days, isn't said again.
-            for (final note in e.notes ?? const <String>[])
-              if (!(bmr.notes ?? const <String>[]).contains(note) &&
-                  !(bmr.dayNotes ?? const <String>[]).contains(note)) ...[
-                const SizedBox(height: TokenSpace.s10),
-                WorkingNote(note),
-              ],
-          ] else if (e.picture != null) ...[
-            const SizedBox(height: TokenSpace.s14),
-            Text(e.summary ?? '', style: TokenText.bodyS),
-          ],
-          ..._details(l10n, e, weightUnit),
-        ],
+        children: [..._fullLead(e), ..._details(l10n, e, weightUnit)],
       ),
       // Suggestions are about a figure's settings, so only once there's one.
       if (pictures && e.value != null) ...[
         const SizedBox(height: TokenSpace.s8),
         CoachSuggestionsCard(figure: e.figure ?? query.figure, date: e.date),
       ],
+    ];
+  }
+
+  /// The figure and its unit, or that there's no figure yet.
+  static Widget _figure(AppLocalizations l10n, Explanation e) {
+    final pictures = e.bmr != null;
+    if (pictures && e.value == null) {
+      return Text(l10n.workingNoFigure, style: TokenText.displayL);
+    }
+    return Text.rich(
+      TextSpan(
+        text: StatsFormat.inUnit(e.value, e.unit),
+        children: [
+          if (e.unit != null)
+            TextSpan(
+              text: ' ${pictures ? l10n.workingPerDay : e.unit}',
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+        ],
+      ),
+      style: TokenText.displayXL,
+    );
+  }
+
+  /// Every other figure as pictures too (FR-TRD-06): its equation and its
+  /// last four weeks; the paragraph moves into How it's worked out.
+  List<Widget> _figurePictures(Explanation e, ExplanationPicture picture) => [
+    const SizedBox(height: TokenSpace.s14),
+    FigureWorkingView(explanation: e, picture: picture),
+    // Suggestions only where the figure has settings to change.
+    if ((e.settings ?? const []).isNotEmpty) ...[
+      const SizedBox(height: TokenLayout.cardGap),
+      CoachSuggestionsCard(figure: e.figure ?? query.figure, date: e.date),
+    ],
+    ..._notes(e.notes),
+  ];
+
+  /// In layers (app review, recommendation 16): the notes, one plain
+  /// sentence, then the numbers that went in, then how it's worked out for
+  /// anyone who wants it.
+  static List<Widget> _plain(Explanation e) => [
+    ..._notes(e.notes),
+    const SizedBox(height: TokenSpace.s14),
+    Text(e.summary ?? '', style: TokenText.body),
+  ];
+
+  static List<Widget> _notes(List<String>? notes) => [
+    for (final note in notes ?? const <String>[]) ...[
+      const SizedBox(height: TokenSpace.s10),
+      WorkingNote(note),
+    ],
+  ];
+
+  /// Today's energy figures show what they're made of (FR-TRD-08): the
+  /// sources or meals, and which counted. Their numbers stay a layer down.
+  /// Otherwise a figure without pictures lists the numbers that went in.
+  static List<Widget> _madeOf(AppLocalizations l10n, Explanation e) {
+    final pictures = e.bmr != null;
+    if ((e.parts ?? const []).isNotEmpty) {
+      return [
+        const SizedBox(height: TokenSpace.s20),
+        // Resting burn's parts are how much of today's has gone by.
+        SectionLabel(pictures ? l10n.workingTodaySoFar : l10n.workingBreakdown),
+        const SizedBox(height: TokenSpace.s4),
+        for (final part in e.parts!) _PartRow(part: part, l10n: l10n),
+      ];
+    }
+    if (pictures || (e.steps ?? const []).isEmpty) return const [];
+    return [
+      const SizedBox(height: TokenSpace.s20),
+      SectionLabel(l10n.workingYourNumbers),
+      const SizedBox(height: TokenSpace.s4),
+      for (final step in e.steps!)
+        _Row(
+          leading: '',
+          title: step.label ?? '',
+          trailing: _stepValue(step.value, step.unit),
+        ),
+    ];
+  }
+
+  /// What the full working opens with: resting burn's notes not already
+  /// said, under the figure or with the picture of the days; or the
+  /// paragraph a figure's pictures moved here.
+  static List<Widget> _fullLead(Explanation e) {
+    if (e.bmr case final bmr?) {
+      return [
+        for (final note in e.notes ?? const <String>[])
+          if (!(bmr.notes ?? const <String>[]).contains(note) &&
+              !(bmr.dayNotes ?? const <String>[]).contains(note)) ...[
+            const SizedBox(height: TokenSpace.s10),
+            WorkingNote(note),
+          ],
+      ];
+    }
+    if (e.picture == null) return const [];
+    return [
+      const SizedBox(height: TokenSpace.s14),
+      Text(e.summary ?? '', style: TokenText.bodyS),
     ];
   }
 
@@ -297,25 +324,40 @@ class WorkingPanel extends ConsumerWidget {
     AppLocalizations l10n,
     Explanation e,
     String weightUnit,
-  ) {
+  ) => [
+    if ((e.formula ?? '').isNotEmpty) ..._formula(l10n, e),
+    ..._window(l10n, e),
+    ..._stepsAndDays(l10n, e, weightUnit),
+    if ((e.settings ?? const []).isNotEmpty) ..._settings(l10n, e),
+    const SizedBox(height: TokenSpace.s16),
+    Text(
+      l10n.workingParams(e.paramsHash ?? ''),
+      style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+    ),
+  ];
+
+  /// The formula, then with your numbers in it.
+  static List<Widget> _formula(AppLocalizations l10n, Explanation e) => [
+    const SizedBox(height: TokenSpace.s20),
+    SectionLabel(l10n.workingFormula),
+    const SizedBox(height: TokenSpace.s8),
+    _Code(e.formula!),
+    const SizedBox(height: TokenSpace.s8),
+    SectionLabel(l10n.workingWithYourNumbers),
+    const SizedBox(height: TokenSpace.s8),
+    _Code(e.worked ?? ''),
+    const SizedBox(height: TokenSpace.s8),
+    Text(
+      l10n.workingRounded,
+      style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+    ),
+  ];
+
+  /// The days it looks at, and how many of them had data.
+  static List<Widget> _window(AppLocalizations l10n, Explanation e) {
     final dates = DateFormat('d MMM yyyy', 'en_AU');
     final window = e.window;
     return [
-      if ((e.formula ?? '').isNotEmpty) ...[
-        const SizedBox(height: TokenSpace.s20),
-        SectionLabel(l10n.workingFormula),
-        const SizedBox(height: TokenSpace.s8),
-        _Code(e.formula!),
-        const SizedBox(height: TokenSpace.s8),
-        SectionLabel(l10n.workingWithYourNumbers),
-        const SizedBox(height: TokenSpace.s8),
-        _Code(e.worked ?? ''),
-        const SizedBox(height: TokenSpace.s8),
-        Text(
-          l10n.workingRounded,
-          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-        ),
-      ],
       const SizedBox(height: TokenSpace.s20),
       SectionLabel(l10n.workingWindow),
       const SizedBox(height: TokenSpace.s8),
@@ -344,52 +386,55 @@ class WorkingPanel extends ConsumerWidget {
           ProvenanceBar(mix: mix),
         ],
       ],
-      if ((e.steps ?? const []).isNotEmpty) ...[
-        const SizedBox(height: TokenSpace.s20),
-        SectionLabel(l10n.workingSteps),
-        const SizedBox(height: TokenSpace.s4),
-        for (final step in e.steps!)
-          _Row(
-            leading: step.symbol ?? '',
-            title: step.label ?? '',
-            trailing: _stepValue(step.value, step.unit),
-          ),
-      ],
-      if ((e.inputs ?? const []).isNotEmpty) ...[
-        const SizedBox(height: TokenSpace.s20),
-        // Resting burn's rows say whether each day counts, not where it's from.
-        SectionLabel(
-          e.bmr == null ? l10n.workingDays : l10n.workingDaysOneByOne,
-        ),
-        const SizedBox(height: TokenSpace.s4),
-        // A trend's readings are in its own unit; elsewhere they're weigh-ins.
-        ..._dayRows(
-          l10n,
-          e.inputs!,
-          (e.figure ?? '').endsWith('.trend') ? e.unit ?? '' : weightUnit,
-        ),
-      ],
-      if ((e.settings ?? const []).isNotEmpty) ...[
-        const SizedBox(height: TokenSpace.s20),
-        SectionLabel(l10n.workingSettings),
-        const SizedBox(height: TokenSpace.s4),
-        for (final setting in e.settings!)
-          _Row(
-            leading: '',
-            // In plain words, as the coach and its suggestions name it.
-            title: setting.name ?? setting.key ?? '',
-            subtitle: setting.description,
-            // In plain words too: days, a percentage, on or off.
-            trailing: settingValueText(l10n, setting.key ?? '', setting.value),
-          ),
-      ],
-      const SizedBox(height: TokenSpace.s16),
-      Text(
-        l10n.workingParams(e.paramsHash ?? ''),
-        style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-      ),
     ];
   }
+
+  /// The steps of the sum, then the days behind it.
+  static List<Widget> _stepsAndDays(
+    AppLocalizations l10n,
+    Explanation e,
+    String weightUnit,
+  ) => [
+    if ((e.steps ?? const []).isNotEmpty) ...[
+      const SizedBox(height: TokenSpace.s20),
+      SectionLabel(l10n.workingSteps),
+      const SizedBox(height: TokenSpace.s4),
+      for (final step in e.steps!)
+        _Row(
+          leading: step.symbol ?? '',
+          title: step.label ?? '',
+          trailing: _stepValue(step.value, step.unit),
+        ),
+    ],
+    if ((e.inputs ?? const []).isNotEmpty) ...[
+      const SizedBox(height: TokenSpace.s20),
+      // Resting burn's rows say whether each day counts, not where it's from.
+      SectionLabel(e.bmr == null ? l10n.workingDays : l10n.workingDaysOneByOne),
+      const SizedBox(height: TokenSpace.s4),
+      // A trend's readings are in its own unit; elsewhere they're weigh-ins.
+      ..._dayRows(
+        l10n,
+        e.inputs!,
+        (e.figure ?? '').endsWith('.trend') ? e.unit ?? '' : weightUnit,
+      ),
+    ],
+  ];
+
+  /// The settings applied, in plain words.
+  static List<Widget> _settings(AppLocalizations l10n, Explanation e) => [
+    const SizedBox(height: TokenSpace.s20),
+    SectionLabel(l10n.workingSettings),
+    const SizedBox(height: TokenSpace.s4),
+    for (final setting in e.settings!)
+      _Row(
+        leading: '',
+        // In plain words, as the coach and its suggestions name it.
+        title: setting.name ?? setting.key ?? '',
+        subtitle: setting.description,
+        // In plain words too: days, a percentage, on or off.
+        trailing: settingValueText(l10n, setting.key ?? '', setting.value),
+      ),
+  ];
 }
 
 /// The row that opens the working behind a figure. Its chevron turns over
@@ -586,23 +631,41 @@ class _PartRow extends StatelessWidget {
   final BreakdownPart part;
   final AppLocalizations l10n;
 
+  bool get _entry => (part.level ?? 0) > 0;
+
+  /// The figure and its unit, or nothing.
+  String get _value => part.value == null
+      ? ''
+      : '${StatsFormat.whole(part.value)}${part.unit == null ? '' : ' ${part.unit}'}';
+
+  /// What a screen reader says: the label, figure, detail and whether it
+  /// counted.
+  String get _semantics {
+    final counted = part.counted;
+    final detail = part.detail;
+    return [
+      part.label ?? '',
+      if (_value.isNotEmpty) _value,
+      if (detail != null && detail.isNotEmpty) detail,
+      if (counted != null)
+        counted ? l10n.workingCounted : l10n.workingNotCounted,
+    ].join('. ');
+  }
+
+  /// A part's own text: muted for an entry under it, or one not counted.
+  TextStyle get _style =>
+      (_entry ? TokenText.caption : TokenText.bodyS).copyWith(
+        color: part.counted == false || _entry
+            ? TokenColors.textMuted
+            : TokenColors.textPrimary,
+      );
+
   @override
   Widget build(BuildContext context) {
-    final entry = (part.level ?? 0) > 0;
+    final entry = _entry;
     final counted = part.counted;
-    final value = part.value == null
-        ? ''
-        : '${StatsFormat.whole(part.value)}${part.unit == null ? '' : ' ${part.unit}'}';
-    final muted = counted == false;
-    final detail = part.detail;
     return Semantics(
-      label: [
-        part.label ?? '',
-        if (value.isNotEmpty) value,
-        if (detail != null && detail.isNotEmpty) detail,
-        if (counted != null)
-          counted ? l10n.workingCounted : l10n.workingNotCounted,
-      ].join('. '),
+      label: _semantics,
       excludeSemantics: true,
       child: Padding(
         padding: EdgeInsets.only(
@@ -623,48 +686,27 @@ class _PartRow extends StatelessWidget {
               ),
               const SizedBox(width: TokenSpace.s8),
             ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    part.label ?? '',
-                    style: (entry ? TokenText.caption : TokenText.bodyS)
-                        .copyWith(
-                          color: muted || entry
-                              ? TokenColors.textMuted
-                              : TokenColors.textPrimary,
-                        ),
-                  ),
-                  if (detail != null && detail.isNotEmpty)
-                    Text(
-                      detail,
-                      style: TokenText.caption.copyWith(
-                        color: TokenColors.textMuted,
-                      ),
-                    ),
-                  if (!entry && counted == false)
-                    Text(
-                      l10n.workingPartNotCounted,
-                      style: TokenText.caption.copyWith(
-                        color: TokenColors.textMuted,
-                      ),
-                    ),
-                ],
-              ),
-            ),
+            Expanded(child: _texts()),
             const SizedBox(width: TokenSpace.s8),
-            Text(
-              value,
-              style: (entry ? TokenText.caption : TokenText.bodyS).copyWith(
-                color: muted || entry
-                    ? TokenColors.textMuted
-                    : TokenColors.textPrimary,
-              ),
-            ),
+            Text(_value, style: _style),
           ],
         ),
       ),
+    );
+  }
+
+  /// The label, its detail, and that it didn't count.
+  Widget _texts() {
+    final detail = part.detail;
+    final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(part.label ?? '', style: _style),
+        if (detail != null && detail.isNotEmpty) Text(detail, style: muted),
+        if (!_entry && part.counted == false)
+          Text(l10n.workingPartNotCounted, style: muted),
+      ],
     );
   }
 }

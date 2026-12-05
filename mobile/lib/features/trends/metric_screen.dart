@@ -112,29 +112,11 @@ class MetricScreen extends ConsumerWidget {
     AppLocalizations l10n,
     TrendResponse t,
   ) {
-    if (!(t.available ?? true)) {
-      return [
-        GlassCard(
-          child: Row(
-            children: [
-              const Icon(LucideIcons.info, color: TokenColors.accentLight),
-              const SizedBox(width: TokenSpace.s10),
-              Expanded(
-                child: Text(l10n.metricNotAvailable, style: TokenText.bodyS),
-              ),
-            ],
-          ),
-        ),
-      ];
-    }
-    final unit = t.unit;
-    final series = t.series ?? const <TrendPoint>[];
+    if (!(t.available ?? true)) return [_notAvailable(l10n)];
     final isMeasurement = metric.startsWith('measurement.');
     final smoothed = isSmoothed(metric);
     final range = ref.watch(trendRangeProvider);
     final perWeek = _perWeek(ref, range.window);
-    final lastDate = series.isEmpty ? null : DateTime.parse(series.last.date!);
-    final (:lowest, :highest) = lowestAndHighest(t);
     return [
       _MetricChart(
         key: ValueKey('metricChart-$metric-${range.window}'),
@@ -149,68 +131,87 @@ class MetricScreen extends ConsumerWidget {
       // The figures themselves beside the trend (Simon, 5 Dec 2026).
       ReadingsCard(trend: t, readings: isMeasurement || smoothed),
       const SizedBox(height: TokenLayout.cardGap),
-      GridView.count(
-        crossAxisCount: 2,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: TokenSpace.s10,
-        crossAxisSpacing: TokenSpace.s10,
-        childAspectRatio: 1.7,
-        children: [
-          MetricTile(
-            label: smoothed
-                ? l10n.metricLatestSmoothed
-                : l10n.metricLatestTrend,
-            value: StatsFormat.inUnit(t.latest, unit),
-            unit: unit,
-            note: _confidenceNote(l10n, t.confidence),
-            onTap: (isMeasurement || smoothed) && t.latest != null
-                ? () => showWorking(
-                    context,
-                    workingFor(
-                      smoothed ? metric : '$metric.trend',
-                      on: lastDate,
-                    ),
-                  )
-                : null,
-          ),
-          MetricTile(
-            label: l10n.metricChange,
-            value: StatsFormat.change(t.change),
-            unit: unit,
-            note: t.slopePerWeek == null
-                ? null
-                : l10n.perWeekNote(
-                    StatsFormat.change(t.slopePerWeek, places: 2),
-                  ),
-          ),
-          MetricTile(
-            label: l10n.metricLowest,
-            value: StatsFormat.inUnit(lowest, unit),
-            unit: unit,
-          ),
-          MetricTile(
-            label: l10n.metricHighest,
-            value: StatsFormat.inUnit(highest, unit),
-            unit: unit,
-          ),
-          if (perWeek != null)
-            MetricTile(
-              label: l10n.metricPerWeek,
-              value: StatsFormat.oneDp(perWeek.value?.value),
-              onTap: perWeek.value?.value == null
-                  ? null
-                  : () => showWorking(context, (
-                      figure: 'aggregate',
-                      date: null,
-                      metric: metric,
-                      window: range.window,
-                      aggregation: 'perWeek',
-                    )),
-            ),
-        ],
-      ),
+      _tiles(context, l10n, t, perWeek, range.window),
     ];
+  }
+
+  static Widget _notAvailable(AppLocalizations l10n) => GlassCard(
+    child: Row(
+      children: [
+        const Icon(LucideIcons.info, color: TokenColors.accentLight),
+        const SizedBox(width: TokenSpace.s10),
+        Expanded(child: Text(l10n.metricNotAvailable, style: TokenText.bodyS)),
+      ],
+    ),
+  );
+
+  Widget _tiles(
+    BuildContext context,
+    AppLocalizations l10n,
+    TrendResponse t,
+    AsyncValue<StatResponse>? perWeek,
+    String window,
+  ) {
+    final unit = t.unit;
+    final isMeasurement = metric.startsWith('measurement.');
+    final smoothed = isSmoothed(metric);
+    final series = t.series ?? const <TrendPoint>[];
+    final lastDate = series.isEmpty ? null : DateTime.parse(series.last.date!);
+    final (:lowest, :highest) = lowestAndHighest(t);
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: TokenSpace.s10,
+      crossAxisSpacing: TokenSpace.s10,
+      childAspectRatio: 1.7,
+      children: [
+        MetricTile(
+          label: smoothed ? l10n.metricLatestSmoothed : l10n.metricLatestTrend,
+          value: StatsFormat.inUnit(t.latest, unit),
+          unit: unit,
+          note: _confidenceNote(l10n, t.confidence),
+          onTap: (isMeasurement || smoothed) && t.latest != null
+              ? () => showWorking(
+                  context,
+                  workingFor(smoothed ? metric : '$metric.trend', on: lastDate),
+                )
+              : null,
+        ),
+        MetricTile(
+          label: l10n.metricChange,
+          value: StatsFormat.change(t.change),
+          unit: unit,
+          note: t.slopePerWeek == null
+              ? null
+              : l10n.perWeekNote(StatsFormat.change(t.slopePerWeek, places: 2)),
+        ),
+        MetricTile(
+          label: l10n.metricLowest,
+          value: StatsFormat.inUnit(lowest, unit),
+          unit: unit,
+        ),
+        MetricTile(
+          label: l10n.metricHighest,
+          value: StatsFormat.inUnit(highest, unit),
+          unit: unit,
+        ),
+        if (perWeek != null)
+          MetricTile(
+            label: l10n.metricPerWeek,
+            value: StatsFormat.oneDp(perWeek.value?.value),
+            onTap: perWeek.value?.value == null
+                ? null
+                : () => showWorking(context, (
+                    figure: 'aggregate',
+                    date: null,
+                    metric: metric,
+                    window: window,
+                    aggregation: 'perWeek',
+                  )),
+          ),
+      ],
+    );
   }
 }
 
@@ -263,25 +264,22 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
   static String _figure(double v) =>
       v.abs() >= 100 ? StatsFormat.whole(v) : StatsFormat.oneDp(v);
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final t = widget.trend;
-    final unit = t.unit;
-    final points = [
-      for (final p in t.series ?? const <TrendPoint>[])
-        if (DateTime.tryParse(p.date ?? '') case final date?)
-          ChartPoint(
-            date: date,
-            value: p.value?.toDouble(),
-            trend: p.trend?.toDouble(),
-            newLow: p.newLow ?? false,
-            newHigh: p.newHigh ?? false,
-          ),
-    ];
-    // In the Goals layout, Everything else's charts have your normal
-    // (FR-GOAL-15, FR-TRD-13).
-    final normal = ref.watch(goalsLayoutProvider)
+  static List<ChartPoint> _points(TrendResponse t) => [
+    for (final p in t.series ?? const <TrendPoint>[])
+      if (DateTime.tryParse(p.date ?? '') case final date?)
+        ChartPoint(
+          date: date,
+          value: p.value?.toDouble(),
+          trend: p.trend?.toDouble(),
+          newLow: p.newLow ?? false,
+          newHigh: p.newHigh ?? false,
+        ),
+  ];
+
+  // In the Goals layout, Everything else's charts have your normal
+  // (FR-GOAL-15, FR-TRD-13).
+  YourNormal? _normal() {
+    return ref.watch(goalsLayoutProvider)
         ? ref
               .watch(
                 normalsProvider((
@@ -300,6 +298,15 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
               .nonNulls
               .firstOrNull
         : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final t = widget.trend;
+    final unit = t.unit;
+    final points = _points(t);
+    final normal = _normal();
     final scrubbed = _scrubbed;
     final headline = scrubbed == null
         ? StatsFormat.inUnit(t.latest, unit)
