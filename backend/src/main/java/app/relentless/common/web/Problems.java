@@ -1,5 +1,6 @@
 package app.relentless.common.web;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.ErrorResponseException;
@@ -23,6 +24,19 @@ public final class Problems {
 
     public static ErrorResponseException conflict(String detail) {
         return of(HttpStatus.CONFLICT, detail);
+    }
+
+    /**
+     * The reason on a 409 when a change was made against a version that has moved on (FR-SYNC-05):
+     * another device changed the record first.
+     */
+    public static final String CHANGED_ELSEWHERE = "CHANGED_ELSEWHERE";
+
+    /** Refuses a change made against {@code expected} when the record is now at {@code actual}. */
+    public static void requireVersion(long actual, @Nullable Long expected) {
+        if (expected != null && expected != actual) {
+            throw conflict("Changed on another device, so this change wasn't saved.", CHANGED_ELSEWHERE);
+        }
     }
 
     /** A conflict with a {@code reason} code, so a client can tell it from others without reading the words. */

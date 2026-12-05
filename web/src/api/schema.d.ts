@@ -5303,7 +5303,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove a logged set */
+        /**
+         * Remove a logged set
+         * @description With expectedVersion, a set changed since that version is kept and the answer is 409 CHANGED_ELSEWHERE (FR-SYNC-05).
+         */
         delete: operations["deleteSet"];
         options?: never;
         head?: never;
@@ -9669,6 +9672,8 @@ export interface components {
             distanceMeters?: number;
             /** Format: int32 */
             durationSeconds?: number;
+            /** Format: int64 */
+            expectedVersion?: number | null;
             /** Format: int32 */
             heartRateAvg?: number | null;
             /** Format: int32 */
@@ -11318,14 +11323,14 @@ export interface components {
             weekStart?: string;
         };
         RecordChange: {
-            deleted?: boolean;
+            deleted: boolean;
             /** Format: uuid */
             id?: string;
             kind?: string;
             /** Format: uuid */
             parentId?: string | null;
             /** Format: int64 */
-            version?: number;
+            version: number;
         };
         RecordConsentsRequest: {
             decisions: components["schemas"]["ConsentDecision"][];
@@ -11802,6 +11807,8 @@ export interface components {
             setNo: number;
             suggestion?: components["schemas"]["SuggestionView"];
             value?: number | null;
+            /** Format: int64 */
+            version?: number | null;
             volumeChange?: number | null;
         };
         SettingUsed: {
@@ -12252,11 +12259,11 @@ export interface components {
             updated: number;
         };
         SyncChanges: {
-            changes?: components["schemas"]["RecordChange"][];
+            changes: components["schemas"]["RecordChange"][];
             /** Format: int64 */
-            cursor?: number;
-            more?: boolean;
-            reset?: boolean;
+            cursor: number;
+            more: boolean;
+            reset: boolean;
         };
         /**
          * @description A phone's health hub (FR-DEV-12)
@@ -12699,6 +12706,8 @@ export interface components {
             distanceMeters?: number;
             /** Format: int32 */
             durationSeconds?: number;
+            /** Format: int64 */
+            expectedVersion?: number | null;
             /** @enum {string} */
             kind?: "WARMUP" | "WORKING" | "DROP";
             loadEntered?: number;
@@ -20932,7 +20941,9 @@ export interface operations {
     };
     deleteSet: {
         parameters: {
-            query?: never;
+            query?: {
+                expectedVersion?: number | null;
+            };
             header?: never;
             path: {
                 id: string;

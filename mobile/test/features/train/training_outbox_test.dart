@@ -135,4 +135,53 @@ void main() {
       expect(backend.sentTo('PATCH /api/v1/workouts/w2'), hasLength(1));
     });
   });
+
+  test('a change to a set goes as made from the version last seen, and the '
+      'next one from the version the answer gave (FR-SYNC-05)', () async {
+    final backend = FakeBackend();
+    final dio = Dio(BaseOptions(headers: {'Authorization': 'Bearer test'}))
+      ..httpClientAdapter = backend;
+    final outbox = TrainingOutbox(await phoneStorage())
+      ..add(TrainingOp.updateSet('s1', UpdateSetRequest(reps: 9)))
+      ..add(TrainingOp.updateSet('s1', UpdateSetRequest(rpe: 8)))
+      ..add(TrainingOp.updateSet('s2', UpdateSetRequest(reps: 5)));
+    var version = 4;
+    backend.handlers['PATCH /api/v1/sets/s1'] = (_) => FakeBackend.json(200, {
+      'exercises': [
+        {
+          'sets': [
+            {'id': 's1', 'version': ++version},
+          ],
+        },
+      ],
+    });
+    backend.handlers['PATCH /api/v1/sets/s2'] = (_) =>
+        FakeBackend.json(200, {'exercises': <Object>[]});
+
+    await outbox.send(
+      dio,
+      sent: (_) {},
+      refused: (_) {},
+      versions: setVersions({
+        'exercises': [
+          {
+            'sets': [
+              {'id': 's1', 'version': 4},
+              {'id': null, 'version': null},
+            ],
+          },
+        ],
+      }),
+    );
+
+    final sent = backend.sentTo('PATCH /api/v1/sets/s1');
+    expect([for (final r in sent) (r.body! as Map)['expectedVersion']], [4, 5]);
+    // A set the phone knows no version of goes without one.
+    expect(
+      (backend.sentTo('PATCH /api/v1/sets/s2').single.body! as Map).containsKey(
+        'expectedVersion',
+      ),
+      isFalse,
+    );
+  });
 }
