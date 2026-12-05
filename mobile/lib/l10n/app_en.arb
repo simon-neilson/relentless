@@ -361,6 +361,15 @@
   "demoIntro": "Made-up people with months of data. Each is one account shared by everyone who opens it, so what you change stays.",
   "demoNone": "There are no demos on this server.",
   "demoUnavailable": "The demos couldn't load. Check your connection and try again.",
+  "demoOpeningSlow": "Getting {name}'s data ready. The first open after an update fills in months of data, so it can take a minute or two.",
+  "@demoOpeningSlow": {
+    "description": "Shown under the demo list when opening one takes more than a few seconds.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "demoBanner": "Demo account. A made-up person, shared by everyone who opens it.",
   "signInNeedsInvite": "Create an account with an invite code",
   "signInUsePassword": "Made your account before Google sign-in? Use your password",

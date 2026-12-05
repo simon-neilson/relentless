@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,9 +33,21 @@ class _DemoSheet extends ConsumerStatefulWidget {
   ConsumerState<_DemoSheet> createState() => _DemoSheetState();
 }
 
+/// How long opening a demo takes before the sheet says why it's waiting.
+const demoSlowAfter = Duration(seconds: 3);
+
 class _DemoSheetState extends ConsumerState<_DemoSheet> {
   String? _opening;
+  String? _openingName;
   String? _error;
+  bool _slow = false;
+  Timer? _slowTimer;
+
+  @override
+  void dispose() {
+    _slowTimer?.cancel();
+    super.dispose();
+  }
 
   Future<void> _open(DemoProfileOption profile) async {
     final id = profile.id;
@@ -42,7 +56,13 @@ class _DemoSheetState extends ConsumerState<_DemoSheet> {
     final navigator = Navigator.of(context);
     setState(() {
       _opening = id;
+      _openingName = (profile.name ?? '').split(',').first;
       _error = null;
+    });
+    // A demo nobody has opened since an update is built on the spot, which can
+    // take a minute or two: say so rather than spin.
+    _slowTimer = Timer(demoSlowAfter, () {
+      if (mounted) setState(() => _slow = true);
     });
     try {
       final timezone = await widget.timezone();
@@ -53,7 +73,13 @@ class _DemoSheetState extends ConsumerState<_DemoSheet> {
     } on ApiProblem catch (problem) {
       if (mounted) setState(() => _error = problem.message(l10n));
     } finally {
-      if (mounted) setState(() => _opening = null);
+      _slowTimer?.cancel();
+      if (mounted) {
+        setState(() {
+          _opening = null;
+          _slow = false;
+        });
+      }
     }
   }
 
@@ -121,6 +147,13 @@ class _DemoSheetState extends ConsumerState<_DemoSheet> {
               ),
             ],
           },
+          if (_slow && _opening != null) ...[
+            const SizedBox(height: TokenSpace.s8),
+            Text(
+              l10n.demoOpeningSlow(_openingName ?? ''),
+              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+            ),
+          ],
           if (_error case final error?) ...[
             const SizedBox(height: TokenSpace.s8),
             ErrorMessage(error),

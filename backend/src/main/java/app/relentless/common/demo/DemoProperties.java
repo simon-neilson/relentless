@@ -10,9 +10,21 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param aiDailyCapAud what every demo account together may spend on AI in a day, in A$
  * @param signInsPerHour demo sign-ins allowed from one address in an hour
  * @param maxProfiles the most demo profiles there can be, copies included
+ * @param prebuild whether the server builds every demo no one has opened yet when it starts, in
+ *     the background, so nobody waits for a build on first open
+ * @param prebuildZone the timezone a demo built ahead is built in
+ * @param briefingAhead whether opening a demo starts today's briefing in the background, so its
+ *     first look at Coach doesn't wait on the AI
  */
 @ConfigurationProperties("relentless.demo")
-public record DemoProperties(boolean enabled, BigDecimal aiDailyCapAud, int signInsPerHour, int maxProfiles) {
+public record DemoProperties(
+        boolean enabled,
+        BigDecimal aiDailyCapAud,
+        int signInsPerHour,
+        int maxProfiles,
+        boolean prebuild,
+        String prebuildZone,
+        boolean briefingAhead) {
 
     public DemoProperties {
         if (aiDailyCapAud == null) {
@@ -26,6 +38,9 @@ public record DemoProperties(boolean enabled, BigDecimal aiDailyCapAud, int sign
         }
         if (maxProfiles <= 0) {
             maxProfiles = 20;
+        }
+        if (prebuildZone == null || prebuildZone.isBlank()) {
+            prebuildZone = "UTC";
         }
     }
 }

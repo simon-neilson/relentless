@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DemoChooser } from './DemoChooser';
+import { DemoChooser, SLOW_AFTER_MS } from './DemoChooser';
 import { resetSessionForTests, session } from './session';
 
 const PROFILES = {
@@ -17,6 +17,7 @@ function respond(body: unknown, status = 200) {
 
 describe('try a demo', () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     resetSessionForTests();
   });
@@ -39,6 +40,24 @@ describe('try a demo', () => {
     const [url, init] = fetch.mock.calls[1] as unknown as [string, RequestInit];
     expect(url).toBe('/api/v1/auth/web/demo');
     expect(JSON.parse(String(init.body))).toMatchObject({ profileId: 'b2', sharedComputer: false });
+  });
+
+  it('says why it is waiting when a demo takes a while to open', async () => {
+    const fetch = vi.fn((input: RequestInfo | URL) =>
+      String(input).endsWith('/api/v1/auth/demo')
+        ? Promise.resolve(respond(PROFILES))
+        : new Promise<Response>(() => {}),
+    );
+    vi.stubGlobal('fetch', fetch);
+    render(<DemoChooser sharedComputer={false} initiallyOpen />);
+    const two = await screen.findByRole('button', { name: /Made-up two/ });
+
+    vi.useFakeTimers();
+    fireEvent.click(two);
+    expect(screen.queryByRole('status')).toBeNull();
+    act(() => vi.advanceTimersByTime(SLOW_AFTER_MS));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Getting Made-up two’s data ready');
   });
 
   it('shows nothing when the server offers no demos', async () => {

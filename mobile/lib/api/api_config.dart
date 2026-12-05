@@ -28,6 +28,11 @@ abstract final class ApiConfig {
   /// so the app waits as long as that. Giving up sooner made a message the
   /// coach was still working on look as if it had failed.
   static const turnReceiveTimeout = Duration(minutes: 5);
+
+  /// For opening a demo: one nobody has opened since an update is built on
+  /// the spot, which can take a minute or two, and Cloud Run ends any request
+  /// at five minutes.
+  static const demoReceiveTimeout = Duration(minutes: 5);
 }
 
 /// Request options for a call that waits on Claude.

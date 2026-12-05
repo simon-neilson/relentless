@@ -224,6 +224,13 @@ relentless:
     sign-ins-per-hour: 30
     # The most demo profiles there can be, built-in ones and copies made with Save as together.
     max-profiles: 20
+    # Build every demo nobody has opened yet in the background when the server starts, so the first
+    # person to open one doesn't wait minutes for it. On in prod only: elsewhere it would only slow
+    # tests down.
+    prebuild: false
+    # Start today's coach briefing in the background when a demo is opened, so Coach has it ready
+    # rather than writing it while they wait. Spends demo AI budget, so it's on in prod only.
+    briefing-ahead: false
 
   # Puts AI tasks on another model without a release (FR-AI-07, D66): task=model pairs separated by
   # commas, such as AI_TASK_MODELS=nutritionist=claude-opus-5-5. It's how a task goes
