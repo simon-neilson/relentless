@@ -6,6 +6,7 @@ import { figureText } from '../../lib/figures';
 import { SLOTS } from './catalog';
 import { extentOf, hasTrend, missingRuns, trendRuns, type Point, type Series } from './series';
 import { useWidth } from './useWidth';
+import type { CorridorPoint, Projection } from '../goals/projection';
 import styles from './Trends.module.css';
 
 const HEIGHT = 420;
@@ -20,6 +21,17 @@ interface Props {
   pinned: string | null;
   /** Pins a day; with a metric when a point was clicked, so the panel opens at it. */
   onPin: (iso: string, metric?: string) => void;
+  /** A goal's marks on the first series' scale (FR-GOAL-16): target, pace band and the rate shown. */
+  goal?: GoalOverlay;
+}
+
+/** A goal's marks on its chart: the target line, the pace band and the straight line at the rate shown. */
+export interface GoalOverlay {
+  target?: number | null;
+  corridor?: CorridorPoint[];
+  projection?: Projection | null;
+  /** By the end of a projection that reaches the goal's date, such as "85.9 at this rate". */
+  projectionLabel?: string;
 }
 
 /** A point under the pointer: which series, and its day. */
@@ -47,7 +59,7 @@ const longFormat = new Intl.DateTimeFormat('en-AU', {
  * that have one. A gap of more than two weeks breaks the line, so it never implies readings that
  * weren't taken (FR-MEAS-03).
  */
-export function TrendChart({ series, from, to, pinned, onPin }: Props) {
+export function TrendChart({ series, from, to, pinned, onPin, goal }: Props) {
   const { ref, width } = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<Date | null>(null);
   const [hit, setHit] = useState<Hit | null>(null);
@@ -60,8 +72,14 @@ export function TrendChart({ series, from, to, pinned, onPin }: Props) {
 
   const x = useMemo(() => scaleTime().domain([from, to]).range([0, inner.width]), [from, to, inner.width]);
   const ys = useMemo(
-    () => series.map((s) => scaleLinear().domain(extentOf(s)).nice().range([inner.height, 0])),
-    [series, inner.height],
+    () =>
+      series.map((s, index) =>
+        scaleLinear()
+          .domain(index === 0 && goal ? withGoal(extentOf(s), goal) : extentOf(s))
+          .nice()
+          .range([inner.height, 0]),
+      ),
+    [series, inner.height, goal],
   );
   const days = Math.round((to.getTime() - from.getTime()) / 86_400_000);
   const ticks = x.ticks(Math.max(2, Math.min(8, Math.floor(inner.width / 110))));
@@ -201,6 +219,9 @@ export function TrendChart({ series, from, to, pinned, onPin }: Props) {
               </g>
             );
           })}
+          {goal && ys[0] && (
+            <GoalMarks goal={goal} x={x} y={ys[0]} height={inner.height} width={inner.width} />
+          )}
           {pinnedDate && (
             <line className={styles.pinned} x1={x(pinnedDate)} x2={x(pinnedDate)} y1={0} y2={inner.height} />
           )}
@@ -269,21 +290,146 @@ export function TrendChart({ series, from, to, pinned, onPin }: Props) {
               const slot = SLOTS[s.slot % SLOTS.length]!;
               const reading = hasTrend(s.points);
               return (
-                <p key={s.metric} className={styles.hoverLine}>
-                  <Swatch colour={slot.colour} dash={slot.dash} />
-                  <span className={styles.grow}>{s.label}</span>
-                  {point?.value != null ? (
-                    <strong>{figureText(s.metric, point.value, s.unit)}</strong>
-                  ) : (
-                    <span className="muted">{reading ? 'No reading' : 'No data'}</span>
+                <div key={s.metric}>
+                  <p className={styles.hoverLine}>
+                    <Swatch colour={slot.colour} dash={slot.dash} />
+                    <span className={styles.grow}>{reading ? `${s.label} reading` : s.label}</span>
+                    {point?.value != null ? (
+                      <strong>{figureText(s.metric, point.value, s.unit)}</strong>
+                    ) : (
+                      <span className="muted">{reading ? 'No reading' : 'No data'}</span>
+                    )}
+                  </p>
+                  {reading && point?.trend != null && (
+                    <p className={`${styles.hoverLine} muted`}>
+                      <span className={styles.swatchSpace} />
+                      <span className={styles.grow}>Trend that day</span>
+                      <span>{figureText(s.metric, point.trend, s.unit)}</span>
+                    </p>
                   )}
-                </p>
+                </div>
               );
             })}
           </div>
         )
       )}
+      <ChartKey series={series} goal={goal} />
     </div>
+  );
+}
+
+/** The y scale's extent with a goal's marks in it, so none fall off the chart. */
+function withGoal([low, high]: [number, number], goal: GoalOverlay): [number, number] {
+  const values = [
+    low,
+    high,
+    ...(goal.target != null ? [goal.target] : []),
+    ...(goal.corridor ?? []).flatMap((c) => [c.low, c.high]),
+    ...(goal.projection ? [goal.projection.fromValue, goal.projection.toValue] : []),
+  ];
+  return [Math.min(...values), Math.max(...values)];
+}
+
+/** A goal's target line, pace band and the rate shown, with a line at today where it runs past it. */
+function GoalMarks({
+  goal,
+  x,
+  y,
+  height,
+  width,
+}: {
+  goal: GoalOverlay;
+  x: (d: Date) => number;
+  y: (v: number) => number;
+  height: number;
+  width: number;
+}) {
+  const corridor = goal.corridor ?? [];
+  const p = goal.projection;
+  const band =
+    corridor.length > 1
+      ? [
+          ...corridor.map((c) => `${x(c.date)},${y(c.high)}`),
+          ...[...corridor].reverse().map((c) => `${x(c.date)},${y(c.low)}`),
+        ].join(' ')
+      : null;
+  return (
+    <g data-testid="goal-marks">
+      {band && <polygon className={styles.corridor} points={band} />}
+      {goal.target != null && (
+        <g>
+          <line className={styles.target} x1={0} x2={width} y1={y(goal.target)} y2={y(goal.target)} />
+          <text className={styles.tick} x={4} y={y(goal.target) - 6}>
+            Target {compact(goal.target)}
+          </text>
+        </g>
+      )}
+      {p?.reachesDate && (
+        <g>
+          <line className={styles.today} x1={x(p.from)} x2={x(p.from)} y1={0} y2={height} />
+          <text className={styles.tick} x={x(p.from)} y={-4} textAnchor="middle">
+            Today
+          </text>
+        </g>
+      )}
+      {p && (
+        <line
+          className={styles.projection}
+          data-testid="goal-projection"
+          x1={x(p.from)}
+          y1={y(p.fromValue)}
+          x2={x(p.to)}
+          y2={y(p.toValue)}
+        />
+      )}
+      {p?.reachesDate && (
+        <g>
+          <circle className={styles.projectionEnd} cx={x(p.to)} cy={y(p.toValue)} r={5} />
+          {goal.projectionLabel && (
+            <text className={styles.projectionLabel} x={x(p.to) - 8} y={y(p.toValue) + 20} textAnchor="end">
+              {goal.projectionLabel}
+            </text>
+          )}
+        </g>
+      )}
+    </g>
+  );
+}
+
+/** What the marks are: readings and trend for a measurement, and a goal's lines. */
+function ChartKey({ series, goal }: { series: Series[]; goal?: GoalOverlay }) {
+  const readings = series.some((s) => hasTrend(s.points));
+  const p = goal?.projection;
+  if (!readings && !goal) return null;
+  return (
+    <p className={styles.chartKey} data-testid="chart-key">
+      {readings && (
+        <>
+          <span>
+            <i className={styles.keyReading} aria-hidden /> Readings
+          </span>
+          <span>
+            <i className={styles.keyTrend} aria-hidden /> Trend
+          </span>
+        </>
+      )}
+      {p && (
+        <span>
+          <i className={styles.keyProjection} aria-hidden />{' '}
+          {p.reachesDate ? 'At this rate' : 'Straight line'}
+        </span>
+      )}
+      {(goal?.corridor?.length ?? 0) > 1 && (
+        <span>
+          <i className={styles.keyBand} aria-hidden /> On pace
+        </span>
+      )}
+      {goal?.target != null && (
+        <span>
+          <i className={styles.keyTarget} aria-hidden /> Target
+        </span>
+      )}
+    </p>
   );
 }
 

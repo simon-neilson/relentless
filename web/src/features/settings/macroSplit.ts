@@ -47,7 +47,11 @@ export function macroSplit({
   const mine = new Set(Object.values(MACROS).filter((m) => own.has(m)));
   if (budget == null || budget <= 0) {
     return {
-      shares: { protein: proteinPct / 100, fat: fatPct / 100, carbs: clamp01((100 - proteinPct - fatPct) / 100) },
+      shares: {
+        protein: proteinPct / 100,
+        fat: fatPct / 100,
+        carbs: clamp01((100 - proteinPct - fatPct) / 100),
+      },
       grams: null,
       own: mine,
     };

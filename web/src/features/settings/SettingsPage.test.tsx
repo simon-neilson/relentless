@@ -437,7 +437,9 @@ describe('Daily macro targets (FR-TRD-17, D78)', () => {
       'GET /api/v1/stats/days/:date': () => ({
         date: '2026-12-05',
         budget: { budget: 2000 },
-        targets: [{ name: 'Protein', metric: 'intake.protein', comparator: 'atLeast', value: 160, unit: 'g' }],
+        targets: [
+          { name: 'Protein', metric: 'intake.protein', comparator: 'atLeast', value: 160, unit: 'g' },
+        ],
       }),
     });
     const card = (await screen.findByRole('heading', { name: 'Daily macro targets' })).closest('section')!;
@@ -448,6 +450,8 @@ describe('Daily macro targets (FR-TRD-17, D78)', () => {
       'aria-label',
       'Budget split: Protein 32%, Fat 30%, Carbs 38%',
     );
-    expect(within(card).getByText('Grams at today’s budget of 2,000 kcal. They move with it.')).toBeInTheDocument();
+    expect(
+      within(card).getByText('Grams at today’s budget of 2,000 kcal. They move with it.'),
+    ).toBeInTheDocument();
   });
 });

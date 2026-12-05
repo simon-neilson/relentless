@@ -200,7 +200,14 @@ function MacroRow({
       </div>
       <span className={styles.control}>{children}</span>
       <span className={styles.macroGrams}>
-        {grams == null ? '' : <>{whole(grams)}<small> g</small></>}
+        {grams == null ? (
+          ''
+        ) : (
+          <>
+            {whole(grams)}
+            <small> g</small>
+          </>
+        )}
       </span>
     </li>
   );

@@ -4,7 +4,13 @@ import { macroSplit, ownGoals } from './macroSplit';
 // Made-up figures.
 describe('macroSplit (FR-TRD-17)', () => {
   it('shares the budget like the server, carbs taking the rest', () => {
-    const split = macroSplit({ budget: 2000, own: new Map(), proteinPct: 25, fatPct: 30, fibrePerThousand: 14 });
+    const split = macroSplit({
+      budget: 2000,
+      own: new Map(),
+      proteinPct: 25,
+      fatPct: 30,
+      fibrePerThousand: 14,
+    });
     expect(split.grams?.protein).toBeCloseTo(125);
     expect(split.grams?.fat).toBeCloseTo(66.67, 1);
     expect(split.grams?.carbs).toBeCloseTo(225);
@@ -28,7 +34,9 @@ describe('macroSplit (FR-TRD-17)', () => {
   });
 
   it('has shares but no grams without a budget, and carbs never below nothing', () => {
-    expect(macroSplit({ budget: null, own: new Map(), proteinPct: 30, fatPct: 30, fibrePerThousand: 14 }).grams).toBeNull();
+    expect(
+      macroSplit({ budget: null, own: new Map(), proteinPct: 30, fatPct: 30, fibrePerThousand: 14 }).grams,
+    ).toBeNull();
     const tight = macroSplit({
       budget: 1000,
       own: new Map([['intake.protein', 200]]),
