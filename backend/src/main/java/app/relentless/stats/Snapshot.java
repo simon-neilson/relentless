@@ -2,6 +2,7 @@ package app.relentless.stats;
 
 import app.relentless.engine.BodyProfile;
 import app.relentless.engine.DayInput;
+import app.relentless.engine.DayRules;
 import app.relentless.engine.DayStatus;
 import app.relentless.engine.EngineParams;
 import app.relentless.engine.Reading;
@@ -46,6 +47,14 @@ public record Snapshot(
         DailyEntries entries,
         Map<String, List<MeasurementReading>> measurementCache,
         SessionRegistry sessions) {
+
+    /**
+     * The day a moment belongs to, as the person counts days (SPEC §5.1): before their day ends after
+     * midnight, it's still the day before. The same rule gives {@link #today}.
+     */
+    public LocalDate dayOf(Instant at) {
+        return DayRules.dayOf(at, zone, params.dayCutoffHour());
+    }
 
     public ResolvedWindow resolve(Window window) {
         return window.resolve(today, weekStart, earliest);

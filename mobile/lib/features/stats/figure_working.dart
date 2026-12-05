@@ -329,119 +329,31 @@ class _HistoryPainter extends CustomPainter {
   final bool line;
   final bool signed;
 
+  static const _labelWidth = 44.0;
+  static const _dotRow = 10.0;
+
   @override
   void paint(Canvas canvas, Size size) {
     if (days.isEmpty) return;
-    const labelWidth = 44.0;
-    const dotRow = 10.0;
     final chart = Rect.fromLTRB(
       0,
       6,
-      size.width - labelWidth,
-      size.height - dotRow - 4,
+      size.width - _labelWidth,
+      size.height - _dotRow - 4,
     );
-    final values = [
-      for (final d in days)
-        if (d.value != null) d.value!.toDouble(),
-    ];
-    var lo = values.reduce(math.min);
-    var hi = values.reduce(math.max);
-    if (!line) {
-      lo = math.min(lo, 0);
-      hi = math.max(hi, 0);
-    }
-    if (hi - lo < 1e-6) {
-      hi += 1;
-      lo -= line ? 1 : 0;
-    }
-    final pad = line ? (hi - lo) * 0.15 : 0.0;
-    lo -= pad;
-    hi += pad;
+    final (lo, hi, pad) = _range();
     double y(double v) => chart.bottom - (v - lo) / (hi - lo) * chart.height;
     final step = chart.width / days.length;
     double x(int i) => chart.left + step * (i + 0.5);
 
-    final grid = Paint()
-      ..color = TokenColors.chartGrid
-      ..strokeWidth = 1;
-    canvas.drawLine(
-      Offset(chart.left, chart.top),
-      Offset(chart.right, chart.top),
-      grid,
-    );
-    canvas.drawLine(
-      Offset(chart.left, chart.bottom),
-      Offset(chart.right, chart.bottom),
-      grid,
-    );
     final zero = line ? null : y(0);
-    if (zero != null) {
-      canvas.drawLine(
-        Offset(chart.left, zero),
-        Offset(chart.right, zero),
-        Paint()
-          ..color = TokenColors.chartReference
-          ..strokeWidth = 1,
-      );
-    }
-
+    _paintFrame(canvas, chart, zero);
     if (line) {
-      final path = Path();
-      var started = false;
-      for (final (i, d) in days.indexed) {
-        if (d.value == null) continue;
-        final p = Offset(x(i), y(d.value!.toDouble()));
-        started ? path.lineTo(p.dx, p.dy) : path.moveTo(p.dx, p.dy);
-        started = true;
-      }
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = TokenColors.chartWeight
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
+      _paintLine(canvas, x, y);
     } else {
-      for (final (i, d) in days.indexed) {
-        if (d.value == null) continue;
-        final v = d.value!.toDouble();
-        final color = d.flagged == true
-            ? TokenColors.statusWarning
-            : signed
-            ? (v <= 0 ? TokenColors.statusGood : TokenColors.entryIn)
-            : TokenColors.accentLight;
-        final top = math.min(y(v), zero!);
-        final bottom = math.max(y(v), zero);
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTRB(
-              x(i) - step * 0.32,
-              top,
-              x(i) + step * 0.32,
-              math.max(bottom, top + 1),
-            ),
-            const Radius.circular(2),
-          ),
-          Paint()
-            ..color = color.withValues(alpha: d.logged == true ? 0.9 : 0.4),
-        );
-      }
+      _paintBars(canvas, x, y, step, zero!);
     }
-
-    // Days logged, as dots under the chart.
-    for (final (i, d) in days.indexed) {
-      final c = Offset(x(i), size.height - dotRow / 2);
-      canvas.drawCircle(
-        c,
-        2.5,
-        Paint()
-          ..color = d.logged == true
-              ? TokenColors.textMuted
-              : TokenColors.chartReference
-          ..style = d.logged == true ? PaintingStyle.fill : PaintingStyle.stroke
-          ..strokeWidth = 1,
-      );
-    }
+    _paintLogged(canvas, size, x);
 
     String label(double v) =>
         line ? StatsFormat.oneDp(v) : StatsFormat.whole(v);
@@ -459,6 +371,128 @@ class _HistoryPainter extends CustomPainter {
       TokenColors.textMuted,
       small: true,
     );
+  }
+
+  /// The scale's bottom and top, with the room added round a line.
+  (double, double, double) _range() {
+    final values = [
+      for (final d in days)
+        if (d.value != null) d.value!.toDouble(),
+    ];
+    var lo = values.reduce(math.min);
+    var hi = values.reduce(math.max);
+    if (!line) {
+      lo = math.min(lo, 0);
+      hi = math.max(hi, 0);
+    }
+    if (hi - lo < 1e-6) {
+      hi += 1;
+      lo -= line ? 1 : 0;
+    }
+    final pad = line ? (hi - lo) * 0.15 : 0.0;
+    return (lo - pad, hi + pad, pad);
+  }
+
+  /// Lines along the top and bottom, and zero for bars.
+  void _paintFrame(Canvas canvas, Rect chart, double? zero) {
+    final grid = Paint()
+      ..color = TokenColors.chartGrid
+      ..strokeWidth = 1;
+    canvas.drawLine(
+      Offset(chart.left, chart.top),
+      Offset(chart.right, chart.top),
+      grid,
+    );
+    canvas.drawLine(
+      Offset(chart.left, chart.bottom),
+      Offset(chart.right, chart.bottom),
+      grid,
+    );
+    if (zero != null) {
+      canvas.drawLine(
+        Offset(chart.left, zero),
+        Offset(chart.right, zero),
+        Paint()
+          ..color = TokenColors.chartReference
+          ..strokeWidth = 1,
+      );
+    }
+  }
+
+  void _paintLine(
+    Canvas canvas,
+    double Function(int) x,
+    double Function(double) y,
+  ) {
+    final path = Path();
+    var started = false;
+    for (final (i, d) in days.indexed) {
+      if (d.value == null) continue;
+      final p = Offset(x(i), y(d.value!.toDouble()));
+      started ? path.lineTo(p.dx, p.dy) : path.moveTo(p.dx, p.dy);
+      started = true;
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = TokenColors.chartWeight
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  void _paintBars(
+    Canvas canvas,
+    double Function(int) x,
+    double Function(double) y,
+    double step,
+    double zero,
+  ) {
+    for (final (i, d) in days.indexed) {
+      if (d.value == null) continue;
+      final v = d.value!.toDouble();
+      final top = math.min(y(v), zero);
+      final bottom = math.max(y(v), zero);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(
+            x(i) - step * 0.32,
+            top,
+            x(i) + step * 0.32,
+            math.max(bottom, top + 1),
+          ),
+          const Radius.circular(2),
+        ),
+        Paint()
+          ..color = _barColor(
+            d,
+            v,
+          ).withValues(alpha: d.logged == true ? 0.9 : 0.4),
+      );
+    }
+  }
+
+  Color _barColor(HistoryDay d, double v) {
+    if (d.flagged == true) return TokenColors.statusWarning;
+    if (!signed) return TokenColors.accentLight;
+    return v <= 0 ? TokenColors.statusGood : TokenColors.entryIn;
+  }
+
+  /// Days logged, as dots under the chart.
+  void _paintLogged(Canvas canvas, Size size, double Function(int) x) {
+    for (final (i, d) in days.indexed) {
+      final c = Offset(x(i), size.height - _dotRow / 2);
+      canvas.drawCircle(
+        c,
+        2.5,
+        Paint()
+          ..color = d.logged == true
+              ? TokenColors.textMuted
+              : TokenColors.chartReference
+          ..style = d.logged == true ? PaintingStyle.fill : PaintingStyle.stroke
+          ..strokeWidth = 1,
+      );
+    }
   }
 
   @override

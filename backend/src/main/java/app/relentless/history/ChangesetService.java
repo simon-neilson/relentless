@@ -7,13 +7,11 @@ import app.relentless.history.HistoryApi.ApplyResult;
 import app.relentless.history.HistoryApi.ChangeAction;
 import app.relentless.history.HistoryApi.ChangesetView;
 import app.relentless.history.HistoryApi.EntityChange;
+import app.relentless.settings.UserDay;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
-import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -61,6 +59,7 @@ public class ChangesetService {
     private final JsonMapper json;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final UserDay days;
     private final JdbcTemplate jdbc;
     private final SealedValues sealed;
     private final EntityManager entityManager;
@@ -73,6 +72,7 @@ public class ChangesetService {
             JsonMapper json,
             ApplicationEventPublisher events,
             Clock clock,
+            UserDay days,
             JdbcTemplate jdbc,
             SealedValues sealed,
             EntityManager entityManager) {
@@ -86,6 +86,7 @@ public class ChangesetService {
         this.json = json;
         this.events = events;
         this.clock = clock;
+        this.days = days;
     }
 
     // --- Recording ---
@@ -112,9 +113,9 @@ public class ChangesetService {
      * stays in order.
      */
     private Optional<Changeset> syncToCarryOn(UUID userId, String description) {
-        // The person's day, not the server's: a UTC day would run 11 AM to 11 AM in Melbourne.
-        ZoneId zone = zoneOf(userId);
-        LocalDate today = LocalDate.ofInstant(clock.instant(), zone);
+        // The person's day, not the server's: a UTC day would run 11 AM to 11 AM in Melbourne, and a
+        // sync just after midnight still belongs to the day the person hasn't finished yet.
+        LocalDate today = days.todayBound(userId);
         return changesets
                 .findFirstByUserIdOrderByCreatedAtDesc(userId)
                 .filter(last -> last.getOrigin() == ChangeOrigin.SYNC
@@ -123,7 +124,7 @@ public class ChangesetService {
                         && last.getConversationId() == null
                         && Objects.equals(last.getDescription(), description)
                         && last.getCreatedAt() != null
-                        && LocalDate.ofInstant(last.getCreatedAt(), zone).equals(today))
+                        && days.dayOfBound(userId, last.getCreatedAt()).equals(today))
                 .map(last -> {
                     last.continueAt(revisions
                             .maxSeq(userId, last.getId())
@@ -133,15 +134,6 @@ public class ChangesetService {
                 });
     }
 
-    /** The person's time zone, or UTC if it can't be read. Called inside a transaction bound to them. */
-    private ZoneId zoneOf(UUID userId) {
-        List<String> zones = jdbc.queryForList("select timezone from app_user where id = ?", String.class, userId);
-        try {
-            return zones.isEmpty() || zones.getFirst() == null ? ZoneOffset.UTC : ZoneId.of(zones.getFirst());
-        } catch (DateTimeException e) {
-            return ZoneOffset.UTC;
-        }
-    }
     /** The changeset already made with this idempotency key, if any, so a retry changes nothing. */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public Optional<Changeset> findByIdempotencyKey(UUID userId, String idempotencyKey) {

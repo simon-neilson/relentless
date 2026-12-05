@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.relentless.support.IntegrationTest;
 import app.relentless.support.TestApi;
 import app.relentless.support.TestApi.TestUser;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -330,6 +331,32 @@ class MilestonesIntegrationTest extends IntegrationTest {
         assertThat(checks(other, today)).isEmpty();
     }
 
+    @Test
+    void aGoalRetiredBeforeTheDayEndsIsDatedTheDayBefore() {
+        // 1:30 AM: the person's day hasn't ended, so the goal was retired yesterday (SPEC §5.1).
+        Instant smallHours = nextSmallHours();
+        clock.pin(smallHours);
+        LocalDate calendarDate = smallHours.atZone(ZoneId.of(TestApi.TIMEZONE)).toLocalDate();
+        TestUser user = consentedUser(api);
+        LocalDate today = today();
+        assertThat(today).isEqualTo(calendarDate.minusDays(1));
+        weighIns(user, today, 56, 106.0, -0.07);
+        write(api, user, "goals_phases", "Get my weight down to 90 kg.");
+        UUID section = sectionId(api, user, "goals_phases");
+        String id = create(user, section, "weight_kg", "AT_MOST", 90, "BY_DATE", today.plusWeeks(20));
+        answer(user, id, Map.of("action", "RETIRE"));
+        // The database dates the change by the real clock: put it at 1:30 AM.
+        ownerJdbc()
+                .update(
+                        "update app.derived_target set updated_at = ? where id = ?::uuid",
+                        java.sql.Timestamp.from(smallHours),
+                        id);
+
+        JsonNode past =
+                api.body(ok(api.get("/api/v1/goals/past", user.accessToken()))).get("goals");
+        assertThat(past.get(0).get("retiredOn").stringValue()).isEqualTo(today.toString());
+    }
+
     private JsonNode checks(TestUser user, LocalDate date) {
         return api.body(ok(api.get("/api/v1/today/checks?date=" + date, user.accessToken())))
                 .get("items");
@@ -440,7 +467,4 @@ class MilestonesIntegrationTest extends IntegrationTest {
     }
 
     /** Test users are on Sydney time; before the day's cut-off hour it's still yesterday. */
-    private static LocalDate today() {
-        return app.relentless.engine.DayRules.today(java.time.Instant.now(), ZoneId.of(TestApi.TIMEZONE), 3);
-    }
 }

@@ -56,7 +56,10 @@ class ConversationApi {
   }) async {
     final response = await _dio.post<Map<String, Object?>>(
       _base,
-      data: {'task': task, if (fresh) 'fresh': true},
+      data: ConversationStartRequest(
+        task: task,
+        fresh: fresh ? true : null,
+      ).toJson(),
       options: _secured,
     );
     return response.data!;
@@ -127,12 +130,24 @@ class ConversationApi {
     Map<String, Object?> screen,
     String? clientId,
     DateTime? saidAt,
-  ) => {
-    'text': text,
-    'screen': screen,
-    'clientId': ?clientId,
-    'saidAt': ?saidAt?.toUtc().toIso8601String(),
-  };
+  ) => ConversationMessageRequest(
+    text: text,
+    screen: JsonNode(screen),
+    clientId: clientId,
+    saidAt: saidAt,
+  ).toJson();
+
+  static Map<String, Object?> _answer(
+    String toolUseId,
+    Object? value,
+    bool? skipped,
+    bool? confirmed,
+  ) => ConversationAnswerRequest(
+    toolUseId: toolUseId,
+    value: value == null ? null : JsonNode(value),
+    skipped: skipped,
+    confirmed: confirmed,
+  ).toJson();
 
   /// Removes a message that got no reply from the Log chat, for good: the
   /// conversation's last turn, and the note after it.
@@ -151,12 +166,7 @@ class ConversationApi {
   }) async {
     final response = await _dio.post<Map<String, Object?>>(
       '$_base/${Uri.encodeComponent(conversationId)}/answers',
-      data: {
-        'toolUseId': toolUseId,
-        'value': ?value,
-        'skipped': ?skipped,
-        'confirmed': ?confirmed,
-      },
+      data: _answer(toolUseId, value, skipped, confirmed),
       options: _turn,
     );
     return Turn.fromJson(response.data!);
@@ -183,12 +193,10 @@ class ConversationApi {
     Object? value,
     bool? skipped,
     bool? confirmed,
-  }) => _stream('$_base/${Uri.encodeComponent(conversationId)}/answers', {
-    'toolUseId': toolUseId,
-    'value': ?value,
-    'skipped': ?skipped,
-    'confirmed': ?confirmed,
-  });
+  }) => _stream(
+    '$_base/${Uri.encodeComponent(conversationId)}/answers',
+    _answer(toolUseId, value, skipped, confirmed),
+  );
 
   Stream<CoachEvent> _stream(String path, Map<String, Object?> body) async* {
     final Response<ResponseBody> response;

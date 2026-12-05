@@ -8,10 +8,10 @@ import app.relentless.context.ContextService;
 import app.relentless.context.ContextService.SectionRef;
 import app.relentless.context.ContextService.SectionText;
 import app.relentless.context.SectionStatus;
-import app.relentless.context.UserToday;
 import app.relentless.privacy.AuditAction;
 import app.relentless.privacy.AuditActor;
 import app.relentless.privacy.AuditService;
+import app.relentless.settings.UserDay;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -55,7 +55,7 @@ public class TargetService {
     private final DerivedTargetVersionRepository versions;
     private final ContextService context;
     private final TargetProposer proposer;
-    private final UserToday today;
+    private final UserDay today;
     private final RowLevelSecurity rowLevelSecurity;
     private final FieldCipher cipher;
     private final AuditService audit;
@@ -68,7 +68,7 @@ public class TargetService {
             DerivedTargetVersionRepository versions,
             ContextService context,
             TargetProposer proposer,
-            UserToday today,
+            UserDay today,
             RowLevelSecurity rowLevelSecurity,
             FieldCipher cipher,
             AuditService audit,
@@ -560,7 +560,7 @@ public class TargetService {
                 }
                 existing.add(tag + t.summary() + " [" + t.status().name().toLowerCase(java.util.Locale.ROOT) + "]");
             }
-            return new Prepared(section, existing, tags, today.dateBound(userId));
+            return new Prepared(section, existing, tags, today.todayBound(userId));
         });
         List<TargetProposal.Tagged> tagged =
                 proposer.propose(userId, prepared.section(), prepared.existing(), prepared.today());
