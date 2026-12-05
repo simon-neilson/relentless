@@ -77,7 +77,9 @@ class SyncExportContributor implements ExportContributor {
                                 r.getRecordStartAt(),
                                 r.getRecordEndAt(),
                                 r.getDataOrigin(),
-                                r.getDevice()))
+                                r.getDevice(),
+                                r.getReadingValue(),
+                                r.getReadingValue2()))
                         .toList(),
                 sleeps.findByUserIdOrderByStartAtAsc(userId).stream()
                         .map(s -> new Sleep(
@@ -137,7 +139,9 @@ class SyncExportContributor implements ExportContributor {
             Instant startAt,
             Instant endAt,
             @Nullable String dataOrigin,
-            @Nullable String device) {}
+            @Nullable String device,
+            @Nullable BigDecimal value,
+            @Nullable BigDecimal value2) {}
 
     record Sleep(
             UUID id,

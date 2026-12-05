@@ -591,6 +591,8 @@ external_ref.created_at READABLE
 external_ref.updated_at READABLE
 external_ref.active_kcal SEALED
 external_ref.total_kcal SEALED
+external_ref.reading_value SEALED
+external_ref.reading_value2 SEALED
 
 # food_entry
 food_entry.id READABLE

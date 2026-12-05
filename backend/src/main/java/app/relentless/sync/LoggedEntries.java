@@ -19,6 +19,7 @@ import app.relentless.sync.seams.DeviceProvenance;
 import app.relentless.sync.seams.EntryChanges;
 import app.relentless.sync.seams.EntryReader;
 import app.relentless.sync.seams.LoggedMeasurement;
+import app.relentless.sync.seams.StoredReading;
 import app.relentless.user.ProfileService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -315,6 +316,19 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
                 .max(java.util.Comparator.comparing(e -> instant(e, zone)))
                 .map(e -> OptionalDouble.of(e.measurement().value().doubleValue()))
                 .orElse(OptionalDouble.empty());
+    }
+
+    @Override
+    public Optional<StoredReading> deviceReading(UUID userId, UUID entryId) {
+        Entry entry = entries.getBound(userId, entryId);
+        if (entry.measurement() == null || entry.measurement().value() == null) {
+            return Optional.empty();
+        }
+        BigDecimal value2 = entry.measurement().value2();
+        return Optional.of(new StoredReading(
+                entry.measurement().value().doubleValue(),
+                value2 == null ? null : value2.doubleValue(),
+                entry.deleted()));
     }
 
     private List<Entry> measurements(UUID userId, LocalDate from, LocalDate to) {

@@ -66,6 +66,18 @@ public class ExternalRef extends AbstractEntity {
     @Sealed("external_ref.total_kcal")
     private @Nullable BigDecimal totalKcal;
 
+    /**
+     * A reading's value as its app recorded it, systolic for blood pressure, so the server can weigh
+     * it against another app's (FR-DEV-06, D74); null for other records, and for readings stored
+     * before 5 Dec 2026, whose value is on their entry. Encrypted (SPEC FR-KEY-01).
+     */
+    @Sealed("external_ref.reading_value")
+    private @Nullable BigDecimal readingValue;
+
+    /** Diastolic, for blood pressure. Encrypted (SPEC FR-KEY-01). */
+    @Sealed("external_ref.reading_value2")
+    private @Nullable BigDecimal readingValue2;
+
     protected ExternalRef() {}
 
     @PrePersist
@@ -104,6 +116,12 @@ public class ExternalRef extends AbstractEntity {
         this.recordEndAt = end;
         this.dataOrigin = dataOrigin;
         this.device = device;
+    }
+
+    /** Points a stored record at another entity, or links it another way, keeping the rest. */
+    void relink(RefLink link, UUID entityId) {
+        this.link = link;
+        this.entityId = entityId;
     }
 
     public UUID getUserId() {
@@ -168,6 +186,19 @@ public class ExternalRef extends AbstractEntity {
 
     void setTotalKcal(@Nullable Double kcal) {
         this.totalKcal = kcal == null ? null : ValueChecks.scaled(BigDecimal.valueOf(kcal), 1);
+    }
+
+    public @Nullable BigDecimal getReadingValue() {
+        return readingValue;
+    }
+
+    public @Nullable BigDecimal getReadingValue2() {
+        return readingValue2;
+    }
+
+    void setReading(double value, @Nullable Double value2) {
+        this.readingValue = BigDecimal.valueOf(value);
+        this.readingValue2 = value2 == null ? null : BigDecimal.valueOf(value2);
     }
 
     /**

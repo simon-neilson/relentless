@@ -7,7 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * A phone's health hub, which watches, rings, scales and apps write to, and which the phone reads
  * (SPEC §4.14): Health Connect on Android, Apple Health on iPhone (FR-DEV-11). One account can sync
  * from both (FR-DEV-12). Each hub has its own record ids, change tokens and sync state, so the two
- * never meet except where their figures compete, by the same larger-wins rules as any two apps.
+ * never meet except where their figures compete, by the same rules as any two apps (FR-DEV-06).
  */
 @Schema(name = "SyncHub", enumAsRef = true, description = "A phone's health hub (FR-DEV-12)")
 public enum Hub {
