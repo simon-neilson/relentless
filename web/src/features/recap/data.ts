@@ -68,12 +68,10 @@ export function duration(minutes?: number | null): string {
   return total < 60 ? `${total} min` : `${Math.floor(total / 60)} h ${total % 60} min`;
 }
 
-/** A goal's figure: whole for counts, one place for kg and the like. */
+/** A goal's figure in its unit (inUnit, docs/RULES.md). */
 export function amount(value: number | null | undefined, unit?: string | null): string {
   if (value == null) return MISSING;
-  return ['sessions', 'times', 'days', 'g', 'kcal', 'steps', 'workouts', 'min'].includes(unit ?? '')
-    ? whole(value)
-    : inUnit(value, unit);
+  return inUnit(value, unit);
 }
 
 function join(...parts: (string | null | undefined)[]): string {

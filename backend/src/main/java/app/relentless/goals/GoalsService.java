@@ -8,6 +8,7 @@ import app.relentless.context.targets.TargetComparator;
 import app.relentless.context.targets.TargetService;
 import app.relentless.context.targets.TargetService.Goal;
 import app.relentless.context.targets.TargetsApi;
+import app.relentless.engine.DayRules;
 import app.relentless.goals.GoalsApi.GoalKind;
 import app.relentless.goals.GoalsApi.GoalProgress;
 import app.relentless.goals.GoalsApi.GoalsResponse;
@@ -187,7 +188,10 @@ public class GoalsService {
         for (Goal goal : retired) {
             LocalDate retiredOn = goal.target().updatedAt() == null
                     ? snapshot.today()
-                    : goal.target().updatedAt().atZone(snapshot.zone()).toLocalDate();
+                    : DayRules.dayOf(
+                            goal.target().updatedAt(),
+                            snapshot.zone(),
+                            snapshot.params().dayCutoffHour());
             GoalProgress judged = judge(
                     userId, goal, snapshot, retiredOn, plans.get(goal.target().id()), minWeeks, null);
             found.add(new GoalsApi.PastGoal(judged, retiredOn, reachedOn(judged)));
@@ -337,7 +341,8 @@ public class GoalsService {
         TargetsApi.Target t = goal.target();
         return t.validFrom() != null
                 ? t.validFrom()
-                : goal.createdAt().atZone(snapshot.zone()).toLocalDate();
+                : DayRules.dayOf(
+                        goal.createdAt(), snapshot.zone(), snapshot.params().dayCutoffHour());
     }
 
     /** The figure a goal aims for, with a deficit's sign put right. */

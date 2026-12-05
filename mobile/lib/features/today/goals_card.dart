@@ -225,25 +225,11 @@ String? goalToGo(GoalProgress goal) {
   final unit = goal.unit ?? '';
   final amount = goalAmount(left, unit);
   if (left <= 0 || amount == '0') return null;
-  const counts = {'sessions', 'times', 'days', 'workouts'};
-  return unit.isEmpty || counts.contains(unit) ? amount : '$amount $unit';
+  return unit.isEmpty || StatsFormat.isCount(unit) ? amount : '$amount $unit';
 }
 
-/// A goal's figure: whole numbers for counts and grams, one decimal place
-/// for kg, cm and the rest.
-String goalAmount(num? value, String unit) =>
-    const {
-      'sessions',
-      'times',
-      'days',
-      'g',
-      'kcal',
-      'steps',
-      'workouts',
-      'min',
-    }.contains(unit)
-    ? StatsFormat.whole(value)
-    : StatsFormat.oneDp(value);
+/// A goal's figure in its unit (StatsFormat.inUnit, docs/RULES.md).
+String goalAmount(num? value, String unit) => StatsFormat.inUnit(value, unit);
 
 /// A goal's unit for [amount]: a counted unit is singular for exactly one,
 /// "1 session", and every other unit stays as the goal has it.
@@ -331,22 +317,6 @@ String _valueFigure(
     GoalProgressCadence.ongoing => l10n.goalFigureOngoing(shown, unit),
     _ => l10n.goalFigureDay(shown, target, unit),
   };
-}
-
-/// Where a by-date goal's pace line is today, as a share of the way from the
-/// start to the target; null for any other goal.
-double? paceShare(GoalProgress goal) {
-  final start = goal.start;
-  final expected = goal.expected;
-  final target = goal.target;
-  if (goal.cadence != GoalProgressCadence.byDate ||
-      start == null ||
-      expected == null ||
-      target == null ||
-      target == start) {
-    return null;
-  }
-  return ((expected - start) / (target - start)).toDouble().clamp(0, 1);
 }
 
 /// One goal, compact, opening to its detail on a tap.
@@ -556,7 +526,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
     return GoalBar(
       progress: (goal.progress ?? 0).toDouble(),
       colour: colour,
-      pace: paceShare(goal),
+      pace: goal.paceShare?.toDouble(),
       mood: goalIsGood(goal.status) ? MotionMood.win : MotionMood.soft,
       reveal: widget.reveal,
     );
@@ -617,9 +587,8 @@ class _HeadlineFigure extends StatelessWidget {
   static _HeadlineFigure? forGoal(AppLocalizations l10n, GoalProgress goal) {
     final value = goal.value;
     final goalTarget = goal.target;
-    if (value == null ||
-        goalTarget == null ||
-        goal.status == GoalProgressStatus.paused) {
+    // The server decides which goals show "3 / 5" (showsCount).
+    if (goal.showsCount != true || value == null || goalTarget == null) {
       return null;
     }
     final unit = goal.unit ?? '';
