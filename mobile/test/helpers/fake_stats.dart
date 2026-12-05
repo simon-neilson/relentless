@@ -28,6 +28,29 @@ class FakeStats {
     1380, 1720, 1510, 1540, 1820, 1870, 1590, 1450, 1050,
   ];
 
+  /// Metric states other than Coming in, by metric (FR-MET-02).
+  final metricStates = <String, Map<String, Object?>>{};
+
+  /// The key metrics (FR-MET-05).
+  List<String> keyMetrics = const [
+    'activity.steps',
+    'sleep.duration',
+    'heart.resting',
+  ];
+
+  /// [metric]'s state: [metricStates]' entry, or coming in and logged.
+  Map<String, Object?> metricState(String metric) => {
+    'metric': metric,
+    'label': metric,
+    'state': 'COMING_IN',
+    'types': <Object?>[],
+    'logged': true,
+    'lastOn': '2026-06-15',
+    'from': <Object?>[],
+    'inputs': <Object?>[],
+    ...?metricStates[metric],
+  };
+
   /// The coach's suggestions on resting burn's sheet (FR-TRD-10), made up.
   final suggestions = <Map<String, Object?>>[
     {
@@ -679,6 +702,22 @@ class FakeStats {
         200,
         chart('${request.options.queryParameters['window'] ?? 'all'}'),
       ),
+      // Every metric is coming in, logged by you, but those in
+      // [metricStates] (FR-MET-02).
+      'GET /api/v1/metrics/states': (request) {
+        final asked = request.options.queryParameters['metrics'];
+        final metrics = asked is ListParam ? asked.value : asked as List;
+        return FakeBackend.json(200, {
+          'today': '2026-06-15',
+          'hub': 'HEALTH_CONNECT',
+          'states': [for (final m in metrics) metricState('$m')],
+        });
+      },
+      'GET /api/v1/metrics/key': (_) => FakeBackend.json(200, {
+        'today': '2026-06-15',
+        'hub': 'HEALTH_CONNECT',
+        'states': [for (final m in keyMetrics) metricState(m)],
+      }),
       // Every chart has data but drinking and heart rate.
       'GET /api/v1/trends/with-data': (request) {
         final asked = request.options.queryParameters['metrics'];

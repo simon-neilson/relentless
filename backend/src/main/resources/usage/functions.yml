@@ -99,6 +99,8 @@ routes:
   # Calendar feeds are a connected source (FR-SRC-08); what they bring in shows on Today.
   - { route: "/api/v1/calendar-feeds/**", function: sources }
   - { route: "/api/v1/coming-up/**", function: today }
+  # Where each metric comes from, and whether it is arriving (§4.28).
+  - { route: "/api/v1/metrics/**", function: sources }
 
   - { route: "/api/v1/me/**", function: settings }
   - { route: "/api/v1/settings/**", function: settings }

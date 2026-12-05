@@ -12,6 +12,7 @@ class MetricTile extends StatelessWidget {
     this.unit,
     this.note,
     this.footer,
+    this.badge,
     this.onTap,
   });
 
@@ -23,6 +24,10 @@ class MetricTile extends StatelessWidget {
   /// Shown under the value in place of [note], such as your normal
   /// (`NormalBand`, SPEC FR-TRD-13).
   final Widget? footer;
+
+  /// Shown beside the label, such as the (!) on a figure that's late or
+  /// looks wrong (SPEC FR-MET-04).
+  final Widget? badge;
 
   /// Opens Show the working, or does what the tile offers, such as
   /// refreshing steps.
@@ -50,11 +55,21 @@ class MetricTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: TokenText.caption.copyWith(
-                    color: TokenColors.textMuted,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: TokenText.caption.copyWith(
+                          color: TokenColors.textMuted,
+                        ),
+                      ),
+                    ),
+                    if (badge != null) ...[
+                      const SizedBox(width: TokenSpace.s4),
+                      badge!,
+                    ],
+                  ],
                 ),
                 const SizedBox(height: TokenSpace.s4),
                 FittedBox(

@@ -32,6 +32,7 @@ import {
 } from './data';
 import { useIsDemo } from '../../auth/demo';
 import { CalendarFeedsCard } from './CalendarFeedsCard';
+import { WhatsComingInCard } from '../metrics/WhatsComingInCard';
 import { OwnAiCard } from './OwnAiCard';
 import { YourKeyCard } from './YourKeyCard';
 import { SharingCard } from '../sharing/SharingCard';
@@ -158,6 +159,9 @@ function CategoryCards({ category }: { category: CategoryId }) {
               <CalendarFeedsCard />
             </Anchor>
           )}
+          <Anchor id="whatsComingIn">
+            <WhatsComingInCard />
+          </Anchor>
           <More category="devices" />
           <p className="caption muted">
             Health Connect, connected sources and the watch are set on the phone.
