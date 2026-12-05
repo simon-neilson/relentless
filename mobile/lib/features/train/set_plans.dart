@@ -36,6 +36,16 @@ class PlannedSet {
       count != null ||
       value != null;
 
+  /// Each figure this plan leaves alone taken from [other].
+  PlannedSet orElse(PlannedSet other) => PlannedSet(
+    load: load ?? other.load,
+    reps: reps ?? other.reps,
+    meters: meters ?? other.meters,
+    count: count ?? other.count,
+    value: value ?? other.value,
+    rest: rest ?? other.rest,
+  );
+
   Map<String, Object?> toJson() => {
     'load': ?load,
     'reps': ?reps,
@@ -136,45 +146,30 @@ class SetPlans {
     if (sets == null) return null;
     final rows = (exercise['sets'] as List? ?? const [])
         .cast<Map<String, Object?>>();
-    final done = <int>{
-      for (final s in rows)
-        if (s['done'] == true) s['setNo'] as int,
-    };
+    final done = _done(rows);
     if (done.contains(setNo)) return null;
-    final kinds = <int, Object?>{
-      for (final s in rows) s['setNo'] as int: s['kind'],
-    };
-    bool warm(int n) => kinds[n] == 'WARMUP';
-    num? load;
-    int? reps;
-    num? meters;
-    int? count;
-    num? value;
-    int? rest;
+    final warmups = _warmups(rows);
+    bool warm(int n) => warmups.contains(n);
+    var found = const PlannedSet();
     for (
       var n = setNo;
       n >= 1 && (n == setNo || (!done.contains(n) && warm(n) == warm(setNo)));
       n--
     ) {
-      final p = sets[n];
-      if (p == null) continue;
-      load ??= p.load;
-      reps ??= p.reps;
-      meters ??= p.meters;
-      count ??= p.count;
-      value ??= p.value;
-      rest ??= p.rest;
+      if (sets[n] case final p?) found = found.orElse(p);
     }
-    final found = PlannedSet(
-      load: load,
-      reps: reps,
-      meters: meters,
-      count: count,
-      value: value,
-      rest: rest,
-    );
-    return found.hasFigures || rest != null ? found : null;
+    return found.hasFigures || found.rest != null ? found : null;
   }
+
+  static Set<int> _done(List<Map<String, Object?>> rows) => {
+    for (final s in rows)
+      if (s['done'] == true) s['setNo'] as int,
+  };
+
+  static Set<int> _warmups(List<Map<String, Object?>> rows) => {
+    for (final s in rows)
+      if (s['kind'] == 'WARMUP') s['setNo'] as int,
+  };
 
   /// [view], the API's `WorkoutView` JSON, with each set still to do showing
   /// its plan: as its target's weight and reps, and its rest.
