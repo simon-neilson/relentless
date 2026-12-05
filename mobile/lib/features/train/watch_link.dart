@@ -227,7 +227,7 @@ class WatchOps {
       if (ack['problem'] != 'unsupported') _keep(id, ack);
       return ack;
     } finally {
-      _inHand.remove(id);
+      _inHand.removeWhere((key, _) => key == id);
     }
   }
 
