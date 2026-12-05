@@ -197,12 +197,6 @@ class _ConnectedState extends ConsumerState<_Connected> {
     final c = widget.connection;
     final label = c.providerLabel ?? c.provider ?? '';
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
-    final readsDocuments =
-        (widget.status.providers ?? const [])
-            .where((p) => p.id == c.provider)
-            .firstOrNull
-            ?.documents ??
-        false;
     final busy = _checking || _disconnecting;
 
     return ListView(
@@ -226,36 +220,7 @@ class _ConnectedState extends ConsumerState<_Connected> {
         const SizedBox(height: TokenSpace.s24),
         SectionLabel(l10n.ownAiAbilities),
         const SizedBox(height: TokenSpace.s8),
-        GlassCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (i, tier) in OwnAiTier.values.indexed) ...[
-                if (i > 0) const Divider(height: 1),
-                _TierAbilities(
-                  tier: tier,
-                  model: c.models?.model(tier) ?? '',
-                  abilities: c.checks?.of(tier),
-                ),
-              ],
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  TokenSpace.s16,
-                  0,
-                  TokenSpace.s16,
-                  TokenSpace.s12,
-                ),
-                child: Text(
-                  c.checkedAt == null
-                      ? l10n.ownAiNeverChecked
-                      : l10n.ownAiCheckedAt(_when(c.checkedAt!)),
-                  style: muted,
-                ),
-              ),
-            ],
-          ),
-        ),
+        _abilitiesCard(l10n, c, muted),
         const SizedBox(height: TokenSpace.s8),
         Align(
           alignment: Alignment.centerLeft,
@@ -274,32 +239,7 @@ class _ConnectedState extends ConsumerState<_Connected> {
         const SizedBox(height: TokenSpace.s16),
         SectionLabel(l10n.ownAiWhereTitle),
         const SizedBox(height: TokenSpace.s8),
-        GlassCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final (i, (need, features)) in featureGroups(
-                l10n,
-              ).indexed) ...[
-                if (i > 0) const Divider(height: 1),
-                ListTile(
-                  title: Text(features),
-                  subtitle: Text(
-                    whereWords(
-                      l10n,
-                      whereItRuns(
-                        need,
-                        c,
-                        providerReadsDocuments: readsDocuments,
-                      ),
-                      label,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
+        _whereCard(l10n, c, label),
         const SizedBox(height: TokenSpace.s8),
         Text(
           c.whenUnable == OwnAiConnectionWhenUnable.off
@@ -312,33 +252,17 @@ class _ConnectedState extends ConsumerState<_Connected> {
           ErrorMessage(error),
         ],
         const SizedBox(height: TokenSpace.s24),
-        GlassCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(LucideIcons.pencil),
-                title: Text(l10n.ownAiChange),
-                subtitle: Text(l10n.ownAiChangeBody),
-                trailing: const Icon(LucideIcons.chevronRight),
-                enabled: !busy,
-                onTap: widget.onChange,
-              ),
-              const Divider(height: 1),
-              ListTile(
-                key: const ValueKey('ownAi.disconnect'),
-                leading: const Icon(LucideIcons.unplug),
-                title: Text(l10n.ownAiDisconnect),
-                subtitle: Text(l10n.ownAiDisconnectHint),
-                enabled: !busy,
-                onTap: _disconnect,
-              ),
-            ],
-          ),
-        ),
+        _changeCard(l10n, busy: busy),
       ],
     );
   }
+
+  bool _readsDocuments(OwnAiStatusConnection c) =>
+      (widget.status.providers ?? const [])
+          .where((p) => p.id == c.provider)
+          .firstOrNull
+          ?.documents ??
+      false;
 
   String _lastCalls(AppLocalizations l10n, OwnAiStatusConnection c) {
     final ok = c.lastOkAt;
@@ -356,6 +280,95 @@ class _ConnectedState extends ConsumerState<_Connected> {
     };
     return key == null ? calls : '$key · $calls';
   }
+
+  Widget _abilitiesCard(
+    AppLocalizations l10n,
+    OwnAiStatusConnection c,
+    TextStyle muted,
+  ) => GlassCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, tier) in OwnAiTier.values.indexed) ...[
+          if (i > 0) const Divider(height: 1),
+          _TierAbilities(
+            tier: tier,
+            model: c.models?.model(tier) ?? '',
+            abilities: c.checks?.of(tier),
+          ),
+        ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            TokenSpace.s16,
+            0,
+            TokenSpace.s16,
+            TokenSpace.s12,
+          ),
+          child: Text(
+            c.checkedAt == null
+                ? l10n.ownAiNeverChecked
+                : l10n.ownAiCheckedAt(_when(c.checkedAt!)),
+            style: muted,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _whereCard(
+    AppLocalizations l10n,
+    OwnAiStatusConnection c,
+    String label,
+  ) => GlassCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (final (i, (need, features)) in featureGroups(l10n).indexed) ...[
+          if (i > 0) const Divider(height: 1),
+          ListTile(
+            title: Text(features),
+            subtitle: Text(
+              whereWords(
+                l10n,
+                whereItRuns(
+                  need,
+                  c,
+                  providerReadsDocuments: _readsDocuments(c),
+                ),
+                label,
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Widget _changeCard(AppLocalizations l10n, {required bool busy}) => GlassCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        ListTile(
+          leading: const Icon(LucideIcons.pencil),
+          title: Text(l10n.ownAiChange),
+          subtitle: Text(l10n.ownAiChangeBody),
+          trailing: const Icon(LucideIcons.chevronRight),
+          enabled: !busy,
+          onTap: widget.onChange,
+        ),
+        const Divider(height: 1),
+        ListTile(
+          key: const ValueKey('ownAi.disconnect'),
+          leading: const Icon(LucideIcons.unplug),
+          title: Text(l10n.ownAiDisconnect),
+          subtitle: Text(l10n.ownAiDisconnectHint),
+          enabled: !busy,
+          onTap: _disconnect,
+        ),
+      ],
+    ),
+  );
 }
 
 /// Why the last call failed, in words (FR-OWN-05).

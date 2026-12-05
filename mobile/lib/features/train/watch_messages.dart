@@ -26,6 +26,7 @@ Map<String, Object?> watchSessionItem(
   List<String> applied = const [],
   bool burns = true,
   Map<String, Object?>? start,
+  String? update,
 }) {
   final workout = state.workout;
   final running = workout != null && state.view?['status'] != 'FINISHED';
@@ -56,6 +57,9 @@ Map<String, Object?> watchSessionItem(
     if (!running && start != null) 'start': start,
     // What the phone has done lately, so the watch stops sending it.
     'applied': applied,
+    // `watch` or `phone`: which needs updating before the watch can start
+    // anything (FR-UPD-06). A session already running carries on.
+    'update': ?update,
   };
 }
 

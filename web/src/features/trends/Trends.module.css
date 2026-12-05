@@ -674,3 +674,88 @@
   fill: var(--color-accent-light);
   opacity: 0.12;
 }
+
+/* A goal's marks (FR-GOAL-16): pace band, target, today, and the straight line at the rate shown. */
+.corridor {
+  fill: var(--color-accent-light);
+  opacity: 0.16;
+}
+
+.target {
+  stroke: var(--color-chart-reference);
+  stroke-dasharray: 5 4;
+}
+
+.today {
+  stroke: var(--color-text-primary);
+  opacity: 0.25;
+}
+
+.projection {
+  stroke: var(--color-text-primary);
+  stroke-width: 2;
+  stroke-dasharray: 7 5;
+  stroke-linecap: round;
+}
+
+.projectionEnd {
+  fill: var(--color-bg-deep);
+  stroke: var(--color-text-primary);
+  stroke-width: 2;
+}
+
+.projectionLabel {
+  fill: var(--color-text-primary);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+}
+
+.chartKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 8px;
+  font-size: var(--type-caption-size);
+  color: var(--color-text-muted);
+}
+
+.chartKey span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chartKey i {
+  display: inline-block;
+  flex: none;
+}
+
+.keyReading {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.keyTrend {
+  width: 18px;
+  height: 2px;
+  background: currentColor;
+}
+
+.keyProjection {
+  width: 18px;
+  border-top: 2px dashed var(--color-text-primary);
+}
+
+.keyBand {
+  width: 16px;
+  height: 10px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--color-accent-light), transparent 70%);
+}
+
+.keyTarget {
+  width: 18px;
+  border-top: 1px dashed var(--color-chart-reference);
+}

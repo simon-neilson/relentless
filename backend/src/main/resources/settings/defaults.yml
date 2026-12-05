@@ -1234,7 +1234,9 @@ settings:
     also: ["sync", "health connect"]
     clients: [phone]
     type: integer
-    default: 60
+    # Every 3 hours: each sync wakes the server and the database, which bills by the hour it's up.
+    # The app also syncs whenever it's opened, so what you look at stays current.
+    default: 180
     min: 15
     max: 1440
     description: Background sync interval (Android may delay it)

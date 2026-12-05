@@ -176,7 +176,16 @@ abstract final class DeviceKeys {
   /// signing in never sees or sends it (`AccountData`).
   static const account = 'account.id';
 
+  /// The update check (FR-UPD-04): the minimum build the server last gave,
+  /// while this build is older, so the app stays stopped offline until it's
+  /// updated. And the latest build whose Update strip was closed, with when
+  /// it may show again (FR-UPD-03), as `<build>|<ISO time>`.
+  static const updateNeededBelow = 'update.neededBelow';
+  static const updateDismissed = 'update.dismissed';
+
   static const all = {
+    updateNeededBelow,
+    updateDismissed,
     account,
     installStarted,
     iosPreview,

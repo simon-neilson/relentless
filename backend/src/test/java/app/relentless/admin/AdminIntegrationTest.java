@@ -148,7 +148,15 @@ class AdminIntegrationTest extends IntegrationTest {
             "goalSetMinutes",
             "goalSeenMinutes",
             "loggedMinutes",
-            "returnedDays");
+            "returnedDays",
+            // App versions (FR-ADM-20): build numbers and when, never a person's.
+            "apps",
+            "platform",
+            "latest",
+            "floorBuild",
+            "setBuild",
+            "setAt",
+            "minimumBuild");
 
     private final List<String> granted = new ArrayList<>();
 
@@ -300,8 +308,8 @@ class AdminIntegrationTest extends IntegrationTest {
         JsonNode paths = api.body(api.get("/v3/api-docs", user.accessToken())).get("paths");
         List<String> admin = new ArrayList<>();
         for (String path : paths.propertyNames()) {
-            if (path.startsWith("/api/v1/admin/demo-profiles/")) {
-                // Changes to demo profiles are the console's one kind of change (FR-ADM-14).
+            if (path.startsWith("/api/v1/admin/demo-profiles/") || path.startsWith("/api/v1/admin/app-versions/")) {
+                // The console changes only demo profiles (FR-ADM-14) and apps' minimum builds (FR-ADM-20).
                 continue;
             }
             if (path.startsWith("/api/v1/admin")) {

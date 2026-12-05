@@ -3,8 +3,9 @@
 # To save Actions minutes, each job runs only when its part of the repo changed, and draft pull
 # requests aren't checked until they're marked ready. The secret scan always runs, and works out
 # which parts changed. A job that's skipped shows as skipped, which counts as passing. Running the
-# workflow by hand checks everything, unless it's given a commit of main to compare with, as the
-# Up to date workflow does when it merges main into a pull request (infra/README.md, "Merging").
+# workflow by hand checks everything, unless it's given a commit of main: then it merges that
+# commit into the branch (without pushing) and checks only what the branch changes, as the Up to
+# date workflow does for pull requests waiting to merge (infra/README.md, "Merging").
 name: CI
 
 on:
@@ -13,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       base:
-        description: "Commit of main to compare with, to check only what changed (empty checks everything)"
+        description: "Commit of main to merge in and compare with: checks the branch as it would land, and only what it changes (empty checks the branch as it is, everything)"
         required: false
         default: ""
 
@@ -45,6 +46,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+
+      # Run by Up to date for a pull request waiting to merge: check it as it would land, merged
+      # with the latest main (infra/README.md, "Merging"). Nothing is pushed. A conflict fails.
+      - name: Merge the latest main
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.base != '' }}
+        working-directory: ${{ github.workspace }}
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          git fetch --no-tags --unshallow origin 2>/dev/null || git fetch --no-tags origin
+          git -c user.name=CI -c user.email=ci@invalid merge --no-edit "$BASE"
 
       # Scans the whole history, not just this change. Findings are redacted in the output.
       - name: gitleaks
@@ -101,6 +113,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Run by Up to date for a pull request waiting to merge: check it as it would land, merged
+      # with the latest main (infra/README.md, "Merging"). Nothing is pushed. A conflict fails.
+      - name: Merge the latest main
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.base != '' }}
+        working-directory: ${{ github.workspace }}
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          git fetch --no-tags --unshallow origin 2>/dev/null || git fetch --no-tags origin
+          git -c user.name=CI -c user.email=ci@invalid merge --no-edit "$BASE"
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -155,6 +178,17 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Run by Up to date for a pull request waiting to merge: check it as it would land, merged
+      # with the latest main (infra/README.md, "Merging"). Nothing is pushed. A conflict fails.
+      - name: Merge the latest main
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.base != '' }}
+        working-directory: ${{ github.workspace }}
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          git fetch --no-tags --unshallow origin 2>/dev/null || git fetch --no-tags origin
+          git -c user.name=CI -c user.email=ci@invalid merge --no-edit "$BASE"
 
       # Gradle needs a JDK for the APK build and the watch app. Only then: the Gradle cache is about
       # 1.7 GB to restore.
@@ -261,6 +295,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Run by Up to date for a pull request waiting to merge: check it as it would land, merged
+      # with the latest main (infra/README.md, "Merging"). Nothing is pushed. A conflict fails.
+      - name: Merge the latest main
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.base != '' }}
+        working-directory: ${{ github.workspace }}
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          git fetch --no-tags --unshallow origin 2>/dev/null || git fetch --no-tags origin
+          git -c user.name=CI -c user.email=ci@invalid merge --no-edit "$BASE"
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: web/.nvmrc
@@ -293,6 +338,17 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Run by Up to date for a pull request waiting to merge: check it as it would land, merged
+      # with the latest main (infra/README.md, "Merging"). Nothing is pushed. A conflict fails.
+      - name: Merge the latest main
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.base != '' }}
+        working-directory: ${{ github.workspace }}
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          git fetch --no-tags --unshallow origin 2>/dev/null || git fetch --no-tags origin
+          git -c user.name=CI -c user.email=ci@invalid merge --no-edit "$BASE"
 
       # The image carries the built web app (SPEC §8.8), as in deploy.yml: restored from the last
       # build of the same sources when there is one, built here otherwise.

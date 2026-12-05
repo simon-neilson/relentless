@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -32,9 +33,10 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>The poke says only when the window starts and whether a note or a problem started it: never a
  * report's content, a person or anything about their health. A note pokes within {@link #noteGap},
- * a problem within {@link #problemGap}; what comes in between waits for the next poke, and a check
- * every minute sends one that's waiting. Off, and touching nothing, until both the task's address
- * and its token are set.
+ * a problem within {@link #problemGap}; what comes in between waits for the next poke, and one
+ * check, set for when the gap is up, sends one that's waiting. Nothing polls the database while
+ * nothing is waiting, so an idle server lets it sleep. Off, and touching nothing, until both the
+ * task's address and its token are set.
  */
 @Service
 public class InvestigationPoke {
@@ -49,6 +51,7 @@ public class InvestigationPoke {
     private final Duration problemGap;
     private final @Nullable RoutineFire fire;
     private final @Nullable ScheduledExecutorService executor;
+    private @Nullable ScheduledFuture<?> checkAgain;
 
     InvestigationPoke(
             EntityManager entityManager,
@@ -71,8 +74,8 @@ public class InvestigationPoke {
             ScheduledExecutorService pokes = Executors.newSingleThreadScheduledExecutor(
                     Thread.ofVirtual().name("investigation-poke").factory());
             this.executor = pokes;
-            // A poke that had to wait goes once its gap is up, while this instance runs.
-            pokes.scheduleWithFixedDelay(() -> poke(false, false), 1, 1, TimeUnit.MINUTES);
+            // One look soon after start, for a poke an earlier instance left waiting.
+            pokes.schedule(() -> poke(false, false), 1, TimeUnit.MINUTES);
             log.info("Investigations start themselves: on");
         } else {
             this.fire = null;
@@ -121,6 +124,10 @@ public class InvestigationPoke {
         try {
             Optional<Claim> claim = claim(note, problem);
             if (claim.isEmpty()) {
+                // Waiting for its gap: look again once the gap is up, while this instance runs.
+                if (note || problem) {
+                    checkAgainAfter(note ? noteGap : problemGap);
+                }
                 return;
             }
             Claim c = claim.get();
@@ -137,6 +144,7 @@ public class InvestigationPoke {
             } else {
                 log.warn("Investigation poke refused: HTTP {} {}", outcome.status(), outcome.error());
                 failed(c);
+                checkAgainAfter("note".equals(c.reason()) ? noteGap : problemGap);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -144,6 +152,23 @@ public class InvestigationPoke {
             log.warn("Investigation poke failed: {}", e.getClass().getSimpleName());
         }
     }
+
+    /**
+     * Sets one look at the database for when {@code gap} is up, unless one is already set for then
+     * or sooner. A poke's gap counts from the last poke sent, which is never later than now, so a
+     * waiting poke is due by then.
+     */
+    private synchronized void checkAgainAfter(Duration gap) {
+        ScheduledExecutorService pokes = Objects.requireNonNull(executor);
+        long delay = gap.plus(CHECK_SLACK).toMillis();
+        if (checkAgain != null && !checkAgain.isDone() && checkAgain.getDelay(TimeUnit.MILLISECONDS) <= delay) {
+            return;
+        }
+        checkAgain = pokes.schedule(() -> poke(false, false), delay, TimeUnit.MILLISECONDS);
+    }
+
+    /** Past the gap, so the database's clock agrees it's up. */
+    private static final Duration CHECK_SLACK = Duration.ofSeconds(5);
 
     record Claim(Instant since, String reason) {}
 

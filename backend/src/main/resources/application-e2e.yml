@@ -16,6 +16,9 @@ relentless:
   auth:
     jwt:
       allow-ephemeral-key: true
+  # The update check reads no published builds here (SPEC FR-UPD-02): tests give their own.
+  app-versions:
+    latest-url:
   # Nothing in this stack calls Claude or costs anything (TEST-STRATEGY §4.2).
   ai:
     gateway: simulated

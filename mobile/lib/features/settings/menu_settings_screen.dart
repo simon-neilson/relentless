@@ -85,7 +85,6 @@ class _MenuSettingsState extends ConsumerState<MenuSettingsScreen> {
     final categories = liveCategories(
       ref.watch(sessionCategoriesProvider).value ?? const [],
     );
-    final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -98,129 +97,7 @@ class _MenuSettingsState extends ConsumerState<MenuSettingsScreen> {
           title: Text(l10n.menuSettingsTitle),
         ),
         body: switch (menu) {
-          AsyncData(:final value) => () {
-            final items = value.categories ?? const <SessionMenuItem>[];
-            final inMenu = {for (final item in items) item.categoryId};
-            final outside = [
-              for (final category in categories)
-                if (!inMenu.contains(category.id)) category,
-            ];
-            SessionCategoryView? categoryOf(SessionMenuItem item) =>
-                categories.where((c) => c.id == item.categoryId).firstOrNull;
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(
-                TokenLayout.screenPaddingX,
-                TokenSpace.s8,
-                TokenLayout.screenPaddingX,
-                TokenSpace.s24,
-              ).clearSystemBar(context),
-              children: [
-                Text(l10n.menuSettingsIntro, style: muted),
-                const SizedBox(height: TokenSpace.s16),
-                const _GoalsLayoutSwitch(),
-                const SizedBox(height: TokenSpace.s16),
-                SectionLabel(l10n.menuInTheMenu),
-                if (items.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: TokenSpace.s8,
-                    ),
-                    child: Text(l10n.menuEmpty, style: muted),
-                  )
-                else
-                  GlassCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        for (final (index, item) in items.indexed)
-                          ListTile(
-                            key: ValueKey('menu-${item.categoryId}'),
-                            leading: Icon(sessionIcon(item.icon)),
-                            title: Text(item.name ?? ''),
-                            subtitle: Text(
-                              [
-                                if (item.mainTypeName case final main?)
-                                  l10n.menuMainType(main),
-                                if (index == 0 && items.length > 2)
-                                  l10n.menuKeepsButton,
-                              ].join(' · '),
-                              style: muted,
-                            ),
-                            onTap: _saving
-                                ? null
-                                : () => _chooseMain(
-                                    items,
-                                    index,
-                                    categoryOf(item),
-                                  ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (index > 0)
-                                  IconButton(
-                                    icon: const Icon(LucideIcons.arrowUp),
-                                    tooltip: l10n.menuMoveUp(item.name ?? ''),
-                                    onPressed: _saving
-                                        ? null
-                                        : () {
-                                            final entries =
-                                                SessionMenuWrites.entriesOf(
-                                                  items,
-                                                );
-                                            final moved = entries.removeAt(
-                                              index,
-                                            );
-                                            entries.insert(index - 1, moved);
-                                            _save(entries);
-                                          },
-                                  ),
-                                IconButton(
-                                  icon: const Icon(LucideIcons.circleMinus),
-                                  tooltip: l10n.menuTakeOut(item.name ?? ''),
-                                  onPressed: _saving
-                                      ? null
-                                      : () => _save(
-                                          SessionMenuWrites.entriesOf(items)
-                                            ..removeAt(index),
-                                        ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                if (outside.isNotEmpty) ...[
-                  const SizedBox(height: TokenSpace.s16),
-                  SectionLabel(l10n.menuNotIn),
-                  GlassCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        for (final category in outside)
-                          ListTile(
-                            leading: Icon(sessionIcon(category.icon)),
-                            title: Text(category.name ?? ''),
-                            trailing: IconButton(
-                              icon: const Icon(LucideIcons.circlePlus),
-                              tooltip: l10n.menuPutInNamed(category.name ?? ''),
-                              onPressed: _saving
-                                  ? null
-                                  : () => _save([
-                                      ...SessionMenuWrites.entriesOf(items),
-                                      SessionMenuEntry(
-                                        categoryId: category.id!,
-                                      ),
-                                    ]),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            );
-          }(),
+          AsyncData(:final value) => _menu(l10n, value, categories),
           AsyncError(:final error) => Center(
             child: ErrorMessage(ApiProblem.from(error).message(l10n)),
           ),
@@ -229,6 +106,137 @@ class _MenuSettingsState extends ConsumerState<MenuSettingsScreen> {
       ),
     );
   }
+
+  static final _muted = TokenText.caption.copyWith(
+    color: TokenColors.textMuted,
+  );
+
+  Widget _menu(
+    AppLocalizations l10n,
+    SessionMenuView value,
+    List<SessionCategoryView> categories,
+  ) {
+    final items = value.categories ?? const <SessionMenuItem>[];
+    final inMenu = {for (final item in items) item.categoryId};
+    final outside = [
+      for (final category in categories)
+        if (!inMenu.contains(category.id)) category,
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        TokenLayout.screenPaddingX,
+        TokenSpace.s8,
+        TokenLayout.screenPaddingX,
+        TokenSpace.s24,
+      ).clearSystemBar(context),
+      children: [
+        Text(l10n.menuSettingsIntro, style: _muted),
+        const SizedBox(height: TokenSpace.s16),
+        const _GoalsLayoutSwitch(),
+        const SizedBox(height: TokenSpace.s16),
+        SectionLabel(l10n.menuInTheMenu),
+        if (items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: TokenSpace.s8),
+            child: Text(l10n.menuEmpty, style: _muted),
+          )
+        else
+          GlassCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final (index, item) in items.indexed)
+                  _inMenuRow(l10n, items, index, item, categories),
+              ],
+            ),
+          ),
+        if (outside.isNotEmpty) ...[
+          const SizedBox(height: TokenSpace.s16),
+          SectionLabel(l10n.menuNotIn),
+          GlassCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final category in outside)
+                  _outsideRow(l10n, items, category),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _inMenuRow(
+    AppLocalizations l10n,
+    List<SessionMenuItem> items,
+    int index,
+    SessionMenuItem item,
+    List<SessionCategoryView> categories,
+  ) => ListTile(
+    key: ValueKey('menu-${item.categoryId}'),
+    leading: Icon(sessionIcon(item.icon)),
+    title: Text(item.name ?? ''),
+    subtitle: Text(
+      [
+        if (item.mainTypeName case final main?) l10n.menuMainType(main),
+        if (index == 0 && items.length > 2) l10n.menuKeepsButton,
+      ].join(' · '),
+      style: _muted,
+    ),
+    onTap: _saving
+        ? null
+        : () => _chooseMain(
+            items,
+            index,
+            categories.where((c) => c.id == item.categoryId).firstOrNull,
+          ),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (index > 0)
+          IconButton(
+            icon: const Icon(LucideIcons.arrowUp),
+            tooltip: l10n.menuMoveUp(item.name ?? ''),
+            onPressed: _saving
+                ? null
+                : () {
+                    final entries = SessionMenuWrites.entriesOf(items);
+                    final moved = entries.removeAt(index);
+                    entries.insert(index - 1, moved);
+                    _save(entries);
+                  },
+          ),
+        IconButton(
+          icon: const Icon(LucideIcons.circleMinus),
+          tooltip: l10n.menuTakeOut(item.name ?? ''),
+          onPressed: _saving
+              ? null
+              : () =>
+                    _save(SessionMenuWrites.entriesOf(items)..removeAt(index)),
+        ),
+      ],
+    ),
+  );
+
+  Widget _outsideRow(
+    AppLocalizations l10n,
+    List<SessionMenuItem> items,
+    SessionCategoryView category,
+  ) => ListTile(
+    leading: Icon(sessionIcon(category.icon)),
+    title: Text(category.name ?? ''),
+    trailing: IconButton(
+      icon: const Icon(LucideIcons.circlePlus),
+      tooltip: l10n.menuPutInNamed(category.name ?? ''),
+      onPressed: _saving
+          ? null
+          : () => _save([
+              ...SessionMenuWrites.entriesOf(items),
+              SessionMenuEntry(categoryId: category.id!),
+            ]),
+    ),
+  );
 }
 
 /// The types of one category, to choose its main type. Gives the type's id.

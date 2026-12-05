@@ -108,43 +108,46 @@ EntryClass energyClassOf(Entry entry) => switch (entry.kind) {
 };
 
 /// The kind of [entry]: what its icon shows.
-EntryKindOf entryKindOf(Entry entry) {
-  switch (entry.kind) {
-    case EntryKind.food:
-      final food = entry.food;
-      if ((food?.alcoholStd ?? 0) > 0) return EntryKindOf.alcohol;
-      return switch (food?.mealSlot) {
-        EntryFoodMealSlot.drink => EntryKindOf.drink,
-        EntryFoodMealSlot.snack => EntryKindOf.snack,
-        _ => EntryKindOf.meal,
-      };
-    case EntryKind.activity:
-      final activity = entry.activity;
-      // The server says which activities are sessions, by the person's own
-      // categories and types; the app keeps no list of words.
-      if (activity?.session != null) return EntryKindOf.session;
-      final type = _key(activity?.type);
-      if (type == 'steps' ||
-          (activity?.steps != null && activity?.durationMin == null)) {
-        return EntryKindOf.steps;
-      }
-      return EntryKindOf.activity;
-    case EntryKind.measurement:
-      final measurement = entry.measurement;
-      final type = _key(measurement?.typeKey);
-      if (type == 'weight' || type.startsWith('weight_')) {
-        return EntryKindOf.weight;
-      }
-      if (type == 'waist' || type.startsWith('waist_')) {
-        return EntryKindOf.waist;
-      }
-      if (measurement?.value == null && (measurement?.text ?? '').isNotEmpty) {
-        return EntryKindOf.note;
-      }
-      return EntryKindOf.measurement;
-    case null:
-      return EntryKindOf.note;
+EntryKindOf entryKindOf(Entry entry) => switch (entry.kind) {
+  EntryKind.food => _foodKind(entry.food),
+  EntryKind.activity => _activityKind(entry.activity),
+  EntryKind.measurement => _measurementKind(entry.measurement),
+  null => EntryKindOf.note,
+};
+
+EntryKindOf _foodKind(EntryFood? food) {
+  if ((food?.alcoholStd ?? 0) > 0) return EntryKindOf.alcohol;
+  return switch (food?.mealSlot) {
+    EntryFoodMealSlot.drink => EntryKindOf.drink,
+    EntryFoodMealSlot.snack => EntryKindOf.snack,
+    _ => EntryKindOf.meal,
+  };
+}
+
+EntryKindOf _activityKind(EntryActivity? activity) {
+  // The server says which activities are sessions, by the person's own
+  // categories and types; the app keeps no list of words.
+  if (activity?.session != null) return EntryKindOf.session;
+  final type = _key(activity?.type);
+  if (type == 'steps' ||
+      (activity?.steps != null && activity?.durationMin == null)) {
+    return EntryKindOf.steps;
   }
+  return EntryKindOf.activity;
+}
+
+EntryKindOf _measurementKind(EntryMeasurement? measurement) {
+  final type = _key(measurement?.typeKey);
+  if (type == 'weight' || type.startsWith('weight_')) {
+    return EntryKindOf.weight;
+  }
+  if (type == 'waist' || type.startsWith('waist_')) {
+    return EntryKindOf.waist;
+  }
+  if (measurement?.value == null && (measurement?.text ?? '').isNotEmpty) {
+    return EntryKindOf.note;
+  }
+  return EntryKindOf.measurement;
 }
 
 String _key(String? value) =>

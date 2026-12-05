@@ -304,8 +304,6 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
     final l10n = AppLocalizations.of(context);
     final provider = _provider;
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
-    final saved = _saved;
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         TokenLayout.screenPaddingX,
@@ -318,33 +316,7 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
         const SizedBox(height: TokenSpace.s24),
         SectionLabel(l10n.ownAiStepProvider),
         const SizedBox(height: TokenSpace.s8),
-        GlassCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final (i, p) in _providers.indexed) ...[
-                if (i > 0) const Divider(height: 1),
-                ListTile(
-                  key: ValueKey('ownAi.provider.${p.id}'),
-                  title: Text(p.label ?? p.id ?? ''),
-                  subtitle: Text(
-                    p.needsAddress == true
-                        ? l10n.ownAiSelfHostedHint
-                        : l10n.ownAiFamily(p.family ?? ''),
-                  ),
-                  selected: p.id == _providerId,
-                  trailing: p.id == _providerId
-                      ? const Icon(
-                          LucideIcons.check,
-                          color: TokenColors.accentLight,
-                        )
-                      : null,
-                  onTap: () => _choose(p),
-                ),
-              ],
-            ],
-          ),
-        ),
+        _providerCard(l10n),
         if (provider != null) ...[
           const SizedBox(height: TokenSpace.s24),
           SectionLabel(
@@ -353,50 +325,7 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
                 : l10n.ownAiStepKey,
           ),
           const SizedBox(height: TokenSpace.s8),
-          GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (provider.needsAddress == true) ...[
-                  TextField(
-                    key: const ValueKey('ownAi.address'),
-                    controller: _address,
-                    keyboardType: TextInputType.url,
-                    autocorrect: false,
-                    decoration: InputDecoration(
-                      labelText: l10n.ownAiAddress,
-                      hintText: 'https://',
-                    ),
-                  ),
-                  const SizedBox(height: TokenSpace.s8),
-                  Text(l10n.ownAiAddressHint, style: muted),
-                  const SizedBox(height: TokenSpace.s16),
-                ],
-                TextField(
-                  key: const ValueKey('ownAi.key'),
-                  controller: _key,
-                  obscureText: true,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  decoration: InputDecoration(
-                    labelText: provider.keyRequired == true
-                        ? l10n.ownAiKey
-                        : l10n.ownAiKeyOptional,
-                    helperText: _keepsSavedKey
-                        ? l10n.ownAiKeyKeep(saved!.keyLast4!)
-                        : null,
-                    helperMaxLines: 2,
-                  ),
-                ),
-                const SizedBox(height: TokenSpace.s8),
-                Text(l10n.ownAiKeySafe, style: muted),
-                if (provider.keyUrl case final url?) ...[
-                  const SizedBox(height: TokenSpace.s8),
-                  _KeyUrl(url: url),
-                ],
-              ],
-            ),
-          ),
+          _keyCard(l10n, provider, muted),
           const SizedBox(height: TokenSpace.s24),
           SectionLabel(l10n.ownAiStepModels),
           const SizedBox(height: TokenSpace.s8),
@@ -407,28 +336,7 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
                 Text(l10n.ownAiModelsIntro, style: muted),
                 for (final tier in OwnAiTier.values) ...[
                   const SizedBox(height: TokenSpace.s12),
-                  TextField(
-                    key: ValueKey('ownAi.model.${tier.name}'),
-                    controller: _models[tier],
-                    autocorrect: false,
-                    decoration: InputDecoration(
-                      labelText: tierName(l10n, tier),
-                      helperText: tierUse(l10n, tier),
-                      helperMaxLines: 2,
-                      suffixIcon: IconButton(
-                        tooltip: l10n.ownAiChooseModel,
-                        icon: _listing
-                            ? const SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(LucideIcons.list),
-                        onPressed: _listing || _busy ? null : () => _pick(tier),
-                      ),
-                    ),
-                  ),
+                  _modelField(l10n, tier),
                 ],
               ],
             ),
@@ -436,60 +344,11 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
           const SizedBox(height: TokenSpace.s24),
           SectionLabel(l10n.ownAiStepWhenUnable),
           const SizedBox(height: TokenSpace.s8),
-          GlassCard(
-            padding: EdgeInsets.zero,
-            child: RadioGroup<OwnAiConnectRequestWhenUnable>(
-              groupValue: _whenUnable,
-              onChanged: (value) {
-                if (value != null) setState(() => _whenUnable = value);
-              },
-              child: Column(
-                children: [
-                  RadioListTile<OwnAiConnectRequestWhenUnable>(
-                    value: OwnAiConnectRequestWhenUnable.relentless,
-                    title: Text(l10n.ownAiWhenUnableRelentless),
-                    subtitle: Text(l10n.ownAiWhenUnableRelentlessBody),
-                  ),
-                  const Divider(height: 1),
-                  RadioListTile<OwnAiConnectRequestWhenUnable>(
-                    value: OwnAiConnectRequestWhenUnable.off,
-                    title: Text(l10n.ownAiWhenUnableOff),
-                    subtitle: Text(l10n.ownAiWhenUnableOffBody),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          _whenUnableCard(l10n),
           const SizedBox(height: TokenSpace.s24),
           SectionLabel(l10n.ownAiStepConsent),
           const SizedBox(height: TokenSpace.s8),
-          GlassCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TokenSpace.s16,
-                    TokenSpace.s16,
-                    TokenSpace.s16,
-                    0,
-                  ),
-                  child: Text(
-                    l10n.ownAiConsentBody(provider.label ?? ''),
-                    style: TokenText.bodyS,
-                  ),
-                ),
-                CheckboxListTile(
-                  key: const ValueKey('ownAi.agree'),
-                  value: _agreed,
-                  onChanged: (on) => setState(() => _agreed = on ?? false),
-                  title: Text(l10n.ownAiConsentAgree(provider.label ?? '')),
-                  controlAffinity: ListTileControlAffinity.leading,
-                ),
-              ],
-            ),
-          ),
+          _consentCard(l10n, provider),
           if (_error case final error?) ...[
             const SizedBox(height: TokenSpace.s16),
             ErrorMessage(error),
@@ -516,6 +375,155 @@ class _OwnAiFormState extends ConsumerState<OwnAiForm> {
       ],
     );
   }
+
+  Widget _providerCard(AppLocalizations l10n) => GlassCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (final (i, p) in _providers.indexed) ...[
+          if (i > 0) const Divider(height: 1),
+          ListTile(
+            key: ValueKey('ownAi.provider.${p.id}'),
+            title: Text(p.label ?? p.id ?? ''),
+            subtitle: Text(
+              p.needsAddress == true
+                  ? l10n.ownAiSelfHostedHint
+                  : l10n.ownAiFamily(p.family ?? ''),
+            ),
+            selected: p.id == _providerId,
+            trailing: p.id == _providerId
+                ? const Icon(LucideIcons.check, color: TokenColors.accentLight)
+                : null,
+            onTap: () => _choose(p),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Widget _keyCard(
+    AppLocalizations l10n,
+    OwnAiProvider provider,
+    TextStyle muted,
+  ) => GlassCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (provider.needsAddress == true) ...[
+          TextField(
+            key: const ValueKey('ownAi.address'),
+            controller: _address,
+            keyboardType: TextInputType.url,
+            autocorrect: false,
+            decoration: InputDecoration(
+              labelText: l10n.ownAiAddress,
+              hintText: 'https://',
+            ),
+          ),
+          const SizedBox(height: TokenSpace.s8),
+          Text(l10n.ownAiAddressHint, style: muted),
+          const SizedBox(height: TokenSpace.s16),
+        ],
+        TextField(
+          key: const ValueKey('ownAi.key'),
+          controller: _key,
+          obscureText: true,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: InputDecoration(
+            labelText: provider.keyRequired == true
+                ? l10n.ownAiKey
+                : l10n.ownAiKeyOptional,
+            helperText: _keepsSavedKey
+                ? l10n.ownAiKeyKeep(_saved!.keyLast4!)
+                : null,
+            helperMaxLines: 2,
+          ),
+        ),
+        const SizedBox(height: TokenSpace.s8),
+        Text(l10n.ownAiKeySafe, style: muted),
+        if (provider.keyUrl case final url?) ...[
+          const SizedBox(height: TokenSpace.s8),
+          _KeyUrl(url: url),
+        ],
+      ],
+    ),
+  );
+
+  Widget _modelField(AppLocalizations l10n, OwnAiTier tier) => TextField(
+    key: ValueKey('ownAi.model.${tier.name}'),
+    controller: _models[tier],
+    autocorrect: false,
+    decoration: InputDecoration(
+      labelText: tierName(l10n, tier),
+      helperText: tierUse(l10n, tier),
+      helperMaxLines: 2,
+      suffixIcon: IconButton(
+        tooltip: l10n.ownAiChooseModel,
+        icon: _listing
+            ? const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(LucideIcons.list),
+        onPressed: _listing || _busy ? null : () => _pick(tier),
+      ),
+    ),
+  );
+
+  Widget _whenUnableCard(AppLocalizations l10n) => GlassCard(
+    padding: EdgeInsets.zero,
+    child: RadioGroup<OwnAiConnectRequestWhenUnable>(
+      groupValue: _whenUnable,
+      onChanged: (value) {
+        if (value != null) setState(() => _whenUnable = value);
+      },
+      child: Column(
+        children: [
+          RadioListTile<OwnAiConnectRequestWhenUnable>(
+            value: OwnAiConnectRequestWhenUnable.relentless,
+            title: Text(l10n.ownAiWhenUnableRelentless),
+            subtitle: Text(l10n.ownAiWhenUnableRelentlessBody),
+          ),
+          const Divider(height: 1),
+          RadioListTile<OwnAiConnectRequestWhenUnable>(
+            value: OwnAiConnectRequestWhenUnable.off,
+            title: Text(l10n.ownAiWhenUnableOff),
+            subtitle: Text(l10n.ownAiWhenUnableOffBody),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _consentCard(AppLocalizations l10n, OwnAiProvider provider) =>
+      GlassCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                TokenSpace.s16,
+                TokenSpace.s16,
+                TokenSpace.s16,
+                0,
+              ),
+              child: Text(
+                l10n.ownAiConsentBody(provider.label ?? ''),
+                style: TokenText.bodyS,
+              ),
+            ),
+            CheckboxListTile(
+              key: const ValueKey('ownAi.agree'),
+              value: _agreed,
+              onChanged: (on) => setState(() => _agreed = on ?? false),
+              title: Text(l10n.ownAiConsentAgree(provider.label ?? '')),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+          ],
+        ),
+      );
 }
 
 /// Where to make a key, with a copy button: the app opens no browser.

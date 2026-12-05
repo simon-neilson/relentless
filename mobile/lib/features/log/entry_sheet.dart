@@ -135,26 +135,33 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
   }
 
   Future<void> _save() async {
+    final patch = _patch();
+    if (patch.toJson().isEmpty) {
+      Navigator.of(context).pop();
+      return;
+    }
+    await _run(
+      () => ref
+          .read(apiProvider)
+          .entries
+          .patchEntriesById(id: _entry.id!, body: patch),
+      deleted: false,
+    );
+  }
+
+  /// What the form changed; empty when nothing did.
+  EntryPatch _patch() {
     final description = _description.text.trim();
     final amount = num.tryParse(_amount.text.trim());
     final amountChanged = amount != null && amount != _currentAmount;
-    final slotChanged =
-        _entry.kind == EntryKind.food &&
-        _slot != null &&
-        _slot != _entry.food?.mealSlot;
-    final patch = EntryPatch(
+    return EntryPatch(
       occurredOn: _day != null && _day != _entry.occurredOn ? _day : null,
       description: description.isNotEmpty && description != _entry.description
           ? description
           : null,
       time: _time != _entry.time ? _time : null,
       clearTime: _time == null && _entry.time != null ? true : null,
-      food: (amountChanged && _entry.kind == EntryKind.food) || slotChanged
-          ? EntryPatchFood(
-              kcal: amountChanged ? amount : null,
-              mealSlot: slotChanged ? _slot : null,
-            )
-          : null,
+      food: _foodPatch(amountChanged ? amount : null),
       activity: amountChanged && _entry.kind == EntryKind.activity
           ? EntryPatchActivity(activeKcal: amount)
           : null,
@@ -168,16 +175,16 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
             )
           : null,
     );
-    if (patch.toJson().isEmpty) {
-      Navigator.of(context).pop();
-      return;
-    }
-    await _run(
-      () => ref
-          .read(apiProvider)
-          .entries
-          .patchEntriesById(id: _entry.id!, body: patch),
-      deleted: false,
+  }
+
+  /// A food's new energy, [changedKcal], or meal slot; null for neither.
+  EntryPatchFood? _foodPatch(num? changedKcal) {
+    if (_entry.kind != EntryKind.food) return null;
+    final slotChanged = _slot != null && _slot != _entry.food?.mealSlot;
+    if (changedKcal == null && !slotChanged) return null;
+    return EntryPatchFood(
+      kcal: changedKcal,
+      mealSlot: slotChanged ? _slot : null,
     );
   }
 
@@ -311,26 +318,7 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
               suffixText: unit,
             ),
           ),
-        if (_entry.kind == EntryKind.food) ...[
-          const SizedBox(height: TokenSpace.s12),
-          Text(
-            l10n.logMealSlot,
-            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-          ),
-          const SizedBox(height: TokenSpace.s4),
-          Wrap(
-            spacing: TokenSpace.s8,
-            runSpacing: TokenSpace.s4,
-            children: [
-              for (final slot in EntryFoodMealSlot.values)
-                ChoiceChip(
-                  label: Text(mealSlotLabel(l10n, slot)),
-                  selected: _slot == slot,
-                  onSelected: (_) => setState(() => _slot = slot),
-                ),
-            ],
-          ),
-        ],
+        if (_entry.kind == EntryKind.food) ..._mealSlots(l10n),
         const SizedBox(height: TokenSpace.s8),
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -355,50 +343,10 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
                   onPressed: () => setState(() => _time = null),
                 ),
         ),
-        if (_isWorkout) ...[
-          const SizedBox(height: TokenSpace.s4),
-          Text(
-            l10n.logGymSessionNote,
-            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-          ),
-        ],
-        if (assumptions.isNotEmpty) ...[
-          const SizedBox(height: TokenSpace.s8),
-          SectionLabel(l10n.logAssumptions),
-          const SizedBox(height: TokenSpace.s4),
-          for (final assumption in assumptions)
-            Text(
-              '• $assumption',
-              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-            ),
-        ],
-        if (error != null) ...[
-          const SizedBox(height: TokenSpace.s12),
-          ErrorMessage(ApiProblem.from(error).message(l10n)),
-        ],
+        ..._notes(l10n, assumptions, error),
         const SizedBox(height: TokenSpace.s20),
         GradientButton(label: l10n.logSave, busy: _busy, onPressed: _save),
-        if (_entry.kind == EntryKind.food && _entry.food?.kcal != null) ...[
-          const SizedBox(height: TokenSpace.s8),
-          if (_saved != null)
-            Text(
-              _savedLine(l10n, _saved!),
-              textAlign: TextAlign.center,
-              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-            )
-          else if (_entry.food?.foodItemId != null)
-            Text(
-              l10n.logFoodInYourFoods,
-              textAlign: TextAlign.center,
-              style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-            )
-          else
-            TextButton.icon(
-              onPressed: _busy ? null : _saveToFoods,
-              icon: const Icon(LucideIcons.bookmarkPlus),
-              label: Text(l10n.logSaveToMyFoods),
-            ),
-        ],
+        ..._yourFoods(l10n),
         const SizedBox(height: TokenSpace.s8),
         TextButton.icon(
           onPressed: _busy ? null : _delete,
@@ -411,6 +359,79 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
       ],
     );
   }
+
+  List<Widget> _mealSlots(AppLocalizations l10n) => [
+    const SizedBox(height: TokenSpace.s12),
+    Text(
+      l10n.logMealSlot,
+      style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+    ),
+    const SizedBox(height: TokenSpace.s4),
+    Wrap(
+      spacing: TokenSpace.s8,
+      runSpacing: TokenSpace.s4,
+      children: [
+        for (final slot in EntryFoodMealSlot.values)
+          ChoiceChip(
+            label: Text(mealSlotLabel(l10n, slot)),
+            selected: _slot == slot,
+            onSelected: (_) => setState(() => _slot = slot),
+          ),
+      ],
+    ),
+  ];
+
+  List<Widget> _notes(
+    AppLocalizations l10n,
+    List<String> assumptions,
+    Object? error,
+  ) => [
+    if (_isWorkout) ...[
+      const SizedBox(height: TokenSpace.s4),
+      Text(
+        l10n.logGymSessionNote,
+        style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+      ),
+    ],
+    if (assumptions.isNotEmpty) ...[
+      const SizedBox(height: TokenSpace.s8),
+      SectionLabel(l10n.logAssumptions),
+      const SizedBox(height: TokenSpace.s4),
+      for (final assumption in assumptions)
+        Text(
+          '• $assumption',
+          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        ),
+    ],
+    if (error != null) ...[
+      const SizedBox(height: TokenSpace.s12),
+      ErrorMessage(ApiProblem.from(error).message(l10n)),
+    ],
+  ];
+
+  List<Widget> _yourFoods(AppLocalizations l10n) => [
+    if (_entry.kind == EntryKind.food && _entry.food?.kcal != null) ...[
+      const SizedBox(height: TokenSpace.s8),
+      if (_saved != null)
+        Text(
+          _savedLine(l10n, _saved!),
+          textAlign: TextAlign.center,
+          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        )
+      else if (_entry.food?.foodItemId != null)
+        Text(
+          l10n.logFoodInYourFoods,
+          textAlign: TextAlign.center,
+          style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+        )
+      else
+        TextButton.icon(
+          onPressed: _busy ? null : _saveToFoods,
+          icon: const Icon(LucideIcons.bookmarkPlus),
+          label: Text(l10n.logSaveToMyFoods),
+        ),
+    ],
+  ];
 }
 
 /// A meal slot in a word (FR-FOOD-07).

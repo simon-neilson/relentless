@@ -141,77 +141,80 @@ class _Controls extends StatelessWidget {
         alignment: AlignmentDirectional.centerStart,
         child: QuickAnswer(
           label: l10n.logPickDate,
-          onTap: () async {
-            final now = DateTime.now();
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: now,
-              firstDate: DateTime(now.year - 5),
-              lastDate: DateTime(now.year + 1, 12, 31),
-            );
-            if (picked != null) {
-              _value(
-                DateFormat('EEE d MMM yyyy').format(picked),
-                isoDate(picked),
-              );
-            }
-          },
+          onTap: () => _pickDate(context),
         ),
       ),
       QuestionType.dateRange => Align(
         alignment: AlignmentDirectional.centerStart,
         child: QuickAnswer(
           label: l10n.logPickDates,
-          onTap: () async {
-            final now = DateTime.now();
-            final picked = await showDateRangePicker(
-              context: context,
-              firstDate: DateTime(now.year - 5),
-              lastDate: DateTime(now.year + 1, 12, 31),
-            );
-            if (picked != null) {
-              final shown = DateFormat('d MMM yyyy');
-              _value(
-                '${shown.format(picked.start)} – ${shown.format(picked.end)}',
-                {'from': isoDate(picked.start), 'to': isoDate(picked.end)},
-              );
-            }
-          },
+          onTap: () => _pickDates(context),
         ),
       ),
       QuestionType.shortText || QuestionType.longText => _TextAnswer(
         long: question.type == QuestionType.longText,
         onAnswer: (text) => _value(text, text),
       ),
-      QuestionType.confirm => Row(
-        children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => onAnswer((
-                shown: l10n.logCancelled,
-                value: null,
-                skipped: null,
-                confirmed: false,
-              )),
-              child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-            ),
-          ),
-          const SizedBox(width: TokenSpace.s12),
-          Expanded(
-            child: GradientButton(
-              label: l10n.logConfirm,
-              onPressed: () => onAnswer((
-                shown: l10n.logConfirmed,
-                value: null,
-                skipped: null,
-                confirmed: true,
-              )),
-            ),
-          ),
-        ],
-      ),
+      QuestionType.confirm => _confirm(context, l10n),
     };
   }
+
+  Future<void> _pickDate(BuildContext context) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 1, 12, 31),
+    );
+    if (picked != null) {
+      _value(DateFormat('EEE d MMM yyyy').format(picked), isoDate(picked));
+    }
+  }
+
+  Future<void> _pickDates(BuildContext context) async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 1, 12, 31),
+    );
+    if (picked != null) {
+      final shown = DateFormat('d MMM yyyy');
+      _value('${shown.format(picked.start)} – ${shown.format(picked.end)}', {
+        'from': isoDate(picked.start),
+        'to': isoDate(picked.end),
+      });
+    }
+  }
+
+  Widget _confirm(BuildContext context, AppLocalizations l10n) => Row(
+    children: [
+      Expanded(
+        child: OutlinedButton(
+          onPressed: () => onAnswer((
+            shown: l10n.logCancelled,
+            value: null,
+            skipped: null,
+            confirmed: false,
+          )),
+          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        ),
+      ),
+      const SizedBox(width: TokenSpace.s12),
+      Expanded(
+        child: GradientButton(
+          label: l10n.logConfirm,
+          onPressed: () => onAnswer((
+            shown: l10n.logConfirmed,
+            value: null,
+            skipped: null,
+            confirmed: true,
+          )),
+        ),
+      ),
+    ],
+  );
 }
 
 /// A 40 px pill for a quick answer (DESIGN.md §6, QuickAnswers).

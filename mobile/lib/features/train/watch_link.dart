@@ -17,6 +17,7 @@ import 'training_providers.dart';
 import 'watch_messages.dart';
 import 'watch_ops.dart';
 import 'watch_settings.dart';
+import '../update/app_update.dart';
 
 export 'watch_messages.dart';
 export 'watch_ops.dart';
@@ -110,6 +111,10 @@ class WatchLink {
       _ref.listen(sessionCategoriesProvider, (_, _) => _schedule()),
       _ref.listen(watchSettingsProvider, (_, _) => _schedule()),
       _ref.listen(restBuzzProvider, (_, _) => _schedule()),
+      _ref.listen(
+        appUpdateProvider.select((u) => u.watchNotice),
+        (_, _) => _schedule(),
+      ),
     ];
   }
 
@@ -146,6 +151,7 @@ class WatchLink {
           categories: _ref.read(sessionCategoriesProvider).value ?? const [],
           quickName: _ref.read(reminderStringsProvider).trainQuickWorkoutName,
         ),
+        update: _ref.read(appUpdateProvider).watchNotice,
       ),
     );
     if (item == _sent) return;

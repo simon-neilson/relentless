@@ -26,6 +26,7 @@ import '../../problems/something_off_tab.dart';
 import '../../profile/profile_setup.dart';
 import '../../reminders/reminders_section.dart';
 import '../../train/rest_buzz_section.dart';
+import '../../update/app_version_row.dart';
 import '../advanced_tools.dart';
 import '../default_macros_sheet.dart';
 import '../connection_health/connection_health.dart';
@@ -701,6 +702,8 @@ class _HelpSections extends ConsumerWidget {
               ),
             ),
           ),
+          // This build and whether it's up to date (FR-UPD-05).
+          const AppVersionRow(),
           SettingAnchor(
             id: 'tour',
             child: ListTile(

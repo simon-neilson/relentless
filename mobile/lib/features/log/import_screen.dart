@@ -267,19 +267,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         status == ImportViewStatus.mapped ||
         status == ImportViewStatus.failed;
     return [
-      _Header(job: job),
-      for (final note in job.notes ?? const <String>[]) _Note(note),
-      if (job.error case final error? when status == ImportViewStatus.failed)
-        Padding(
-          padding: const EdgeInsets.only(top: TokenSpace.s12),
-          child: ErrorMessage(error),
-        ),
-      for (final sheet in job.sheets ?? const <SheetView>[])
-        if (sheet.gymGrid == true && (sheet.sessions ?? const []).isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: TokenSpace.s16),
-            child: GymGridCard(importId: widget.importId, sheet: sheet),
-          ),
+      ..._top(job),
       const SizedBox(height: TokenSpace.s20),
       if (canMap && mapping == null) ..._unmapped(l10n, job),
       if (canMap && mapping != null) ..._mapped(l10n, job, mapping),
@@ -293,14 +281,35 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           status == ImportViewStatus.running)
         _Progress(progress: job.progress),
       if (status == ImportViewStatus.ready) ..._ready(l10n, job),
-      if (canMap && (job.headers ?? const []).isNotEmpty) ...[
-        const SizedBox(height: TokenSpace.s24),
-        SectionLabel(l10n.importPreviewSection),
-        const SizedBox(height: TokenSpace.s8),
-        _Preview(headers: job.headers!, rows: job.preview ?? const []),
-      ],
+      if (canMap) ..._previewSection(l10n, job),
     ];
   }
+
+  /// The file's header, its notes, why it failed and its gym grids.
+  List<Widget> _top(ImportView job) => [
+    _Header(job: job),
+    for (final note in job.notes ?? const <String>[]) _Note(note),
+    if (job.error case final error? when job.status == ImportViewStatus.failed)
+      Padding(
+        padding: const EdgeInsets.only(top: TokenSpace.s12),
+        child: ErrorMessage(error),
+      ),
+    for (final sheet in job.sheets ?? const <SheetView>[])
+      if (sheet.gymGrid == true && (sheet.sessions ?? const []).isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: TokenSpace.s16),
+          child: GymGridCard(importId: widget.importId, sheet: sheet),
+        ),
+  ];
+
+  List<Widget> _previewSection(AppLocalizations l10n, ImportView job) => [
+    if ((job.headers ?? const []).isNotEmpty) ...[
+      const SizedBox(height: TokenSpace.s24),
+      SectionLabel(l10n.importPreviewSection),
+      const SizedBox(height: TokenSpace.s8),
+      _Preview(headers: job.headers!, rows: job.preview ?? const []),
+    ],
+  ];
 
   /// No mapping yet: ask Claude for one, or map it yourself.
   List<Widget> _unmapped(AppLocalizations l10n, ImportView job) => [
@@ -530,48 +539,8 @@ class _MappingSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final rows = <(String, String)>[
-      (
-        l10n.importFieldDate,
-        [
-          mapping.dateColumn,
-          if (mapping.dateFormat case final format?) '($format)',
-        ].join(' '),
-      ),
-      if (mapping.kcal case final column?) (l10n.importFieldKcal, column),
-      if (mapping.proteinG case final column?)
-        (l10n.importFieldProtein, column),
-      if (mapping.carbsG case final column?) (l10n.importFieldCarbs, column),
-      if (mapping.fatG case final column?) (l10n.importFieldFat, column),
-      if (mapping.sugarG case final column?) (l10n.importFieldSugar, column),
-      if (mapping.fibreG case final column?) (l10n.importFieldFibre, column),
-      if (mapping.alcohol case final column?)
-        (
-          mapping.alcoholAs == ImportMappingAlcoholAs.stdDrinks
-              ? l10n.importFieldAlcoholDrinks
-              : l10n.importFieldAlcoholMark,
-          column,
-        ),
-      if (mapping.notes case final column?) (l10n.importFieldNotes, column),
-      for (final measurement
-          in mapping.measurements ?? const <MeasurementColumn>[])
-        (
-          [
-            measurement.typeKey,
-            if (measurement.unit case final unit?) '($unit)',
-          ].join(' '),
-          measurement.column,
-        ),
-      for (final activity in mapping.activities ?? const <ActivityColumn>[])
-        (l10n.importFieldActivity(activity.type), activity.column),
-    ];
-    final source = switch (job.mappingSource) {
-      ImportViewMappingSource.detected when job.kind == ImportViewKind.text =>
-        l10n.importSourceText,
-      ImportViewMappingSource.detected => l10n.importSourceDetected,
-      ImportViewMappingSource.ai => l10n.importSourceAi,
-      _ => l10n.importSourceUser,
-    };
+    final rows = _rows(l10n);
+    final source = _source(l10n);
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
     return GlassCard(
       child: Column(
@@ -597,6 +566,55 @@ class _MappingSummary extends StatelessWidget {
       ),
     );
   }
+
+  /// Each field the mapping fills and the column it reads.
+  List<(String, String)> _rows(AppLocalizations l10n) {
+    final day = <(String, String?)>[
+      (l10n.importFieldKcal, mapping.kcal),
+      (l10n.importFieldProtein, mapping.proteinG),
+      (l10n.importFieldCarbs, mapping.carbsG),
+      (l10n.importFieldFat, mapping.fatG),
+      (l10n.importFieldSugar, mapping.sugarG),
+      (l10n.importFieldFibre, mapping.fibreG),
+      (
+        mapping.alcoholAs == ImportMappingAlcoholAs.stdDrinks
+            ? l10n.importFieldAlcoholDrinks
+            : l10n.importFieldAlcoholMark,
+        mapping.alcohol,
+      ),
+      (l10n.importFieldNotes, mapping.notes),
+    ];
+    return [
+      (
+        l10n.importFieldDate,
+        [
+          mapping.dateColumn,
+          if (mapping.dateFormat case final format?) '($format)',
+        ].join(' '),
+      ),
+      for (final (field, column) in day)
+        if (column != null) (field, column),
+      for (final measurement
+          in mapping.measurements ?? const <MeasurementColumn>[])
+        (
+          [
+            measurement.typeKey,
+            if (measurement.unit case final unit?) '($unit)',
+          ].join(' '),
+          measurement.column,
+        ),
+      for (final activity in mapping.activities ?? const <ActivityColumn>[])
+        (l10n.importFieldActivity(activity.type), activity.column),
+    ];
+  }
+
+  String _source(AppLocalizations l10n) => switch (job.mappingSource) {
+    ImportViewMappingSource.detected when job.kind == ImportViewKind.text =>
+      l10n.importSourceText,
+    ImportViewMappingSource.detected => l10n.importSourceDetected,
+    ImportViewMappingSource.ai => l10n.importSourceAi,
+    _ => l10n.importSourceUser,
+  };
 }
 
 /// Daily totals at no cost, or itemised by Claude at the cost shown.

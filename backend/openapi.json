@@ -644,6 +644,77 @@
         },
         "type": "object"
       },
+      "AdminAppMinimumRequest": {
+        "description": "A minimum build to set; null clears it (FR-ADM-20)",
+        "properties": {
+          "minimumBuild": {
+            "description": "The oldest build that still works; null for none",
+            "exclusiveMinimum": 0,
+            "format": "int64",
+            "maximum": 4000000000,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "AdminAppVersion": {
+        "description": "An app's builds, as the admin console shows them (FR-ADM-20)",
+        "properties": {
+          "floorBuild": {
+            "description": "The minimum in the server's configuration; 0 for none",
+            "format": "int64",
+            "type": "integer"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/AppPublishedBuild",
+            "description": "The latest published build, when it's known",
+            "type": "null"
+          },
+          "minimumBuild": {
+            "description": "The minimum in force: the larger of the two",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "platform": {
+            "type": "string"
+          },
+          "setAt": {
+            "description": "When it was set",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "setBuild": {
+            "description": "The minimum set in the console",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "AdminAppVersionsResponse": {
+        "description": "Every app's builds, for the admin console (FR-ADM-20)",
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/AdminAppVersion"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "AdminClientUse": {
         "properties": {
           "key": {
@@ -1623,6 +1694,96 @@
             "maximum": 50000,
             "minimum": 0,
             "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "AppPublishedBuild": {
+        "description": "A published build of an app",
+        "properties": {
+          "build": {
+            "description": "Its versionCode",
+            "format": "int64",
+            "type": "integer"
+          },
+          "builtAt": {
+            "description": "When it was built",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "commit": {
+            "description": "The short commit it was built from",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "description": "Its versionName, such as 0.1.0",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "AppUpdateAnswer": {
+        "description": "Whether an app's build is up to date, can be updated or must be (FR-UPD-01)",
+        "properties": {
+          "build": {
+            "description": "The build asked about",
+            "format": "int64",
+            "type": "integer"
+          },
+          "downloadUrl": {
+            "description": "Where to download the latest build",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latest": {
+            "$ref": "#/components/schemas/AppPublishedBuild",
+            "description": "The latest published build, when it's known",
+            "type": "null"
+          },
+          "minimumBuild": {
+            "description": "The oldest build that still works, when there is one",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "platform": {
+            "description": "android, wear or ios",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "UP_TO_DATE",
+              "UPDATE_AVAILABLE",
+              "UPDATE_NEEDED"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AppVersionResponse": {
+        "description": "The update check's answer for the app, and for its watch app when asked (FR-UPD-01, FR-UPD-06)",
+        "properties": {
+          "app": {
+            "$ref": "#/components/schemas/AppUpdateAnswer"
+          },
+          "watch": {
+            "$ref": "#/components/schemas/AppUpdateAnswer",
+            "description": "The watch app's answer, when its build was given",
+            "type": "null"
           }
         },
         "type": "object"
@@ -23104,6 +23265,70 @@
         ]
       }
     },
+    "/api/v1/admin/app-versions": {
+      "get": {
+        "description": "For each app, the latest published build, the minimum in the server's configuration, the minimum set here and the one in force. Admins only (FR-ADM-20).",
+        "operationId": "getAdminAppVersions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAppVersionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "App versions",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/app-versions/{platform}": {
+      "put": {
+        "description": "Builds older than it are stopped until they're updated; null clears it. One newer than the latest published build is refused. Audited. Admins only (FR-ADM-20).",
+        "operationId": "setAdminAppMinimum",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminAppMinimumRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAppVersionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Set an app's minimum build",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/v1/admin/demo-profiles": {
       "get": {
         "description": "Every demo profile the sign-in screen offers, in its order. Admins only (FR-ADM-14).",
@@ -23771,6 +23996,63 @@
         "summary": "Change a task's settings",
         "tags": [
           "AI settings"
+        ]
+      }
+    },
+    "/api/v1/app/version": {
+      "get": {
+        "description": "Up to date, update available or update needed, with the latest published build, the minimum and where to download it. With watchBuild, the watch app's answer too. Needs no sign-in (FR-UPD-01, FR-UPD-06).",
+        "operationId": "getAppVersion",
+        "parameters": [
+          {
+            "description": "android or ios",
+            "in": "query",
+            "name": "platform",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The app's build number (versionCode)",
+            "in": "query",
+            "name": "build",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The watch app's build number, when one is on a watch",
+            "in": "query",
+            "name": "watchBuild",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppVersionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Whether this build is up to date",
+        "tags": [
+          "App versions"
         ]
       }
     },
@@ -36441,6 +36723,10 @@
     {
       "description": "Use and AI cost across every account, for admins only (SPEC §4.22)",
       "name": "Admin"
+    },
+    {
+      "description": "Whether an app's build is up to date (SPEC §4.29)",
+      "name": "App versions"
     },
     {
       "description": "Sign in with Google, Apple or Microsoft, registration and sessions (FR-ACC-01, FR-ACC-02, FR-IOS-02, D59)",
