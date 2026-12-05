@@ -62,7 +62,7 @@ public class HistoryImportService {
     private final WorkoutSessionRepository sessions;
     private final WorkoutExerciseRepository workoutExercises;
     private final SetEntryRepository sets;
-    private final WorkoutService workouts;
+    private final WorkoutLogChanges workouts;
     private final Bodyweights bodyweights;
     private final WatchSessions watch;
     private final SettingsService settings;
@@ -79,7 +79,7 @@ public class HistoryImportService {
             WorkoutSessionRepository sessions,
             WorkoutExerciseRepository workoutExercises,
             SetEntryRepository sets,
-            WorkoutService workouts,
+            WorkoutLogChanges workouts,
             Bodyweights bodyweights,
             WatchSessions watch,
             SettingsService settings,
@@ -497,7 +497,7 @@ public class HistoryImportService {
         sessions.saveAndFlush(session);
 
         int setCount = w.exercises().stream().mapToInt(e -> e.sets().size()).sum();
-        List<Instant> times = WorkoutService.spread(start, Duration.between(start, end), setCount);
+        List<Instant> times = WorkoutLogChanges.spread(start, Duration.between(start, end), setCount);
         List<WorkoutExercise> planned = new ArrayList<>();
         List<SetEntry> logged = new ArrayList<>();
         int ord = 0;

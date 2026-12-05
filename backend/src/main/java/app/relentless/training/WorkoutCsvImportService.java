@@ -90,7 +90,7 @@ public class WorkoutCsvImportService {
     private final WorkoutSessionRepository sessions;
     private final WorkoutExerciseRepository workoutExercises;
     private final SetEntryRepository sets;
-    private final WorkoutService workouts;
+    private final WorkoutLogChanges workouts;
     private final Bodyweights bodyweights;
     private final SessionEnergy energy;
     private final EntryService entries;
@@ -107,7 +107,7 @@ public class WorkoutCsvImportService {
             WorkoutSessionRepository sessions,
             WorkoutExerciseRepository workoutExercises,
             SetEntryRepository sets,
-            WorkoutService workouts,
+            WorkoutLogChanges workouts,
             Bodyweights bodyweights,
             SessionEnergy energy,
             EntryService entries,
@@ -716,7 +716,7 @@ public class WorkoutCsvImportService {
         sessions.saveAndFlush(session);
 
         int setCount = doing.stream().mapToInt(d -> d.lifts().size()).sum();
-        List<Instant> times = WorkoutService.spread(p.start(), Duration.between(p.start(), p.end()), setCount);
+        List<Instant> times = WorkoutLogChanges.spread(p.start(), Duration.between(p.start(), p.end()), setCount);
         List<WorkoutExercise> planned = new ArrayList<>();
         List<SetEntry> logged = new ArrayList<>();
         int ord = 0;
