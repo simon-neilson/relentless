@@ -49,7 +49,8 @@ hours, and the sweep exists only to catch a report that a poke missed.
    it with a test where you can. Group problems with one cause together.
 
 5. Each note and problem says whether it's `actionable`: true when its sender is an admin or has
-   been given the permission to have their reports actioned (SPEC FR-ADM-19, D71).
+   been given the permission to have their reports actioned (SPEC FR-ADM-19, D71). A report
+   without the field counts as not actionable.
    - Actionable, and the cause is clear and the fix small and safe: fix it on a new branch named
      claude/investigate-<short-topic>, run the tests it touches and tool/check.sh, and open one
      pull request for the run with auto-merge on, as CLAUDE.md says.
