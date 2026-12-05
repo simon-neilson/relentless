@@ -95,6 +95,33 @@ void main() {
     expect(find.byType(MetricScreen), findsOneWidget);
   });
 
+  testWidgets('steps opens its chart, and a long press or the chart '
+      'refreshes it', (tester) async {
+    await pumpToday(tester, metrics: ['activity.steps']);
+    await showCard(tester);
+    final tile = find.byKey(const ValueKey('tile-activity.steps'));
+    const notSetUp =
+        "Health Connect isn't set up yet, so steps can't be refreshed.";
+
+    // A long press reads Health Connect again, which isn't set up here.
+    await tester.longPress(tile);
+    await tester.pump();
+    expect(find.text(notSetUp), findsOneWidget);
+    expect(find.byType(MetricScreen), findsNothing);
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+
+    // A tap opens the chart, which has its own refresh.
+    await tester.tap(tile);
+    await tester.settle();
+    expect(find.byType(MetricScreen), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('refreshSteps')));
+    await tester.pump();
+    expect(find.text(notSetUp), findsOneWidget);
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('movement and meals tiles show in their own forms', (
     tester,
   ) async {

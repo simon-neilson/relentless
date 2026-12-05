@@ -3414,6 +3414,10 @@
   "@stepsRefreshing": {
     "description": "Under the step count on Today while Health Connect is read again."
   },
+  "stepsRefresh": "Refresh steps from Health Connect",
+  "@stepsRefresh": {
+    "description": "Tooltip on the refresh button on the steps chart, which reads Health Connect again."
+  },
   "stepsConnectHealthConnect": "Health Connect isn't set up yet, so steps can't be refreshed.",
   "stepsSetUp": "Set up",
   "stepsSyncDetails": "Details",

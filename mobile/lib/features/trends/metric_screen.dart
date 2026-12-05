@@ -16,6 +16,8 @@ import '../../ui/legend_chip.dart';
 import '../../ui/metric_tile.dart';
 import '../../ui/motion.dart';
 import '../../ui/screen_background.dart';
+import '../health_connect/sync/health_sync_controller.dart';
+import '../health_connect/sync/refresh_steps.dart';
 import '../stats/metric_states.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
@@ -62,6 +64,10 @@ class MetricScreen extends ConsumerWidget {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           title: Text(title, style: TokenText.title),
+          actions: [
+            if (metric == 'activity.steps' && canRefreshSteps(ref))
+              const _RefreshSteps(),
+          ],
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(
@@ -644,6 +650,23 @@ class _MetricSource extends ConsumerWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Reads Health Connect again for today's steps (FR-TRD-09), off while a
+/// sync is running.
+class _RefreshSteps extends ConsumerWidget {
+  const _RefreshSteps();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final running = ref.watch(healthSyncProvider.select((s) => s.running));
+    return IconButton(
+      key: const ValueKey('refreshSteps'),
+      tooltip: AppLocalizations.of(context).stepsRefresh,
+      icon: const Icon(LucideIcons.refreshCw),
+      onPressed: running ? null : () => refreshSteps(context, ref),
     );
   }
 }
