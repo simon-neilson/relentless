@@ -10,7 +10,7 @@ class BestSet {
     this.loadCounted,
     this.loadEntered,
     this.occurredOn,
-    this.reps,
+    required this.reps,
     this.setId,
     this.workoutId,
     this.additionalProperties = const {},
@@ -33,7 +33,7 @@ class BestSet {
     occurredOn: json.containsKey("occurredOn")
         ? json["occurredOn"] as String
         : null,
-    reps: json.containsKey("reps") ? json["reps"] as int : null,
+    reps: json["reps"] as int,
     setId: json.containsKey("setId") ? json["setId"] as String? : null,
     workoutId: json.containsKey("workoutId")
         ? json["workoutId"] as String?
@@ -56,7 +56,7 @@ class BestSet {
 
   final String? occurredOn;
 
-  final int? reps;
+  final int reps;
 
   final String? setId;
 
@@ -85,7 +85,7 @@ class BestSet {
     if (this.loadCounted != null) "loadCounted": this.loadCounted,
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.occurredOn != null) "occurredOn": this.occurredOn,
-    if (this.reps != null) "reps": this.reps,
+    "reps": this.reps,
     if (this.setId != null) "setId": this.setId,
     if (this.workoutId != null) "workoutId": this.workoutId,
   };

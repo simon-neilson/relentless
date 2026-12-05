@@ -1,3 +1,5 @@
+import 'local_workout.dart';
+
 import 'dart:convert';
 
 import '../../api/generated/relentless_api.dart';
@@ -145,7 +147,7 @@ abstract final class LiveChanges {
   /// The body's weight last used in this session, if any.
   static num? lastBodyweight(LiveSessionState s) {
     for (final e in s.exercises) {
-      for (final set in e.sets ?? const <SetView>[]) {
+      for (final set in e.sets) {
         if (set.bodyweightUsed != null) return set.bodyweightUsed;
       }
     }
@@ -174,7 +176,7 @@ abstract final class LiveChanges {
     if (s.editingDone) return null;
     final id = s.currentSet?.id ?? newId();
     final known = bodyweight ?? lastBodyweight(s);
-    final rest = s.draftRest ?? e.restSeconds ?? 90;
+    final rest = s.draftRest ?? e.restSeconds;
     final restOff = s.draftRestOff;
     final updated = _logInto(
       view,
@@ -208,7 +210,7 @@ abstract final class LiveChanges {
       _afterLogging(s, updated, plans),
       from: e.id!,
       place: SetFlow.afterLogging(
-        WorkoutView.fromJson(updated).exercises ?? const [],
+        workoutFromLocal(updated).exercises,
         s.exerciseIndex,
         setNo,
       ),
@@ -229,8 +231,7 @@ abstract final class LiveChanges {
   /// Whether set [setNo] of [e] was the last of the session, so no rest
   /// follows it: the session is done.
   static bool _lastOfSession(LiveSessionState s, ExerciseView e, int setNo) =>
-      e.id == s.workout?.exercises?.lastOrNull?.id &&
-      setNo >= (e.sets?.length ?? 0);
+      e.id == s.workout?.exercises.lastOrNull?.id && setNo >= (e.sets.length);
 
   /// [s] with [view] and [plans] after a set is logged or corrected: the
   /// next set starts as a working set, with no effort given.
@@ -287,7 +288,7 @@ abstract final class LiveChanges {
     final nextExercise = s.exercise;
     final nextSet = s.currentSetNo;
     final nextRow = nextExercise?.sets
-        ?.where((x) => x.setNo == nextSet)
+        .where((x) => x.setNo == nextSet)
         .firstOrNull;
     final open = !done && nextRow != null && nextSet != null;
     final name = nextExercise?.name ?? fallbackName;
@@ -343,7 +344,7 @@ abstract final class LiveChanges {
     num? bodyweight,
   }) {
     final e = s.exercise;
-    final row = e?.sets?.where((x) => x.setNo == setNo).firstOrNull;
+    final row = e?.sets.where((x) => x.setNo == setNo).firstOrNull;
     if (e == null || row == null || !canTick(e, row)) return null;
     LoggedSet? log(LiveSessionState from) =>
         logSet(from, newId: newId, at: at, bodyweight: bodyweight);
@@ -372,7 +373,7 @@ abstract final class LiveChanges {
   static bool _stillToDo(LiveSessionState s, SetPlace place) {
     final exercises = s.exercises;
     return place.exercise < exercises.length &&
-        exercises[place.exercise].sets?.any(
+        exercises[place.exercise].sets.any(
               (x) => x.setNo == place.setNo && x.done != true,
             ) ==
             true;
@@ -438,7 +439,7 @@ abstract final class LiveChanges {
     final view = s.view;
     final e = s.exercise;
     if (view == null || e == null) return null;
-    final planned = (e.sets?.length ?? 0) + 1;
+    final planned = (e.sets.length) + 1;
     if (planned > 12) return null;
     final copy = _copy(view);
     final exercise = _entry(copy, e.id);
@@ -505,9 +506,9 @@ abstract final class LiveChanges {
   static bool canAddWarmups(ExerciseView exercise, int count) =>
       count > 0 &&
       isWeightAndReps(quantitiesOf(exercise)) &&
-      (exercise.warmupSets ?? 0) == 0 &&
-      !(exercise.sets ?? const <SetView>[]).any((x) => x.done == true) &&
-      (exercise.sets?.length ?? 0) + count <= 12;
+      (exercise.warmupSets) == 0 &&
+      !(exercise.sets).any((x) => x.done == true) &&
+      (exercise.sets.length) + count <= 12;
 
   /// Adds [sets] as warm-ups before the working sets of the exercise on
   /// screen (FR-TRN-20), each planned at its weight and reps, and opens the
@@ -606,10 +607,10 @@ abstract final class LiveChanges {
     'setsDone': 0,
     'repMin': 8,
     'repMax': 12,
-    'restSeconds': item.defaultRestSeconds ?? 90,
+    'restSeconds': item.defaultRestSeconds,
     'unplanned': true,
     // What its sets record, so it shows the right controls at once.
-    if (item.records case final records? when records.isNotEmpty)
+    if (item.records case final records when records.isNotEmpty)
       'records': [for (final r in records) r.value],
     'unit': ?item.unit,
     'sets': [

@@ -5,22 +5,19 @@ import 'catalog_exercise_item.dart';
 class CatalogExercisesResponse {
   const CatalogExercisesResponse({
     this.credit,
-    this.exercises,
+    required this.exercises,
     this.additionalProperties = const {},
   });
 
   factory CatalogExercisesResponse.fromJson(Map<String, Object?> json) =>
       CatalogExercisesResponse(
         credit: json.containsKey("credit") ? json["credit"] as String : null,
-        exercises: json.containsKey("exercises")
-            ? (json["exercises"] as List<Object?>)
-                  .map(
-                    (item) => CatalogExerciseItem.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        exercises: (json["exercises"] as List<Object?>)
+            .map(
+              (item) =>
+                  CatalogExerciseItem.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -29,7 +26,7 @@ class CatalogExercisesResponse {
 
   final String? credit;
 
-  final List<CatalogExerciseItem>? exercises;
+  final List<CatalogExerciseItem> exercises;
 
   static const _knownKeys = <String>{"credit", "exercises"};
 
@@ -39,7 +36,6 @@ class CatalogExercisesResponse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.credit != null) "credit": this.credit,
-    if (this.exercises != null)
-      "exercises": this.exercises?.map((item) => item.toJson()).toList(),
+    "exercises": this.exercises.map((item) => item.toJson()).toList(),
   };
 }

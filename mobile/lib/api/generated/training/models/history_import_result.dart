@@ -5,76 +5,62 @@ import 'history_import_exercise_result.dart';
 
 class HistoryImportResult {
   const HistoryImportResult({
-    this.blocks,
-    this.burnsPending,
-    this.countedAsEntered,
-    this.dryRun,
-    this.exercises,
-    this.lengthened,
-    this.sessionsAdded,
-    this.setsAdded,
+    required this.blocks,
+    required this.burnsPending,
+    required this.countedAsEntered,
+    required this.dryRun,
+    required this.exercises,
+    required this.lengthened,
+    required this.sessionsAdded,
+    required this.setsAdded,
     this.additionalProperties = const {},
   });
 
   factory HistoryImportResult.fromJson(Map<String, Object?> json) =>
       HistoryImportResult(
-        blocks: json.containsKey("blocks")
-            ? (json["blocks"] as List<Object?>)
-                  .map(
-                    (item) => HistoryImportBlockResult.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
-        burnsPending: json.containsKey("burnsPending")
-            ? json["burnsPending"] as int
-            : null,
-        countedAsEntered: json.containsKey("countedAsEntered")
-            ? (json["countedAsEntered"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
-        dryRun: json.containsKey("dryRun") ? json["dryRun"] as bool : null,
-        exercises: json.containsKey("exercises")
-            ? (json["exercises"] as List<Object?>)
-                  .map(
-                    (item) => HistoryImportExerciseResult.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
-        lengthened: json.containsKey("lengthened")
-            ? json["lengthened"] as int
-            : null,
-        sessionsAdded: json.containsKey("sessionsAdded")
-            ? json["sessionsAdded"] as int
-            : null,
-        setsAdded: json.containsKey("setsAdded")
-            ? json["setsAdded"] as int
-            : null,
+        blocks: (json["blocks"] as List<Object?>)
+            .map(
+              (item) => HistoryImportBlockResult.fromJson(
+                item as Map<String, Object?>,
+              ),
+            )
+            .toList(),
+        burnsPending: json["burnsPending"] as int,
+        countedAsEntered: (json["countedAsEntered"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
+        dryRun: json["dryRun"] as bool,
+        exercises: (json["exercises"] as List<Object?>)
+            .map(
+              (item) => HistoryImportExerciseResult.fromJson(
+                item as Map<String, Object?>,
+              ),
+            )
+            .toList(),
+        lengthened: json["lengthened"] as int,
+        sessionsAdded: json["sessionsAdded"] as int,
+        setsAdded: json["setsAdded"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<HistoryImportBlockResult>? blocks;
+  final List<HistoryImportBlockResult> blocks;
 
-  final int? burnsPending;
+  final int burnsPending;
 
-  final List<String>? countedAsEntered;
+  final List<String> countedAsEntered;
 
-  final bool? dryRun;
+  final bool dryRun;
 
-  final List<HistoryImportExerciseResult>? exercises;
+  final List<HistoryImportExerciseResult> exercises;
 
-  final int? lengthened;
+  final int lengthened;
 
-  final int? sessionsAdded;
+  final int sessionsAdded;
 
-  final int? setsAdded;
+  final int setsAdded;
 
   static const _knownKeys = <String>{
     "blocks",
@@ -92,16 +78,13 @@ class HistoryImportResult {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.blocks != null)
-      "blocks": this.blocks?.map((item) => item.toJson()).toList(),
-    if (this.burnsPending != null) "burnsPending": this.burnsPending,
-    if (this.countedAsEntered != null)
-      "countedAsEntered": this.countedAsEntered?.map((item) => item).toList(),
-    if (this.dryRun != null) "dryRun": this.dryRun,
-    if (this.exercises != null)
-      "exercises": this.exercises?.map((item) => item.toJson()).toList(),
-    if (this.lengthened != null) "lengthened": this.lengthened,
-    if (this.sessionsAdded != null) "sessionsAdded": this.sessionsAdded,
-    if (this.setsAdded != null) "setsAdded": this.setsAdded,
+    "blocks": this.blocks.map((item) => item.toJson()).toList(),
+    "burnsPending": this.burnsPending,
+    "countedAsEntered": this.countedAsEntered.map((item) => item).toList(),
+    "dryRun": this.dryRun,
+    "exercises": this.exercises.map((item) => item.toJson()).toList(),
+    "lengthened": this.lengthened,
+    "sessionsAdded": this.sessionsAdded,
+    "setsAdded": this.setsAdded,
   };
 }

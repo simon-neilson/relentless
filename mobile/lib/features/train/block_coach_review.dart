@@ -146,11 +146,11 @@ class _SessionCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(session.name ?? '', style: TokenText.title)),
-              Text(l10n.blockCoachMinutes(session.minutes ?? 0), style: muted),
+              Text(l10n.blockCoachMinutes(session.minutes), style: muted),
             ],
           ),
           const SizedBox(height: TokenSpace.s8),
-          for (final e in session.exercises ?? const <BlockInterviewExercise>[])
+          for (final e in session.exercises)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: TokenSpace.s4),
               child: Row(
@@ -197,14 +197,14 @@ class _SessionCard extends StatelessWidget {
 
 /// "3 × 8–12 · rest 2 min" for one drafted exercise.
 String _prescription(AppLocalizations l10n, BlockInterviewExercise e) {
-  final low = e.repMin ?? 0;
-  final high = e.repMax ?? low;
+  final low = e.repMin;
+  final high = e.repMax;
   final reps = low == high ? '$low' : '$low–$high';
-  final rest = e.restSeconds ?? 0;
+  final rest = e.restSeconds;
   final restText = rest > 0 && rest % 60 == 0
       ? l10n.blockCoachRestMinutes(rest ~/ 60)
       : l10n.blockCoachRestSeconds(rest);
-  return '${e.sets ?? 0} × $reps · $restText';
+  return '${e.sets} × $reps · $restText';
 }
 
 /// Weekly sets for a muscle group, against the last 4 weeks.
@@ -219,7 +219,7 @@ class _GroupRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
-    final sets = group.sets ?? 0;
+    final sets = group.sets;
     final last = group.lastWeeks;
     final diff = last == null ? null : sets - last;
     return Padding(

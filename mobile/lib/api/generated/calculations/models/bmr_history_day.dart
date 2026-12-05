@@ -4,7 +4,7 @@ class BmrHistoryDay {
   const BmrHistoryDay({
     this.date,
     this.estimate,
-    this.held,
+    required this.held,
     this.plusMinus,
     this.additionalProperties = const {},
   });
@@ -12,7 +12,7 @@ class BmrHistoryDay {
   factory BmrHistoryDay.fromJson(Map<String, Object?> json) => BmrHistoryDay(
     date: json.containsKey("date") ? json["date"] as String : null,
     estimate: json.containsKey("estimate") ? json["estimate"] as num? : null,
-    held: json.containsKey("held") ? json["held"] as bool : null,
+    held: json["held"] as bool,
     plusMinus: json.containsKey("plusMinus") ? json["plusMinus"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -24,7 +24,7 @@ class BmrHistoryDay {
 
   final num? estimate;
 
-  final bool? held;
+  final bool held;
 
   final num? plusMinus;
 
@@ -37,7 +37,7 @@ class BmrHistoryDay {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.date != null) "date": this.date,
     if (this.estimate != null) "estimate": this.estimate,
-    if (this.held != null) "held": this.held,
+    "held": this.held,
     if (this.plusMinus != null) "plusMinus": this.plusMinus,
   };
 }

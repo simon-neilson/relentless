@@ -2,10 +2,10 @@
 
 class EntrySession {
   const EntrySession({
-    this.burnsEnergy,
+    required this.burnsEnergy,
     this.category,
     this.categoryName,
-    this.exercise,
+    required this.exercise,
     this.icon,
     this.type,
     this.typeName,
@@ -13,14 +13,12 @@ class EntrySession {
   });
 
   factory EntrySession.fromJson(Map<String, Object?> json) => EntrySession(
-    burnsEnergy: json.containsKey("burnsEnergy")
-        ? json["burnsEnergy"] as bool
-        : null,
+    burnsEnergy: json["burnsEnergy"] as bool,
     category: json.containsKey("category") ? json["category"] as String : null,
     categoryName: json.containsKey("categoryName")
         ? json["categoryName"] as String
         : null,
-    exercise: json.containsKey("exercise") ? json["exercise"] as bool : null,
+    exercise: json["exercise"] as bool,
     icon: json.containsKey("icon") ? json["icon"] as String : null,
     type: json.containsKey("type") ? json["type"] as String : null,
     typeName: json.containsKey("typeName") ? json["typeName"] as String : null,
@@ -30,13 +28,13 @@ class EntrySession {
     },
   );
 
-  final bool? burnsEnergy;
+  final bool burnsEnergy;
 
   final String? category;
 
   final String? categoryName;
 
-  final bool? exercise;
+  final bool exercise;
 
   final String? icon;
 
@@ -59,10 +57,10 @@ class EntrySession {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.burnsEnergy != null) "burnsEnergy": this.burnsEnergy,
+    "burnsEnergy": this.burnsEnergy,
     if (this.category != null) "category": this.category,
     if (this.categoryName != null) "categoryName": this.categoryName,
-    if (this.exercise != null) "exercise": this.exercise,
+    "exercise": this.exercise,
     if (this.icon != null) "icon": this.icon,
     if (this.type != null) "type": this.type,
     if (this.typeName != null) "typeName": this.typeName,

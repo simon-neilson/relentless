@@ -357,7 +357,7 @@ class HealthSync {
     Map<String, String> typeErrors,
   ) async {
     final types = <SyncType>{};
-    for (final typeStatus in status.types ?? const <TypeStatus>[]) {
+    for (final typeStatus in status.types) {
       final type = SyncType.forKey(typeStatus.key ?? '');
       if (type == null ||
           type.kind != SyncKind.dailyTotal ||
@@ -392,7 +392,7 @@ class HealthSync {
         limit: sendTimeout,
       ),
     );
-    return ((response.created ?? 0).toInt(), (response.updated ?? 0).toInt());
+    return ((response.created).toInt(), (response.updated).toInt());
   }
 
   Future<SyncRun> _run(DateTime now) async {
@@ -409,7 +409,7 @@ class HealthSync {
     );
     final today = _day(now);
     final historyFrom = await _historyFrom(status, today);
-    final retentionDays = status.hrRawRetentionDays ?? 30;
+    final retentionDays = status.hrRawRetentionDays;
 
     final reports = <TypeReport>[];
     final failed = <String>[];
@@ -466,7 +466,7 @@ class HealthSync {
 
   /// The types that are on and importable, with their status.
   static List<(SyncType, TypeStatus)> _wanted(SyncStatus status) => [
-    for (final typeStatus in status.types ?? const <TypeStatus>[])
+    for (final typeStatus in status.types)
       if (SyncType.forKey(typeStatus.key ?? '') != null &&
           typeStatus.enabled == true &&
           typeStatus.importable == true)
@@ -476,7 +476,7 @@ class HealthSync {
   /// How far back history is read: the server's days, or fewer without the
   /// history permission.
   Future<DateTime> _historyFrom(SyncStatus status, DateTime today) async {
-    var historyDays = status.historyDays ?? 365;
+    var historyDays = status.historyDays;
     if (!await source.historyGranted()) {
       historyDays = math.min(historyDays, withoutHistoryDays);
     }

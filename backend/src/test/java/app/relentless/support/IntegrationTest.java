@@ -41,7 +41,8 @@ import tools.jackson.databind.json.JsonMapper;
     FakeGoogleIdTokens.Config.class,
     FakeAppleSignIn.Config.class,
     FakeMicrosoftIdTokens.Config.class,
-    TestClock.Config.class
+    TestClock.Config.class,
+    ResponsesMatchTheSpec.class
 })
 public abstract class IntegrationTest {
 

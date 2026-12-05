@@ -8,7 +8,7 @@ class MetricStates {
     /// A phone's health hub (FR-DEV-12)
     this.hub,
     this.lastSyncedAt,
-    this.states,
+    required this.states,
     this.today,
     this.additionalProperties = const {},
   });
@@ -20,14 +20,9 @@ class MetricStates {
               ? null
               : DateTime.parse(json["lastSyncedAt"] as String).toUtc()
         : null,
-    states: json.containsKey("states")
-        ? (json["states"] as List<Object?>)
-              .map(
-                (item) =>
-                    MetricStateView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    states: (json["states"] as List<Object?>)
+        .map((item) => MetricStateView.fromJson(item as Map<String, Object?>))
+        .toList(),
     today: json.containsKey("today") ? json["today"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -40,7 +35,7 @@ class MetricStates {
 
   final DateTime? lastSyncedAt;
 
-  final List<MetricStateView>? states;
+  final List<MetricStateView> states;
 
   final String? today;
 
@@ -54,8 +49,7 @@ class MetricStates {
     if (this.hub != null) "hub": this.hub?.toJson(),
     if (this.lastSyncedAt != null)
       "lastSyncedAt": this.lastSyncedAt?.toUtc().toIso8601String(),
-    if (this.states != null)
-      "states": this.states?.map((item) => item.toJson()).toList(),
+    "states": this.states.map((item) => item.toJson()).toList(),
     if (this.today != null) "today": this.today,
   };
 }

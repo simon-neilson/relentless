@@ -7,7 +7,7 @@ class BmrScaleRow {
     this.label,
     this.plusMinus,
     this.role,
-    this.value,
+    required this.value,
     this.additionalProperties = const {},
   });
 
@@ -17,7 +17,7 @@ class BmrScaleRow {
     role: json.containsKey("role")
         ? BmrScaleRowRole.fromJson(json["role"])
         : null,
-    value: json.containsKey("value") ? json["value"] as num : null,
+    value: json["value"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -30,7 +30,7 @@ class BmrScaleRow {
 
   final BmrScaleRowRole? role;
 
-  final num? value;
+  final num value;
 
   static const _knownKeys = <String>{"label", "plusMinus", "role", "value"};
 
@@ -42,6 +42,6 @@ class BmrScaleRow {
     if (this.label != null) "label": this.label,
     if (this.plusMinus != null) "plusMinus": this.plusMinus,
     if (this.role != null) "role": this.role?.toJson(),
-    if (this.value != null) "value": this.value,
+    "value": this.value,
   };
 }

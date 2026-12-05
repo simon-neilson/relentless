@@ -178,6 +178,14 @@ class _GoalProgressAnimationState extends State<GoalProgressAnimation>
               final caughtUp = t >= 0.4;
               final fade = 1 - ((t - 0.92) / 0.08).clamp(0.0, 1.0);
               final walk = GoalProgress(
+                actions: const [],
+                canBreakDown: false,
+                history: const [],
+                onDeficit: false,
+                parts: const [],
+                severity: 0,
+                showOnToday: false,
+                streak: 0,
                 name: l10n.tourGoalSampleWalk,
                 metric: 'activity.steps',
                 cadence: GoalProgressCadence.daily,
@@ -185,11 +193,20 @@ class _GoalProgressAnimationState extends State<GoalProgressAnimation>
                 target: 8000,
                 value: caughtUp ? 8310 : 5120,
                 progress: caughtUp ? 1 : 0.64,
+                showsCount: true,
                 status: caughtUp
                     ? GoalProgressStatus.onTrack
                     : GoalProgressStatus.behind,
               );
               final sleep = GoalProgress(
+                actions: const [],
+                canBreakDown: false,
+                history: const [],
+                onDeficit: false,
+                parts: const [],
+                severity: 0,
+                showOnToday: false,
+                streak: 0,
                 name: l10n.tourGoalSampleSleep,
                 metric: 'sleep.duration',
                 cadence: GoalProgressCadence.weekly,
@@ -197,6 +214,7 @@ class _GoalProgressAnimationState extends State<GoalProgressAnimation>
                 target: 7,
                 value: 5,
                 progress: 5 / 7,
+                showsCount: true,
                 status: GoalProgressStatus.onTrack,
               );
               return Opacity(

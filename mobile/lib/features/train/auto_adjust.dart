@@ -49,7 +49,7 @@ class AutoAdjustController extends Notifier<bool> {
 
   Future<void> _save(SettingsResponse response) async {
     final value = response.settings
-        ?.where((setting) => setting.key == key)
+        .where((setting) => setting.key == key)
         .firstOrNull
         ?.value;
     final on = value is bool ? value : state;

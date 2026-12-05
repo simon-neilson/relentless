@@ -23,9 +23,7 @@ import 'request_progress.dart';
 
 /// Your imports, newest first (FR-BACK-06).
 final importsProvider = FutureProvider.autoDispose<List<ImportSummary>>(
-  (ref) async =>
-      (await ref.watch(apiProvider).imports.getImports()).imports ??
-      const <ImportSummary>[],
+  (ref) async => (await ref.watch(apiProvider).imports.getImports()).imports,
   retry: (_, _) => null,
 );
 

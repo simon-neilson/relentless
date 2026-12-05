@@ -5,9 +5,9 @@ import 'bmr_view_confidence.dart';
 class BmrView {
   const BmrView({
     this.confidence,
-    this.coverage,
-    this.leaningOnPrior,
-    this.lowConfidence,
+    required this.coverage,
+    required this.leaningOnPrior,
+    required this.lowConfidence,
     this.note,
     this.plusMinus,
     this.startingEstimate,
@@ -21,13 +21,9 @@ class BmrView {
               ? null
               : BmrViewConfidence.fromJson(json["confidence"])
         : null,
-    coverage: json.containsKey("coverage") ? json["coverage"] as num : null,
-    leaningOnPrior: json.containsKey("leaningOnPrior")
-        ? json["leaningOnPrior"] as bool
-        : null,
-    lowConfidence: json.containsKey("lowConfidence")
-        ? json["lowConfidence"] as bool
-        : null,
+    coverage: json["coverage"] as num,
+    leaningOnPrior: json["leaningOnPrior"] as bool,
+    lowConfidence: json["lowConfidence"] as bool,
     note: json.containsKey("note") ? json["note"] as String? : null,
     plusMinus: json.containsKey("plusMinus") ? json["plusMinus"] as num? : null,
     startingEstimate: json.containsKey("startingEstimate")
@@ -42,11 +38,11 @@ class BmrView {
 
   final BmrViewConfidence? confidence;
 
-  final num? coverage;
+  final num coverage;
 
-  final bool? leaningOnPrior;
+  final bool leaningOnPrior;
 
-  final bool? lowConfidence;
+  final bool lowConfidence;
 
   final String? note;
 
@@ -73,9 +69,9 @@ class BmrView {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.confidence != null) "confidence": this.confidence?.toJson(),
-    if (this.coverage != null) "coverage": this.coverage,
-    if (this.leaningOnPrior != null) "leaningOnPrior": this.leaningOnPrior,
-    if (this.lowConfidence != null) "lowConfidence": this.lowConfidence,
+    "coverage": this.coverage,
+    "leaningOnPrior": this.leaningOnPrior,
+    "lowConfidence": this.lowConfidence,
     if (this.note != null) "note": this.note,
     if (this.plusMinus != null) "plusMinus": this.plusMinus,
     if (this.startingEstimate != null)

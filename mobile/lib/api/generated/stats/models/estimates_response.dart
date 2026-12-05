@@ -4,27 +4,24 @@ import 'estimate_summary.dart';
 
 class EstimatesResponse {
   const EstimatesResponse({
-    this.estimates,
+    required this.estimates,
     this.additionalProperties = const {},
   });
 
   factory EstimatesResponse.fromJson(Map<String, Object?> json) =>
       EstimatesResponse(
-        estimates: json.containsKey("estimates")
-            ? (json["estimates"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        EstimateSummary.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        estimates: (json["estimates"] as List<Object?>)
+            .map(
+              (item) => EstimateSummary.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<EstimateSummary>? estimates;
+  final List<EstimateSummary> estimates;
 
   static const _knownKeys = <String>{"estimates"};
 
@@ -33,7 +30,6 @@ class EstimatesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.estimates != null)
-      "estimates": this.estimates?.map((item) => item.toJson()).toList(),
+    "estimates": this.estimates.map((item) => item.toJson()).toList(),
   };
 }

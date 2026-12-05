@@ -5,45 +5,42 @@ import 'money_budget_limit_view.dart';
 class MoneyBudgetView {
   const MoneyBudgetView({
     this.id,
-    this.limits,
+    required this.limits,
     this.metric,
     this.targetId,
-    this.totalCents,
+    required this.totalCents,
     this.additionalProperties = const {},
   });
 
-  factory MoneyBudgetView.fromJson(
-    Map<String, Object?> json,
-  ) => MoneyBudgetView(
-    id: json.containsKey("id") ? json["id"] as String : null,
-    limits: json.containsKey("limits")
-        ? (json["limits"] as List<Object?>)
-              .map(
-                (item) =>
-                    MoneyBudgetLimitView.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    metric: json.containsKey("metric") ? json["metric"] as String : null,
-    targetId: json.containsKey("targetId") ? json["targetId"] as String : null,
-    totalCents: json.containsKey("totalCents")
-        ? json["totalCents"] as int
-        : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory MoneyBudgetView.fromJson(Map<String, Object?> json) =>
+      MoneyBudgetView(
+        id: json.containsKey("id") ? json["id"] as String : null,
+        limits: (json["limits"] as List<Object?>)
+            .map(
+              (item) =>
+                  MoneyBudgetLimitView.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        metric: json.containsKey("metric") ? json["metric"] as String : null,
+        targetId: json.containsKey("targetId")
+            ? json["targetId"] as String
+            : null,
+        totalCents: json["totalCents"] as int,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
   final String? id;
 
-  final List<MoneyBudgetLimitView>? limits;
+  final List<MoneyBudgetLimitView> limits;
 
   final String? metric;
 
   final String? targetId;
 
-  final int? totalCents;
+  final int totalCents;
 
   static const _knownKeys = <String>{
     "id",
@@ -59,10 +56,9 @@ class MoneyBudgetView {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.id != null) "id": this.id,
-    if (this.limits != null)
-      "limits": this.limits?.map((item) => item.toJson()).toList(),
+    "limits": this.limits.map((item) => item.toJson()).toList(),
     if (this.metric != null) "metric": this.metric,
     if (this.targetId != null) "targetId": this.targetId,
-    if (this.totalCents != null) "totalCents": this.totalCents,
+    "totalCents": this.totalCents,
   };
 }

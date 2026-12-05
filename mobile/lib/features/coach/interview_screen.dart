@@ -136,9 +136,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
         _interview?.status != InterviewViewStatus.review &&
         draft != null) {
       _body.text = draft.bodyMd ?? '';
-      _keep = {
-        for (final t in draft.targets ?? const <DraftTarget>[]) t.position!,
-      };
+      _keep = {for (final t in draft.targets) t.position};
     }
     setState(() {
       _interview = interview;
@@ -157,7 +155,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     // No review step: once the coach has what it needs, the section is
     // written and saved straight away (FR-INT-06).
     if (interview.status == InterviewViewStatus.active &&
-        (interview.readyToDraft ?? false) &&
+        (interview.readyToDraft) &&
         !_finishAsked) {
       _finishAsked = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -360,7 +358,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
 
   List<Widget> _header(AppLocalizations l10n, InterviewView interview) {
     final coverage = interview.coverage;
-    final answered = (interview.turns ?? const <TurnView>[])
+    final answered = (interview.turns)
         .where((t) => t.kind == TurnViewKind.answered)
         .length;
     return [
@@ -398,7 +396,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
             SectionLabel(
               [
                 question.itemLabel!,
-                if (question.followUp ?? false) l10n.interviewFollowUp,
+                if (question.followUp) l10n.interviewFollowUp,
                 if (_isOptional(interview.coverage, question.itemKey))
                   l10n.interviewOptional,
               ].join(' · '),
@@ -433,7 +431,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     const SizedBox(height: TokenSpace.s8),
     _Controls(
       busy: _busy,
-      canGoBack: interview.canGoBack ?? false,
+      canGoBack: interview.canGoBack,
       hasItem: question.itemKey != null,
       onControl: _control,
     ),
@@ -457,7 +455,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
     ),
     const SizedBox(height: TokenSpace.s16),
     GradientButton(label: l10n.interviewDraftIt, onPressed: _finish),
-    if (interview.canGoBack ?? false)
+    if (interview.canGoBack)
       TextButton(
         onPressed: _busy ? null : () => _control(ControlRequestControl.back),
         child: Text(l10n.interviewBack),
@@ -466,7 +464,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
 
   List<Widget> _review(AppLocalizations l10n, InterviewView interview) {
     final draft = interview.draft!;
-    final targets = draft.targets ?? const <DraftTarget>[];
+    final targets = draft.targets;
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     return [
       Text(l10n.interviewReviewTitle, style: TokenText.title),
@@ -581,13 +579,13 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
   }
 
   static String? _labelOf(SectionCoverage? coverage, String key) =>
-      coverage?.items?.where((item) => item.key == key).firstOrNull?.label;
+      coverage?.items.where((item) => item.key == key).firstOrNull?.label;
 
   /// The question's item is useful rather than core, so it's fine to skip.
   static bool _isOptional(SectionCoverage? coverage, String? key) =>
       key != null &&
       coverage?.items
-              ?.where((item) => item.key == key)
+              .where((item) => item.key == key)
               .firstOrNull
               ?.importance ==
           CoverageItemImportance.useful;
@@ -622,7 +620,7 @@ class _InterviewScreenState extends ConsumerState<InterviewScreen> {
               ? null
               : (on) => setState(() {
                   if (on ?? false) {
-                    _keep.add(target.position!);
+                    _keep.add(target.position);
                   } else {
                     _keep.remove(target.position);
                   }

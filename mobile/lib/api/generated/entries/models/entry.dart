@@ -10,12 +10,12 @@ import 'entry_source.dart';
 class Entry {
   const Entry({
     this.activity,
-    this.assumptions,
+    required this.assumptions,
     this.confidence,
     this.createdAt,
-    this.deleted,
+    required this.deleted,
     this.description,
-    this.excluded,
+    required this.excluded,
     this.food,
     this.id,
     this.kind,
@@ -33,22 +33,20 @@ class Entry {
               ? null
               : EntryActivity.fromJson(json["activity"] as Map<String, Object?>)
         : null,
-    assumptions: json.containsKey("assumptions")
-        ? (json["assumptions"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    assumptions: (json["assumptions"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     confidence: json.containsKey("confidence")
         ? json["confidence"] as num?
         : null,
     createdAt: json.containsKey("createdAt")
         ? DateTime.parse(json["createdAt"] as String).toUtc()
         : null,
-    deleted: json.containsKey("deleted") ? json["deleted"] as bool : null,
+    deleted: json["deleted"] as bool,
     description: json.containsKey("description")
         ? json["description"] as String
         : null,
-    excluded: json.containsKey("excluded") ? json["excluded"] as bool : null,
+    excluded: json["excluded"] as bool,
     food: json.containsKey("food")
         ? json["food"] == null
               ? null
@@ -83,17 +81,17 @@ class Entry {
 
   final EntryActivity? activity;
 
-  final List<String>? assumptions;
+  final List<String> assumptions;
 
   final num? confidence;
 
   final DateTime? createdAt;
 
-  final bool? deleted;
+  final bool deleted;
 
   final String? description;
 
-  final bool? excluded;
+  final bool excluded;
 
   final EntryFood? food;
 
@@ -135,14 +133,13 @@ class Entry {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.activity != null) "activity": this.activity?.toJson(),
-    if (this.assumptions != null)
-      "assumptions": this.assumptions?.map((item) => item).toList(),
+    "assumptions": this.assumptions.map((item) => item).toList(),
     if (this.confidence != null) "confidence": this.confidence,
     if (this.createdAt != null)
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
-    if (this.deleted != null) "deleted": this.deleted,
+    "deleted": this.deleted,
     if (this.description != null) "description": this.description,
-    if (this.excluded != null) "excluded": this.excluded,
+    "excluded": this.excluded,
     if (this.food != null) "food": this.food?.toJson(),
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind?.toJson(),

@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:material_ui/material_ui.dart' show Scrollable, Text, ValueKey;
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/goals/goal_screen.dart';
@@ -31,6 +34,8 @@ void main() {
     'startedOn': '2026-01-01',
     'due': '2026-09-30',
     'neededPerWeek': -0.27,
+    // As the server works it out: (84.5 - 87) / (80 - 87).
+    'paceShare': 2.5 / 7,
     'streak': 0,
     'history': ['DONE', 'OFF_TRACK', 'DONE'],
     'summary': 'Lighter by spring: weight at most 80 kg',
@@ -307,7 +312,9 @@ void main() {
 
   group('the pace corridor', () {
     test('runs from where the goal is today to its target on its date', () {
-      final corridor = goalCorridor(GoalProgress.fromJson(weight));
+      final corridor = goalCorridor(
+        GoalProgress.fromJson(apiJson('GoalProgress', weight)),
+      );
 
       expect(corridor, hasLength(2));
       expect(corridor.first.date, DateTime(2026, 6, 15));
@@ -319,11 +326,9 @@ void main() {
     });
 
     test('is empty for a goal without a date', () {
-      final ongoing = GoalProgress.fromJson({
-        ...weight,
-        'cadence': 'ONGOING',
-        'due': null,
-      });
+      final ongoing = GoalProgress.fromJson(
+        apiJson('GoalProgress', {...weight, 'cadence': 'ONGOING', 'due': null}),
+      );
 
       expect(goalCorridor(ongoing), isEmpty);
     });

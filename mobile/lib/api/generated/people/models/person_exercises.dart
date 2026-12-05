@@ -3,26 +3,26 @@
 import 'person_exercise_item.dart';
 
 class PersonExercises {
-  const PersonExercises({this.exercises, this.additionalProperties = const {}});
+  const PersonExercises({
+    required this.exercises,
+    this.additionalProperties = const {},
+  });
 
   factory PersonExercises.fromJson(Map<String, Object?> json) =>
       PersonExercises(
-        exercises: json.containsKey("exercises")
-            ? (json["exercises"] as List<Object?>)
-                  .map(
-                    (item) => PersonExerciseItem.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        exercises: (json["exercises"] as List<Object?>)
+            .map(
+              (item) =>
+                  PersonExerciseItem.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<PersonExerciseItem>? exercises;
+  final List<PersonExerciseItem> exercises;
 
   static const _knownKeys = <String>{"exercises"};
 
@@ -31,7 +31,6 @@ class PersonExercises {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.exercises != null)
-      "exercises": this.exercises?.map((item) => item.toJson()).toList(),
+    "exercises": this.exercises.map((item) => item.toJson()).toList(),
   };
 }

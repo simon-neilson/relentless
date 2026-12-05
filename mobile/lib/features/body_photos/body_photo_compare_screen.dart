@@ -144,13 +144,13 @@ class _BodyPhotoCompareScreenState
             children: [
               SectionLabel(l10n.bodyPhotoChangeTitle),
               const SizedBox(height: TokenSpace.s8),
-              if ((comparison.changes ?? const []).isEmpty)
+              if ((comparison.changes).isEmpty)
                 Text(
                   l10n.bodyPhotoNoChanges,
                   style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
                 )
               else
-                ChangesTable(changes: comparison.changes!),
+                ChangesTable(changes: comparison.changes),
             ],
           ),
         ),

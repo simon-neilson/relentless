@@ -151,7 +151,7 @@ class _Analysis extends ConsumerWidget {
     final body = ref.watch(bodyWeightUnitProvider);
     final l10n = AppLocalizations.of(context);
     final pair = analysis.earlierOn != null;
-    final limits = analysis.limits ?? const <String>[];
+    final limits = analysis.limits;
     final composition = analysis.composition;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,7 +194,7 @@ class _Analysis extends ConsumerWidget {
         spacing: TokenSpace.s8,
         runSpacing: TokenSpace.s4,
         children: [
-          _Pill(confidenceLabel(l10n, analysis.confidence ?? 0)),
+          _Pill(confidenceLabel(l10n, analysis.confidence)),
           if (analysis.daysApart case final days?)
             _Pill(l10n.bodyPhotoDaysApart(days)),
         ],
@@ -247,7 +247,7 @@ class _Analysis extends ConsumerWidget {
       Text(
         l10n.bodyPhotoKgPlusMinus(
           (BodyUnits.value(
-            composition.plusMinusKg ?? 0,
+            composition.plusMinusKg,
             'kg',
             body,
           )!).toStringAsFixed(1),
@@ -260,14 +260,14 @@ class _Analysis extends ConsumerWidget {
 
   /// Each region in view, then the ones that weren't.
   List<Widget> _regions(AppLocalizations l10n, bool pair) {
-    final regions = analysis.regions ?? const <BodyPhotoRegion>[];
+    final regions = analysis.regions;
     final visible = [
       for (final r in regions)
-        if (r.visible ?? false) r,
+        if (r.visible) r,
     ];
     final hidden = [
       for (final r in regions)
-        if (!(r.visible ?? false)) regionLabel(l10n, r.region),
+        if (!(r.visible)) regionLabel(l10n, r.region),
     ];
     return [
       if (pair)
@@ -463,7 +463,7 @@ class _RegionRow extends StatelessWidget {
     final definition = _definitionLabel(l10n, region.definition);
     final detail = [
       if (definition.isNotEmpty) definition,
-      confidenceLabel(l10n, region.confidence ?? 0),
+      confidenceLabel(l10n, region.confidence),
     ].join(' · ');
     return Semantics(
       container: true,

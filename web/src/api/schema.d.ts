@@ -5550,6 +5550,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sync/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What changed since a cursor
+         * @description The person's records changed since the cursor, oldest first, each once: its kind, id, version and whether it was deleted, never its contents. Without since, nothing yet and the cursor to start from. With more, ask again from the cursor. With reset, reload what's shown, then ask from the cursor.
+         */
+        get: operations["getSyncChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sync/daily": {
         parameters: {
             query?: never;
@@ -6216,14 +6236,14 @@ export interface components {
         };
         ActiveParts: {
             /** Format: double */
-            otherKcal?: number;
+            otherKcal: number;
             /** Format: double */
-            stepsKcal?: number;
+            stepsKcal: number;
             /** Format: double */
-            workoutsKcal?: number;
+            workoutsKcal: number;
         };
         ActivitiesResponse: {
-            activities?: components["schemas"]["ActivityItemView"][];
+            activities: components["schemas"]["ActivityItemView"][];
         };
         ActivityColumn: {
             column: string;
@@ -6251,7 +6271,7 @@ export interface components {
             typicalDurationMin?: number | null;
         };
         ActivityItemView: {
-            aliases?: string[];
+            aliases: string[];
             /** @enum {string} */
             basis?: "PER_SESSION" | "PER_HOUR";
             /** Format: uuid */
@@ -6262,12 +6282,12 @@ export interface components {
             learnedFrom?: "DEVICE" | "CONFIRMED" | "EDITED";
             name?: string;
             /** Format: int32 */
-            samples?: number;
+            samples: number;
             type?: string;
             typicalActiveKcal?: number;
             typicalDurationMin?: number | null;
             /** Format: int32 */
-            useCount?: number;
+            useCount: number;
         };
         ActivityView: {
             activeKcal?: number | null;
@@ -6334,40 +6354,40 @@ export interface components {
             sets?: number;
         };
         AdminAccessResponse: {
-            admin?: boolean;
+            admin: boolean;
         };
         AdminAiDemoUse: {
             /** Format: int64 */
-            calls?: number;
+            calls: number;
             costAud?: number;
         };
         AdminAiFigures: {
             /** Format: int64 */
-            cacheReadTokens?: number;
+            cacheReadTokens: number;
             /** Format: int64 */
-            cacheWriteTokens?: number;
+            cacheWriteTokens: number;
             /** Format: int64 */
-            calls?: number;
+            calls: number;
             costAud?: number;
             costPerCallAud?: number;
             /** Format: int64 */
-            escalated?: number;
+            escalated: number;
             /** Format: int64 */
-            estimatesReused?: number;
+            estimatesReused: number;
             /** Format: int64 */
-            inputTokens?: number;
+            inputTokens: number;
             /** Format: int64 */
-            meanLatencyMs?: number;
+            meanLatencyMs: number;
             /** Format: int64 */
-            outputTokens?: number;
+            outputTokens: number;
             /** Format: int64 */
-            p95LatencyMs?: number;
+            p95LatencyMs: number;
             /** Format: int64 */
-            refused?: number;
+            refused: number;
         };
         AdminAiGroup: {
             figures?: components["schemas"]["AdminAiFigures"];
-            groups?: components["schemas"]["AdminAiGroup"][];
+            groups: components["schemas"]["AdminAiGroup"][];
             key?: string;
             label?: string;
         };
@@ -6384,10 +6404,10 @@ export interface components {
             demo?: components["schemas"]["AdminAiDemoUse"];
             /** Format: date */
             from?: string;
-            groups?: components["schemas"]["AdminAiGroup"][];
-            ownAi?: components["schemas"]["AdminOwnAiProvider"][];
+            groups: components["schemas"]["AdminAiGroup"][];
+            ownAi: components["schemas"]["AdminOwnAiProvider"][];
             /** Format: int32 */
-            people?: number;
+            people: number;
             then?: string | null;
             /** Format: date */
             to?: string;
@@ -6407,7 +6427,7 @@ export interface components {
              * Format: int64
              * @description The minimum in the server's configuration; 0 for none
              */
-            floorBuild?: number;
+            floorBuild: number;
             /** @description The latest published build, when it's known */
             latest?: components["schemas"]["AppPublishedBuild"];
             /**
@@ -6429,24 +6449,24 @@ export interface components {
         };
         /** @description Every app's builds, for the admin console (FR-ADM-20) */
         AdminAppVersionsResponse: {
-            apps?: components["schemas"]["AdminAppVersion"][];
+            apps: components["schemas"]["AdminAppVersion"][];
         };
         AdminClientUse: {
             key?: string;
             /** Format: int32 */
-            people?: number;
+            people: number;
             /** Format: int64 */
-            requests?: number;
+            requests: number;
         };
         AdminDay: {
             /** Format: int32 */
-            activePeople?: number;
+            activePeople: number;
             aiCostAud?: number;
             /** Format: date */
             day?: string;
         };
         AdminDemoProfile: {
-            builtIn?: boolean;
+            builtIn: boolean;
             /** Format: date-time */
             createdAt?: string;
             fedBy?: string | null;
@@ -6455,7 +6475,7 @@ export interface components {
             /** Format: uuid */
             id?: string;
             name?: string;
-            opened?: boolean;
+            opened: boolean;
             summary?: string;
         };
         AdminDemoProfileRequest: {
@@ -6463,14 +6483,14 @@ export interface components {
             summary?: string;
         };
         AdminDemoProfilesResponse: {
-            enabled?: boolean;
-            profiles?: components["schemas"]["AdminDemoProfile"][];
+            enabled: boolean;
+            profiles: components["schemas"]["AdminDemoProfile"][];
         };
         AdminEngagementResponse: {
-            clients?: components["schemas"]["AdminClientUse"][];
+            clients: components["schemas"]["AdminClientUse"][];
             /** Format: date */
             from?: string;
-            functions?: components["schemas"]["AdminFunctionUse"][];
+            functions: components["schemas"]["AdminFunctionUse"][];
             /** Format: date */
             to?: string;
         };
@@ -6478,14 +6498,14 @@ export interface components {
             /** Format: date */
             from?: string;
             /** Format: int32 */
-            people?: number;
-            rows?: components["schemas"]["AdminFirstRunRow"][];
-            steps?: components["schemas"]["AdminFirstRunStep"][];
+            people: number;
+            rows: components["schemas"]["AdminFirstRunRow"][];
+            steps: components["schemas"]["AdminFirstRunStep"][];
             /** Format: date */
             to?: string;
         };
         AdminFirstRunRow: {
-            beforeRecording?: boolean;
+            beforeRecording: boolean;
             /** Format: int64 */
             consentMinutes?: number | null;
             /** Format: int64 */
@@ -6509,82 +6529,82 @@ export interface components {
             /** Format: int64 */
             medianMinutes?: number | null;
             /** Format: int32 */
-            of?: number;
+            of: number;
             /** Format: int32 */
-            reached?: number;
+            reached: number;
         };
         AdminFunctionUse: {
             /** Format: int32 */
-            activeDaySharePercent?: number;
+            activeDaySharePercent: number;
             key?: string;
             label?: string;
             /** Format: int32 */
-            people?: number;
+            people: number;
             /** Format: int64 */
-            previousRequests?: number;
+            previousRequests: number;
             /** Format: int64 */
-            requests?: number;
+            requests: number;
         };
         AdminNote: {
-            actionable?: boolean;
+            actionable: boolean;
             /** Format: date-time */
             at?: string;
             build?: string;
             client?: string;
             key?: string;
             label?: string;
-            problems?: components["schemas"]["AdminProblem"][];
+            problems: components["schemas"]["AdminProblem"][];
             screen?: string;
             screenshotRef?: string | null;
             words?: string;
         };
         AdminOverviewResponse: {
             /** Format: int32 */
-            active28?: number;
+            active28: number;
             /** Format: int32 */
-            active7?: number;
+            active7: number;
             /** Format: int32 */
-            activeInPeriod?: number;
+            activeInPeriod: number;
             /** Format: int32 */
-            activeToday?: number;
+            activeToday: number;
             ai?: components["schemas"]["AdminAiSummary"];
-            days?: components["schemas"]["AdminDay"][];
+            days: components["schemas"]["AdminDay"][];
             /** Format: date */
             from?: string;
             /** Format: int32 */
-            people?: number;
+            people: number;
             retention?: components["schemas"]["AdminRetentionSummary"];
             /** Format: int32 */
-            stickinessPercent?: number;
+            stickinessPercent: number;
             /** Format: date */
             to?: string;
         };
         AdminOwnAiProvider: {
             /** Format: int64 */
-            calls?: number;
+            calls: number;
             /** Format: int64 */
-            inputTokens?: number;
+            inputTokens: number;
             key?: string;
             label?: string;
             /** Format: int64 */
-            outputTokens?: number;
+            outputTokens: number;
             /** Format: int32 */
-            people?: number;
+            people: number;
         };
         AdminPeopleResponse: {
-            people?: components["schemas"]["AdminPerson"][];
+            people: components["schemas"]["AdminPerson"][];
         };
         AdminPerson: {
             /** Format: int32 */
-            activeDays28?: number;
+            activeDays28: number;
             /** Format: int32 */
-            activeDays7?: number;
+            activeDays7: number;
             aiMonthAud?: number;
-            aiPaused?: boolean;
+            aiPaused: boolean;
             budgetAud?: number;
-            clients?: string[];
+            clients: string[];
             /** Format: int32 */
-            goalChecks28?: number;
+            goalChecks28: number;
             /** Format: date */
             joinedOn?: string;
             key?: string;
@@ -6593,14 +6613,14 @@ export interface components {
             lastActiveDay?: string | null;
             ownAi?: string | null;
             /** Format: int32 */
-            weeksActive?: number;
+            weeksActive: number;
         };
         AdminProblem: {
-            actionable?: boolean;
+            actionable: boolean;
             build?: string;
             client?: string;
             /** Format: int32 */
-            count?: number;
+            count: number;
             /** Format: date */
             day?: string;
             detail?: string;
@@ -6617,40 +6637,40 @@ export interface components {
         AdminProblemsResponse: {
             /** Format: date */
             from?: string;
-            notes?: components["schemas"]["AdminNote"][];
-            problems?: components["schemas"]["AdminProblem"][];
+            notes: components["schemas"]["AdminNote"][];
+            problems: components["schemas"]["AdminProblem"][];
             /** Format: date */
             to?: string;
         };
         AdminRetentionResponse: {
-            rows?: components["schemas"]["AdminRetentionRow"][];
+            rows: components["schemas"]["AdminRetentionRow"][];
         };
         AdminRetentionRow: {
             /** Format: date */
             joinedOn?: string;
             key?: string;
             label?: string;
-            weeks?: components["schemas"]["AdminRetentionWeek"][];
+            weeks: components["schemas"]["AdminRetentionWeek"][];
         };
         AdminRetentionSummary: {
             /** Format: int32 */
-            activeWeek4?: number;
+            activeWeek4: number;
             /** Format: int32 */
-            eligible?: number;
+            eligible: number;
             /** Format: int32 */
-            goalCheck3Week4?: number;
+            goalCheck3Week4: number;
             /** Format: int32 */
-            goalCheckWeek4?: number;
+            goalCheckWeek4: number;
         };
         AdminRetentionWeek: {
             /** Format: int32 */
-            activeDays?: number;
-            fromSavedChanges?: boolean;
-            goalCheck?: boolean;
+            activeDays: number;
+            fromSavedChanges: boolean;
+            goalCheck: boolean;
             /** Format: int32 */
-            goalCheckDays?: number;
+            goalCheckDays: number;
             /** Format: int32 */
-            week?: number;
+            week: number;
         };
         AgentApplied: {
             /** Format: uuid */
@@ -6711,7 +6731,7 @@ export interface components {
             models?: components["schemas"]["AiModel"][];
         };
         AiStatus: {
-            simulated?: boolean;
+            simulated: boolean;
         };
         AiTaskSettings: {
             changed?: string[];
@@ -6763,7 +6783,7 @@ export interface components {
              * Format: int64
              * @description Its versionCode
              */
-            build?: number;
+            build: number;
             /**
              * Format: date-time
              * @description When it was built
@@ -6780,7 +6800,7 @@ export interface components {
              * Format: int64
              * @description The build asked about
              */
-            build?: number;
+            build: number;
             /** @description Where to download the latest build */
             downloadUrl?: string | null;
             /** @description The latest published build, when it's known */
@@ -6807,7 +6827,7 @@ export interface components {
             nonce: string;
         };
         AppleLinkStatus: {
-            linked?: boolean;
+            linked: boolean;
         };
         AppleSignInRequest: {
             authorizationCode?: string;
@@ -6842,21 +6862,21 @@ export interface components {
         };
         BackfillDay: {
             /** Format: int32 */
-            activeKcal?: number;
+            activeKcal: number;
             activity?: components["schemas"]["BackfillActivity"];
             /** @enum {string} */
             activityBasis?: "RECORDED" | "TYPICAL" | "NONE";
-            activityWorking?: string[];
+            activityWorking: string[];
             /** Format: int32 */
-            burn?: number;
+            burn: number;
             /** Format: date */
             date?: string;
             food?: components["schemas"]["BackfillFood"];
             /** Format: int32 */
-            loggedKcal?: number;
+            loggedKcal: number;
             /** Format: int32 */
-            targetKcal?: number;
-            working?: string[];
+            targetKcal: number;
+            working: string[];
         };
         BackfillFood: {
             alcoholStd?: number | null;
@@ -6869,42 +6889,42 @@ export interface components {
         };
         BackfillGap: {
             /** Format: int32 */
-            balance?: number;
+            balance: number;
             /** Format: int32 */
-            bmr?: number;
-            capped?: boolean;
-            days?: components["schemas"]["BackfillDay"][];
+            bmr: number;
+            capped: boolean;
+            days: components["schemas"]["BackfillDay"][];
             /** Format: int32 */
-            estimatedKcal?: number;
+            estimatedKcal: number;
             /** Format: date */
             from?: string;
             kgPerDay?: number;
             /** Format: int32 */
-            macroDays?: number;
+            macroDays: number;
             /** Format: int32 */
             recentBalance?: number | null;
             /** Format: date */
             to?: string;
             /** Format: int32 */
-            trustPercent?: number;
+            trustPercent: number;
             /** Format: int32 */
-            weighIns?: number;
+            weighIns: number;
             /** Format: date */
             weighInsFrom?: string;
             /** Format: date */
             weighInsTo?: string;
             /** Format: int32 */
-            weightBalance?: number;
+            weightBalance: number;
         };
         BackfillGapsResponse: {
-            gaps?: components["schemas"]["BackfillGap"][];
+            gaps: components["schemas"]["BackfillGap"][];
         };
         BackfillHistoryResponse: {
             /** Format: int32 */
-            days?: number;
+            days: number;
             /** Format: int32 */
-            estimatedKcal?: number;
-            gaps?: components["schemas"]["BackfillGap"][];
+            estimatedKcal: number;
+            gaps: components["schemas"]["BackfillGap"][];
         };
         BackfillRequest: {
             /** Format: date */
@@ -6931,7 +6951,7 @@ export interface components {
         };
         /** @description A connection to a bank feed */
         BankFeedView: {
-            accounts?: components["schemas"]["BankFeedAccountView"][];
+            accounts: components["schemas"]["BankFeedAccountView"][];
             /**
              * Format: date
              * @description The last day the consent lasts to
@@ -6953,8 +6973,8 @@ export interface components {
         /** @description Bank feeds: whether this person can connect one, and the ones they have */
         BankFeedsResponse: {
             /** @description Whether connecting a bank is offered to this person now */
-            available?: boolean;
-            feeds?: components["schemas"]["BankFeedView"][];
+            available: boolean;
+            feeds: components["schemas"]["BankFeedView"][];
         };
         BestSet: {
             e1rm?: number | null;
@@ -6966,7 +6986,7 @@ export interface components {
             /** Format: date */
             occurredOn?: string;
             /** Format: int32 */
-            reps?: number;
+            reps: number;
             /** Format: uuid */
             setId?: string | null;
             /** Format: uuid */
@@ -6974,25 +6994,25 @@ export interface components {
         };
         BlockDraft: {
             name?: string;
-            sessions?: components["schemas"]["BlockDraftSession"][];
+            sessions: components["schemas"]["BlockDraftSession"][];
             /** Format: int32 */
-            weeks?: number;
+            weeks: number;
         };
         BlockDraftExercise: {
             /** Format: int32 */
-            defaultRestSeconds?: number;
+            defaultRestSeconds: number;
             /** Format: uuid */
             exerciseId?: string;
             exerciseName?: string;
             notes?: string | null;
             /** Format: int32 */
-            repMax?: number;
+            repMax: number;
             /** Format: int32 */
-            repMin?: number;
+            repMin: number;
             /** Format: int32 */
             restSeconds?: number | null;
             /** Format: int32 */
-            sets?: number;
+            sets: number;
             startLoad?: number | null;
             /** Format: int32 */
             targetCount?: number | null;
@@ -7007,7 +7027,7 @@ export interface components {
         };
         BlockDraftSession: {
             clinicianPlan?: components["schemas"]["ClinicianPlan"];
-            exercises?: components["schemas"]["BlockDraftExercise"][];
+            exercises: components["schemas"]["BlockDraftExercise"][];
             name?: string;
             /** Format: uuid */
             sessionTypeId?: string | null;
@@ -7022,16 +7042,16 @@ export interface components {
             /** Format: uuid */
             previousBlockId?: string | null;
             previousBlockVolume?: number | null;
-            sessions?: components["schemas"]["BlockGridSession"][];
+            sessions: components["schemas"]["BlockGridSession"][];
             /** Format: int32 */
-            sessionsDone?: number;
+            sessionsDone: number;
             /** Format: int32 */
-            sessionsPlanned?: number;
+            sessionsPlanned: number;
             /** @enum {string} */
             status?: "PLANNED" | "ACTIVE" | "COMPLETED";
-            weekTotals?: components["schemas"]["GridWeek"][];
+            weekTotals: components["schemas"]["GridWeek"][];
             /** Format: int32 */
-            weeks?: number;
+            weeks: number;
         };
         BlockGridSession: {
             cells?: components["schemas"]["GridCell"][];
@@ -7041,7 +7061,7 @@ export interface components {
             sessionTemplateId?: string;
         };
         BlockInterviewAnswer: {
-            choices?: string[];
+            choices: string[];
             /** Format: double */
             number?: number | null;
             text?: string | null;
@@ -7055,34 +7075,34 @@ export interface components {
             yes?: boolean;
         };
         BlockInterviewDraft: {
-            changed?: string[];
-            groups?: components["schemas"]["BlockInterviewGroupSets"][];
+            changed: string[];
+            groups: components["schemas"]["BlockInterviewGroupSets"][];
             name?: string;
             purpose?: string;
             question?: string;
             request?: string;
-            sessions?: components["schemas"]["BlockInterviewSession"][];
+            sessions: components["schemas"]["BlockInterviewSession"][];
             /** Format: int32 */
-            version?: number;
+            version: number;
             /** Format: int32 */
-            weeks?: number;
-            why?: string[];
+            weeks: number;
+            why: string[];
         };
         BlockInterviewExercise: {
             /** Format: uuid */
             exerciseId?: string | null;
-            isNew?: boolean;
+            isNew: boolean;
             name?: string;
             note?: string;
             /** Format: int32 */
-            repMax?: number;
+            repMax: number;
             /** Format: int32 */
-            repMin?: number;
+            repMin: number;
             /** Format: int32 */
-            restSeconds?: number;
+            restSeconds: number;
             role?: string;
             /** Format: int32 */
-            sets?: number;
+            sets: number;
         };
         BlockInterviewGroupSets: {
             groupKey?: string;
@@ -7090,12 +7110,12 @@ export interface components {
             lastWeeks?: number | null;
             name?: string;
             /** Format: double */
-            sets?: number;
+            sets: number;
         };
         BlockInterviewItem: {
             answer?: components["schemas"]["BlockInterviewAnswer"];
             answerText?: string;
-            answered?: boolean;
+            answered: boolean;
             id?: string;
             kind?: string;
             label?: string;
@@ -7103,8 +7123,8 @@ export interface components {
             max?: number | null;
             /** Format: double */
             min?: number | null;
-            optional?: boolean;
-            options?: components["schemas"]["BlockInterviewOption"][];
+            optional: boolean;
+            options: components["schemas"]["BlockInterviewOption"][];
             prompt?: string;
             source?: string;
             type?: string;
@@ -7116,20 +7136,20 @@ export interface components {
             value?: string;
         };
         BlockInterviewSession: {
-            exercises?: components["schemas"]["BlockInterviewExercise"][];
+            exercises: components["schemas"]["BlockInterviewExercise"][];
             /** Format: int32 */
-            minutes?: number;
+            minutes: number;
             name?: string;
         };
         BlockInterviewView: {
-            assumptions?: components["schemas"]["BlockInterviewItem"][];
-            canUndo?: boolean;
+            assumptions: components["schemas"]["BlockInterviewItem"][];
+            canUndo: boolean;
             draft?: components["schemas"]["BlockInterviewDraft"];
             fromBlockName?: string | null;
             /** Format: uuid */
             id?: string;
             nextQuestionId?: string | null;
-            questions?: components["schemas"]["BlockInterviewItem"][];
+            questions: components["schemas"]["BlockInterviewItem"][];
             status?: string;
             /** Format: date-time */
             updatedAt?: string;
@@ -7142,16 +7162,16 @@ export interface components {
             /** Format: uuid */
             id?: string;
             name?: string;
-            sessions?: components["schemas"]["SessionItem"][];
+            sessions: components["schemas"]["SessionItem"][];
             /** Format: date */
             startDate?: string | null;
             /** @enum {string} */
             status?: "PLANNED" | "ACTIVE" | "COMPLETED";
             /** Format: int32 */
-            weeks?: number;
+            weeks: number;
         };
         BlocksResponse: {
-            blocks?: components["schemas"]["BlockItem"][];
+            blocks: components["schemas"]["BlockItem"][];
         };
         BmrDay: {
             /** Format: date */
@@ -7166,7 +7186,7 @@ export interface components {
             /** Format: double */
             eaten?: number | null;
             heading?: string;
-            known?: boolean;
+            known: boolean;
             /** Format: double */
             resting?: number | null;
             restingLabel?: string;
@@ -7179,24 +7199,24 @@ export interface components {
             date?: string;
             /** Format: double */
             estimate?: number | null;
-            held?: boolean;
+            held: boolean;
             /** Format: double */
             plusMinus?: number | null;
         };
         BmrLineSegment: {
             /** Format: double */
-            end?: number;
+            end: number;
             /** Format: date */
             from?: string;
             /** Format: double */
-            start?: number;
+            start: number;
             /** Format: date */
             to?: string;
         };
         BmrLookBack: {
             confidenceLabel?: string | null;
             /** Format: int32 */
-            days?: number;
+            days: number;
             /** Format: double */
             estimate?: number | null;
             /** Format: double */
@@ -7205,7 +7225,7 @@ export interface components {
             sum?: number | null;
             /** Format: double */
             sumPlusMinus?: number | null;
-            yours?: boolean;
+            yours: boolean;
         };
         BmrScaleRow: {
             label?: string;
@@ -7214,15 +7234,15 @@ export interface components {
             /** @enum {string} */
             role?: "BEFORE" | "DAYS" | "HELD" | "MIXED" | "FIGURE";
             /** Format: double */
-            value?: number;
+            value: number;
         };
         BmrView: {
             /** @enum {string|null} */
             confidence?: "STARTING" | "EARLY" | "FIRM" | null;
             /** Format: double */
-            coverage?: number;
-            leaningOnPrior?: boolean;
-            lowConfidence?: boolean;
+            coverage: number;
+            leaningOnPrior: boolean;
+            lowConfidence: boolean;
             note?: string | null;
             /** Format: double */
             plusMinus?: number | null;
@@ -7235,7 +7255,7 @@ export interface components {
             /** Format: date */
             date?: string;
             /** Format: double */
-            kg?: number;
+            kg: number;
         };
         BmrWorking: {
             about?: string;
@@ -7246,29 +7266,29 @@ export interface components {
             /** @enum {string|null} */
             confidence?: "STARTING" | "EARLY" | "FIRM" | null;
             confidenceLabel?: string | null;
-            dayNotes?: string[];
-            days?: components["schemas"]["BmrDay"][];
+            dayNotes: string[];
+            days: components["schemas"]["BmrDay"][];
             /** Format: int32 */
-            daysLogged?: number;
+            daysLogged: number;
             daysTitle?: string | null;
             equation?: components["schemas"]["BmrEquation"];
             flag?: string | null;
-            fromWeighIns?: boolean;
+            fromWeighIns: boolean;
             gap?: string | null;
             giveOrTakeNote?: string | null;
-            held?: boolean;
-            history?: components["schemas"]["BmrHistoryDay"][];
+            held: boolean;
+            history: components["schemas"]["BmrHistoryDay"][];
             historyNote?: string | null;
             historyTitle?: string | null;
             /** Format: int32 */
-            kcalPerKg?: number;
+            kcalPerKg: number;
             /** Format: date */
             lastChecked?: string | null;
-            lookBack?: components["schemas"]["BmrLookBack"][];
+            lookBack: components["schemas"]["BmrLookBack"][];
             method?: string;
             movedNote?: string | null;
             next?: string;
-            notes?: string[];
+            notes: string[];
             /** Format: int32 */
             periodDays?: number | null;
             /** Format: date */
@@ -7279,14 +7299,14 @@ export interface components {
             plusMinus?: number | null;
             /** Format: double */
             prior?: number | null;
-            priorFromProfile?: boolean;
-            scale?: components["schemas"]["BmrScaleRow"][];
-            segments?: components["schemas"]["BmrLineSegment"][];
-            trendOff?: boolean;
+            priorFromProfile: boolean;
+            scale: components["schemas"]["BmrScaleRow"][];
+            segments: components["schemas"]["BmrLineSegment"][];
+            trendOff: boolean;
             weighInToCheck?: components["schemas"]["BmrWeighIn"];
-            weighIns?: components["schemas"]["BmrWeighIn"][];
-            weighInsApart?: components["schemas"]["BmrWeighIn"][];
-            weighInsLeftOut?: components["schemas"]["BmrWeighIn"][];
+            weighIns: components["schemas"]["BmrWeighIn"][];
+            weighInsApart: components["schemas"]["BmrWeighIn"][];
+            weighInsLeftOut: components["schemas"]["BmrWeighIn"][];
             weighInsNote?: string | null;
             /** Format: double */
             weightChange?: number | null;
@@ -7294,28 +7314,28 @@ export interface components {
             weightEnd?: number | null;
             /** Format: double */
             weightStart?: number | null;
-            why?: string[];
+            why: string[];
         };
         BodyMapShade: {
             /** Format: double */
-            intensity?: number;
+            intensity: number;
             muscleKey?: string;
         };
         BodyPhotoAdded: {
             /** Format: uuid */
             changesetId?: string;
-            checked?: boolean;
+            checked: boolean;
             photo?: components["schemas"]["BodyPhotoView"];
-            problems?: components["schemas"]["BodyPhotoProblem"][];
+            problems: components["schemas"]["BodyPhotoProblem"][];
             /** Format: int32 */
-            undoSeconds?: number;
+            undoSeconds: number;
         };
         BodyPhotoAnalysis: {
             /** Format: date-time */
             analysedAt?: string;
             composition?: components["schemas"]["BodyPhotoComposition"];
             /** Format: double */
-            confidence?: number;
+            confidence: number;
             /** Format: int32 */
             daysApart?: number | null;
             earlierBodyFat?: components["schemas"]["BodyPhotoBodyFat"];
@@ -7324,13 +7344,13 @@ export interface components {
             laterBodyFat?: components["schemas"]["BodyPhotoBodyFat"];
             /** Format: date */
             laterOn?: string;
-            limits?: string[];
+            limits: string[];
             /** @enum {string} */
             pose?: "FRONT" | "SIDE" | "BACK";
             /** Format: double */
-            qualityCap?: number;
-            regions?: components["schemas"]["BodyPhotoRegion"][];
-            reused?: boolean;
+            qualityCap: number;
+            regions: components["schemas"]["BodyPhotoRegion"][];
+            reused: boolean;
             summary?: string;
             verdict?: string;
         };
@@ -7350,94 +7370,94 @@ export interface components {
         };
         BodyPhotoBodyFat: {
             /** Format: double */
-            confidence?: number;
+            confidence: number;
             /** Format: double */
-            high?: number;
+            high: number;
             /** Format: double */
-            low?: number;
+            low: number;
         };
         BodyPhotoChange: {
             level?: string;
             /** Format: double */
-            percent?: number;
+            percent: number;
             /** Format: double */
-            plusMinus?: number;
-            real?: boolean;
+            plusMinus: number;
+            real: boolean;
         };
         BodyPhotoChangeResult: {
             /** Format: uuid */
             changesetId?: string | null;
             photo?: components["schemas"]["BodyPhotoView"];
             /** Format: int32 */
-            undoSeconds?: number;
+            undoSeconds: number;
         };
         BodyPhotoCircumference: {
-            calibrated?: boolean;
+            calibrated: boolean;
             /** Format: int32 */
-            calibrationPairs?: number;
+            calibrationPairs: number;
             /** Format: double */
-            cm?: number;
+            cm: number;
             /** Format: double */
-            plusMinus?: number;
+            plusMinus: number;
             site?: string;
         };
         BodyPhotoComparison: {
-            changes?: components["schemas"]["BodyPhotoChange"][];
+            changes: components["schemas"]["BodyPhotoChange"][];
             earlier?: components["schemas"]["BodyPhotoView"];
             later?: components["schemas"]["BodyPhotoView"];
         };
         BodyPhotoComposition: {
             /** Format: double */
-            earlierWeightKg?: number;
+            earlierWeightKg: number;
             /** Format: double */
-            fatChangeKg?: number;
+            fatChangeKg: number;
             /** Format: double */
-            laterWeightKg?: number;
+            laterWeightKg: number;
             /** Format: double */
-            leanChangeKg?: number;
+            leanChangeKg: number;
             /** Format: double */
-            plusMinusKg?: number;
+            plusMinusKg: number;
             /** Format: double */
-            weightChangeKg?: number;
+            weightChangeKg: number;
         };
         BodyPhotoConsentRequest: {
             /** Format: int32 */
             version: number;
         };
         BodyPhotoConsentView: {
-            current?: boolean;
+            current: boolean;
             /** Format: int32 */
-            currentVersion?: number;
+            currentVersion: number;
             /** Format: int32 */
             grantedVersion?: number | null;
         };
         BodyPhotoFrame: {
             /** Format: double */
-            a?: number;
+            a: number;
             /** Format: double */
-            b?: number;
+            b: number;
             /** Format: double */
-            c?: number;
+            c: number;
             /** Format: double */
-            d?: number;
+            d: number;
             /** Format: double */
-            e?: number;
+            e: number;
             /** Format: double */
-            f?: number;
+            f: number;
             /** Format: int32 */
-            height?: number;
+            height: number;
             /** Format: int32 */
-            sourceHeight?: number;
+            sourceHeight: number;
             /** Format: int32 */
-            sourceWidth?: number;
+            sourceWidth: number;
             /** Format: int32 */
-            width?: number;
+            width: number;
         };
         BodyPhotoLevel: {
             excluded?: string | null;
             level?: string;
             /** Format: double */
-            plusMinus?: number;
+            plusMinus: number;
             /** Format: double */
             ratio?: number | null;
         };
@@ -7452,16 +7472,16 @@ export interface components {
             time?: string | null;
         };
         BodyPhotoPreview: {
-            changes?: components["schemas"]["BodyPhotoChange"][];
-            checked?: boolean;
+            changes: components["schemas"]["BodyPhotoChange"][];
+            checked: boolean;
             /** Format: uuid */
             comparedWith?: string | null;
             frame?: components["schemas"]["BodyPhotoFrame"];
             image?: string;
-            levels?: components["schemas"]["BodyPhotoLevel"][];
+            levels: components["schemas"]["BodyPhotoLevel"][];
             /** @enum {string} */
             pose?: "FRONT" | "SIDE" | "BACK";
-            problems?: components["schemas"]["BodyPhotoProblem"][];
+            problems: components["schemas"]["BodyPhotoProblem"][];
             /** Format: uuid */
             token?: string;
         };
@@ -7471,13 +7491,13 @@ export interface components {
         };
         BodyPhotoRegion: {
             /** Format: double */
-            confidence?: number;
+            confidence: number;
             definition?: string;
             fat?: string;
             muscle?: string;
             note?: string;
             region?: string;
-            visible?: boolean;
+            visible: boolean;
         };
         BodyPhotoSaveRequest: {
             note?: string | null;
@@ -7491,35 +7511,35 @@ export interface components {
             token: string;
         };
         BodyPhotoView: {
-            changes?: components["schemas"]["BodyPhotoChange"][];
-            circumferences?: components["schemas"]["BodyPhotoCircumference"][];
+            changes: components["schemas"]["BodyPhotoChange"][];
+            circumferences: components["schemas"]["BodyPhotoCircumference"][];
             /** Format: uuid */
             comparedWith?: string | null;
             /** Format: date-time */
             createdAt?: string;
-            deleted?: boolean;
+            deleted: boolean;
             frame?: components["schemas"]["BodyPhotoFrame"];
             /** Format: uuid */
             id?: string;
-            levels?: components["schemas"]["BodyPhotoLevel"][];
+            levels: components["schemas"]["BodyPhotoLevel"][];
             note?: string | null;
             /** Format: date */
             occurredOn?: string;
             /** @enum {string} */
             pose?: "FRONT" | "SIDE" | "BACK";
-            purged?: boolean;
+            purged: boolean;
             /** Format: time-local */
             time?: string | null;
         };
         BodyPhotosResponse: {
-            photos?: components["schemas"]["BodyPhotoView"][];
+            photos: components["schemas"]["BodyPhotoView"][];
         };
         BreakdownPart: {
             counted?: boolean | null;
             detail?: string | null;
             label?: string;
             /** Format: int32 */
-            level?: number;
+            level: number;
             unit?: string | null;
             /** Format: double */
             value?: number | null;
@@ -7540,7 +7560,7 @@ export interface components {
             /** Format: date */
             monthStart?: string;
             /** Format: int32 */
-            percentUsed?: number;
+            percentUsed: number;
             /** Format: date */
             resetsOn?: string;
             spentAud?: number;
@@ -7549,15 +7569,15 @@ export interface components {
         };
         CacheSaving: {
             /** Format: double */
-            hitRate?: number;
+            hitRate: number;
             /** Format: int64 */
-            hits?: number;
+            hits: number;
             /** Format: int64 */
-            misses?: number;
+            misses: number;
             savedAud?: number;
             task?: string;
             /** Format: int64 */
-            tokensSaved?: number;
+            tokensSaved: number;
         };
         /** @description A calendar you subscribe to. Its link is never returned. */
         CalendarFeedView: {
@@ -7574,53 +7594,53 @@ export interface components {
              * Format: int32
              * @description How many of its items are coming up
              */
-            itemCount?: number;
+            itemCount: number;
             /** @description Why the last read failed: BAD_LINK, PRIVATE_ADDRESS, UNREACHABLE, TIMEOUT, NOT_FOUND, REFUSED, TOO_BIG or NOT_A_CALENDAR */
             lastError?: string | null;
             /** Format: date-time */
             lastReadAt?: string | null;
             /** @description Whether items that repeat, such as a timetable's classes, are left out */
-            leaveOutRepeats?: boolean;
+            leaveOutRepeats: boolean;
             /** @description Items whose title has one of these words are left out */
-            leaveOutWords?: string[];
+            leaveOutWords: string[];
             /** @description The name you gave it */
             name?: string;
             /** @description Only items whose title has one of these words; empty for all */
-            onlyWords?: string[];
+            onlyWords: string[];
             /** @enum {string} */
             status?: "OK" | "FAILING";
         };
         CalendarFeedsResponse: {
-            feeds?: components["schemas"]["CalendarFeedView"][];
+            feeds: components["schemas"]["CalendarFeedView"][];
             /** Format: int32 */
-            maxFeeds?: number;
+            maxFeeds: number;
         };
         CalorieBudget: {
             /** @enum {string} */
             basis?: "DEFICIT" | "INTAKE_LIMIT";
             /** Format: double */
-            budget?: number;
+            budget: number;
             /** Format: double */
-            burn?: number;
+            burn: number;
             /** Format: double */
-            deficit?: number;
+            deficit: number;
             /** Format: double */
-            eaten?: number;
+            eaten: number;
             /** Format: double */
-            left?: number;
+            left: number;
             /** Format: double */
-            severity?: number;
+            severity: number;
             /** @enum {string} */
             status?: "ON_TRACK" | "BEHIND" | "OVER";
             /** Format: double */
-            targetDeficit?: number;
+            targetDeficit: number;
         };
         CatalogExerciseItem: {
-            aliases?: string[];
+            aliases: string[];
             /** @enum {string} */
             equipment?: "MACHINE" | "CABLE" | "BARBELL" | "DUMBBELL" | "SMITH" | "BODYWEIGHT" | "OTHER";
             key?: string;
-            muscles?: components["schemas"]["ExerciseMuscleItem"][];
+            muscles: components["schemas"]["ExerciseMuscleItem"][];
             name?: string;
             notes?: string;
             /** @enum {string} */
@@ -7629,7 +7649,7 @@ export interface components {
         };
         CatalogExercisesResponse: {
             credit?: string;
-            exercises?: components["schemas"]["CatalogExerciseItem"][];
+            exercises: components["schemas"]["CatalogExerciseItem"][];
         };
         ChangesetRef: {
             /** Format: date-time */
@@ -7645,8 +7665,8 @@ export interface components {
         };
         ChangesetView: {
             /** Format: int32 */
-            changeCount?: number;
-            changes?: components["schemas"]["EntityChange"][];
+            changeCount: number;
+            changes: components["schemas"]["EntityChange"][];
             /** Format: date-time */
             createdAt?: string;
             description?: string;
@@ -7663,11 +7683,11 @@ export interface components {
         };
         ChartCoverage: {
             /** Format: double */
-            intake?: number;
+            intake: number;
             /** Format: double */
-            waist?: number;
+            waist: number;
             /** Format: double */
-            weight?: number;
+            weight: number;
         };
         ChartDay: {
             /** Format: double */
@@ -7678,36 +7698,36 @@ export interface components {
             bmr?: number | null;
             /** @enum {string|null} */
             bmrConfidence?: "STARTING" | "EARLY" | "FIRM" | null;
-            bmrLeaningOnPrior?: boolean;
-            bmrLowConfidence?: boolean;
+            bmrLeaningOnPrior: boolean;
+            bmrLowConfidence: boolean;
             /** Format: date */
             date?: string;
-            logged?: boolean;
-            reconstructed?: boolean;
+            logged: boolean;
+            reconstructed: boolean;
             /** @enum {string} */
             status?: "OPEN" | "CLOSED" | "UNLOGGED" | "RECONSTRUCTED";
             /** Format: double */
             waist?: number | null;
-            waistNewLow?: boolean;
+            waistNewLow: boolean;
             /** Format: double */
             waistTrend?: number | null;
             /** Format: double */
             weight?: number | null;
-            weightNewLow?: boolean;
+            weightNewLow: boolean;
             /** Format: double */
             weightTrend?: number | null;
         };
         ChartResponse: {
             coverage?: components["schemas"]["ChartCoverage"];
-            days?: components["schemas"]["ChartDay"][];
-            params?: {
+            days: components["schemas"]["ChartDay"][];
+            params: {
                 [key: string]: unknown;
             };
             paramsHash?: string;
             /** Format: double */
             startBmr?: number | null;
             summary?: components["schemas"]["ChartSummary"];
-            targets?: components["schemas"]["TargetView"][];
+            targets: components["schemas"]["TargetView"][];
             window?: components["schemas"]["WindowView"];
         };
         ChartSummary: {
@@ -7726,9 +7746,9 @@ export interface components {
             weightTrend?: number | null;
         };
         ChipsResponse: {
-            activities?: components["schemas"]["ActivityItemView"][];
-            foods?: components["schemas"]["FoodItemView"][];
-            meals?: components["schemas"]["MealTemplateView"][];
+            activities: components["schemas"]["ActivityItemView"][];
+            foods: components["schemas"]["FoodItemView"][];
+            meals: components["schemas"]["MealTemplateView"][];
         };
         ClinicianPlan: {
             /** Format: date */
@@ -7738,9 +7758,9 @@ export interface components {
             setOn?: string | null;
         };
         CoachOutput: {
-            alerts?: components["schemas"]["MedicalAlert"][];
+            alerts: components["schemas"]["MedicalAlert"][];
             bodyMd?: string;
-            charts?: components["schemas"]["EmbeddedChart"][];
+            charts: components["schemas"]["EmbeddedChart"][];
             failure?: string | null;
             /** Format: date-time */
             finishedAt?: string | null;
@@ -7750,21 +7770,21 @@ export interface components {
             periodEnd?: string;
             /** Format: date */
             periodStart?: string;
-            proposals?: string[];
+            proposals: string[];
             question?: string | null;
             /** Format: date-time */
             startedAt?: string;
-            stats?: components["schemas"]["StatRef"][];
+            stats: components["schemas"]["StatRef"][];
             /** @enum {string} */
             status?: "GENERATING" | "READY" | "FAILED";
             /** Format: uuid */
             subjectId?: string | null;
             /** @enum {string} */
             task?: "briefing" | "weekly_review" | "session_review" | "ask" | "post_log_feedback" | "working_ask";
-            uncitedFigures?: string[];
+            uncitedFigures: string[];
         };
         CoachOutputSummary: {
-            hasAlert?: boolean;
+            hasAlert: boolean;
             /** Format: uuid */
             id?: string;
             /** Format: date */
@@ -7780,7 +7800,7 @@ export interface components {
             title?: string;
         };
         CoachOutputsResponse: {
-            outputs?: components["schemas"]["CoachOutputSummary"][];
+            outputs: components["schemas"]["CoachOutputSummary"][];
         };
         /** @description A date a calendar brought in. Never a session. */
         ComingUpItemView: {
@@ -7796,7 +7816,7 @@ export interface components {
             /** Format: uuid */
             feedId?: string;
             feedName?: string;
-            hidden?: boolean;
+            hidden: boolean;
             /** Format: uuid */
             id?: string;
             title?: string;
@@ -7806,11 +7826,11 @@ export interface components {
              * Format: int32
              * @description How many of your feeds failed at their last read
              */
-            failingFeeds?: number;
+            failingFeeds: number;
             /** @description Whether you have any calendar feeds */
-            hasFeeds?: boolean;
+            hasFeeds: boolean;
             /** @description Today's and the coming days' items, soonest first */
-            items?: components["schemas"]["ComingUpItemView"][];
+            items: components["schemas"]["ComingUpItemView"][];
         };
         /** @description Which of your session types each label becomes. A label that isn't here is never read. */
         ConnectSourceRequest: {
@@ -7819,7 +7839,7 @@ export interface components {
         ConnectionHealth: {
             /** Format: date-time */
             checkedAt?: string;
-            services?: components["schemas"]["ServiceHealth"][];
+            services: components["schemas"]["ServiceHealth"][];
         };
         ConsentDecision: {
             /** @enum {string} */
@@ -7830,9 +7850,9 @@ export interface components {
             version?: number;
         };
         ConsentStatus: {
-            current?: boolean;
+            current: boolean;
             /** Format: int32 */
-            currentVersion?: number;
+            currentVersion: number;
             /** Format: date-time */
             grantedAt?: string | null;
             /** Format: int32 */
@@ -7843,17 +7863,17 @@ export interface components {
             withdrawnAt?: string | null;
         };
         ConsentsResponse: {
-            complete?: boolean;
-            consents?: components["schemas"]["ConsentStatus"][];
+            complete: boolean;
+            consents: components["schemas"]["ConsentStatus"][];
         };
         ContextEdit: {
             /** Format: int32 */
-            baseVersion?: number;
+            baseVersion: number;
             /** Format: date-time */
             createdAt?: string;
             currentBodyMd?: string;
             /** Format: int32 */
-            currentVersion?: number;
+            currentVersion: number;
             /** Format: date-time */
             decidedAt?: string | null;
             /** Format: uuid */
@@ -7870,7 +7890,7 @@ export interface components {
             status?: "PENDING" | "ACCEPTED" | "REJECTED" | "SUPERSEDED";
         };
         ContextEditsResponse: {
-            proposals?: components["schemas"]["ContextEdit"][];
+            proposals: components["schemas"]["ContextEdit"][];
         };
         ControlRequest: {
             /** @enum {string} */
@@ -7919,7 +7939,7 @@ export interface components {
             day?: string | null;
             /** Format: uuid */
             id?: string;
-            messages?: components["schemas"]["ConversationChatMessage"][];
+            messages: components["schemas"]["ConversationChatMessage"][];
             pendingQuestion?: components["schemas"]["AgentQuestion"];
             status?: string;
             task?: string;
@@ -7930,7 +7950,7 @@ export interface components {
             startDate?: string;
         };
         CoverageItem: {
-            custom?: boolean;
+            custom: boolean;
             hint?: string;
             /** @enum {string} */
             importance?: "CORE" | "USEFUL";
@@ -7945,7 +7965,7 @@ export interface components {
         CoverageResponse: {
             /** Format: int32 */
             overallPercent?: number | null;
-            sections?: components["schemas"]["SectionCoverage"][];
+            sections: components["schemas"]["SectionCoverage"][];
         };
         CreateExerciseRequest: {
             aliases?: string[];
@@ -7998,12 +8018,12 @@ export interface components {
             interview?: components["schemas"]["BlockInterviewView"];
         };
         CustomReminder: {
-            days?: ("MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY")[];
-            doneOnDate?: boolean;
+            days: ("MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY")[];
+            doneOnDate: boolean;
             /** Format: uuid */
             id?: string;
             /** Format: int32 */
-            minuteOfDay?: number;
+            minuteOfDay: number;
             name?: string;
             /** @enum {string|null} */
             tie?: "HABIT" | "GOAL" | "SESSION" | null;
@@ -8040,20 +8060,20 @@ export interface components {
         };
         DataSetImportResult: {
             /** Format: int32 */
-            coverageItems?: number;
+            coverageItems: number;
             /** Format: int32 */
-            formatVersion?: number;
+            formatVersion: number;
             /** Format: int32 */
-            interviews?: number;
+            interviews: number;
             /** Format: int32 */
             migratedFrom?: number | null;
-            notes?: string[];
+            notes: string[];
             /** Format: int32 */
-            ownItems?: number;
+            ownItems: number;
             /** Format: int32 */
-            sections?: number;
+            sections: number;
             /** Format: int32 */
-            targets?: number;
+            targets: number;
         };
         DataSetInterview: {
             focusItemKey?: string | null;
@@ -8136,12 +8156,12 @@ export interface components {
             /** Format: double */
             out?: number | null;
             paramsHash?: string;
-            partial?: boolean;
+            partial: boolean;
             /** @enum {string} */
             status?: "OPEN" | "CLOSED" | "UNLOGGED" | "RECONSTRUCTED";
             /** Format: double */
             steps?: number | null;
-            targets?: components["schemas"]["TargetView"][];
+            targets: components["schemas"]["TargetView"][];
             waist?: components["schemas"]["MeasureView"];
             weight?: components["schemas"]["MeasureView"];
         };
@@ -8149,7 +8169,7 @@ export interface components {
             /** Format: date */
             date?: string;
             /** Format: int32 */
-            entryCount?: number;
+            entryCount: number;
             kcal?: number;
             /** @enum {string} */
             status?: "OPEN" | "CLOSED" | "UNLOGGED" | "RECONSTRUCTED";
@@ -8159,7 +8179,7 @@ export interface components {
             average7?: number | null;
             label?: string;
             metric?: string;
-            partial?: boolean;
+            partial: boolean;
             /** Format: date */
             readOn?: string | null;
             /** Format: double */
@@ -8171,39 +8191,39 @@ export interface components {
         DayTiles: {
             /** Format: date */
             date?: string;
-            tiles?: components["schemas"]["DayTile"][];
+            tiles: components["schemas"]["DayTile"][];
         };
         DayTotals: {
             activeKcal?: number;
             /** Format: int32 */
-            activityCount?: number;
+            activityCount: number;
             alcoholStd?: number;
             carbsG?: number;
             fatG?: number;
             fibreG?: number;
             /** Format: int32 */
-            foodCount?: number;
+            foodCount: number;
             kcal?: number;
             /** Format: int32 */
-            measurementCount?: number;
+            measurementCount: number;
             proteinG?: number;
             /** Format: int32 */
-            steps?: number;
+            steps: number;
             sugarG?: number;
         };
         DayView: {
-            autoClosed?: boolean;
+            autoClosed: boolean;
             /** Format: date-time */
             closedAt?: string | null;
             /** Format: date */
             date?: string;
-            entries?: components["schemas"]["Entry"][];
+            entries: components["schemas"]["Entry"][];
             /** @enum {string} */
             status?: "OPEN" | "CLOSED" | "UNLOGGED" | "RECONSTRUCTED";
             totals?: components["schemas"]["DayTotals"];
         };
         DaysResponse: {
-            days?: components["schemas"]["DaySummary"][];
+            days: components["schemas"]["DaySummary"][];
         };
         DeleteAccountRequest: {
             appleIdentityToken?: string;
@@ -8223,8 +8243,8 @@ export interface components {
             summary?: string;
         };
         DemoProfilesResponse: {
-            enabled?: boolean;
-            profiles?: components["schemas"]["DemoProfileOption"][];
+            enabled: boolean;
+            profiles: components["schemas"]["DemoProfileOption"][];
         };
         DemoSignInRequest: {
             /** Format: uuid */
@@ -8232,7 +8252,7 @@ export interface components {
             timezone: string;
         };
         DeviceDailySummaries: {
-            days?: components["schemas"]["DeviceDailySummary"][];
+            days: components["schemas"]["DeviceDailySummary"][];
         };
         DeviceDailySummary: {
             /** Format: date */
@@ -8261,14 +8281,14 @@ export interface components {
             totalKcal?: number;
         };
         DisconnectResponse: {
-            dataDeleted?: boolean;
+            dataDeleted: boolean;
             /** Format: int32 */
-            deletedRecords?: number;
+            deletedRecords: number;
         };
         /** @description What disconnecting did */
         DisconnectSourceResponse: {
             /** @description Whether what the source brought in was deleted */
-            deleted?: boolean;
+            deleted: boolean;
         };
         DismissDuplicatesRequest: {
             exerciseIds: string[];
@@ -8287,10 +8307,10 @@ export interface components {
             draft?: components["schemas"]["DraftView"];
         };
         DraftDay: {
-            committed?: boolean;
+            committed: boolean;
             /** Format: date */
             date?: string;
-            items?: components["schemas"]["DraftItemView"][];
+            items: components["schemas"]["DraftItemView"][];
             kcal?: number;
         };
         DraftItemChange: {
@@ -8336,11 +8356,11 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             /** Format: int32 */
-            days?: number;
+            days: number;
             /** Format: uuid */
             id?: string;
             /** Format: int32 */
-            items?: number;
+            items: number;
             /** @enum {string} */
             origin?: "BACKFILL" | "IMPORT" | "PHOTO";
             /** @enum {string} */
@@ -8349,30 +8369,30 @@ export interface components {
         };
         DraftTarget: {
             /** Format: int32 */
-            position?: number;
+            position: number;
             rationale?: string;
             summary?: string;
         };
         DraftView: {
-            changesets?: components["schemas"]["ChangesetRef"][];
+            changesets: components["schemas"]["ChangesetRef"][];
             /** Format: uuid */
             conversationId?: string | null;
             /** Format: date-time */
             createdAt?: string;
-            days?: components["schemas"]["DraftDay"][];
+            days: components["schemas"]["DraftDay"][];
             /** Format: uuid */
             id?: string;
             /** Format: uuid */
             importJobId?: string | null;
             /** @enum {string} */
             origin?: "BACKFILL" | "IMPORT" | "PHOTO";
-            proposals?: components["schemas"]["DraftProposal"][];
+            proposals: components["schemas"]["DraftProposal"][];
             /** @enum {string} */
             status?: "OPEN" | "COMMITTED" | "DISCARDED";
             title?: string;
         };
         DraftsResponse: {
-            drafts?: components["schemas"]["DraftSummary"][];
+            drafts: components["schemas"]["DraftSummary"][];
         };
         EffectiveDay: {
             activeKcal?: components["schemas"]["EffectiveValue"];
@@ -8383,7 +8403,7 @@ export interface components {
         EffectiveValue: {
             device?: number | null;
             logged?: number | null;
-            overridden?: boolean;
+            overridden: boolean;
             value?: number | null;
         };
         EmbeddedChart: {
@@ -8404,17 +8424,17 @@ export interface components {
             occurredOn?: string | null;
         };
         EntriesResponse: {
-            entries?: components["schemas"]["Entry"][];
+            entries: components["schemas"]["Entry"][];
         };
         Entry: {
             activity?: components["schemas"]["ActivityView"];
-            assumptions?: string[];
+            assumptions: string[];
             confidence?: number | null;
             /** Format: date-time */
             createdAt?: string;
-            deleted?: boolean;
+            deleted: boolean;
             description?: string;
-            excluded?: boolean;
+            excluded: boolean;
             food?: components["schemas"]["FoodFields"];
             /** Format: uuid */
             id?: string;
@@ -8469,10 +8489,10 @@ export interface components {
             time?: string | null;
         };
         EntrySession: {
-            burnsEnergy?: boolean;
+            burnsEnergy: boolean;
             category?: string;
             categoryName?: string;
-            exercise?: boolean;
+            exercise: boolean;
             icon?: string;
             type?: string;
             typeName?: string;
@@ -8480,17 +8500,17 @@ export interface components {
         Estimate: {
             costAud?: number;
             /** Format: int32 */
-            days?: number;
+            days: number;
             /** Format: int64 */
-            inputTokens?: number;
+            inputTokens: number;
             model?: string;
             /** Format: int64 */
-            outputTokens?: number;
+            outputTokens: number;
         };
         EstimateChange: {
             /** Format: double */
-            change?: number;
-            drivers?: components["schemas"]["EstimateDriver"][];
+            change: number;
+            drivers: components["schemas"]["EstimateDriver"][];
             /** Format: date */
             from?: string;
             /** Format: date */
@@ -8498,31 +8518,31 @@ export interface components {
         };
         EstimateCompanion: {
             /** Format: int32 */
-            decimals?: number;
+            decimals: number;
             key?: string;
             label?: string;
             latest?: components["schemas"]["EstimatePoint"];
-            lines?: components["schemas"]["EstimateLine"][];
+            lines: components["schemas"]["EstimateLine"][];
             unit?: string;
         };
         EstimateDriver: {
             /** Format: double */
-            contribution?: number;
+            contribution: number;
             input?: string;
             /** Format: double */
-            inputChange?: number;
+            inputChange: number;
             label?: string;
             unit?: string | null;
         };
         EstimateEquation: {
             about?: string;
             /** Format: int32 */
-            decimals?: number;
+            decimals: number;
             errorNote?: string | null;
-            inputs?: components["schemas"]["EstimateInput"][];
+            inputs: components["schemas"]["EstimateInput"][];
             key?: string;
             label?: string;
-            lines?: components["schemas"]["EstimateLine"][];
+            lines: components["schemas"]["EstimateLine"][];
             metric?: string;
             population?: string | null;
             source?: string;
@@ -8539,42 +8559,42 @@ export interface components {
         EstimateLine: {
             label?: string;
             /** Format: double */
-            value?: number;
+            value: number;
         };
         EstimateNeeds: {
-            measurements?: components["schemas"]["EstimateInput"][];
-            noDayWithAll?: boolean;
-            profile?: string[];
-            underAge?: boolean;
+            measurements: components["schemas"]["EstimateInput"][];
+            noDayWithAll: boolean;
+            profile: string[];
+            underAge: boolean;
         };
         EstimatePoint: {
-            cautions?: string[];
+            cautions: string[];
             /** Format: date */
             date?: string;
             /** Format: double */
             high?: number | null;
             /** Format: double */
             low?: number | null;
-            terms?: components["schemas"]["EstimateTerm"][];
+            terms: components["schemas"]["EstimateTerm"][];
             /** Format: double */
-            value?: number;
+            value: number;
         };
         EstimateResponse: {
             change?: components["schemas"]["EstimateChange"];
             companion?: components["schemas"]["EstimateCompanion"];
             equation?: components["schemas"]["EstimateEquation"];
             latest?: components["schemas"]["EstimatePoint"];
-            mayBeMuscle?: boolean;
+            mayBeMuscle: boolean;
             needs?: components["schemas"]["EstimateNeeds"];
-            points?: components["schemas"]["EstimatePoint"][];
-            scans?: components["schemas"]["EstimateScan"][];
+            points: components["schemas"]["EstimatePoint"][];
+            scans: components["schemas"]["EstimateScan"][];
             window?: components["schemas"]["WindowView"];
         };
         EstimateScan: {
             /** Format: date */
             date?: string;
             /** Format: double */
-            value?: number;
+            value: number;
         };
         EstimateSummary: {
             equation?: components["schemas"]["EstimateEquation"];
@@ -8592,39 +8612,39 @@ export interface components {
             measuredOn?: string | null;
             unit?: string | null;
             /** Format: double */
-            value?: number;
+            value: number;
         };
         EstimatesResponse: {
-            estimates?: components["schemas"]["EstimateSummary"][];
+            estimates: components["schemas"]["EstimateSummary"][];
         };
         ExerciseDuplicateGroup: {
-            exercises?: components["schemas"]["ExerciseItem"][];
+            exercises: components["schemas"]["ExerciseItem"][];
         };
         ExerciseDuplicatesResponse: {
-            groups?: components["schemas"]["ExerciseDuplicateGroup"][];
+            groups: components["schemas"]["ExerciseDuplicateGroup"][];
         };
         ExerciseItem: {
-            aliases?: string[];
+            aliases: string[];
             /** Format: date-time */
             archivedAt?: string | null;
             barLoad?: number | null;
             baseLoad?: number | null;
             catalogKey?: string | null;
             /** Format: int32 */
-            defaultRestSeconds?: number;
+            defaultRestSeconds: number;
             /** @enum {string} */
             equipment?: "MACHINE" | "CABLE" | "BARBELL" | "DUMBBELL" | "SMITH" | "BODYWEIGHT" | "OTHER";
             /** Format: uuid */
             id?: string;
             /** Format: uuid */
             mergedIntoId?: string | null;
-            muscles?: components["schemas"]["ExerciseMuscleItem"][];
+            muscles: components["schemas"]["ExerciseMuscleItem"][];
             name?: string;
             notes?: string;
             /** @enum {string|null} */
             ownWeightUnit?: "KG" | "LB" | null;
-            records?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
-            reviewed?: boolean;
+            records: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
+            reviewed: boolean;
             /** Format: uuid */
             sessionTypeId?: string | null;
             unit?: string | null;
@@ -8682,24 +8702,24 @@ export interface components {
             bestVolumeWorkoutId?: string | null;
             heaviestLoad?: number | null;
             heaviestSet?: components["schemas"]["BestSet"];
-            mostRepsAtLoad?: components["schemas"]["RepsAtLoad"][];
+            mostRepsAtLoad: components["schemas"]["RepsAtLoad"][];
         };
         ExerciseReport: {
-            bestSets?: components["schemas"]["BestSet"][];
+            bestSets: components["schemas"]["BestSet"][];
             /** Format: uuid */
             exerciseId?: string;
-            history?: components["schemas"]["ExerciseSession"][];
+            history: components["schemas"]["ExerciseSession"][];
             name?: string;
             /** @enum {string|null} */
             ownWeightUnit?: "KG" | "LB" | null;
-            quantities?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
+            quantities: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
             records?: components["schemas"]["ExerciseRecords"];
             /** Format: int32 */
-            setsInKg?: number;
+            setsInKg: number;
             /** Format: int32 */
-            setsInLb?: number;
+            setsInLb: number;
             /** Format: int32 */
-            stallWeeks?: number;
+            stallWeeks: number;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             /** @enum {string} */
@@ -8710,7 +8730,7 @@ export interface components {
             /** Format: date */
             occurredOn?: string;
             sessionName?: string;
-            sets?: components["schemas"]["HistorySet"][];
+            sets: components["schemas"]["HistorySet"][];
             topLoad?: number;
             volume?: number;
             /** Format: int32 */
@@ -8719,7 +8739,7 @@ export interface components {
             workoutId?: string;
         };
         ExerciseSummaries: {
-            exercises?: components["schemas"]["ExerciseSummary"][];
+            exercises: components["schemas"]["ExerciseSummary"][];
         };
         ExerciseSummary: {
             /** Format: uuid */
@@ -8731,9 +8751,9 @@ export interface components {
             /** Format: date */
             lastDone?: string;
             /** Format: int32 */
-            sessions?: number;
+            sessions: number;
             /** Format: int32 */
-            sets?: number;
+            sets: number;
         };
         ExerciseTotal: {
             /** Format: uuid */
@@ -8753,68 +8773,68 @@ export interface components {
             exerciseId?: string;
             /** Format: uuid */
             id?: string;
-            lastTime?: components["schemas"]["LastSet"][];
-            muscles?: string[];
+            lastTime: components["schemas"]["LastSet"][];
+            muscles: string[];
             name?: string;
             notes?: string;
             /** Format: int32 */
-            ord?: number;
+            ord: number;
             pace?: components["schemas"]["Pace"];
             /** Format: int32 */
-            plannedSets?: number;
+            plannedSets: number;
             previousVolume?: number | null;
-            records?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
+            records: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
             /** Format: int32 */
-            repMax?: number;
+            repMax: number;
             /** Format: int32 */
-            repMin?: number;
-            restAfter?: boolean;
+            repMin: number;
+            restAfter: boolean;
             /** Format: int32 */
-            restSeconds?: number;
-            sets?: components["schemas"]["SetView"][];
+            restSeconds: number;
+            sets: components["schemas"]["SetView"][];
             /** Format: int32 */
-            setsDone?: number;
-            supersetWithNext?: boolean;
-            swapped?: boolean;
+            setsDone: number;
+            supersetWithNext: boolean;
+            swapped: boolean;
             /** Format: int32 */
             targetCount?: number | null;
             targetMeters?: number | null;
             /** Format: int32 */
             targetSeconds?: number | null;
             unit?: string | null;
-            unplanned?: boolean;
+            unplanned: boolean;
             volume?: number;
             /** Format: int32 */
-            warmupSets?: number;
+            warmupSets: number;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             weightStep?: number;
-            weightStepLearned?: boolean;
+            weightStepLearned: boolean;
             /** @enum {string} */
             weightUnit?: "KG" | "LB";
         };
         ExercisesResponse: {
-            exercises?: components["schemas"]["ExerciseItem"][];
+            exercises: components["schemas"]["ExerciseItem"][];
         };
         Explanation: {
             bmr?: components["schemas"]["BmrWorking"];
             /** Format: double */
-            coverage?: number;
+            coverage: number;
             /** Format: date */
             date?: string;
             /** Format: int32 */
-            daysUsed?: number;
+            daysUsed: number;
             figure?: string;
             formula?: string;
-            inputs?: components["schemas"]["InputDay"][];
+            inputs: components["schemas"]["InputDay"][];
             label?: string;
-            notes?: string[];
+            notes: string[];
             paramsHash?: string;
-            parts?: components["schemas"]["BreakdownPart"][];
+            parts: components["schemas"]["BreakdownPart"][];
             picture?: components["schemas"]["FigurePicture"];
             provenanceMix?: components["schemas"]["Mix"];
-            settings?: components["schemas"]["SettingUsed"][];
-            steps?: components["schemas"]["Step"][];
+            settings: components["schemas"]["SettingUsed"][];
+            steps: components["schemas"]["Step"][];
             summary?: string;
             unit?: string | null;
             /** Format: double */
@@ -8826,8 +8846,8 @@ export interface components {
             /** Format: date-time */
             exportedAt?: string;
             /** Format: int32 */
-            formatVersion?: number;
-            sections?: {
+            formatVersion: number;
+            sections: {
                 [key: string]: unknown;
             };
         };
@@ -8840,32 +8860,32 @@ export interface components {
             error?: string | null;
             /** @enum {string} */
             health?: "OFF" | "OK" | "WAITING" | "NO_DATA" | "STALE" | "ERROR";
-            ignored?: boolean;
+            ignored: boolean;
             key?: string;
         };
         FigureConfidence: {
             note?: string;
             noun?: string;
             /** Format: int32 */
-            readings?: number;
+            readings: number;
             /** @enum {string} */
             tier?: "NONE" | "FEW" | "EARLY" | "FIRM";
         };
         FigurePicture: {
             /** Format: int32 */
-            daysLogged?: number;
-            history?: components["schemas"]["HistoryDay"][];
+            daysLogged: number;
+            history: components["schemas"]["HistoryDay"][];
             result?: components["schemas"]["Term"];
-            terms?: components["schemas"]["Term"][];
+            terms: components["schemas"]["Term"][];
             untrusted?: string | null;
         };
         FigurePreview: {
             /** Format: date */
             date?: string;
-            days?: components["schemas"]["FigurePreviewDay"][];
+            days: components["schemas"]["FigurePreviewDay"][];
             figure?: string;
             label?: string;
-            moves?: components["schemas"]["PreviewMove"][];
+            moves: components["schemas"]["PreviewMove"][];
             /** Format: double */
             now?: number | null;
             /** Format: double */
@@ -8877,8 +8897,8 @@ export interface components {
         FigurePreviewDay: {
             /** Format: date */
             date?: string;
-            flaggedNow?: boolean;
-            flaggedProposed?: boolean;
+            flaggedNow: boolean;
+            flaggedProposed: boolean;
             /** Format: double */
             now?: number | null;
             /** Format: double */
@@ -8931,7 +8951,7 @@ export interface components {
         };
         FoodItemView: {
             alcoholStd?: number | null;
-            aliases?: string[];
+            aliases: string[];
             /** @enum {string} */
             basis?: "PER_100G" | "PER_100ML" | "PER_PIECE" | "PER_SERVING";
             carbsG?: number | null;
@@ -8950,7 +8970,7 @@ export interface components {
             servingNote?: string | null;
             sugarG?: number | null;
             /** Format: int32 */
-            useCount?: number;
+            useCount: number;
         };
         FoodOnDay: {
             /** Format: uuid */
@@ -8963,35 +8983,35 @@ export interface components {
             unit?: string | null;
         };
         FoodSavedFromEntry: {
-            created?: boolean;
+            created: boolean;
             food?: components["schemas"]["FoodItemView"];
             /** Format: int32 */
-            linked?: number;
+            linked: number;
         };
         FoodSuggestion: {
             description?: string;
             example?: components["schemas"]["EntryInput"];
             food?: components["schemas"]["FoodItemInput"];
             /** Format: int32 */
-            times?: number;
+            times: number;
         };
         FoodsOnDayResponse: {
             /** Format: date */
             date?: string;
-            foods?: components["schemas"]["FoodOnDay"][];
+            foods: components["schemas"]["FoodOnDay"][];
         };
         FoodsResponse: {
-            foods?: components["schemas"]["FoodItemView"][];
+            foods: components["schemas"]["FoodItemView"][];
         };
         GapsResponse: {
-            days?: string[];
+            days: string[];
             /** Format: int32 */
-            windowDays?: number;
+            windowDays: number;
         };
         GoalChangesResponse: {
-            checked?: boolean;
+            checked: boolean;
             /** Format: int32 */
-            waiting?: number;
+            waiting: number;
         };
         GoalLifecycleRequest: {
             /** @enum {string} */
@@ -9006,32 +9026,32 @@ export interface components {
             daysEarly?: number | null;
             /** Format: date */
             due?: string;
-            last?: boolean;
+            last: boolean;
             /** Format: int32 */
-            number?: number;
+            number: number;
             /** Format: date */
             reachedOn?: string | null;
             /** @enum {string} */
             state?: "REACHED" | "PASSED" | "NEXT" | "AHEAD";
             /** Format: double */
-            value?: number;
+            value: number;
         };
         GoalMilestones: {
             /** Format: int32 */
-            count?: number;
-            items?: components["schemas"]["GoalMilestone"][];
+            count: number;
+            items: components["schemas"]["GoalMilestone"][];
             /** Format: int32 */
             next?: number | null;
             /** Format: double */
             nextNeededPerWeek?: number | null;
             /** Format: double */
-            nextProgress?: number;
+            nextProgress: number;
             /** Format: double */
-            plannedFrom?: number;
+            plannedFrom: number;
             /** Format: date */
             plannedOn?: string;
             /** Format: int32 */
-            reached?: number;
+            reached: number;
             /** Format: double */
             toGo?: number | null;
         };
@@ -9039,7 +9059,7 @@ export interface components {
             /** Format: date */
             date?: string;
             goal?: components["schemas"]["GoalProgress"];
-            moving?: components["schemas"]["MovingFigure"][];
+            moving: components["schemas"]["MovingFigure"][];
         };
         GoalPart: {
             /** Format: double */
@@ -9047,11 +9067,11 @@ export interface components {
             metric?: string;
             name?: string;
             /** Format: double */
-            progress?: number;
+            progress: number;
             /** @enum {string} */
             status?: "DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED";
             /** Format: double */
-            target?: number;
+            target: number;
             /** Format: double */
             value?: number | null;
         };
@@ -9061,10 +9081,10 @@ export interface components {
             showOnToday?: boolean;
         };
         GoalProgress: {
-            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME")[];
+            actions: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME")[];
             /** @enum {string} */
             cadence?: "DAILY" | "WEEKLY" | "MONTHLY" | "BY_DATE" | "ONGOING";
-            canBreakDown?: boolean;
+            canBreakDown: boolean;
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
             coveredBy?: string | null;
@@ -9072,7 +9092,7 @@ export interface components {
             due?: string | null;
             /** Format: double */
             expected?: number | null;
-            history?: ("DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED")[];
+            history: ("DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED")[];
             /** Format: uuid */
             id?: string;
             /** Format: date */
@@ -9084,8 +9104,10 @@ export interface components {
             name?: string;
             /** Format: double */
             neededPerWeek?: number | null;
-            onDeficit?: boolean;
-            parts?: components["schemas"]["GoalPart"][];
+            onDeficit: boolean;
+            /** Format: double */
+            paceShare?: number | null;
+            parts: components["schemas"]["GoalPart"][];
             /** Format: date */
             pausedOn?: string | null;
             /** Format: date */
@@ -9093,14 +9115,15 @@ export interface components {
             /** Format: date */
             periodTo?: string;
             /** Format: double */
-            progress?: number;
+            progress: number;
             /** Format: double */
             recentChange?: number | null;
             /** Format: uuid */
             sectionId?: string;
             /** Format: double */
-            severity?: number;
-            showOnToday?: boolean;
+            severity: number;
+            showOnToday: boolean;
+            showsCount?: boolean;
             source?: components["schemas"]["GoalSource"];
             /** Format: double */
             start?: number | null;
@@ -9109,7 +9132,7 @@ export interface components {
             /** @enum {string} */
             status?: "DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED";
             /** Format: int32 */
-            streak?: number;
+            streak: number;
             summary?: string;
             target?: number;
             targetHigh?: number | null;
@@ -9128,14 +9151,14 @@ export interface components {
         GoalsResponse: {
             /** Format: date */
             date?: string;
-            goals?: components["schemas"]["GoalProgress"][];
+            goals: components["schemas"]["GoalProgress"][];
             line?: components["schemas"]["TodayLine"];
         };
         GoogleLinkRequest: {
             idToken: string;
         };
         GoogleLinkStatus: {
-            linked?: boolean;
+            linked: boolean;
         };
         GoogleSignInRequest: {
             idToken: string;
@@ -9155,12 +9178,12 @@ export interface components {
             status?: "DONE" | "LIVE" | "NOT_DONE";
             volume?: number | null;
             /** Format: int32 */
-            week?: number;
+            week: number;
             /** Format: uuid */
             workoutId?: string | null;
         };
         GridExercise: {
-            cells?: components["schemas"]["GridExerciseCell"][];
+            cells: components["schemas"]["GridExerciseCell"][];
             /** Format: uuid */
             exerciseId?: string;
             name?: string;
@@ -9169,13 +9192,13 @@ export interface components {
             /** Format: double */
             percentChange?: number | null;
             previousVolume?: number | null;
-            sets?: components["schemas"]["GridSet"][];
+            sets: components["schemas"]["GridSet"][];
             volume?: number | null;
             /** Format: int32 */
-            week?: number;
+            week: number;
         };
         GridSession: {
-            exercises?: string[];
+            exercises: string[];
             name?: string;
         };
         GridSet: {
@@ -9186,19 +9209,19 @@ export interface components {
             kind?: "WARMUP" | "WORKING" | "DROP";
             loadEntered?: number;
             /** Format: int32 */
-            reps?: number;
+            reps: number;
         };
         GridWeek: {
             /** Format: double */
             percentChange?: number | null;
             previousVolume?: number | null;
             /** Format: int32 */
-            sessionsDone?: number;
+            sessionsDone: number;
             /** Format: int32 */
-            sessionsPlanned?: number;
+            sessionsPlanned: number;
             volume?: number;
             /** Format: int32 */
-            week?: number;
+            week: number;
         };
         GymGridRequest: {
             sheet: string;
@@ -9233,7 +9256,7 @@ export interface components {
             /** Format: int32 */
             restingBpm?: number | null;
             /** Format: int32 */
-            samples?: number;
+            samples: number;
         };
         HideComingUpRequest: {
             hidden?: boolean;
@@ -9247,8 +9270,8 @@ export interface components {
         HistoryDay: {
             /** Format: date */
             date?: string;
-            flagged?: boolean;
-            logged?: boolean;
+            flagged: boolean;
+            logged: boolean;
             /** Format: double */
             value?: number | null;
         };
@@ -9268,7 +9291,7 @@ export interface components {
             /** @enum {string} */
             outcome?: "ADDED" | "ALREADY_THERE";
             /** Format: int32 */
-            sessions?: number;
+            sessions: number;
         };
         HistoryImportExercise: {
             aliases?: string[];
@@ -9305,18 +9328,18 @@ export interface components {
             to: string;
         };
         HistoryImportResult: {
-            blocks?: components["schemas"]["HistoryImportBlockResult"][];
+            blocks: components["schemas"]["HistoryImportBlockResult"][];
             /** Format: int32 */
-            burnsPending?: number;
-            countedAsEntered?: string[];
-            dryRun?: boolean;
-            exercises?: components["schemas"]["HistoryImportExerciseResult"][];
+            burnsPending: number;
+            countedAsEntered: string[];
+            dryRun: boolean;
+            exercises: components["schemas"]["HistoryImportExerciseResult"][];
             /** Format: int32 */
-            lengthened?: number;
+            lengthened: number;
             /** Format: int32 */
-            sessionsAdded?: number;
+            sessionsAdded: number;
             /** Format: int32 */
-            setsAdded?: number;
+            setsAdded: number;
         };
         HistoryImportSet: {
             load: number;
@@ -9355,7 +9378,7 @@ export interface components {
             sets: components["schemas"]["HistoryImportSet"][];
         };
         HistoryResponse: {
-            changesets?: components["schemas"]["ChangesetView"][];
+            changesets: components["schemas"]["ChangesetView"][];
         };
         HistorySet: {
             /** Format: int32 */
@@ -9376,7 +9399,7 @@ export interface components {
             reps?: number | null;
             rpe?: number | null;
             /** Format: int32 */
-            setNo?: number;
+            setNo: number;
             value?: number | null;
             /** Format: uuid */
             workoutExerciseId?: string;
@@ -9391,9 +9414,9 @@ export interface components {
             sessions: components["schemas"]["ImportSession"][];
         };
         ImportExercisesResponse: {
-            created?: components["schemas"]["ExerciseItem"][];
-            existing?: components["schemas"]["ExerciseItem"][];
-            proposedByCoach?: boolean;
+            created: components["schemas"]["ExerciseItem"][];
+            existing: components["schemas"]["ExerciseItem"][];
+            proposedByCoach: boolean;
         };
         ImportMapping: {
             activities?: components["schemas"]["ActivityColumn"][] | null;
@@ -9420,15 +9443,15 @@ export interface components {
             name: string;
         };
         ImportSheetRow: {
-            cells?: string[];
+            cells: string[];
             /** Format: int32 */
-            number?: number;
+            number: number;
             sourceRef?: string | null;
         };
         ImportSheetRows: {
-            headers?: string[];
-            more?: boolean;
-            rows?: components["schemas"]["ImportSheetRow"][];
+            headers: string[];
+            more: boolean;
+            rows: components["schemas"]["ImportSheetRow"][];
             sheet?: string;
         };
         ImportSummary: {
@@ -9452,7 +9475,7 @@ export interface components {
             error?: string | null;
             estimate?: components["schemas"]["Estimate"];
             fileName?: string;
-            headers?: string[];
+            headers: string[];
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
@@ -9462,25 +9485,25 @@ export interface components {
             mappingSource?: "DETECTED" | "AI" | "USER" | null;
             /** @enum {string|null} */
             mode?: "DAILY_TOTALS" | "ITEMISED" | null;
-            notes?: string[];
-            preview?: string[][];
+            notes: string[];
+            preview: string[][];
             progress?: components["schemas"]["Progress"];
             /** Format: int32 */
-            rows?: number;
+            rows: number;
             sheet?: string | null;
-            sheets?: components["schemas"]["SheetView"][];
+            sheets: components["schemas"]["SheetView"][];
             /** @enum {string} */
             status?: "NEEDS_MAPPING" | "MAPPED" | "QUEUED" | "RUNNING" | "READY" | "FAILED";
             /** Format: date-time */
             updatedAt?: string;
         };
         ImportsResponse: {
-            imports?: components["schemas"]["ImportSummary"][];
+            imports: components["schemas"]["ImportSummary"][];
         };
         InputDay: {
             /** Format: double */
             active?: number | null;
-            counted?: boolean;
+            counted: boolean;
             /** Format: date */
             date?: string;
             /** Format: double */
@@ -9495,17 +9518,17 @@ export interface components {
             /** Format: double */
             weighIn?: number | null;
             /** Format: double */
-            weight?: number;
+            weight: number;
         };
         InterviewDraft: {
             bodyMd?: string;
             covered?: string;
             missing?: string;
-            targets?: components["schemas"]["DraftTarget"][];
+            targets: components["schemas"]["DraftTarget"][];
         };
         InterviewSummary: {
             /** Format: int32 */
-            answered?: number;
+            answered: number;
             focusItemKey?: string | null;
             /** Format: uuid */
             id?: string;
@@ -9518,28 +9541,28 @@ export interface components {
             updatedAt?: string;
         };
         InterviewView: {
-            canGoBack?: boolean;
+            canGoBack: boolean;
             coverage?: components["schemas"]["SectionCoverage"];
             draft?: components["schemas"]["InterviewDraft"];
             focusItemKey?: string | null;
             /** Format: int32 */
-            followUpBudget?: number;
+            followUpBudget: number;
             /** Format: uuid */
             id?: string;
             message?: string;
             question?: components["schemas"]["QuestionView"];
-            readyToDraft?: boolean;
+            readyToDraft: boolean;
             /** Format: uuid */
             sectionId?: string;
             sectionTitle?: string;
             /** @enum {string} */
             status?: "ACTIVE" | "PAUSED" | "REVIEW" | "FINISHED" | "ABANDONED";
-            turns?: components["schemas"]["TurnView"][];
+            turns: components["schemas"]["TurnView"][];
             /** Format: date-time */
             updatedAt?: string;
         };
         InterviewsResponse: {
-            interviews?: components["schemas"]["InterviewSummary"][];
+            interviews: components["schemas"]["InterviewSummary"][];
         };
         JsonNode: unknown;
         /** @description The code to type on a device that's unlocked */
@@ -9578,14 +9601,14 @@ export interface components {
         };
         /** @description The account's key: its custody and copies */
         KeyStatusResponse: {
-            copies?: components["schemas"]["KeyCopyView"][];
+            copies: components["schemas"]["KeyCopyView"][];
             /**
              * @description Who can unlock the account's data (FR-KEY-02)
              * @enum {string}
              */
             custody?: "STANDARD" | "PRIVATE";
             /** @description Whether Private can be chosen yet (FR-KEY-14) */
-            privateOffered?: boolean;
+            privateOffered: boolean;
         };
         LastSet: {
             /** Format: int32 */
@@ -9603,7 +9626,7 @@ export interface components {
             /** Format: int32 */
             reps?: number | null;
             /** Format: int32 */
-            setNo?: number;
+            setNo: number;
             value?: number | null;
         };
         LegalContactResponse: {
@@ -9681,12 +9704,12 @@ export interface components {
         };
         ManagerProfileResponse: {
             displayName?: string;
-            managerOnly?: boolean;
-            termsAccepted?: boolean;
+            managerOnly: boolean;
+            termsAccepted: boolean;
             /** Format: int32 */
-            termsVersion?: number;
+            termsVersion: number;
             title?: string;
-            titleSuggestions?: string[];
+            titleSuggestions: string[];
         };
         ManagerProfileUpdate: {
             displayName: string;
@@ -9716,11 +9739,11 @@ export interface components {
             unit?: string | null;
         };
         MealSuggestion: {
-            descriptions?: string[];
+            descriptions: string[];
             /** @enum {string|null} */
             mealSlot?: "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK" | "DRINK" | null;
             /** Format: int32 */
-            times?: number;
+            times: number;
         };
         MealTemplateInput: {
             items: components["schemas"]["MealItem"][];
@@ -9731,7 +9754,7 @@ export interface components {
         MealTemplateView: {
             /** Format: uuid */
             id?: string;
-            items?: components["schemas"]["MealItem"][];
+            items: components["schemas"]["MealItem"][];
             kcal?: number;
             /** Format: date-time */
             lastUsedAt?: string | null;
@@ -9739,10 +9762,10 @@ export interface components {
             mealSlot?: "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK" | "DRINK" | null;
             name?: string;
             /** Format: int32 */
-            useCount?: number;
+            useCount: number;
         };
         MealsResponse: {
-            meals?: components["schemas"]["MealTemplateView"][];
+            meals: components["schemas"]["MealTemplateView"][];
         };
         MeasureView: {
             /** Format: date */
@@ -9797,32 +9820,32 @@ export interface components {
             version: string;
         };
         MeasurementTypeView: {
-            accepts?: string[];
-            aliases?: string[];
+            accepts: string[];
+            aliases: string[];
             /** Format: date-time */
             archivedAt?: string | null;
             definition?: components["schemas"]["MeasurementDefinition"];
-            definitionConfirmed?: boolean;
+            definitionConfirmed: boolean;
             /** Format: int32 */
-            definitionVersion?: number;
+            definitionVersion: number;
             /** Format: uuid */
             id?: string;
             key?: string;
             label?: string;
             /** @description What a seeded type is for, such as which estimate uses it */
             purpose?: string | null;
-            seeded?: boolean;
-            sensitive?: boolean;
+            seeded: boolean;
+            sensitive: boolean;
             unit?: string;
             /** @enum {string} */
             valueKind?: "NUMBER" | "PAIR" | "TEXT";
         };
         MeasurementTypesResponse: {
-            types?: components["schemas"]["MeasurementTypeView"][];
+            types: components["schemas"]["MeasurementTypeView"][];
         };
         MeasurementView: {
             /** Format: int32 */
-            definitionVersion?: number;
+            definitionVersion: number;
             entered?: number | null;
             enteredUnit?: string | null;
             label?: string;
@@ -9849,23 +9872,23 @@ export interface components {
         };
         MetricDays: {
             /** Format: int32 */
-            days?: number;
+            days: number;
             metric?: string;
         };
         MetricNormal: {
             /** Format: int32 */
-            days?: number;
+            days: number;
             /** Format: double */
-            high?: number;
+            high: number;
             /** Format: double */
-            highest?: number;
+            highest: number;
             label?: string;
             /** Format: double */
-            low?: number;
+            low: number;
             /** Format: double */
-            lowest?: number;
+            lowest: number;
             /** Format: double */
-            median?: number;
+            median: number;
             metric?: string;
             unit?: string | null;
             /** Format: double */
@@ -9874,16 +9897,16 @@ export interface components {
         MetricNormals: {
             /** Format: date */
             date?: string;
-            normals?: components["schemas"]["MetricNormal"][];
+            normals: components["schemas"]["MetricNormal"][];
         };
         MetricStateView: {
             about?: string | null;
             /** @enum {string|null} */
             cause?: "NEVER" | "SWITCHED_OFF" | "STOPPED" | "PHONE_NOT_SYNCED" | "READ_FAILED" | "NOT_ALLOWED" | "NOT_LOGGED" | "GONE" | "NOT_IN_USE" | "INPUTS" | "IGNORED" | null;
-            from?: string[];
+            from: string[];
             /** Format: date */
             hiddenOn?: string | null;
-            inputs?: string[];
+            inputs: string[];
             /** Format: int32 */
             key?: number | null;
             label?: string;
@@ -9893,27 +9916,27 @@ export interface components {
             lastOn?: string | null;
             /** Format: date */
             lateOn?: string | null;
-            logged?: boolean;
+            logged: boolean;
             metric?: string;
-            notTracked?: boolean;
+            notTracked: boolean;
             /** Format: double */
             plausibleMax?: number | null;
             /** Format: double */
             plausibleMin?: number | null;
             /** @enum {string} */
             state?: "COMING_IN" | "LATE" | "NO_SOURCE" | "IGNORED";
-            types?: components["schemas"]["FeedingType"][];
+            types: components["schemas"]["FeedingType"][];
         };
         MetricStates: {
             hub?: components["schemas"]["SyncHub"];
             /** Format: date-time */
             lastSyncedAt?: string | null;
-            states?: components["schemas"]["MetricStateView"][];
+            states: components["schemas"]["MetricStateView"][];
             /** Format: date */
             today?: string;
         };
         MetricsWithData: {
-            metrics?: components["schemas"]["MetricDays"][];
+            metrics: components["schemas"]["MetricDays"][];
             window?: components["schemas"]["WindowView"];
         };
         MilestoneInput: {
@@ -9924,17 +9947,17 @@ export interface components {
         MilestonePace: {
             /** Format: date */
             due?: string;
-            own?: boolean;
+            own: boolean;
             /** Format: double */
-            perWeek?: number;
+            perWeek: number;
         };
         MilestonePlan: {
             /** Format: date */
             due?: string | null;
             /** Format: int32 */
-            everyWeeks?: number;
-            milestones?: components["schemas"]["MilestoneInput"][];
-            paces?: components["schemas"]["MilestonePace"][];
+            everyWeeks: number;
+            milestones: components["schemas"]["MilestoneInput"][];
+            paces: components["schemas"]["MilestonePace"][];
             problem?: string | null;
             /** Format: double */
             start?: number | null;
@@ -9956,18 +9979,18 @@ export interface components {
         };
         Mix: {
             /** Format: double */
-            estimated?: number;
+            estimated: number;
             /** Format: double */
-            precise?: number;
+            precise: number;
             /** Format: double */
-            reconstructed?: number;
+            reconstructed: number;
         };
         MoneyAccountKindView: {
-            byHand?: boolean;
+            byHand: boolean;
             key?: string;
             name?: string;
-            owed?: boolean;
-            savings?: boolean;
+            owed: boolean;
+            savings: boolean;
         };
         MoneyAccountRequest: {
             archived?: boolean | null;
@@ -9982,15 +10005,15 @@ export interface components {
             openingOn?: string | null;
         };
         MoneyAccountView: {
-            archived?: boolean;
+            archived: boolean;
             /** Format: int64 */
             balanceCents?: number | null;
-            countsAsSavings?: boolean;
+            countsAsSavings: boolean;
             /** Format: date */
             coveredTo?: string | null;
             /** Format: uuid */
             id?: string;
-            keptByHand?: boolean;
+            keptByHand: boolean;
             kind?: string;
             last4?: string | null;
             name?: string;
@@ -10000,7 +10023,7 @@ export interface components {
             openingOn?: string | null;
         };
         MoneyAccountsResponse: {
-            accounts?: components["schemas"]["MoneyAccountView"][];
+            accounts: components["schemas"]["MoneyAccountView"][];
         };
         MoneyBalanceRequest: {
             /** Format: int64 */
@@ -10017,7 +10040,7 @@ export interface components {
         };
         MoneyBatchResponse: {
             /** Format: int32 */
-            changed?: number;
+            changed: number;
             /** Format: uuid */
             changesetId?: string | null;
         };
@@ -10041,25 +10064,25 @@ export interface components {
         MoneyBudgetView: {
             /** Format: uuid */
             id?: string;
-            limits?: components["schemas"]["MoneyBudgetLimitView"][];
+            limits: components["schemas"]["MoneyBudgetLimitView"][];
             metric?: string;
             /** Format: uuid */
             targetId?: string;
             /** Format: int64 */
-            totalCents?: number;
+            totalCents: number;
         };
         MoneyBudgetsResponse: {
-            budgets?: components["schemas"]["MoneyBudgetView"][];
+            budgets: components["schemas"]["MoneyBudgetView"][];
         };
         MoneyCategoriesResponse: {
-            categories?: components["schemas"]["MoneyCategoryView"][];
+            categories: components["schemas"]["MoneyCategoryView"][];
         };
         MoneyCategoryFigure: {
             /** Format: uuid */
             categoryId?: string;
             name?: string;
             /** Format: int64 */
-            spentCents?: number;
+            spentCents: number;
             /** Format: int64 */
             usualCents?: number | null;
         };
@@ -10074,7 +10097,7 @@ export interface components {
             position?: number | null;
         };
         MoneyCategoryView: {
-            archived?: boolean;
+            archived: boolean;
             icon?: string;
             /** Format: uuid */
             id?: string;
@@ -10083,7 +10106,7 @@ export interface components {
             /** Format: uuid */
             parentId?: string | null;
             /** Format: int32 */
-            position?: number;
+            position: number;
         };
         MoneyCsvMapping: {
             /** Format: int32 */
@@ -10108,12 +10131,12 @@ export interface components {
         };
         MoneyImportRowView: {
             /** Format: int64 */
-            amountCents?: number;
-            categoryConfirmed?: boolean;
+            amountCents: number;
+            categoryConfirmed: boolean;
             /** Format: uuid */
             categoryId?: string | null;
             description?: string | null;
-            duplicate?: boolean;
+            duplicate: boolean;
             /** Format: date */
             occurredOn?: string;
         };
@@ -10123,45 +10146,45 @@ export interface components {
             accountMatchedBy?: string | null;
             /** Format: uuid */
             changesetId?: string | null;
-            dateFormats?: string[];
+            dateFormats: string[];
             /** Format: int32 */
-            duplicates?: number;
+            duplicates: number;
             fileName?: string | null;
             format?: string;
             /** Format: date */
             from?: string | null;
-            headers?: string[];
+            headers: string[];
             /** Format: uuid */
             id?: string;
             /** Format: int64 */
-            inCents?: number;
+            inCents: number;
             mapping?: components["schemas"]["MoneyCsvMapping"];
-            mappingSaved?: boolean;
+            mappingSaved: boolean;
             /** Format: int32 */
-            newRecords?: number;
-            notes?: string[];
+            newRecords: number;
+            notes: string[];
             /** Format: int64 */
-            outCents?: number;
+            outCents: number;
             /** Format: int32 */
-            placedByRules?: number;
+            placedByRules: number;
             /** Format: int32 */
-            records?: number;
-            rows?: components["schemas"]["MoneyImportRowView"][];
-            sample?: string[][];
+            records: number;
+            rows: components["schemas"]["MoneyImportRowView"][];
+            sample: string[][];
             /** Format: int64 */
             statementBalanceCents?: number | null;
             /** Format: date */
             statementBalanceOn?: string | null;
             status?: string;
             /** Format: int32 */
-            suggested?: number;
+            suggested: number;
             /** Format: date */
             to?: string | null;
             /** Format: int32 */
-            unreadable?: number;
+            unreadable: number;
         };
         MoneyImportsResponse: {
-            imports?: components["schemas"]["MoneyImportView"][];
+            imports: components["schemas"]["MoneyImportView"][];
         };
         MoneyRuleOrderRequest: {
             ids: string[];
@@ -10180,7 +10203,7 @@ export interface components {
         };
         MoneyRuleResult: {
             /** Format: int32 */
-            applied?: number;
+            applied: number;
             /** Format: uuid */
             changesetId?: string | null;
             rule?: components["schemas"]["MoneyRuleView"];
@@ -10198,10 +10221,10 @@ export interface components {
             /** Format: int64 */
             minCents?: number | null;
             /** Format: int32 */
-            position?: number;
+            position: number;
         };
         MoneyRulesResponse: {
-            rules?: components["schemas"]["MoneyRuleView"][];
+            rules: components["schemas"]["MoneyRuleView"][];
         };
         MoneySettingsRequest: {
             coachCanSee?: boolean | null;
@@ -10211,37 +10234,37 @@ export interface components {
             monthStartDay?: number | null;
         };
         MoneySettingsView: {
-            accountKinds?: components["schemas"]["MoneyAccountKindView"][];
-            coachCanSee?: boolean;
-            enabled?: boolean;
+            accountKinds: components["schemas"]["MoneyAccountKindView"][];
+            coachCanSee: boolean;
+            enabled: boolean;
             homeCurrency?: string;
             /** Format: int32 */
-            monthStartDay?: number;
+            monthStartDay: number;
         };
         MoneySuggestionsResponse: {
             /** Format: int32 */
-            placed?: number;
+            placed: number;
         };
         MoneySummaryResponse: {
-            accounts?: components["schemas"]["MoneyAccountView"][];
-            byCategory?: components["schemas"]["MoneyCategoryFigure"][];
+            accounts: components["schemas"]["MoneyAccountView"][];
+            byCategory: components["schemas"]["MoneyCategoryFigure"][];
             /** Format: date */
             from?: string;
             /** Format: int64 */
-            inCents?: number;
+            inCents: number;
             /** Format: date */
             judgedTo?: string | null;
-            missing?: string[];
+            missing: string[];
             /** Format: int64 */
-            savedCents?: number;
+            savedCents: number;
             /** Format: int64 */
-            spentCents?: number;
+            spentCents: number;
             /** Format: date */
             to?: string;
             /** Format: int32 */
-            toReview?: number;
+            toReview: number;
             /** Format: int64 */
-            uncategorisedCents?: number;
+            uncategorisedCents: number;
         };
         MoneyTransactionRequest: {
             /** Format: uuid */
@@ -10261,8 +10284,8 @@ export interface components {
             /** Format: uuid */
             accountId?: string;
             /** Format: int64 */
-            amountCents?: number;
-            categoryConfirmed?: boolean;
+            amountCents: number;
+            categoryConfirmed: boolean;
             /** Format: uuid */
             categoryId?: string | null;
             /** Format: uuid */
@@ -10273,25 +10296,25 @@ export interface components {
             note?: string | null;
             /** Format: date */
             occurredOn?: string;
-            pending?: boolean;
+            pending: boolean;
             source?: string;
-            transfer?: boolean;
+            transfer: boolean;
         };
         MoneyTransactionsResponse: {
-            transactions?: components["schemas"]["MoneyTransactionView"][];
+            transactions: components["schemas"]["MoneyTransactionView"][];
         };
         MovingFigure: {
-            helpsUp?: boolean;
+            helpsUp: boolean;
             label?: string;
             metric?: string;
-            ownGoal?: boolean;
+            ownGoal: boolean;
             /** Format: double */
-            recent?: number;
+            recent: number;
             /** Format: double */
-            size?: number;
+            size: number;
             unit?: string;
             /** Format: double */
-            usual?: number;
+            usual: number;
             /** @enum {string} */
             verdict?: "HELPING" | "USUAL" | "WATCH";
         };
@@ -10302,29 +10325,29 @@ export interface components {
             role: "PRIMARY" | "SECONDARY";
         };
         MuscleGroupItem: {
-            custom?: boolean;
+            custom: boolean;
             /** Format: uuid */
             id?: string;
             key?: string;
-            muscles?: components["schemas"]["MuscleItem"][];
+            muscles: components["schemas"]["MuscleItem"][];
             name?: string;
         };
         MuscleGroupsResponse: {
-            groups?: components["schemas"]["MuscleGroupItem"][];
+            groups: components["schemas"]["MuscleGroupItem"][];
         };
         MuscleItem: {
-            custom?: boolean;
+            custom: boolean;
             /** Format: uuid */
             id?: string;
             key?: string;
             name?: string;
         };
         MuscleReport: {
-            bodyMap?: components["schemas"]["BodyMapShade"][];
+            bodyMap: components["schemas"]["BodyMapShade"][];
             by?: string;
-            rows?: components["schemas"]["MuscleRow"][];
+            rows: components["schemas"]["MuscleRow"][];
             secondaryWeight?: number;
-            weeks?: string[];
+            weeks: string[];
         };
         MuscleRow: {
             averageWeeklySets?: number;
@@ -10332,25 +10355,25 @@ export interface components {
             groupKey?: string;
             key?: string;
             name?: string;
-            sets?: number[];
-            volume?: number[];
+            sets: number[];
+            volume: number[];
         };
         NextSession: {
             /** Format: uuid */
             activeWorkoutId?: string | null;
-            blockComplete?: boolean;
+            blockComplete: boolean;
             /** Format: uuid */
             blockId?: string | null;
             blockName?: string | null;
             /** Format: int32 */
-            exercises?: number;
+            exercises: number;
             name?: string | null;
             /** Format: uuid */
             previousSessionId?: string | null;
             /** Format: uuid */
             sessionTemplateId?: string | null;
             /** Format: int32 */
-            sets?: number;
+            sets: number;
             volumeToBeat?: number | null;
             /** Format: int32 */
             weekNo?: number | null;
@@ -10414,7 +10437,7 @@ export interface components {
             value?: number | null;
         };
         OverridesResponse: {
-            overrides?: components["schemas"]["OverrideView"][];
+            overrides: components["schemas"]["OverrideView"][];
         };
         OwnAiChecks: {
             everyday?: components["schemas"]["OwnAiModelAbilities"];
@@ -10483,12 +10506,12 @@ export interface components {
         };
         OwnAiSpend: {
             /** Format: int64 */
-            calls?: number;
+            calls: number;
             /** Format: int64 */
-            inputTokens?: number;
+            inputTokens: number;
             model?: string;
             /** Format: int64 */
-            outputTokens?: number;
+            outputTokens: number;
             provider?: string;
             providerLabel?: string;
         };
@@ -10513,21 +10536,21 @@ export interface components {
             retiredOn?: string;
         };
         PastGoalsResponse: {
-            goals?: components["schemas"]["PastGoal"][];
+            goals: components["schemas"]["PastGoal"][];
         };
         PeopleAsk: {
             key?: string;
             name?: string;
         };
         PeopleAskOptions: {
-            categories?: components["schemas"]["PeopleAsk"][];
+            categories: components["schemas"]["PeopleAsk"][];
         };
         PeopleCode: {
-            body?: boolean;
-            categories?: components["schemas"]["PeopleAsk"][];
+            body: boolean;
+            categories: components["schemas"]["PeopleAsk"][];
             code?: string;
             /** Format: int64 */
-            joined?: number;
+            joined: number;
         };
         PeopleCodeRequest: {
             body?: boolean;
@@ -10536,8 +10559,8 @@ export interface components {
         PeopleResponse: {
             code?: components["schemas"]["PeopleCode"];
             /** Format: int64 */
-            joined?: number;
-            people?: components["schemas"]["PersonSummary"][];
+            joined: number;
+            people: components["schemas"]["PersonSummary"][];
         };
         PersonBestSet: {
             /** Format: date */
@@ -10549,7 +10572,7 @@ export interface components {
             loadCounted?: number | null;
             loadEntered?: number;
             /** Format: int32 */
-            reps?: number;
+            reps: number;
             /** Format: uuid */
             sessionId?: string | null;
         };
@@ -10558,38 +10581,38 @@ export interface components {
             blockId?: string;
             name?: string;
             /** Format: int32 */
-            sessionsDone?: number;
+            sessionsDone: number;
             /** Format: int32 */
-            sessionsPlanned?: number;
+            sessionsPlanned: number;
             /** Format: int32 */
-            week?: number;
+            week: number;
             /** Format: int32 */
-            weeks?: number;
+            weeks: number;
         };
         PersonBody: {
             /** Format: int32 */
-            days?: number;
-            measurements?: components["schemas"]["PersonTrend"][];
+            days: number;
+            measurements: components["schemas"]["PersonTrend"][];
             weight?: components["schemas"]["PersonTrend"];
         };
         PersonExercise: {
-            bestSets?: components["schemas"]["PersonBestSet"][];
-            bodyweightLeftOut?: boolean;
+            bestSets: components["schemas"]["PersonBestSet"][];
+            bodyweightLeftOut: boolean;
             /** Format: uuid */
             exerciseId?: string;
-            history?: components["schemas"]["PersonExerciseSession"][];
-            measures?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
+            history: components["schemas"]["PersonExerciseSession"][];
+            measures: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
             name?: string;
             records?: components["schemas"]["PersonExerciseRecords"];
             /** Format: int32 */
-            stallWeeks?: number;
+            stallWeeks: number;
             /** @enum {string} */
             weightRule?: "AS_SHOWN" | "DUMBBELL_PAIR" | "EACH_SIDE" | "BODYWEIGHT_MINUS" | "BODYWEIGHT_PLUS" | "BASE_PLUS";
             /** @enum {string} */
             weightUnit?: "KG" | "LB";
         };
         PersonExerciseItem: {
-            bodyweightLeftOut?: boolean;
+            bodyweightLeftOut: boolean;
             /** Format: uuid */
             exerciseId?: string;
             /** Format: date */
@@ -10600,9 +10623,9 @@ export interface components {
             lastDone?: string;
             name?: string;
             /** Format: int32 */
-            sessions?: number;
+            sessions: number;
             /** Format: int32 */
-            sets?: number;
+            sets: number;
             /** @enum {string} */
             weightUnit?: "KG" | "LB";
         };
@@ -10616,7 +10639,7 @@ export interface components {
             bestVolumeSessionId?: string | null;
             heaviestLoad?: number | null;
             heaviestSet?: components["schemas"]["PersonBestSet"];
-            mostRepsAtLoad?: components["schemas"]["PersonRepsAtLoad"][];
+            mostRepsAtLoad: components["schemas"]["PersonRepsAtLoad"][];
         };
         PersonExerciseSession: {
             bestE1rm?: number | null;
@@ -10625,14 +10648,14 @@ export interface components {
             /** Format: uuid */
             sessionId?: string;
             sessionName?: string;
-            sets?: components["schemas"]["PersonSet"][];
+            sets: components["schemas"]["PersonSet"][];
             topLoad?: number | null;
             volume?: number | null;
             /** Format: int32 */
             weekNo?: number | null;
         };
         PersonExercises: {
-            exercises?: components["schemas"]["PersonExerciseItem"][];
+            exercises: components["schemas"]["PersonExerciseItem"][];
         };
         PersonGoal: {
             /** @enum {string} */
@@ -10643,7 +10666,7 @@ export interface components {
             due?: string | null;
             /** Format: double */
             expected?: number | null;
-            history?: ("DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED")[];
+            history: ("DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED")[];
             /** Format: uuid */
             id?: string;
             metric?: string;
@@ -10656,9 +10679,9 @@ export interface components {
             /** Format: date */
             periodTo?: string;
             /** Format: double */
-            progress?: number;
+            progress: number;
             /** Format: double */
-            severity?: number;
+            severity: number;
             /** Format: double */
             start?: number | null;
             /** Format: date */
@@ -10672,11 +10695,11 @@ export interface components {
             value?: number | null;
         };
         PersonHeader: {
-            body?: boolean;
+            body: boolean;
             name?: string;
             /** Format: uuid */
             shareId?: string;
-            shares?: string[];
+            shares: string[];
             /** Format: date-time */
             since?: string;
         };
@@ -10699,42 +10722,42 @@ export interface components {
         PersonMilestone: {
             /** Format: date */
             due?: string;
-            last?: boolean;
+            last: boolean;
             /** Format: int32 */
-            number?: number;
+            number: number;
             /** Format: date */
             reachedOn?: string | null;
             /** @enum {string} */
             state?: "REACHED" | "PASSED" | "NEXT" | "AHEAD";
             /** Format: double */
-            value?: number;
+            value: number;
         };
         PersonMilestones: {
             /** Format: int32 */
-            count?: number;
-            items?: components["schemas"]["PersonMilestone"][];
+            count: number;
+            items: components["schemas"]["PersonMilestone"][];
             /** Format: int32 */
             next?: number | null;
             /** Format: double */
-            nextProgress?: number;
+            nextProgress: number;
             /** Format: int32 */
-            reached?: number;
+            reached: number;
             /** Format: double */
             toGo?: number | null;
         };
         PersonOverview: {
             block?: components["schemas"]["PersonBlock"];
-            goals?: components["schemas"]["PersonGoal"][];
+            goals: components["schemas"]["PersonGoal"][];
             person?: components["schemas"]["PersonHeader"];
-            records?: components["schemas"]["PersonRecord"][];
-            thisWeek?: components["schemas"]["PersonSessionItem"][];
+            records: components["schemas"]["PersonRecord"][];
+            thisWeek: components["schemas"]["PersonSessionItem"][];
             /** Format: date */
             today?: string;
             /** Format: date */
             weekStart?: string;
             /** Format: int32 */
             weeklyTarget?: number | null;
-            weeks?: components["schemas"]["PersonWeekCount"][];
+            weeks: components["schemas"]["PersonWeekCount"][];
             /** @enum {string} */
             weightUnit?: "KG" | "LB";
         };
@@ -10742,16 +10765,16 @@ export interface components {
             /** Format: uuid */
             blockId?: string;
             blockVolume?: number;
-            bodyweightLeftOut?: boolean;
+            bodyweightLeftOut: boolean;
             name?: string;
-            sessions?: components["schemas"]["PersonPlanSession"][];
+            sessions: components["schemas"]["PersonPlanSession"][];
             /** Format: int32 */
-            sessionsDone?: number;
+            sessionsDone: number;
             /** Format: int32 */
-            sessionsPlanned?: number;
-            weekTotals?: components["schemas"]["PersonPlanWeek"][];
+            sessionsPlanned: number;
+            weekTotals: components["schemas"]["PersonPlanWeek"][];
             /** Format: int32 */
-            weeks?: number;
+            weeks: number;
             /** @enum {string} */
             weightUnit?: "KG" | "LB";
         };
@@ -10767,11 +10790,11 @@ export interface components {
             status?: "DONE" | "LIVE" | "NOT_DONE";
             volume?: number | null;
             /** Format: int32 */
-            week?: number;
+            week: number;
         };
         PersonPlanExercise: {
-            bodyweightLeftOut?: boolean;
-            cells?: components["schemas"]["PersonPlanExerciseCell"][];
+            bodyweightLeftOut: boolean;
+            cells: components["schemas"]["PersonPlanExerciseCell"][];
             /** Format: uuid */
             exerciseId?: string;
             name?: string;
@@ -10780,14 +10803,14 @@ export interface components {
             /** Format: double */
             percentChange?: number | null;
             previousVolume?: number | null;
-            sets?: components["schemas"]["PersonPlanSet"][];
+            sets: components["schemas"]["PersonPlanSet"][];
             volume?: number | null;
             /** Format: int32 */
-            week?: number;
+            week: number;
         };
         PersonPlanSession: {
-            cells?: components["schemas"]["PersonPlanCell"][];
-            exercises?: components["schemas"]["PersonPlanExercise"][];
+            cells: components["schemas"]["PersonPlanCell"][];
+            exercises: components["schemas"]["PersonPlanExercise"][];
             name?: string;
             /** Format: uuid */
             sessionTemplateId?: string;
@@ -10800,19 +10823,19 @@ export interface components {
             kind?: "WARMUP" | "WORKING" | "DROP";
             loadEntered?: number;
             /** Format: int32 */
-            reps?: number;
+            reps: number;
         };
         PersonPlanWeek: {
             /** Format: double */
             percentChange?: number | null;
             previousVolume?: number | null;
             /** Format: int32 */
-            sessionsDone?: number;
+            sessionsDone: number;
             /** Format: int32 */
-            sessionsPlanned?: number;
+            sessionsPlanned: number;
             volume?: number;
             /** Format: int32 */
-            week?: number;
+            week: number;
         };
         PersonPoint: {
             /** Format: date */
@@ -10843,28 +10866,28 @@ export interface components {
             day?: string;
             load?: number;
             /** Format: int32 */
-            reps?: number;
+            reps: number;
             /** Format: uuid */
             sessionId?: string | null;
         };
         PersonSession: {
-            exercises?: components["schemas"]["PersonSessionExercise"][];
+            exercises: components["schemas"]["PersonSessionExercise"][];
             headline?: components["schemas"]["PersonHeadline"];
             /** Format: double */
             percentChange?: number | null;
-            records?: components["schemas"]["PersonRecord"][];
+            records: components["schemas"]["PersonRecord"][];
             session?: components["schemas"]["PersonSessionItem"];
             /** @enum {string} */
             weightUnit?: "KG" | "LB";
         };
         PersonSessionExercise: {
-            bodyweightLeftOut?: boolean;
+            bodyweightLeftOut: boolean;
             /** Format: uuid */
             exerciseId?: string;
-            measures?: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
+            measures: ("WEIGHT" | "REPS" | "TIME" | "DISTANCE" | "COUNT" | "NUMBER" | "DONE")[];
             name?: string;
             previousVolume?: number | null;
-            sets?: components["schemas"]["PersonSet"][];
+            sets: components["schemas"]["PersonSet"][];
             unit?: string | null;
             volume?: number | null;
             /** @enum {string} */
@@ -10873,7 +10896,7 @@ export interface components {
             weightUnit?: "KG" | "LB";
         };
         PersonSessionItem: {
-            bodyweightLeftOut?: boolean;
+            bodyweightLeftOut: boolean;
             /** Format: date */
             day?: string;
             /** Format: date-time */
@@ -10892,7 +10915,7 @@ export interface components {
         PersonSessions: {
             /** Format: date */
             from?: string;
-            sessions?: components["schemas"]["PersonSessionItem"][];
+            sessions: components["schemas"]["PersonSessionItem"][];
             /** Format: date */
             to?: string;
             /** @enum {string} */
@@ -10914,7 +10937,7 @@ export interface components {
             /** Format: int32 */
             reps?: number | null;
             /** Format: int32 */
-            setNo?: number;
+            setNo: number;
             value?: number | null;
         };
         PersonSummary: {
@@ -10925,15 +10948,15 @@ export interface components {
             /** Format: date-time */
             lastViewedAt?: string | null;
             name?: string;
-            newSinceLook?: boolean;
-            privateAccount?: boolean;
+            newSinceLook: boolean;
+            privateAccount: boolean;
             /** Format: int32 */
-            recordsThisWeek?: number;
+            recordsThisWeek: number;
             /** Format: int32 */
-            sessionsThisWeek?: number;
+            sessionsThisWeek: number;
             /** Format: uuid */
             shareId?: string;
-            shares?: string[];
+            shares: string[];
             /** Format: date-time */
             since?: string;
             /** Format: int32 */
@@ -10946,12 +10969,12 @@ export interface components {
             label?: string;
             /** Format: double */
             latest?: number | null;
-            series?: components["schemas"]["PersonPoint"][];
+            series: components["schemas"]["PersonPoint"][];
             unit?: string | null;
         };
         PersonWeekCount: {
             /** Format: int32 */
-            sessions?: number;
+            sessions: number;
             /** Format: date */
             weekStart?: string;
         };
@@ -10961,18 +10984,18 @@ export interface components {
         PlanRecord: {
             name?: string;
             plan?: components["schemas"]["ClinicianPlan"];
-            planned?: components["schemas"]["TemplateExerciseItem"][];
-            sessions?: components["schemas"]["WorkoutView"][];
+            planned: components["schemas"]["TemplateExerciseItem"][];
+            sessions: components["schemas"]["WorkoutView"][];
             /** Format: date */
             since?: string | null;
         };
         Point: {
             /** Format: date */
             date?: string;
-            partial?: boolean;
-            reconstructed?: boolean;
+            partial: boolean;
+            reconstructed: boolean;
             /** Format: double */
-            value?: number;
+            value: number;
         };
         PreviewMove: {
             key?: string;
@@ -11018,7 +11041,7 @@ export interface components {
             problems: components["schemas"]["ProblemReportItem"][];
         };
         Profile: {
-            active?: boolean;
+            active: boolean;
             /** Format: date-time */
             createdAt?: string | null;
             hash?: string;
@@ -11027,7 +11050,7 @@ export interface components {
             label?: string;
             /** Format: date-time */
             lastUsedAt?: string | null;
-            params?: {
+            params: {
                 [key: string]: unknown;
             };
         };
@@ -11049,7 +11072,7 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             /** @description A shared demo account of made-up data (FR-ACC-12) */
-            demo?: boolean;
+            demo: boolean;
             /** Format: date */
             dob?: string | null;
             email?: string;
@@ -11073,23 +11096,23 @@ export interface components {
         ProfilesResponse: {
             current?: components["schemas"]["Profile"];
             defaults?: components["schemas"]["Profile"];
-            history?: components["schemas"]["Profile"][];
-            settings?: components["schemas"]["SettingValue"][];
+            history: components["schemas"]["Profile"][];
+            settings: components["schemas"]["SettingValue"][];
         };
         Progress: {
             /** Format: int32 */
-            daysDone?: number;
+            daysDone: number;
             /** Format: int32 */
-            daysTotal?: number;
+            daysTotal: number;
         };
         ProposalView: {
             bodyMd?: string;
             /** @enum {string} */
             decision?: "PENDING" | "APPLIED" | "DISMISSED";
-            items?: components["schemas"]["ProposedItem"][];
+            items: components["schemas"]["ProposedItem"][];
             /** Format: int32 */
-            position?: number;
-            sectionHasText?: boolean;
+            position: number;
+            sectionHasText: boolean;
             /** Format: uuid */
             sectionId?: string;
             sectionTitle?: string;
@@ -11126,8 +11149,8 @@ export interface components {
             question: string;
         };
         QuestionView: {
-            fields?: string[];
-            followUp?: boolean;
+            fields: string[];
+            followUp: boolean;
             id?: string;
             itemKey?: string | null;
             itemLabel?: string | null;
@@ -11135,7 +11158,7 @@ export interface components {
             max?: number | null;
             /** Format: double */
             min?: number | null;
-            options?: components["schemas"]["OptionView"][];
+            options: components["schemas"]["OptionView"][];
             prompt?: string;
             type?: string;
             unit?: string | null;
@@ -11145,16 +11168,16 @@ export interface components {
             periods: components["schemas"]["QuietPeriodInput"][];
         };
         QuietHoursResponse: {
-            periods?: components["schemas"]["QuietPeriod"][];
+            periods: components["schemas"]["QuietPeriod"][];
         };
         QuietPeriod: {
-            days?: ("MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY")[];
+            days: ("MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY")[];
             /** Format: int32 */
-            endMinute?: number;
+            endMinute: number;
             /** Format: uuid */
             id?: string;
             /** Format: int32 */
-            startMinute?: number;
+            startMinute: number;
         };
         QuietPeriodInput: {
             days: ("MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY")[];
@@ -11165,14 +11188,14 @@ export interface components {
         };
         RecapCategory: {
             /** Format: int32 */
-            count?: number;
-            days?: string[];
+            count: number;
+            days: string[];
             icon?: string | null;
             key?: string;
             /** Format: double */
-            minutes?: number;
+            minutes: number;
             name?: string;
-            types?: components["schemas"]["RecapType"][];
+            types: components["schemas"]["RecapType"][];
         };
         RecapDay: {
             /** Format: date */
@@ -11185,11 +11208,11 @@ export interface components {
             /** @enum {string} */
             against?: "ABOVE" | "WITHIN" | "BELOW" | "UNKNOWN";
             /** Format: double */
-            average?: number;
+            average: number;
             /** Format: double */
             change?: number | null;
             /** Format: int32 */
-            days?: number;
+            days: number;
             metric?: string;
             name?: string;
             unit?: string;
@@ -11204,11 +11227,11 @@ export interface components {
             /** Format: double */
             averageBalance?: number | null;
             /** Format: double */
-            averageKcal?: number;
+            averageKcal: number;
             /** Format: double */
             averageProtein?: number | null;
             /** Format: int32 */
-            daysLogged?: number;
+            daysLogged: number;
         };
         RecapGoal: {
             /** Format: double */
@@ -11219,9 +11242,9 @@ export interface components {
             change?: number | null;
             /** @enum {string} */
             comparator?: "AT_LEAST" | "AT_MOST" | "EQUAL" | "BETWEEN";
-            days?: components["schemas"]["RecapDay"][];
+            days: components["schemas"]["RecapDay"][];
             /** Format: int32 */
-            daysJudged?: number;
+            daysJudged: number;
             /** Format: int32 */
             daysMet?: number | null;
             /** Format: date */
@@ -11237,7 +11260,7 @@ export interface components {
             /** @enum {string} */
             status?: "DONE" | "ON_TRACK" | "BEHIND" | "OFF_TRACK" | "TO_GO" | "TOO_EARLY" | "NO_DATA" | "PAUSED";
             /** Format: int32 */
-            streak?: number;
+            streak: number;
             target?: number;
             targetHigh?: number | null;
             unit?: string;
@@ -11273,28 +11296,38 @@ export interface components {
             unit?: string | null;
         };
         RecapSessions: {
-            categories?: components["schemas"]["RecapCategory"][];
+            categories: components["schemas"]["RecapCategory"][];
             /** Format: int32 */
-            count?: number;
-            days?: string[];
+            count: number;
+            days: string[];
             /** Format: double */
-            minutes?: number;
+            minutes: number;
         };
         RecapType: {
             /** Format: int32 */
-            count?: number;
+            count: number;
             key?: string;
             /** Format: double */
-            minutes?: number;
+            minutes: number;
             name?: string;
         };
         RecapWeekItem: {
             /** Format: int32 */
-            daysWithData?: number;
+            daysWithData: number;
             /** Format: date */
             weekEnd?: string;
             /** Format: date */
             weekStart?: string;
+        };
+        RecordChange: {
+            deleted: boolean;
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: int64 */
+            version: number;
         };
         RecordConsentsRequest: {
             decisions: components["schemas"]["ConsentDecision"][];
@@ -11322,7 +11355,7 @@ export interface components {
             text: string;
         };
         RefreshResponse: {
-            suggestions?: components["schemas"]["Suggestion"][];
+            suggestions: components["schemas"]["Suggestion"][];
         };
         RefreshTokenRequest: {
             refreshToken: string;
@@ -11335,25 +11368,25 @@ export interface components {
         RelabelSetsResponse: {
             /** @enum {string} */
             from?: "KG" | "LB";
-            setIds?: string[];
+            setIds: string[];
             /** @enum {string} */
             unit?: "KG" | "LB";
         };
         RemindersResponse: {
             /** Format: int32 */
-            maxCustom?: number;
-            quietHours?: components["schemas"]["QuietPeriod"][];
-            reminders?: components["schemas"]["CustomReminder"][];
+            maxCustom: number;
+            quietHours: components["schemas"]["QuietPeriod"][];
+            reminders: components["schemas"]["CustomReminder"][];
         };
         RemoveExerciseResponse: {
-            archived?: boolean;
+            archived: boolean;
         };
         RepsAtLoad: {
             load?: number;
             /** Format: date */
             occurredOn?: string;
             /** Format: int32 */
-            reps?: number;
+            reps: number;
             /** Format: uuid */
             setId?: string | null;
             /** Format: uuid */
@@ -11362,16 +11395,16 @@ export interface components {
         RequestProgress: {
             detail?: string | null;
             /** Format: int32 */
-            done?: number;
-            finished?: boolean;
+            done: number;
+            finished: boolean;
             /** @enum {string} */
             stage?: "READING_FILE" | "FINDING_DAYS" | "SAVING_IMPORT" | "READING_ROWS" | "CHECKING_LOGGED" | "BUILDING_DRAFT" | "FITTING_ENTRIES" | "SAVING_DRAFT" | "SAVING_ENTRIES" | "FINISHING";
             /** Format: int32 */
-            step?: number;
+            step: number;
             /** Format: int32 */
-            steps?: number;
+            steps: number;
             /** Format: int32 */
-            total?: number;
+            total: number;
         };
         RevertRequest: {
             /** Format: date-time */
@@ -11415,13 +11448,13 @@ export interface components {
         Section: {
             bodyMd?: string;
             covers?: string | null;
-            custom?: boolean;
+            custom: boolean;
             /** Format: uuid */
             id?: string;
-            sensitive?: boolean;
+            sensitive: boolean;
             /** @enum {string} */
             status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-            taskScope?: string[];
+            taskScope: string[];
             title?: string;
             type?: string;
             /** Format: date-time */
@@ -11431,14 +11464,14 @@ export interface components {
             /** Format: date */
             validTo?: string | null;
             /** Format: int32 */
-            version?: number;
+            version: number;
         };
         SectionCoverage: {
             /** Format: int32 */
-            coreCovered?: number;
+            coreCovered: number;
             /** Format: int32 */
-            coreTotal?: number;
-            items?: components["schemas"]["CoverageItem"][];
+            coreTotal: number;
+            items: components["schemas"]["CoverageItem"][];
             /** Format: int32 */
             percent?: number | null;
             /** Format: int32 */
@@ -11449,7 +11482,7 @@ export interface components {
             sectionStatus?: "DRAFT" | "ACTIVE" | "ARCHIVED";
             /** Format: date-time */
             sectionUpdatedAt?: string;
-            stale?: boolean;
+            stale: boolean;
             title?: string;
             type?: string;
         };
@@ -11461,27 +11494,27 @@ export interface components {
             changedBy?: "USER" | "COACH_APPROVED" | "INTERVIEW";
             /** @enum {string} */
             status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
-            taskScope?: string[];
+            taskScope: string[];
             title?: string;
             /** Format: date */
             validFrom?: string | null;
             /** Format: date */
             validTo?: string | null;
             /** Format: int32 */
-            version?: number;
+            version: number;
         };
         SectionVersionsResponse: {
-            versions?: components["schemas"]["SectionVersion"][];
+            versions: components["schemas"]["SectionVersion"][];
         };
         SectionsResponse: {
-            sections?: components["schemas"]["Section"][];
+            sections: components["schemas"]["Section"][];
         };
         SeriesWeek: {
             /** Format: double */
             percentChange?: number | null;
             volume?: number | null;
             /** Format: int32 */
-            week?: number;
+            week: number;
         };
         ServiceHealth: {
             /** @enum {string} */
@@ -11506,19 +11539,19 @@ export interface components {
         };
         SessionBurnsResponse: {
             /** Format: int32 */
-            estimated?: number;
+            estimated: number;
             /** Format: int32 */
-            remaining?: number;
+            remaining: number;
         };
         SessionBurnsStatus: {
             /** Format: int32 */
-            remaining?: number;
-            running?: boolean;
+            remaining: number;
+            running: boolean;
         };
         SessionCategoriesResponse: {
             attendanceMetric?: string | null;
-            categories?: components["schemas"]["SessionCategoryView"][];
-            olderMetrics?: components["schemas"]["SessionMetricAlias"][];
+            categories: components["schemas"]["SessionCategoryView"][];
+            olderMetrics: components["schemas"]["SessionMetricAlias"][];
         };
         SessionCategoryInput: {
             burnsEnergy: boolean;
@@ -11532,25 +11565,25 @@ export interface components {
         };
         SessionCategoryPrompt: {
             /** Format: int32 */
-            everyMinutes?: number;
+            everyMinutes: number;
             text?: string;
         };
         SessionCategoryView: {
-            archived?: boolean;
-            burnsEnergy?: boolean;
-            clinicianPlans?: boolean;
+            archived: boolean;
+            burnsEnergy: boolean;
+            clinicianPlans: boolean;
             coachBrief?: string;
             description?: string;
-            exercise?: boolean;
+            exercise: boolean;
             icon?: string;
             /** Format: uuid */
             id?: string | null;
             key?: string;
-            metrics?: components["schemas"]["SessionMetricView"][];
+            metrics: components["schemas"]["SessionMetricView"][];
             name?: string;
             panel?: string | null;
-            prompts?: components["schemas"]["SessionCategoryPrompt"][];
-            types?: components["schemas"]["SessionTypeView"][];
+            prompts: components["schemas"]["SessionCategoryPrompt"][];
+            types: components["schemas"]["SessionTypeView"][];
         };
         SessionHeadline: {
             better?: string;
@@ -11571,12 +11604,12 @@ export interface components {
         };
         SessionItem: {
             clinicianPlan?: components["schemas"]["ClinicianPlan"];
-            exercises?: components["schemas"]["TemplateExerciseItem"][];
+            exercises: components["schemas"]["TemplateExerciseItem"][];
             /** Format: uuid */
             id?: string;
             name?: string;
             /** Format: int32 */
-            ord?: number;
+            ord: number;
             /** Format: uuid */
             sessionTypeId?: string | null;
         };
@@ -11597,8 +11630,8 @@ export interface components {
             name?: string;
         };
         SessionMenuView: {
-            arranged?: boolean;
-            categories?: components["schemas"]["SessionMenuItem"][];
+            arranged: boolean;
+            categories: components["schemas"]["SessionMenuItem"][];
             /** Format: uuid */
             mainTypeId?: string | null;
         };
@@ -11609,7 +11642,7 @@ export interface components {
             unit?: string;
         };
         SessionMetricView: {
-            additive?: boolean;
+            additive: boolean;
             label?: string;
             metric?: string;
             unit?: string;
@@ -11640,7 +11673,7 @@ export interface components {
             typeId?: string | null;
         };
         SessionProposalsResponse: {
-            proposals?: components["schemas"]["SessionProposalView"][];
+            proposals: components["schemas"]["SessionProposalView"][];
         };
         SessionReport: {
             /** Format: uuid */
@@ -11653,18 +11686,18 @@ export interface components {
             previousBlockId?: string | null;
             previousBlockName?: string | null;
             previousBlockVolume?: number | null;
-            sessions?: components["schemas"]["SessionSeries"][];
+            sessions: components["schemas"]["SessionSeries"][];
             /** Format: int32 */
-            sessionsDone?: number;
+            sessionsDone: number;
             /** Format: int32 */
-            sessionsPlanned?: number;
+            sessionsPlanned: number;
             /** Format: int32 */
-            stallWeeks?: number;
-            stalls?: components["schemas"]["Stall"][];
+            stallWeeks: number;
+            stalls: components["schemas"]["Stall"][];
         };
         SessionSeries: {
             name?: string;
-            weeks?: components["schemas"]["SeriesWeek"][];
+            weeks: components["schemas"]["SeriesWeek"][];
         };
         SessionTypeInput: {
             aliases?: string[];
@@ -11697,22 +11730,22 @@ export interface components {
             unit: string;
         };
         SessionTypeView: {
-            aliases?: string[];
-            archived?: boolean;
+            aliases: string[];
+            archived: boolean;
             better?: string;
-            burnsEnergy?: boolean;
-            exercise?: boolean;
+            burnsEnergy: boolean;
+            exercise: boolean;
             headlineTotal?: string | null;
             icon?: string;
             /** Format: uuid */
             id?: string | null;
             key?: string;
-            metrics?: components["schemas"]["SessionMetricView"][];
+            metrics: components["schemas"]["SessionMetricView"][];
             name?: string;
-            ownSwitches?: boolean;
-            prompts?: components["schemas"]["SessionCategoryPrompt"][];
-            setRecords?: string[];
-            totals?: components["schemas"]["SessionTypeTotal"][];
+            ownSwitches: boolean;
+            prompts: components["schemas"]["SessionCategoryPrompt"][];
+            setRecords: string[];
+            totals: components["schemas"]["SessionTypeTotal"][];
         };
         SetCoverageItemRequest: {
             note?: string;
@@ -11721,7 +11754,7 @@ export interface components {
         };
         SetSuggestion: {
             /** Format: int32 */
-            setNo?: number;
+            setNo: number;
             suggestion?: components["schemas"]["SuggestionView"];
             /** Format: uuid */
             workoutExerciseId?: string;
@@ -11731,10 +11764,10 @@ export interface components {
         };
         SetTotals: {
             /** Format: int32 */
-            count?: number;
+            count: number;
             meters?: number;
             /** Format: int32 */
-            seconds?: number;
+            seconds: number;
         };
         SetView: {
             bodyweightUsed?: number | null;
@@ -11743,7 +11776,7 @@ export interface components {
             /** Format: int32 */
             count?: number | null;
             distanceMeters?: number | null;
-            done?: boolean;
+            done: boolean;
             /** Format: int32 */
             durationSeconds?: number | null;
             enteredAmount?: number | null;
@@ -11763,12 +11796,12 @@ export interface components {
             notes?: string;
             /** Format: int32 */
             reps?: number | null;
-            restOff?: boolean;
+            restOff: boolean;
             /** Format: int32 */
-            restSeconds?: number;
+            restSeconds: number;
             rpe?: number | null;
             /** Format: int32 */
-            setNo?: number;
+            setNo: number;
             suggestion?: components["schemas"]["SuggestionView"];
             value?: number | null;
             volumeChange?: number | null;
@@ -11780,11 +11813,11 @@ export interface components {
             value?: unknown;
         };
         SettingValue: {
-            also?: string[];
+            also: string[];
             /** @enum {string} */
             category?: "DETAILS" | "COACH" | "NOTIFICATIONS" | "TRAINING" | "DEVICES" | "PRIVACY" | "MONEY" | "HELP";
-            choices?: string[];
-            clients?: ("PHONE" | "WEB")[];
+            choices: string[];
+            clients: ("PHONE" | "WEB")[];
             /** @description The default from settings/defaults.yml */
             defaultValue?: unknown;
             description?: string;
@@ -11795,8 +11828,8 @@ export interface components {
             level?: "EVERYDAY" | "ADVANCED";
             max?: number | null;
             min?: number | null;
-            nullable?: boolean;
-            overridden?: boolean;
+            nullable: boolean;
+            overridden: boolean;
             title?: string;
             /** @enum {string} */
             type?: "INTEGER" | "DECIMAL" | "BOOLEAN" | "CHOICE" | "NUMBERS" | "STEPS";
@@ -11804,9 +11837,9 @@ export interface components {
             value?: unknown;
         };
         SettingsResponse: {
-            settings?: components["schemas"]["SettingValue"][];
+            settings: components["schemas"]["SettingValue"][];
             /** Format: int32 */
-            version?: number;
+            version: number;
         };
         SharingCategory: {
             icon?: string;
@@ -11816,7 +11849,7 @@ export interface components {
             name?: string;
         };
         SharingChoice: {
-            asked?: boolean;
+            asked: boolean;
             icon?: string;
             /** Format: uuid */
             id?: string;
@@ -11832,8 +11865,8 @@ export interface components {
             code: string;
         };
         SharingEntry: {
-            body?: boolean;
-            categories?: components["schemas"]["SharingCategory"][];
+            body: boolean;
+            categories: components["schemas"]["SharingCategory"][];
             /** Format: uuid */
             id?: string;
             /** Format: date-time */
@@ -11848,26 +11881,26 @@ export interface components {
             page?: string;
         };
         SharingLooksResponse: {
-            looks?: components["schemas"]["SharingLook"][];
+            looks: components["schemas"]["SharingLook"][];
         };
         SharingManager: {
             displayName?: string;
             title?: string;
         };
         SharingPreview: {
-            askedNotRecorded?: string[];
-            bodyAsked?: boolean;
-            categories?: components["schemas"]["SharingChoice"][];
+            askedNotRecorded: string[];
+            bodyAsked: boolean;
+            categories: components["schemas"]["SharingChoice"][];
             /** Format: uuid */
             existingShareId?: string | null;
             manager?: components["schemas"]["SharingManager"];
         };
         SharingResponse: {
-            available?: boolean;
-            categories?: components["schemas"]["SharingCategory"][];
+            available: boolean;
+            categories: components["schemas"]["SharingCategory"][];
             /** Format: int32 */
-            maxManagers?: number;
-            shares?: components["schemas"]["SharingEntry"][];
+            maxManagers: number;
+            shares: components["schemas"]["SharingEntry"][];
             unavailableReason?: string | null;
         };
         SharingUpdateRequest: {
@@ -11875,27 +11908,27 @@ export interface components {
             categoryIds: string[];
         };
         SheetView: {
-            gymGrid?: boolean;
-            headers?: string[];
+            gymGrid: boolean;
+            headers: string[];
             name?: string;
             /** Format: int32 */
-            rows?: number;
-            sessions?: components["schemas"]["GridSession"][];
+            rows: number;
+            sessions: components["schemas"]["GridSession"][];
         };
         SignInMethods: {
-            apple?: boolean;
-            google?: boolean;
-            microsoft?: boolean;
-            password?: boolean;
+            apple: boolean;
+            google: boolean;
+            microsoft: boolean;
+            password: boolean;
         };
         SignInProviders: {
-            apple?: boolean;
-            appleInBrowser?: boolean;
-            google?: boolean;
-            microsoft?: boolean;
+            apple: boolean;
+            appleInBrowser: boolean;
+            google: boolean;
+            microsoft: boolean;
         };
         SignedInDevice: {
-            current?: boolean;
+            current: boolean;
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
@@ -11926,7 +11959,7 @@ export interface components {
         };
         SleepSummary: {
             /** Format: int32 */
-            asleepMinutes?: number;
+            asleepMinutes: number;
             /** Format: int32 */
             awakeMinutes?: number | null;
             /** Format: int32 */
@@ -11934,13 +11967,13 @@ export interface components {
             /** Format: date-time */
             endAt?: string;
             /** Format: int32 */
-            inBedMinutes?: number;
+            inBedMinutes: number;
             /** Format: int32 */
             lightMinutes?: number | null;
             /** Format: int32 */
             remMinutes?: number | null;
             /** Format: int32 */
-            sessions?: number;
+            sessions: number;
             /** Format: date-time */
             startAt?: string;
         };
@@ -11956,7 +11989,7 @@ export interface components {
             lastError?: string | null;
             /** Format: date-time */
             lastSyncedAt?: string | null;
-            mapping?: components["schemas"]["SourceMappingItem"][];
+            mapping: components["schemas"]["SourceMappingItem"][];
             /** @enum {string} */
             status?: "CONNECTED" | "FAILING";
         };
@@ -11987,38 +12020,38 @@ export interface components {
         /** @description What came of the records */
         SourceRecordsResponse: {
             /** Format: int32 */
-            created?: number;
+            created: number;
             /**
              * Format: int32
              * @description Joined a session logged in Train, adding no second one
              */
-            joined?: number;
+            joined: number;
             /**
              * Format: int32
              * @description Not mapped, too short, or for a type that's gone: never guessed at
              */
-            skipped?: number;
+            skipped: number;
             /** Format: int32 */
-            unchanged?: number;
+            unchanged: number;
             /** Format: int32 */
-            updated?: number;
+            updated: number;
         };
         /** @description A source in the registry (FR-SRC-01) */
         SourceView: {
             /** @description Whether the coach may see what it brings in */
-            coachSees?: boolean;
+            coachSees: boolean;
             /** @description Your connection, or null when it isn't connected */
             connection?: components["schemas"]["SourceConnectionView"];
             key?: string;
             /** @description Whether connecting it means choosing which of your session types its labels become */
-            mapped?: boolean;
+            mapped: boolean;
             name?: string;
             /** @description Where it can be connected: android, ios, web. Empty for everywhere. */
-            platforms?: string[];
+            platforms: string[];
             /** @description What is read, shown before anything is asked for (FR-SRC-02) */
             reads?: string;
             /** @description SESSIONS, TOTALS or both */
-            records?: string[];
+            records: string[];
             /**
              * @description How its records arrive
              * @enum {string}
@@ -12036,22 +12069,22 @@ export interface components {
         };
         /** @description Every source in the registry, with your connection to it where there is one */
         SourcesResponse: {
-            sources?: components["schemas"]["SourceView"][];
+            sources: components["schemas"]["SourceView"][];
         };
         SplitTemplateItem: {
             description?: string;
             key?: string;
             name?: string;
-            sessions?: components["schemas"]["SplitTemplateSession"][];
+            sessions: components["schemas"]["SplitTemplateSession"][];
             /** Format: int32 */
-            weeks?: number;
+            weeks: number;
         };
         SplitTemplateSession: {
-            exercises?: string[];
+            exercises: string[];
             name?: string;
         };
         SplitTemplatesResponse: {
-            templates?: components["schemas"]["SplitTemplateItem"][];
+            templates: components["schemas"]["SplitTemplateItem"][];
         };
         SseEmitter: {
             /** Format: int64 */
@@ -12065,7 +12098,7 @@ export interface components {
             name?: string;
             target?: components["schemas"]["StallTarget"];
             /** Format: int32 */
-            weeks?: number;
+            weeks: number;
         };
         StallTarget: {
             enteredAmount?: number;
@@ -12073,7 +12106,7 @@ export interface components {
             enteredUnit?: "KG" | "LB";
             loadEntered?: number;
             /** Format: int32 */
-            reps?: number;
+            reps: number;
         };
         StartBlockInterviewRequest: {
             /** Format: uuid */
@@ -12123,12 +12156,12 @@ export interface components {
         };
         StatResponse: {
             aggregation?: string;
-            available?: boolean;
+            available: boolean;
             confidence?: components["schemas"]["FigureConfidence"];
             /** Format: double */
-            coverage?: number;
+            coverage: number;
             /** Format: int32 */
-            daysUsed?: number;
+            daysUsed: number;
             label?: string;
             metric?: string;
             paramsHash?: string;
@@ -12168,18 +12201,18 @@ export interface components {
             reps?: number | null;
         };
         SuggestionsResponse: {
-            foods?: components["schemas"]["FoodSuggestion"][];
-            meals?: components["schemas"]["MealSuggestion"][];
+            foods: components["schemas"]["FoodSuggestion"][];
+            meals: components["schemas"]["MealSuggestion"][];
         };
         Summary: {
             /** Format: int32 */
             activeKcal?: number | null;
             /** Format: uuid */
             activityEntryId?: string | null;
-            blockComplete?: boolean;
-            byExercise?: components["schemas"]["ExerciseTotal"][];
+            blockComplete: boolean;
+            byExercise: components["schemas"]["ExerciseTotal"][];
             /** Format: int64 */
-            durationMinutes?: number;
+            durationMinutes: number;
             headline?: components["schemas"]["SessionHeadline"];
             /** Format: int32 */
             heartRateAvg?: number | null;
@@ -12190,9 +12223,9 @@ export interface components {
             /** Format: double */
             percentChange?: number | null;
             quantities?: components["schemas"]["SetTotals"];
-            records?: components["schemas"]["RecordView"][];
+            records: components["schemas"]["RecordView"][];
             /** Format: int32 */
-            sets?: number;
+            sets: number;
         };
         SyncBatchRequest: {
             days?: components["schemas"]["DeviceDayTotals"][];
@@ -12206,19 +12239,26 @@ export interface components {
         };
         SyncBatchResponse: {
             /** Format: int32 */
-            attached?: number;
+            attached: number;
             /** Format: int32 */
-            created?: number;
+            created: number;
             /** Format: int32 */
-            deleted?: number;
+            deleted: number;
             /** Format: int32 */
-            merged?: number;
+            merged: number;
             /** Format: int32 */
-            skipped?: number;
+            skipped: number;
             /** Format: int32 */
-            unchanged?: number;
+            unchanged: number;
             /** Format: int32 */
-            updated?: number;
+            updated: number;
+        };
+        SyncChanges: {
+            changes: components["schemas"]["RecordChange"][];
+            /** Format: int64 */
+            cursor: number;
+            more: boolean;
+            reset: boolean;
         };
         /**
          * @description A phone's health hub (FR-DEV-12)
@@ -12227,18 +12267,18 @@ export interface components {
         SyncHub: "HEALTH_CONNECT" | "APPLE_HEALTH";
         SyncStatus: {
             /** Format: int32 */
-            backgroundIntervalMinutes?: number;
+            backgroundIntervalMinutes: number;
             /** Format: int32 */
-            historyDays?: number;
+            historyDays: number;
             /** Format: int32 */
-            hrRawRetentionDays?: number;
+            hrRawRetentionDays: number;
             hub?: components["schemas"]["SyncHub"];
             /** Format: date-time */
             lastSyncedAt?: string | null;
             /** Format: int32 */
-            registryVersion?: number;
-            syncedMeasurementTypes?: string[];
-            types?: components["schemas"]["TypeStatus"][];
+            registryVersion: number;
+            syncedMeasurementTypes: string[];
+            types: components["schemas"]["TypeStatus"][];
         };
         Target: {
             /** @enum {string} */
@@ -12256,7 +12296,7 @@ export interface components {
             sectionId?: string;
             sectionTitle?: string;
             sectionType?: string;
-            sourceChanged?: boolean;
+            sourceChanged: boolean;
             /** @enum {string} */
             status?: "PROPOSED" | "CONFIRMED" | "REJECTED" | "RETIRED";
             summary?: string;
@@ -12270,7 +12310,7 @@ export interface components {
             value?: number;
             valueHigh?: number | null;
             /** Format: int32 */
-            version?: number;
+            version: number;
         };
         TargetVersion: {
             /** @enum {string} */
@@ -12294,35 +12334,35 @@ export interface components {
             value?: number;
             valueHigh?: number | null;
             /** Format: int32 */
-            version?: number;
+            version: number;
         };
         TargetVersionsResponse: {
-            versions?: components["schemas"]["TargetVersion"][];
+            versions: components["schemas"]["TargetVersion"][];
         };
         TargetView: {
-            byDefault?: boolean;
+            byDefault: boolean;
             comparator?: string;
             metric?: string;
             name?: string;
             unit?: string;
             /** Format: double */
-            value?: number;
+            value: number;
         };
         TargetsResponse: {
-            targets?: components["schemas"]["Target"][];
+            targets: components["schemas"]["Target"][];
         };
         TaskSpend: {
             /** Format: int64 */
-            averageLatencyMs?: number;
+            averageLatencyMs: number;
             /** Format: int64 */
-            calls?: number;
+            calls: number;
             costAud?: number;
             /** Format: double */
-            escalationRate?: number;
+            escalationRate: number;
             /** Format: int64 */
-            escalations?: number;
+            escalations: number;
             /** Format: int64 */
-            estimatesReused?: number;
+            estimatesReused: number;
             task?: string;
         };
         TemplateExerciseInput: {
@@ -12357,19 +12397,19 @@ export interface components {
             id?: string;
             notes?: string;
             /** Format: int32 */
-            ord?: number;
+            ord: number;
             /** Format: int32 */
-            repMax?: number;
+            repMax: number;
             /** Format: int32 */
-            repMin?: number;
-            restAfter?: boolean;
-            restIsDefault?: boolean;
+            repMin: number;
+            restAfter: boolean;
+            restIsDefault: boolean;
             /** Format: int32 */
-            restSeconds?: number;
+            restSeconds: number;
             /** Format: int32 */
-            sets?: number;
+            sets: number;
             startLoad?: number | null;
-            supersetWithNext?: boolean;
+            supersetWithNext: boolean;
             /** Format: int32 */
             targetCount?: number | null;
             targetMeters?: number | null;
@@ -12404,7 +12444,7 @@ export interface components {
             shown?: boolean;
         };
         TodayCheck: {
-            actions?: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME")[];
+            actions: ("KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME")[];
             /** Format: date */
             day?: string | null;
             /** Format: uuid */
@@ -12422,7 +12462,7 @@ export interface components {
         TodayChecks: {
             /** Format: date */
             date?: string;
-            items?: components["schemas"]["TodayCheck"][];
+            items: components["schemas"]["TodayCheck"][];
         };
         TodayLayout: {
             cards: components["schemas"]["TodayCard"][];
@@ -12431,14 +12471,14 @@ export interface components {
             metrics?: string[] | null;
         };
         TodayLine: {
-            items?: components["schemas"]["TodayLineItem"][];
+            items: components["schemas"]["TodayLineItem"][];
             /** @enum {string} */
             kind?: "NO_GOALS" | "ATTENTION" | "ON_TRACK" | "WAITING";
             missing?: components["schemas"]["TodayLineItem"];
             /** Format: int32 */
-            onTrack?: number;
+            onTrack: number;
             /** Format: int32 */
-            total?: number;
+            total: number;
         };
         TodayLineItem: {
             /** Format: double */
@@ -12457,31 +12497,31 @@ export interface components {
         TokenResponse: {
             accessToken?: string;
             /** Format: int64 */
-            expiresIn?: number;
+            expiresIn: number;
             refreshToken?: string;
             /** Format: int64 */
-            refreshTokenExpiresIn?: number;
+            refreshTokenExpiresIn: number;
             tokenType?: string;
         };
         TrendPoint: {
             /** Format: date */
             date?: string;
-            newHigh?: boolean;
-            newLow?: boolean;
+            newHigh: boolean;
+            newLow: boolean;
             /** Format: double */
             trend?: number | null;
             /** Format: double */
             value?: number | null;
         };
         TrendResponse: {
-            available?: boolean;
+            available: boolean;
             /** Format: double */
             change?: number | null;
             confidence?: components["schemas"]["FigureConfidence"];
             /** Format: double */
-            coverage?: number;
+            coverage: number;
             /** Format: int32 */
-            daysUsed?: number;
+            daysUsed: number;
             /** Format: double */
             highest?: number | null;
             label?: string;
@@ -12494,7 +12534,7 @@ export interface components {
             provenanceMix?: components["schemas"]["Mix"];
             /** Format: date */
             restartedOn?: string | null;
-            series?: components["schemas"]["TrendPoint"][];
+            series: components["schemas"]["TrendPoint"][];
             /** Format: double */
             slopePerWeek?: number | null;
             unit?: string | null;
@@ -12525,18 +12565,18 @@ export interface components {
             /** @enum {string} */
             aggregation?: "SUM" | "SESSIONS" | "MIN_AVG_MAX" | "LATEST" | "MEAN" | "NONE";
             changeToken?: string | null;
-            claudeSees?: boolean;
+            claudeSees: boolean;
             /** Format: int64 */
-            count?: number;
+            count: number;
             /** Format: int64 */
-            countLast7Days?: number;
+            countLast7Days: number;
             /** @enum {string} */
             defaultState?: "ENABLED" | "IF_SHARED" | "DISABLED";
-            enabled?: boolean;
+            enabled: boolean;
             /** @enum {string} */
             health?: "OFF" | "OK" | "WAITING" | "NO_DATA" | "STALE" | "ERROR";
-            ignored?: boolean;
-            importable?: boolean;
+            ignored: boolean;
+            importable: boolean;
             key?: string;
             /** Format: date-time */
             lastArrivedAt?: string | null;
@@ -12551,7 +12591,7 @@ export interface components {
             record?: string;
             /** Format: int32 */
             retentionDays?: number | null;
-            sources?: components["schemas"]["TypeSource"][];
+            sources: components["schemas"]["TypeSource"][];
             /** @enum {string} */
             storedAs?: "DAILY_ACTIVITY" | "EXERCISE" | "MEASUREMENT" | "SLEEP" | "HEART_RATE" | "NOT_IMPORTED";
             unit?: string | null;
@@ -12731,28 +12771,28 @@ export interface components {
             fileName?: string;
             /** Format: uuid */
             id?: string;
-            proposals?: components["schemas"]["ProposalView"][];
+            proposals: components["schemas"]["ProposalView"][];
             /** @enum {string} */
             status?: "REVIEW" | "DONE" | "DISCARDED";
             unmapped?: string;
         };
         UploadsResponse: {
-            uploads?: components["schemas"]["UploadView"][];
+            uploads: components["schemas"]["UploadView"][];
         };
         UsageMonth: {
             /** Format: int64 */
-            calls?: number;
+            calls: number;
             costAud?: number;
             month?: string;
             savedAud?: number;
         };
         UsageResponse: {
             budget?: components["schemas"]["BudgetStatus"];
-            cache?: components["schemas"]["CacheSaving"][];
+            cache: components["schemas"]["CacheSaving"][];
             month?: string | null;
-            months?: components["schemas"]["UsageMonth"][];
-            ownAi?: components["schemas"]["OwnAiSpend"][];
-            tasks?: components["schemas"]["TaskSpend"][];
+            months: components["schemas"]["UsageMonth"][];
+            ownAi: components["schemas"]["OwnAiSpend"][];
+            tasks: components["schemas"]["TaskSpend"][];
             totalCostAud?: number;
         };
         Validity: {
@@ -12764,7 +12804,7 @@ export interface components {
         WebAccessToken: {
             accessToken?: string;
             /** Format: int64 */
-            expiresIn?: number;
+            expiresIn: number;
             tokenType?: string;
         };
         WebBrowserSignInRequest: {
@@ -12786,25 +12826,25 @@ export interface components {
         };
         WeekRecap: {
             /** Format: int32 */
-            cardSeconds?: number;
+            cardSeconds: number;
             /** Format: int32 */
-            daysWithData?: number;
-            ended?: boolean;
-            figures?: components["schemas"]["RecapFigure"][];
+            daysWithData: number;
+            ended: boolean;
+            figures: components["schemas"]["RecapFigure"][];
             food?: components["schemas"]["RecapFood"];
-            goals?: components["schemas"]["RecapGoal"][];
+            goals: components["schemas"]["RecapGoal"][];
             /** Format: int32 */
-            goalsOnTrack?: number;
+            goalsOnTrack: number;
             /** Format: int32 */
-            goalsTotal?: number;
-            hasStory?: boolean;
-            moments?: components["schemas"]["RecapMoment"][];
+            goalsTotal: number;
+            hasStory: boolean;
+            moments: components["schemas"]["RecapMoment"][];
             /** Format: int32 */
-            moreGoals?: number;
+            moreGoals: number;
             next?: components["schemas"]["RecapNext"];
             /** Format: date */
             nextStart?: string | null;
-            onToday?: boolean;
+            onToday: boolean;
             /** Format: date */
             previousStart?: string | null;
             sessions?: components["schemas"]["RecapSessions"];
@@ -12815,7 +12855,7 @@ export interface components {
         };
         WindowView: {
             /** Format: int32 */
-            days?: number;
+            days: number;
             /** Format: date */
             from?: string;
             spec?: string;
@@ -12845,11 +12885,11 @@ export interface components {
             /** Format: date */
             date?: string;
             figure?: string;
-            notes?: string[];
+            notes: string[];
             settingsLookRight?: string | null;
             /** @enum {string} */
             status?: "READY" | "OFF" | "PAUSED" | "FAILED";
-            suggestions?: components["schemas"]["WorkingSuggestion"][];
+            suggestions: components["schemas"]["WorkingSuggestion"][];
             /** Format: date-time */
             writtenAt?: string | null;
         };
@@ -12865,30 +12905,30 @@ export interface components {
             matched?: string | null;
             name?: string;
             /** Format: int32 */
-            sets?: number;
+            sets: number;
             /** @enum {string} */
             source?: "EXISTING" | "LIBRARY" | "NEW";
         };
         WorkoutCsvImportResult: {
             /** Format: int32 */
-            burnsPending?: number;
-            dryRun?: boolean;
+            burnsPending: number;
+            dryRun: boolean;
             /** Format: int32 */
-            duplicateCount?: number;
-            duplicates?: components["schemas"]["WorkoutCsvDuplicate"][];
-            exercises?: components["schemas"]["WorkoutCsvExercise"][];
+            duplicateCount: number;
+            duplicates: components["schemas"]["WorkoutCsvDuplicate"][];
+            exercises: components["schemas"]["WorkoutCsvExercise"][];
             /** Format: date */
             first?: string | null;
             /** Format: date */
             last?: string | null;
-            leftOut?: string[];
+            leftOut: string[];
             /** Format: int32 */
-            sessionsAdded?: number;
+            sessionsAdded: number;
             /** Format: int32 */
-            sessionsInFile?: number;
+            sessionsInFile: number;
             /** Format: int32 */
-            setsAdded?: number;
-            unitFromFile?: boolean;
+            setsAdded: number;
+            unitFromFile: boolean;
             /** @enum {string} */
             weightUnit?: "KG" | "LB";
         };
@@ -12914,12 +12954,12 @@ export interface components {
             weekNo?: number | null;
         };
         WorkoutView: {
-            beatPrevious?: boolean;
+            beatPrevious: boolean;
             /** Format: uuid */
             blockId?: string | null;
             /** Format: date-time */
             endedAt?: string | null;
-            exercises?: components["schemas"]["ExerciseView"][];
+            exercises: components["schemas"]["ExerciseView"][];
             /** Format: uuid */
             id?: string;
             name?: string;
@@ -12930,15 +12970,15 @@ export interface components {
             /** Format: uuid */
             previousSessionId?: string | null;
             previousVolume?: number | null;
-            prompts?: components["schemas"]["SessionCategoryPrompt"][];
+            prompts: components["schemas"]["SessionCategoryPrompt"][];
             /** Format: uuid */
             sessionTemplateId?: string | null;
             /** Format: uuid */
             sessionTypeId?: string | null;
             /** Format: int32 */
-            setsDone?: number;
+            setsDone: number;
             /** Format: int32 */
-            setsPlanned?: number;
+            setsPlanned: number;
             /** Format: date-time */
             startedAt?: string;
             /** @enum {string} */
@@ -12949,7 +12989,7 @@ export interface components {
             weekNo?: number | null;
         };
         WorkoutsResponse: {
-            workouts?: components["schemas"]["WorkoutItem"][];
+            workouts: components["schemas"]["WorkoutItem"][];
         };
     };
     responses: never;
@@ -21280,6 +21320,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getSyncChanges: {
+        parameters: {
+            query?: {
+                since?: number | null;
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncChanges"];
+                };
             };
         };
     };

@@ -7,10 +7,10 @@ class WorkingSuggestions {
   const WorkingSuggestions({
     this.date,
     this.figure,
-    this.notes,
+    required this.notes,
     this.settingsLookRight,
     this.status,
-    this.suggestions,
+    required this.suggestions,
     this.writtenAt,
     this.additionalProperties = const {},
   });
@@ -19,26 +19,21 @@ class WorkingSuggestions {
       WorkingSuggestions(
         date: json.containsKey("date") ? json["date"] as String : null,
         figure: json.containsKey("figure") ? json["figure"] as String : null,
-        notes: json.containsKey("notes")
-            ? (json["notes"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
+        notes: (json["notes"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
         settingsLookRight: json.containsKey("settingsLookRight")
             ? json["settingsLookRight"] as String?
             : null,
         status: json.containsKey("status")
             ? WorkingSuggestionsStatus.fromJson(json["status"])
             : null,
-        suggestions: json.containsKey("suggestions")
-            ? (json["suggestions"] as List<Object?>)
-                  .map(
-                    (item) => WorkingSuggestion.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        suggestions: (json["suggestions"] as List<Object?>)
+            .map(
+              (item) =>
+                  WorkingSuggestion.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         writtenAt: json.containsKey("writtenAt")
             ? json["writtenAt"] == null
                   ? null
@@ -54,13 +49,13 @@ class WorkingSuggestions {
 
   final String? figure;
 
-  final List<String>? notes;
+  final List<String> notes;
 
   final String? settingsLookRight;
 
   final WorkingSuggestionsStatus? status;
 
-  final List<WorkingSuggestion>? suggestions;
+  final List<WorkingSuggestion> suggestions;
 
   final DateTime? writtenAt;
 
@@ -81,12 +76,11 @@ class WorkingSuggestions {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.date != null) "date": this.date,
     if (this.figure != null) "figure": this.figure,
-    if (this.notes != null) "notes": this.notes?.map((item) => item).toList(),
+    "notes": this.notes.map((item) => item).toList(),
     if (this.settingsLookRight != null)
       "settingsLookRight": this.settingsLookRight,
     if (this.status != null) "status": this.status?.toJson(),
-    if (this.suggestions != null)
-      "suggestions": this.suggestions?.map((item) => item.toJson()).toList(),
+    "suggestions": this.suggestions.map((item) => item.toJson()).toList(),
     if (this.writtenAt != null)
       "writtenAt": this.writtenAt?.toUtc().toIso8601String(),
   };

@@ -22,7 +22,7 @@ final backfillGapsProvider = FutureProvider<List<BackfillGap>>((ref) async {
   ref.watch(entriesChangedProvider);
   try {
     final response = await ref.watch(apiProvider).estimates.getEstimatesGaps();
-    return response.gaps ?? const [];
+    return response.gaps;
   } on Object {
     return const [];
   }
@@ -112,7 +112,7 @@ class BackfillCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(left: 32, right: TokenSpace.s12),
               child: Text(
-                backfillBalanceText(l10n, gap.balance ?? 0),
+                backfillBalanceText(l10n, gap.balance),
                 style: TokenText.caption.copyWith(color: TokenColors.textMuted),
               ),
             ),
@@ -207,11 +207,11 @@ class _BackfillReviewState extends ConsumerState<BackfillReview> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final gap = widget.gap;
-    final days = gap.days ?? const <BackfillDay>[];
+    final days = gap.days;
     final saving = days.where((d) => d.food != null || d.activity != null);
     final working = days.isEmpty
         ? const <String>[]
-        : (days.first.working ?? const <String>[]).take(2).toList();
+        : (days.first.working).take(2).toList();
     return Column(
       children: [
         _header(context, l10n, gap),
@@ -312,7 +312,7 @@ class _BackfillReviewState extends ConsumerState<BackfillReview> {
             Expanded(
               child: StatLine(
                 label: l10n.backfillBalanceLabel,
-                value: _signed(gap.balance ?? 0),
+                value: _signed(gap.balance),
                 unit: l10n.backfillPerDay,
                 note: gap.capped == true ? l10n.backfillCapped : null,
                 warning: gap.capped == true,
@@ -384,11 +384,11 @@ class _BackfillDayRowState extends State<BackfillDayRow> {
               ),
       _ => l10n.backfillActivityNone,
     };
-    final logged = (day.loggedKcal ?? 0) > 0
+    final logged = (day.loggedKcal) > 0
         ? ' · ${l10n.backfillLogged(_kcal(day.loggedKcal))}'
         : '';
     final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
-    final lines = [...?day.working, ...?day.activityWorking];
+    final lines = [...day.working, ...day.activityWorking];
     return Semantics(
       button: true,
       expanded: _open,

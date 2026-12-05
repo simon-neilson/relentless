@@ -1,4 +1,7 @@
 import 'package:flutter/widgets.dart';
+
+import '../../helpers/api_spec.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/today/metric_tiles.dart';
@@ -34,7 +37,9 @@ void main() {
       ],
       'types': <Object?>[],
     });
-    return SessionCategoriesResponse.fromJson(json);
+    return SessionCategoriesResponse.fromJson(
+      apiJson('SessionCategoriesResponse', json),
+    );
   }
 
   test("Today's list has each live category and type, named by the server", () {

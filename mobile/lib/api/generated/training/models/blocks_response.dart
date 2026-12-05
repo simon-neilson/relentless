@@ -3,21 +3,22 @@
 import 'block_item.dart';
 
 class BlocksResponse {
-  const BlocksResponse({this.blocks, this.additionalProperties = const {}});
+  const BlocksResponse({
+    required this.blocks,
+    this.additionalProperties = const {},
+  });
 
   factory BlocksResponse.fromJson(Map<String, Object?> json) => BlocksResponse(
-    blocks: json.containsKey("blocks")
-        ? (json["blocks"] as List<Object?>)
-              .map((item) => BlockItem.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    blocks: (json["blocks"] as List<Object?>)
+        .map((item) => BlockItem.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<BlockItem>? blocks;
+  final List<BlockItem> blocks;
 
   static const _knownKeys = <String>{"blocks"};
 
@@ -26,7 +27,6 @@ class BlocksResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.blocks != null)
-      "blocks": this.blocks?.map((item) => item.toJson()).toList(),
+    "blocks": this.blocks.map((item) => item.toJson()).toList(),
   };
 }

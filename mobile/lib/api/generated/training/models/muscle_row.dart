@@ -7,8 +7,8 @@ class MuscleRow {
     this.groupKey,
     this.key,
     this.name,
-    this.sets,
-    this.volume,
+    required this.sets,
+    required this.volume,
     this.additionalProperties = const {},
   });
 
@@ -22,12 +22,10 @@ class MuscleRow {
     groupKey: json.containsKey("groupKey") ? json["groupKey"] as String : null,
     key: json.containsKey("key") ? json["key"] as String : null,
     name: json.containsKey("name") ? json["name"] as String : null,
-    sets: json.containsKey("sets")
-        ? (json["sets"] as List<Object?>).map((item) => item as num).toList()
-        : null,
-    volume: json.containsKey("volume")
-        ? (json["volume"] as List<Object?>).map((item) => item as num).toList()
-        : null,
+    sets: (json["sets"] as List<Object?>).map((item) => item as num).toList(),
+    volume: (json["volume"] as List<Object?>)
+        .map((item) => item as num)
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -44,9 +42,9 @@ class MuscleRow {
 
   final String? name;
 
-  final List<num>? sets;
+  final List<num> sets;
 
-  final List<num>? volume;
+  final List<num> volume;
 
   static const _knownKeys = <String>{
     "averageWeeklySets",
@@ -70,8 +68,7 @@ class MuscleRow {
     if (this.groupKey != null) "groupKey": this.groupKey,
     if (this.key != null) "key": this.key,
     if (this.name != null) "name": this.name,
-    if (this.sets != null) "sets": this.sets?.map((item) => item).toList(),
-    if (this.volume != null)
-      "volume": this.volume?.map((item) => item).toList(),
+    "sets": this.sets.map((item) => item).toList(),
+    "volume": this.volume.map((item) => item).toList(),
   };
 }

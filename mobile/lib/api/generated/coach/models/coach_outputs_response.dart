@@ -4,28 +4,25 @@ import 'coach_output_summary.dart';
 
 class CoachOutputsResponse {
   const CoachOutputsResponse({
-    this.outputs,
+    required this.outputs,
     this.additionalProperties = const {},
   });
 
   factory CoachOutputsResponse.fromJson(Map<String, Object?> json) =>
       CoachOutputsResponse(
-        outputs: json.containsKey("outputs")
-            ? (json["outputs"] as List<Object?>)
-                  .map(
-                    (item) => CoachOutputSummary.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        outputs: (json["outputs"] as List<Object?>)
+            .map(
+              (item) =>
+                  CoachOutputSummary.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<CoachOutputSummary>? outputs;
+  final List<CoachOutputSummary> outputs;
 
   static const _knownKeys = <String>{"outputs"};
 
@@ -34,7 +31,6 @@ class CoachOutputsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.outputs != null)
-      "outputs": this.outputs?.map((item) => item.toJson()).toList(),
+    "outputs": this.outputs.map((item) => item.toJson()).toList(),
   };
 }

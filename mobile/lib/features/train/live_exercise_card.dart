@@ -47,7 +47,7 @@ class LiveExerciseCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final controller = ref.read(liveSessionProvider.notifier);
-    final sets = exercise.sets ?? const <SetView>[];
+    final sets = exercise.sets;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -84,9 +84,9 @@ class LiveExerciseCard extends ConsumerWidget {
     // ranges and volume are for exercises that record them (FR-TRN-40).
     final quantities = quantitiesOf(exercise);
     final subtitle = [
-      ...?exercise.muscles,
+      ...exercise.muscles,
       if (quantities.contains(SetQuantity.reps))
-        l10n.trainRepRange(exercise.repMin ?? 0, exercise.repMax ?? 0),
+        l10n.trainRepRange(exercise.repMin, exercise.repMax),
     ].join(' · ');
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,10 +219,10 @@ class LiveExerciseCard extends ConsumerWidget {
           _SetRow(
             exercise: exercise,
             set: s,
-            onTap: () => controller.selectSet(s.setNo!),
+            onTap: () => controller.selectSet(s.setNo),
             onTick: onTick == null || !controller.canTick(exercise, s)
                 ? null
-                : () => onTick!(s.setNo!),
+                : () => onTick!(s.setNo),
           ),
         const SizedBox(height: 6),
       ],
@@ -302,11 +302,11 @@ class _SetRow extends ConsumerWidget {
       button: true,
       label: done
           ? l10n.trainSetDoneSemantics(
-              set.setNo ?? 0,
+              set.setNo,
               today,
               last == null ? '' : figuresOf(l10n, exercise, last.toJson()),
             )
-          : l10n.trainSetToDoSemantics(set.setNo ?? 0, today),
+          : l10n.trainSetToDoSemantics(set.setNo, today),
       // The tick is a button of its own, so only the figures are left out.
       container: true,
       child: InkWell(
@@ -321,7 +321,7 @@ class _SetRow extends ConsumerWidget {
               Expanded(child: _figures(l10n, today, done)),
               _Tick(
                 done: done,
-                label: l10n.trainTickSet(set.setNo ?? 0, today),
+                label: l10n.trainTickSet(set.setNo, today),
                 onTap: onTick,
               ),
             ],

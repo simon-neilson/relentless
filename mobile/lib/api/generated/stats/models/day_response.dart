@@ -21,10 +21,10 @@ class DayResponse {
     this.intake,
     this.out,
     this.paramsHash,
-    this.partial,
+    required this.partial,
     this.status,
     this.steps,
-    this.targets,
+    required this.targets,
     this.waist,
     this.weight,
     this.additionalProperties = const {},
@@ -70,16 +70,14 @@ class DayResponse {
     paramsHash: json.containsKey("paramsHash")
         ? json["paramsHash"] as String
         : null,
-    partial: json.containsKey("partial") ? json["partial"] as bool : null,
+    partial: json["partial"] as bool,
     status: json.containsKey("status")
         ? DayResponseStatus.fromJson(json["status"])
         : null,
     steps: json.containsKey("steps") ? json["steps"] as num? : null,
-    targets: json.containsKey("targets")
-        ? (json["targets"] as List<Object?>)
-              .map((item) => TargetView.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    targets: (json["targets"] as List<Object?>)
+        .map((item) => TargetView.fromJson(item as Map<String, Object?>))
+        .toList(),
     waist: json.containsKey("waist")
         ? MeasureView.fromJson(json["waist"] as Map<String, Object?>)
         : null,
@@ -114,13 +112,13 @@ class DayResponse {
 
   final String? paramsHash;
 
-  final bool? partial;
+  final bool partial;
 
   final DayResponseStatus? status;
 
   final num? steps;
 
-  final List<TargetView>? targets;
+  final List<TargetView> targets;
 
   final MeasureView? waist;
 
@@ -162,11 +160,10 @@ class DayResponse {
     if (this.intake != null) "intake": this.intake?.toJson(),
     if (this.out != null) "out": this.out,
     if (this.paramsHash != null) "paramsHash": this.paramsHash,
-    if (this.partial != null) "partial": this.partial,
+    "partial": this.partial,
     if (this.status != null) "status": this.status?.toJson(),
     if (this.steps != null) "steps": this.steps,
-    if (this.targets != null)
-      "targets": this.targets?.map((item) => item.toJson()).toList(),
+    "targets": this.targets.map((item) => item.toJson()).toList(),
     if (this.waist != null) "waist": this.waist?.toJson(),
     if (this.weight != null) "weight": this.weight?.toJson(),
   };

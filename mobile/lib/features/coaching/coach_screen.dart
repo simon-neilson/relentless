@@ -354,7 +354,7 @@ class _BudgetWarning extends StatelessWidget {
           const SizedBox(width: TokenSpace.s12),
           Expanded(
             child: Text(
-              l10n.coachBudgetWarning(budget.percentUsed ?? 80),
+              l10n.coachBudgetWarning(budget.percentUsed),
               style: TokenText.bodyS,
             ),
           ),

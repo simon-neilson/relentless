@@ -2,27 +2,27 @@
 
 class ChartCoverage {
   const ChartCoverage({
-    this.intake,
-    this.waist,
-    this.weight,
+    required this.intake,
+    required this.waist,
+    required this.weight,
     this.additionalProperties = const {},
   });
 
   factory ChartCoverage.fromJson(Map<String, Object?> json) => ChartCoverage(
-    intake: json.containsKey("intake") ? json["intake"] as num : null,
-    waist: json.containsKey("waist") ? json["waist"] as num : null,
-    weight: json.containsKey("weight") ? json["weight"] as num : null,
+    intake: json["intake"] as num,
+    waist: json["waist"] as num,
+    weight: json["weight"] as num,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final num? intake;
+  final num intake;
 
-  final num? waist;
+  final num waist;
 
-  final num? weight;
+  final num weight;
 
   static const _knownKeys = <String>{"intake", "waist", "weight"};
 
@@ -31,8 +31,8 @@ class ChartCoverage {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.intake != null) "intake": this.intake,
-    if (this.waist != null) "waist": this.waist,
-    if (this.weight != null) "weight": this.weight,
+    "intake": this.intake,
+    "waist": this.waist,
+    "weight": this.weight,
   };
 }

@@ -12,7 +12,7 @@ class _Headlines extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final weightUnit = ref.watch(bodyWeightUnitProvider).symbol(l10n);
     final summary = chart.summary;
-    final days = chart.days ?? const <ChartDay>[];
+    final days = chart.days;
     final end = days.isEmpty ? null : DateTime.parse(days.last.date!);
     final from = chart.window?.from == null
         ? null
@@ -414,8 +414,7 @@ class _Estimates extends ConsumerWidget {
                   switch (estimate.latest?.value) {
                     final num value => [
                       NumberFormat.decimalPatternDigits(
-                        decimalDigits: (estimate.equation!.decimals ?? 0)
-                            .toInt(),
+                        decimalDigits: (estimate.equation!.decimals).toInt(),
                       ).format(value),
                       if (estimate.equation!.unit case final unit?
                           when unit != 'ratio')

@@ -2,7 +2,7 @@
 
 class WindowView {
   const WindowView({
-    this.days,
+    required this.days,
     this.from,
     this.spec,
     this.to,
@@ -10,7 +10,7 @@ class WindowView {
   });
 
   factory WindowView.fromJson(Map<String, Object?> json) => WindowView(
-    days: json.containsKey("days") ? json["days"] as int : null,
+    days: json["days"] as int,
     from: json.containsKey("from") ? json["from"] as String : null,
     spec: json.containsKey("spec") ? json["spec"] as String : null,
     to: json.containsKey("to") ? json["to"] as String : null,
@@ -20,7 +20,7 @@ class WindowView {
     },
   );
 
-  final int? days;
+  final int days;
 
   final String? from;
 
@@ -35,7 +35,7 @@ class WindowView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.days != null) "days": this.days,
+    "days": this.days,
     if (this.from != null) "from": this.from,
     if (this.spec != null) "spec": this.spec,
     if (this.to != null) "to": this.to,

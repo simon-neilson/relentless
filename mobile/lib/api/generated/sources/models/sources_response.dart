@@ -4,24 +4,23 @@ import 'source_view.dart';
 
 /// Every source in the registry, with your connection to it where there is one
 class SourcesResponse {
-  const SourcesResponse({this.sources, this.additionalProperties = const {}});
+  const SourcesResponse({
+    required this.sources,
+    this.additionalProperties = const {},
+  });
 
   factory SourcesResponse.fromJson(Map<String, Object?> json) =>
       SourcesResponse(
-        sources: json.containsKey("sources")
-            ? (json["sources"] as List<Object?>)
-                  .map(
-                    (item) => SourceView.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        sources: (json["sources"] as List<Object?>)
+            .map((item) => SourceView.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<SourceView>? sources;
+  final List<SourceView> sources;
 
   static const _knownKeys = <String>{"sources"};
 
@@ -30,7 +29,6 @@ class SourcesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.sources != null)
-      "sources": this.sources?.map((item) => item.toJson()).toList(),
+    "sources": this.sources.map((item) => item.toJson()).toList(),
   };
 }

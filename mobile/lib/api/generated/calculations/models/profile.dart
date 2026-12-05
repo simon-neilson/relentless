@@ -2,18 +2,18 @@
 
 class Profile {
   const Profile({
-    this.active,
+    required this.active,
     this.createdAt,
     this.hash,
     this.id,
     this.label,
     this.lastUsedAt,
-    this.params,
+    required this.params,
     this.additionalProperties = const {},
   });
 
   factory Profile.fromJson(Map<String, Object?> json) => Profile(
-    active: json.containsKey("active") ? json["active"] as bool : null,
+    active: json["active"] as bool,
     createdAt: json.containsKey("createdAt")
         ? json["createdAt"] == null
               ? null
@@ -27,18 +27,16 @@ class Profile {
               ? null
               : DateTime.parse(json["lastUsedAt"] as String).toUtc()
         : null,
-    params: json.containsKey("params")
-        ? (json["params"] as Map<String, Object?>).map(
-            (key, item) => MapEntry(key, item),
-          )
-        : null,
+    params: (json["params"] as Map<String, Object?>).map(
+      (key, item) => MapEntry(key, item),
+    ),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final bool? active;
+  final bool active;
 
   final DateTime? createdAt;
 
@@ -50,7 +48,7 @@ class Profile {
 
   final DateTime? lastUsedAt;
 
-  final Map<String, Object?>? params;
+  final Map<String, Object?> params;
 
   static const _knownKeys = <String>{
     "active",
@@ -67,7 +65,7 @@ class Profile {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.active != null) "active": this.active,
+    "active": this.active,
     if (this.createdAt != null)
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
     if (this.hash != null) "hash": this.hash,
@@ -75,7 +73,6 @@ class Profile {
     if (this.label != null) "label": this.label,
     if (this.lastUsedAt != null)
       "lastUsedAt": this.lastUsedAt?.toUtc().toIso8601String(),
-    if (this.params != null)
-      "params": this.params?.map((key, item) => MapEntry(key, item)),
+    "params": this.params.map((key, item) => MapEntry(key, item)),
   };
 }

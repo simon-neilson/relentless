@@ -1,6 +1,7 @@
 package app.relentless.stats.source;
 
 import app.relentless.common.crypto.SealedValues;
+import app.relentless.common.db.TransactionMemo;
 import app.relentless.engine.DayStatus;
 import app.relentless.engine.Provenance;
 import app.relentless.engine.ProvenanceMix;
@@ -65,14 +66,17 @@ public class EntryTables implements DailyEntries {
     private final DayService days;
     private final OverrideService overrides;
     private final SessionRegistryService registries;
+    private final DaySummaries summaries;
 
     EntryTables(
             EntityManager entityManager,
             DayService days,
             OverrideService overrides,
             SessionRegistryService registries,
-            SealedValues sealed) {
+            SealedValues sealed,
+            DaySummaries summaries) {
         this.entityManager = entityManager;
+        this.summaries = summaries;
         this.sealed = sealed;
         this.days = days;
         this.overrides = overrides;
@@ -88,54 +92,38 @@ public class EntryTables implements DailyEntries {
     @Override
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public List<DayRecord> days(UUID userId, LocalDate from, LocalDate to) {
+        // A preview loads the snapshot again with other parameters, but the days don't depend on them.
+        return TransactionMemo.get(List.of("days", userId, from, to), () -> {
+            Map<LocalDate, DayContent> contents = summaries.contents(userId, from, to, this::contents);
+            List<DayRecord> records = new ArrayList<>();
+            Map<LocalDate, app.relentless.logging.DayStatus> statuses = days.statuses(userId, from, to);
+            Set<LocalDate> closedByHand = days.closedByHand(userId, from, to);
+            for (Map.Entry<LocalDate, app.relentless.logging.DayStatus> entry : statuses.entrySet()) {
+                DayContent content = contents.get(entry.getKey());
+                if (content == null && entry.getValue() == app.relentless.logging.DayStatus.UNLOGGED) {
+                    continue;
+                }
+                records.add((content == null ? DayContent.EMPTY : content)
+                        .record(
+                                entry.getKey(),
+                                DayStatus.valueOf(entry.getValue().name()),
+                                closedByHand.contains(entry.getKey())));
+            }
+            return List.copyOf(records);
+        });
+    }
+
+    /**
+     * Each day's figures from its entries, for the days in a range that have any food, activity or
+     * override; a day with none is left out. Reads every entry in the range: {@link DaySummaries}
+     * asks only for the days it has no figures for.
+     */
+    Map<LocalDate, DayContent> contents(UUID userId, LocalDate from, LocalDate to) {
         // Values are read row by row and added up here rather than in SQL, because they are to be
         // stored encrypted with the person's own key, which the database can't add up (FR-KEY-01).
-        Map<LocalDate, FoodDay> foodDays = new TreeMap<>();
-        for (Object[] row : rows("""
-                select occurred_on, kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, provenance,
-                       meal_slot
-                from {h-schema}food_entry
-                where user_id = :user and deleted_at is null and occurred_on between :from and :to
-                """, userId, from, to)) {
-            openDecimals(userId, "food_entry", row, 1, FOOD_VALUES);
-            foodDays.computeIfAbsent(date(row[0]), d -> new FoodDay()).add(row);
-        }
-        Map<LocalDate, Food> food = new TreeMap<>();
-        foodDays.forEach((date, day) -> food.put(date, day.build()));
-
-        Map<LocalDate, ActivityDay> activityDays = new TreeMap<>();
-        for (Object[] row : rows("""
-                select occurred_on, active_kcal, steps, source, provenance
-                from {h-schema}activity_entry
-                where user_id = :user and deleted_at is null and occurred_on between :from and :to
-                """, userId, from, to)) {
-            openDecimals(userId, "activity_entry", row, 1, List.of("active_kcal", "steps"));
-            activityDays.computeIfAbsent(date(row[0]), d -> new ActivityDay()).add(row);
-        }
-        Map<LocalDate, Activity> activity = new TreeMap<>();
-        activityDays.forEach((date, day) -> activity.put(date, day.build()));
-
-        // The watch's own kcal for each logged gym session: the device's day total already holds it,
-        // kept on the record for reference (FR-DEV-06).
-        Map<LocalDate, Double> watchInLogged = new TreeMap<>();
-        Query watchQuery = entityManager.createNativeQuery("""
-                select e.id, e.occurred_on, w.watch_kcal
-                from {h-schema}activity_entry e
-                join {h-schema}workout_session w on w.activity_entry_id = e.id and w.user_id = e.user_id
-                where e.user_id = :user and e.deleted_at is null and e.source not in (:devices)
-                      and w.watch_kcal is not null and e.occurred_on between :from and :to
-                """);
-        watchQuery.setParameter("devices", DEVICES);
-        List<Object[]> watchRows = rows(watchQuery, userId, from, to);
-        if (!watchRows.isEmpty()) {
-            Set<UUID> excluded = overrides.excludedEntryIds(userId);
-            for (Object[] row : watchRows) {
-                if (!excluded.contains((UUID) row[0])) {
-                    Integer watchKcal = sealed.integer(userId, "workout_session.watch_kcal", row[2]);
-                    watchInLogged.merge(date(row[1]), watchKcal.doubleValue(), Double::sum);
-                }
-            }
-        }
+        Map<LocalDate, Food> food = food(userId, from, to);
+        Map<LocalDate, Activity> activity = activity(userId, from, to);
+        Map<LocalDate, Double> watchInLogged = watchInLogged(userId, from, to);
 
         SessionRegistry registry = registries.registry(userId);
         Map<LocalDate, MovementParts> movement = movement(userId, registry, from, to);
@@ -146,65 +134,122 @@ public class EntryTables implements DailyEntries {
             effective.put(day.date(), day);
         }
 
-        List<DayRecord> records = new ArrayList<>();
-        Map<LocalDate, app.relentless.logging.DayStatus> statuses = days.statuses(userId, from, to);
-        Set<LocalDate> closedByHand = days.closedByHand(userId, from, to);
-        for (Map.Entry<LocalDate, app.relentless.logging.DayStatus> entry : statuses.entrySet()) {
-            LocalDate date = entry.getKey();
+        Map<LocalDate, DayContent> contents = new TreeMap<>();
+        for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
             Food f = food.get(date);
             Activity a = activity.get(date);
             OverridesApi.EffectiveDay e = effective.get(date);
             boolean overridden =
                     e != null && (e.activeKcal().overridden() || e.steps().overridden());
-            if (f == null
-                    && a == null
-                    && !overridden
-                    && entry.getValue() == app.relentless.logging.DayStatus.UNLOGGED) {
+            if (f == null && a == null && !overridden) {
+                // Nothing on the day: a day the person opened or closed reads as DayContent.EMPTY.
                 continue;
             }
-            Double deviceKcal = a == null ? null : a.deviceKcal();
-            Double loggedKcal = a == null ? null : a.loggedKcal();
-            Double steps = a == null ? null : a.steps();
+            Burn burn = burn(a, e);
+            contents.put(
+                    date,
+                    new DayContent(
+                            (f == null ? 0 : f.count()) + (a == null ? 0 : a.count()),
+                            f == null ? null : f.totals(),
+                            f == null ? ProvenanceMix.NONE : f.mix(),
+                            burn.loggedKcal(),
+                            burn.deviceKcal(),
+                            a == null ? ProvenanceMix.NONE : counted(a.mix(), sessions.get(date)),
+                            burn.steps(),
+                            watchInLogged.getOrDefault(date, 0.0),
+                            burn.kcalOverridden(),
+                            burn.burnSteps(),
+                            movement.getOrDefault(date, new MovementParts())
+                                    .build(
+                                            a == null
+                                                    ? null
+                                                    : sessions.getOrDefault(date, new SessionParts())
+                                                            .build())));
+        }
+        return contents;
+    }
+
+    /** Each day's food totals and mix, for the days with food. */
+    private Map<LocalDate, Food> food(UUID userId, LocalDate from, LocalDate to) {
+        Map<LocalDate, FoodDay> days = new TreeMap<>();
+        for (Object[] row : rows("""
+                select occurred_on, kcal, protein_g, carbs_g, fat_g, sugar_g, fibre_g, alcohol_std, provenance,
+                       meal_slot
+                from {h-schema}food_entry
+                where user_id = :user and deleted_at is null and occurred_on between :from and :to
+                """, userId, from, to)) {
+            openDecimals(userId, "food_entry", row, 1, FOOD_VALUES);
+            days.computeIfAbsent(date(row[0]), d -> new FoodDay()).add(row);
+        }
+        Map<LocalDate, Food> food = new TreeMap<>();
+        days.forEach((date, day) -> food.put(date, day.build()));
+        return food;
+    }
+
+    /** Each day's activity figures, for the days with activity. */
+    private Map<LocalDate, Activity> activity(UUID userId, LocalDate from, LocalDate to) {
+        Map<LocalDate, ActivityDay> days = new TreeMap<>();
+        for (Object[] row : rows("""
+                select occurred_on, active_kcal, steps, source, provenance
+                from {h-schema}activity_entry
+                where user_id = :user and deleted_at is null and occurred_on between :from and :to
+                """, userId, from, to)) {
+            openDecimals(userId, "activity_entry", row, 1, List.of("active_kcal", "steps"));
+            days.computeIfAbsent(date(row[0]), d -> new ActivityDay()).add(row);
+        }
+        Map<LocalDate, Activity> activity = new TreeMap<>();
+        days.forEach((date, day) -> activity.put(date, day.build()));
+        return activity;
+    }
+
+    /**
+     * The watch's own kcal for each logged gym session: the device's day total already holds it,
+     * kept on the record for reference (FR-DEV-06).
+     */
+    private Map<LocalDate, Double> watchInLogged(UUID userId, LocalDate from, LocalDate to) {
+        Map<LocalDate, Double> watchInLogged = new TreeMap<>();
+        Query watchQuery = entityManager.createNativeQuery("""
+                select e.id, e.occurred_on, w.watch_kcal
+                from {h-schema}activity_entry e
+                join {h-schema}workout_session w on w.activity_entry_id = e.id and w.user_id = e.user_id
+                where e.user_id = :user and e.deleted_at is null and e.source not in (:devices)
+                      and w.watch_kcal is not null and e.occurred_on between :from and :to
+                """);
+        watchQuery.setParameter("devices", DEVICES);
+        List<Object[]> watchRows = rows(watchQuery, userId, from, to);
+        if (watchRows.isEmpty()) {
+            return watchInLogged;
+        }
+        Set<UUID> excluded = overrides.excludedEntryIds(userId);
+        for (Object[] row : watchRows) {
+            if (!excluded.contains((UUID) row[0])) {
+                Integer watchKcal = sealed.integer(userId, "workout_session.watch_kcal", row[2]);
+                watchInLogged.merge(date(row[1]), watchKcal.doubleValue(), Double::sum);
+            }
+        }
+        return watchInLogged;
+    }
+
+    /** A day's burn figures, from its activity and any override of them. */
+    private record Burn(Double loggedKcal, Double deviceKcal, Double steps, Double burnSteps, boolean kcalOverridden) {}
+
+    private static Burn burn(Activity a, OverridesApi.EffectiveDay e) {
+        if (e == null) {
             // Only the device's steps (or steps set by hand) become calories: a logged activity's
             // steps come with its own kcal, as a backfilled day's do.
-            Double burnSteps = a == null ? null : a.deviceSteps();
-            boolean kcalOverridden = false;
-            if (e != null) {
-                OverridesApi.EffectiveValue kcal = e.activeKcal();
-                kcalOverridden = kcal.overridden();
-                if (kcal.overridden()) {
-                    // The override is the figure, whichever source the engine uses.
-                    deviceKcal = number(kcal.value());
-                    loggedKcal = number(kcal.value());
-                } else {
-                    deviceKcal = number(kcal.device());
-                    loggedKcal = number(kcal.logged());
-                }
-                steps = number(e.steps().value());
-                burnSteps = e.steps().overridden() ? steps : number(e.steps().device());
-            }
-            records.add(new DayRecord(
-                    date,
-                    DayStatus.valueOf(entry.getValue().name()),
-                    (f == null ? 0 : f.count()) + (a == null ? 0 : a.count()),
-                    f == null ? null : f.totals(),
-                    f == null ? ProvenanceMix.NONE : f.mix(),
-                    loggedKcal,
-                    deviceKcal,
-                    a == null ? ProvenanceMix.NONE : counted(a.mix(), sessions.get(date)),
-                    steps,
-                    watchInLogged.getOrDefault(date, 0.0),
-                    kcalOverridden,
-                    burnSteps,
-                    movement.getOrDefault(date, new MovementParts())
-                            .build(
-                                    a == null
-                                            ? null
-                                            : sessions.getOrDefault(date, new SessionParts())
-                                                    .build()),
-                    closedByHand.contains(date)));
+            return a == null
+                    ? new Burn(null, null, null, null, false)
+                    : new Burn(a.loggedKcal(), a.deviceKcal(), a.steps(), a.deviceSteps(), false);
         }
-        return records;
+        OverridesApi.EffectiveValue kcal = e.activeKcal();
+        Double steps = number(e.steps().value());
+        Double burnSteps = e.steps().overridden() ? steps : number(e.steps().device());
+        if (kcal.overridden()) {
+            // The override is the figure, whichever source the engine uses.
+            Double value = number(kcal.value());
+            return new Burn(value, value, steps, burnSteps, true);
+        }
+        return new Burn(number(kcal.logged()), number(kcal.device()), steps, burnSteps, false);
     }
 
     /**

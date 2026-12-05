@@ -4,8 +4,8 @@ import 'estimate_driver.dart';
 
 class EstimateResponseChange {
   const EstimateResponseChange({
-    this.change,
-    this.drivers,
+    required this.change,
+    required this.drivers,
     this.from,
     this.to,
     this.additionalProperties = const {},
@@ -13,15 +13,12 @@ class EstimateResponseChange {
 
   factory EstimateResponseChange.fromJson(Map<String, Object?> json) =>
       EstimateResponseChange(
-        change: json.containsKey("change") ? json["change"] as num : null,
-        drivers: json.containsKey("drivers")
-            ? (json["drivers"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        EstimateDriver.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        change: json["change"] as num,
+        drivers: (json["drivers"] as List<Object?>)
+            .map(
+              (item) => EstimateDriver.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         from: json.containsKey("from") ? json["from"] as String : null,
         to: json.containsKey("to") ? json["to"] as String : null,
         additionalProperties: {
@@ -30,9 +27,9 @@ class EstimateResponseChange {
         },
       );
 
-  final num? change;
+  final num change;
 
-  final List<EstimateDriver>? drivers;
+  final List<EstimateDriver> drivers;
 
   final String? from;
 
@@ -45,9 +42,8 @@ class EstimateResponseChange {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.change != null) "change": this.change,
-    if (this.drivers != null)
-      "drivers": this.drivers?.map((item) => item.toJson()).toList(),
+    "change": this.change,
+    "drivers": this.drivers.map((item) => item.toJson()).toList(),
     if (this.from != null) "from": this.from,
     if (this.to != null) "to": this.to,
   };

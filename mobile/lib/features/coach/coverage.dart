@@ -32,7 +32,7 @@ final overallCoverageProvider = FutureProvider.autoDispose<int?>((ref) async {
 /// The coverage of one section, or null while it loads or if it failed.
 SectionCoverage? coverageOf(AsyncValue<CoverageResponse> coverage, String id) =>
     coverage.value?.sections
-        ?.where((section) => section.sectionId == id)
+        .where((section) => section.sectionId == id)
         .firstOrNull;
 
 /// What the app calls each status, with an icon of its own, so the status is
@@ -76,8 +76,8 @@ class CoverageMeter extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final words = [
       l10n.coveragePercent(percent),
-      if ((coverage.coreTotal ?? 0) > 0)
-        l10n.coverageCore(coverage.coreCovered ?? 0, coverage.coreTotal!),
+      if ((coverage.coreTotal) > 0)
+        l10n.coverageCore(coverage.coreCovered, coverage.coreTotal),
     ].join(' · ');
 
     return Semantics(

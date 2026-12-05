@@ -184,7 +184,7 @@ final dayTilesProvider = StreamProvider.autoDispose
             : DayTiles.fromJson({
                 ...r.toJson(),
                 'tiles': BodyUnits.items(
-                  [for (final t in r.tiles ?? const <DayTile>[]) t.toJson()],
+                  [for (final t in r.tiles) t.toJson()],
                   body,
                   const {'value', 'average7', 'trend'},
                 ),
@@ -220,10 +220,7 @@ final normalsProvider = StreamProvider.autoDispose
             : MetricNormals.fromJson({
                 ...r.toJson(),
                 'normals': BodyUnits.items(
-                  [
-                    for (final n in r.normals ?? const <MetricNormal>[])
-                      n.toJson(),
-                  ],
+                  [for (final n in r.normals) n.toJson()],
                   body,
                   const {'value', 'low', 'high', 'lowest', 'highest', 'median'},
                 ),
@@ -242,14 +239,10 @@ typedef YourNormal = ({
   double highest,
 });
 
-/// [normal] as the tiles use it; null when the server left a figure out.
+/// [normal] as the tiles use it; null when the server left the metric out.
 YourNormal? yourNormal(MetricNormal normal) {
   final MetricNormal(:metric, :low, :high, :lowest, :highest) = normal;
-  if (metric == null ||
-      low == null ||
-      high == null ||
-      lowest == null ||
-      highest == null) {
+  if (metric == null) {
     return null;
   }
   return (
@@ -271,12 +264,12 @@ String normalSemantics(
   double value,
 ) {
   String say(num v) {
-    final f = tileFigure(l10n, metric, v, normal.unit);
+    final f = tileFigure(l10n, v, normal.unit);
     return f.unit == null ? f.value : '${f.value} ${f.unit}';
   }
 
-  final low = tileFigure(l10n, metric, normal.low, normal.unit).value;
-  final high = tileFigure(l10n, metric, normal.high, normal.unit).value;
+  final low = tileFigure(l10n, normal.low, normal.unit).value;
+  final high = tileFigure(l10n, normal.high, normal.unit).value;
   if (value > normal.high) return l10n.normalAbove(say(value), low, high);
   if (value < normal.low) return l10n.normalBelow(say(value), low, high);
   return l10n.normalInside(say(value), low, high);
@@ -309,7 +302,7 @@ bool normalWrongSide(
 final weeklyActiveMinutesProvider = FutureProvider<int>((ref) async {
   try {
     final response = await ref.watch(apiProvider).settings.getSettings();
-    for (final setting in response.settings ?? const []) {
+    for (final setting in response.settings) {
       if (setting.key == 'activity.weeklyActiveMinutes' &&
           setting.value is num) {
         return (setting.value! as num).toInt();
@@ -321,32 +314,25 @@ final weeklyActiveMinutesProvider = FutureProvider<int>((ref) async {
   return defaultWeeklyActiveMinutes;
 }, retry: (_, _) => null);
 
-/// A tile's figure in its unit's form: hours as "7 h 15 m", whole numbers
-/// for counts, kcal, grams, minutes and heart rates, one decimal place for
-/// measurements and drinks. The unit to show after it, if any.
+/// A tile's figure in its unit's form: hours as "7 h 15 m", a pace as
+/// "5:42 /km", the rest to the unit's places (StatsFormat.inUnit,
+/// docs/RULES.md). The unit to show after it, if any: counts and steps go
+/// without one.
 ({String value, String? unit}) tileFigure(
   AppLocalizations l10n,
-  String metric,
   num? value,
   String? unit,
 ) {
   if (value == null) return (value: StatsFormat.missing, unit: null);
   if (unit == 'h') return (value: hoursAndMinutes(value), unit: null);
-  if (unit == 'min/km') {
-    return (value: StatsFormat.pace(value), unit: l10n.unitPerKm);
-  }
-  if (unit == 'km') return (value: StatsFormat.oneDp(value), unit: unit);
-  if (metric.startsWith('measurement.')) {
-    return (value: StatsFormat.oneDp(value), unit: unit);
-  }
+  final shown = StatsFormat.inUnit(value, unit);
   return switch (unit) {
-    'steps' ||
-    'workouts' ||
-    'sessions' ||
-    'days' => (value: StatsFormat.whole(value), unit: null),
-    'std drinks' => (value: StatsFormat.oneDp(value), unit: l10n.stdDrinks),
-    'bpm' => (value: StatsFormat.whole(value), unit: l10n.bpm),
-    _ => (value: StatsFormat.whole(value), unit: unit),
+    'min/km' => (value: shown, unit: l10n.unitPerKm),
+    'steps' => (value: shown, unit: null),
+    'std drinks' => (value: shown, unit: l10n.stdDrinks),
+    'bpm' => (value: shown, unit: l10n.bpm),
+    _ when StatsFormat.isCount(unit) => (value: shown, unit: null),
+    _ => (value: shown, unit: unit),
   };
 }
 
@@ -540,7 +526,7 @@ class _MetricTiles {
 
   Widget tile(String metric) {
     final t = byMetric[metric];
-    final figure = tileFigure(l10n, metric, t?.value, t?.unit);
+    final figure = tileFigure(l10n, t?.value, t?.unit);
     return MetricTile(
       key: ValueKey('tile-$metric'),
       label: names[metric] ?? t?.label ?? metric,
@@ -572,7 +558,7 @@ class _MetricTiles {
           StatsFormat.whole(weeklyActiveMinutes),
         ),
       _ when !isMeasurement && t?.average7 != null => l10n.todayMetricsAverage(
-        tileFigure(l10n, metric, t!.average7, t.unit).value,
+        tileFigure(l10n, t!.average7, t.unit).value,
       ),
       _ => null,
     };

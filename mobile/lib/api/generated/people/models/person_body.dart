@@ -5,19 +5,17 @@ import 'person_trend.dart';
 
 class PersonBody {
   const PersonBody({
-    this.days,
-    this.measurements,
+    required this.days,
+    required this.measurements,
     this.weight,
     this.additionalProperties = const {},
   });
 
   factory PersonBody.fromJson(Map<String, Object?> json) => PersonBody(
-    days: json.containsKey("days") ? json["days"] as int : null,
-    measurements: json.containsKey("measurements")
-        ? (json["measurements"] as List<Object?>)
-              .map((item) => PersonTrend.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    days: json["days"] as int,
+    measurements: (json["measurements"] as List<Object?>)
+        .map((item) => PersonTrend.fromJson(item as Map<String, Object?>))
+        .toList(),
     weight: json.containsKey("weight")
         ? json["weight"] == null
               ? null
@@ -31,9 +29,9 @@ class PersonBody {
     },
   );
 
-  final int? days;
+  final int days;
 
-  final List<PersonTrend>? measurements;
+  final List<PersonTrend> measurements;
 
   final PersonBodyWeight? weight;
 
@@ -44,9 +42,8 @@ class PersonBody {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.days != null) "days": this.days,
-    if (this.measurements != null)
-      "measurements": this.measurements?.map((item) => item.toJson()).toList(),
+    "days": this.days,
+    "measurements": this.measurements.map((item) => item.toJson()).toList(),
     if (this.weight != null) "weight": this.weight?.toJson(),
   };
 }

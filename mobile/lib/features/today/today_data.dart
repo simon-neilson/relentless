@@ -16,7 +16,7 @@ import 'goals_data.dart';
 final cutoffHourProvider = FutureProvider<int>((ref) async {
   try {
     final response = await ref.watch(apiProvider).settings.getSettings();
-    for (final setting in response.settings ?? const []) {
+    for (final setting in response.settings) {
       if (setting.key == 'day.cutoffHour' && setting.value is num) {
         return (setting.value! as num).toInt();
       }

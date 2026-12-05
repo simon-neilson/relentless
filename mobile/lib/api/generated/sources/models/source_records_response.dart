@@ -3,44 +3,42 @@
 /// What came of the records
 class SourceRecordsResponse {
   const SourceRecordsResponse({
-    this.created,
+    required this.created,
 
     /// Joined a session logged in Train, adding no second one
-    this.joined,
+    required this.joined,
 
     /// Not mapped, too short, or for a type that's gone: never guessed at
-    this.skipped,
-    this.unchanged,
-    this.updated,
+    required this.skipped,
+    required this.unchanged,
+    required this.updated,
     this.additionalProperties = const {},
   });
 
   factory SourceRecordsResponse.fromJson(Map<String, Object?> json) =>
       SourceRecordsResponse(
-        created: json.containsKey("created") ? json["created"] as int : null,
-        joined: json.containsKey("joined") ? json["joined"] as int : null,
-        skipped: json.containsKey("skipped") ? json["skipped"] as int : null,
-        unchanged: json.containsKey("unchanged")
-            ? json["unchanged"] as int
-            : null,
-        updated: json.containsKey("updated") ? json["updated"] as int : null,
+        created: json["created"] as int,
+        joined: json["joined"] as int,
+        skipped: json["skipped"] as int,
+        unchanged: json["unchanged"] as int,
+        updated: json["updated"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? created;
+  final int created;
 
   /// Joined a session logged in Train, adding no second one
-  final int? joined;
+  final int joined;
 
   /// Not mapped, too short, or for a type that's gone: never guessed at
-  final int? skipped;
+  final int skipped;
 
-  final int? unchanged;
+  final int unchanged;
 
-  final int? updated;
+  final int updated;
 
   static const _knownKeys = <String>{
     "created",
@@ -55,10 +53,10 @@ class SourceRecordsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.created != null) "created": this.created,
-    if (this.joined != null) "joined": this.joined,
-    if (this.skipped != null) "skipped": this.skipped,
-    if (this.unchanged != null) "unchanged": this.unchanged,
-    if (this.updated != null) "updated": this.updated,
+    "created": this.created,
+    "joined": this.joined,
+    "skipped": this.skipped,
+    "unchanged": this.unchanged,
+    "updated": this.updated,
   };
 }

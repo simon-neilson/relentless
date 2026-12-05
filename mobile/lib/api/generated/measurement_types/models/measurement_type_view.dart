@@ -5,81 +5,74 @@ import 'measurement_type_view_value_kind.dart';
 
 class MeasurementTypeView {
   const MeasurementTypeView({
-    this.accepts,
-    this.aliases,
+    required this.accepts,
+    required this.aliases,
     this.archivedAt,
     this.definition,
-    this.definitionConfirmed,
-    this.definitionVersion,
+    required this.definitionConfirmed,
+    required this.definitionVersion,
     this.id,
     this.key,
     this.label,
 
     /// What a seeded type is for, such as which estimate uses it
     this.purpose,
-    this.seeded,
-    this.sensitive,
+    required this.seeded,
+    required this.sensitive,
     this.unit,
     this.valueKind,
     this.additionalProperties = const {},
   });
 
-  factory MeasurementTypeView.fromJson(
-    Map<String, Object?> json,
-  ) => MeasurementTypeView(
-    accepts: json.containsKey("accepts")
-        ? (json["accepts"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    aliases: json.containsKey("aliases")
-        ? (json["aliases"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    archivedAt: json.containsKey("archivedAt")
-        ? json["archivedAt"] == null
-              ? null
-              : DateTime.parse(json["archivedAt"] as String).toUtc()
-        : null,
-    definition: json.containsKey("definition")
-        ? MeasurementDefinition.fromJson(
-            json["definition"] as Map<String, Object?>,
-          )
-        : null,
-    definitionConfirmed: json.containsKey("definitionConfirmed")
-        ? json["definitionConfirmed"] as bool
-        : null,
-    definitionVersion: json.containsKey("definitionVersion")
-        ? json["definitionVersion"] as int
-        : null,
-    id: json.containsKey("id") ? json["id"] as String : null,
-    key: json.containsKey("key") ? json["key"] as String : null,
-    label: json.containsKey("label") ? json["label"] as String : null,
-    purpose: json.containsKey("purpose") ? json["purpose"] as String? : null,
-    seeded: json.containsKey("seeded") ? json["seeded"] as bool : null,
-    sensitive: json.containsKey("sensitive") ? json["sensitive"] as bool : null,
-    unit: json.containsKey("unit") ? json["unit"] as String : null,
-    valueKind: json.containsKey("valueKind")
-        ? MeasurementTypeViewValueKind.fromJson(json["valueKind"])
-        : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory MeasurementTypeView.fromJson(Map<String, Object?> json) =>
+      MeasurementTypeView(
+        accepts: (json["accepts"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
+        aliases: (json["aliases"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
+        archivedAt: json.containsKey("archivedAt")
+            ? json["archivedAt"] == null
+                  ? null
+                  : DateTime.parse(json["archivedAt"] as String).toUtc()
+            : null,
+        definition: json.containsKey("definition")
+            ? MeasurementDefinition.fromJson(
+                json["definition"] as Map<String, Object?>,
+              )
+            : null,
+        definitionConfirmed: json["definitionConfirmed"] as bool,
+        definitionVersion: json["definitionVersion"] as int,
+        id: json.containsKey("id") ? json["id"] as String : null,
+        key: json.containsKey("key") ? json["key"] as String : null,
+        label: json.containsKey("label") ? json["label"] as String : null,
+        purpose: json.containsKey("purpose")
+            ? json["purpose"] as String?
+            : null,
+        seeded: json["seeded"] as bool,
+        sensitive: json["sensitive"] as bool,
+        unit: json.containsKey("unit") ? json["unit"] as String : null,
+        valueKind: json.containsKey("valueKind")
+            ? MeasurementTypeViewValueKind.fromJson(json["valueKind"])
+            : null,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
-  final List<String>? accepts;
+  final List<String> accepts;
 
-  final List<String>? aliases;
+  final List<String> aliases;
 
   final DateTime? archivedAt;
 
   final MeasurementDefinition? definition;
 
-  final bool? definitionConfirmed;
+  final bool definitionConfirmed;
 
-  final int? definitionVersion;
+  final int definitionVersion;
 
   final String? id;
 
@@ -90,9 +83,9 @@ class MeasurementTypeView {
   /// What a seeded type is for, such as which estimate uses it
   final String? purpose;
 
-  final bool? seeded;
+  final bool seeded;
 
-  final bool? sensitive;
+  final bool sensitive;
 
   final String? unit;
 
@@ -120,23 +113,19 @@ class MeasurementTypeView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.accepts != null)
-      "accepts": this.accepts?.map((item) => item).toList(),
-    if (this.aliases != null)
-      "aliases": this.aliases?.map((item) => item).toList(),
+    "accepts": this.accepts.map((item) => item).toList(),
+    "aliases": this.aliases.map((item) => item).toList(),
     if (this.archivedAt != null)
       "archivedAt": this.archivedAt?.toUtc().toIso8601String(),
     if (this.definition != null) "definition": this.definition?.toJson(),
-    if (this.definitionConfirmed != null)
-      "definitionConfirmed": this.definitionConfirmed,
-    if (this.definitionVersion != null)
-      "definitionVersion": this.definitionVersion,
+    "definitionConfirmed": this.definitionConfirmed,
+    "definitionVersion": this.definitionVersion,
     if (this.id != null) "id": this.id,
     if (this.key != null) "key": this.key,
     if (this.label != null) "label": this.label,
     if (this.purpose != null) "purpose": this.purpose,
-    if (this.seeded != null) "seeded": this.seeded,
-    if (this.sensitive != null) "sensitive": this.sensitive,
+    "seeded": this.seeded,
+    "sensitive": this.sensitive,
     if (this.unit != null) "unit": this.unit,
     if (this.valueKind != null) "valueKind": this.valueKind?.toJson(),
   };

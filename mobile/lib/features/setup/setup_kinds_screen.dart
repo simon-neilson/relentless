@@ -96,14 +96,12 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
     ref.invalidate(moneySettingsProvider);
     final all = await api.sessionCategories.getSessionCategories();
     ref.invalidate(sessionCatalogProvider);
-    final money = (all.categories ?? const <SessionCategoryView>[])
+    final money = (all.categories)
         .where((c) => c.panel == moneyPanel && c.archived != true)
         .firstOrNull;
     final id = money?.id;
     if (money == null || id == null) return const [];
-    final main = (money.types ?? const <SessionTypeView>[])
-        .where((t) => t.archived != true)
-        .firstOrNull;
+    final main = (money.types).where((t) => t.archived != true).firstOrNull;
     return [SessionMenuEntry(categoryId: id, mainTypeId: main?.id)];
   }
 
@@ -132,9 +130,9 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
         body: SessionTypeInput(name: name),
       );
       ref.invalidate(sessionCatalogProvider);
-      final added = (all.categories ?? const <SessionCategoryView>[])
+      final added = (all.categories)
           .where((c) => c.id == categoryId)
-          .expand((c) => c.types ?? const <SessionTypeView>[])
+          .expand((c) => c.types)
           .where((t) => t.name == name && t.archived != true)
           .lastOrNull;
       if (added?.id case final id? when mounted && !_ticked.contains(id)) {
@@ -159,7 +157,7 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
         exercise: false,
       ),
     );
-    return (all.categories ?? const <SessionCategoryView>[])
+    return (all.categories)
         .where((c) => c.name == name && c.archived != true)
         .lastOrNull
         ?.id;
@@ -265,7 +263,7 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
           spacing: TokenSpace.s8,
           runSpacing: TokenSpace.s8,
           children: [
-            for (final type in category.types ?? const <SessionTypeView>[])
+            for (final type in category.types)
               if (type.archived != true) _typeChip(l10n, type),
             ActionChip(
               avatar: const Icon(LucideIcons.plus, size: 16),

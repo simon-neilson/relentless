@@ -121,7 +121,7 @@ class _BodyPhotosScreenState extends ConsumerState<BodyPhotosScreen> {
             ],
           ),
           body: switch (consent) {
-            AsyncData(:final value) when !(value.current ?? false) =>
+            AsyncData(:final value) when !(value.current) =>
               const _ConsentView(),
             AsyncData() => _photos(l10n),
             AsyncError(:final error) when !consent.isLoading => Padding(

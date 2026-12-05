@@ -125,7 +125,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
   }
 
   TextEditingController _bodyOf(ProposalView proposal) => _bodies.putIfAbsent(
-    proposal.position!,
+    proposal.position,
     () => TextEditingController(text: proposal.bodyMd),
   );
 
@@ -231,7 +231,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
   }
 
   List<Widget> _review(AppLocalizations l10n, UploadView upload) {
-    final proposals = upload.proposals ?? const <ProposalView>[];
+    final proposals = upload.proposals;
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     return [
       if (proposals.isEmpty) Text(l10n.uploadNothing, style: TokenText.bodyS),
@@ -248,15 +248,13 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
 
   Widget _proposal(AppLocalizations l10n, UploadView upload, ProposalView p) {
     final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
-    final position = p.position!;
+    final position = p.position;
     final pending = p.decision == ProposalViewDecision.pending;
-    final hasText = p.sectionHasText ?? false;
+    final hasText = p.sectionHasText;
     final mode =
         _modes[position] ??
         (hasText ? ApplyRequestMode.append : ApplyRequestMode.replace);
-    final items = (p.items ?? const <ProposedItem>[])
-        .map((i) => i.label ?? '')
-        .join(', ');
+    final items = (p.items).map((i) => i.label ?? '').join(', ');
 
     return GlassCard(
       child: Column(
@@ -330,7 +328,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
             : () => _run(
                 () => _api.postContextUploadsByIdProposalsByPositionDismiss(
                   id: upload.id!,
-                  position: p.position!,
+                  position: p.position,
                 ),
               ),
         child: Text(l10n.uploadDismiss),
@@ -342,7 +340,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
             : () => _run(
                 () => _api.postContextUploadsByIdProposalsByPositionApply(
                   id: upload.id!,
-                  position: p.position!,
+                  position: p.position,
                   body: ApplyRequest(
                     bodyMd: _bodyOf(p).text,
                     mode: mode,

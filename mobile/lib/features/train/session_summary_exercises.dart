@@ -191,7 +191,7 @@ WeightUnit exerciseUnit(
   String? exerciseId,
   WeightUnit fallback,
 ) {
-  for (final e in workout.exercises ?? const <ExerciseView>[]) {
+  for (final e in workout.exercises) {
     if (e.exerciseId == exerciseId && exerciseId != null) {
       return WeightUnit.from(e.weightUnit) ?? fallback;
     }
@@ -205,8 +205,8 @@ String? _setOf(
   WeightUnit unit,
   AppLocalizations l10n,
 ) {
-  for (final e in workout.exercises ?? const <ExerciseView>[]) {
-    for (final s in e.sets ?? const <SetView>[]) {
+  for (final e in workout.exercises) {
+    for (final s in e.sets) {
       if (s.id != null && s.id == r.setId) {
         final typed = typedOf(s.toJson());
         return TrainFormat.set(
@@ -240,7 +240,7 @@ class _SetPills extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final pills = [
       for (final e in exercises)
-        for (final set in e.sets ?? const <SetView>[])
+        for (final set in e.sets)
           if (set.done == true && set.id != null) (e, set),
     ];
     if (pills.isEmpty) return const SizedBox.shrink();
@@ -255,7 +255,7 @@ class _SetPills extends ConsumerWidget {
               button: true,
               excludeSemantics: true,
               label: l10n.trainEditSetSemantics(
-                set.setNo ?? 0,
+                set.setNo,
                 e.name ?? '',
                 figures(e, set),
               ),

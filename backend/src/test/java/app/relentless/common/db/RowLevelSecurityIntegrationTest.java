@@ -38,7 +38,9 @@ class RowLevelSecurityIntegrationTest extends IntegrationTest {
             "hr_sample_day",
             "health_sync_state",
             "steps_by_hour",
-            "device_day_hub");
+            "device_day_hub",
+            // Marked by the steps the sync brought in.
+            "day_summary");
 
     /** Connects as the app role, like the app itself. */
     @Autowired

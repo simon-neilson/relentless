@@ -5,7 +5,7 @@ import 'section_coverage.dart';
 class CoverageResponse {
   const CoverageResponse({
     this.overallPercent,
-    this.sections,
+    required this.sections,
     this.additionalProperties = const {},
   });
 
@@ -14,14 +14,11 @@ class CoverageResponse {
         overallPercent: json.containsKey("overallPercent")
             ? json["overallPercent"] as int?
             : null,
-        sections: json.containsKey("sections")
-            ? (json["sections"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        SectionCoverage.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        sections: (json["sections"] as List<Object?>)
+            .map(
+              (item) => SectionCoverage.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -30,7 +27,7 @@ class CoverageResponse {
 
   final int? overallPercent;
 
-  final List<SectionCoverage>? sections;
+  final List<SectionCoverage> sections;
 
   static const _knownKeys = <String>{"overallPercent", "sections"};
 
@@ -40,7 +37,6 @@ class CoverageResponse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.overallPercent != null) "overallPercent": this.overallPercent,
-    if (this.sections != null)
-      "sections": this.sections?.map((item) => item.toJson()).toList(),
+    "sections": this.sections.map((item) => item.toJson()).toList(),
   };
 }

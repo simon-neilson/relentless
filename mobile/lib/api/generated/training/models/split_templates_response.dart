@@ -4,28 +4,25 @@ import 'split_template_item.dart';
 
 class SplitTemplatesResponse {
   const SplitTemplatesResponse({
-    this.templates,
+    required this.templates,
     this.additionalProperties = const {},
   });
 
   factory SplitTemplatesResponse.fromJson(Map<String, Object?> json) =>
       SplitTemplatesResponse(
-        templates: json.containsKey("templates")
-            ? (json["templates"] as List<Object?>)
-                  .map(
-                    (item) => SplitTemplateItem.fromJson(
-                      item as Map<String, Object?>,
-                    ),
-                  )
-                  .toList()
-            : null,
+        templates: (json["templates"] as List<Object?>)
+            .map(
+              (item) =>
+                  SplitTemplateItem.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<SplitTemplateItem>? templates;
+  final List<SplitTemplateItem> templates;
 
   static const _knownKeys = <String>{"templates"};
 
@@ -34,7 +31,6 @@ class SplitTemplatesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.templates != null)
-      "templates": this.templates?.map((item) => item.toJson()).toList(),
+    "templates": this.templates.map((item) => item.toJson()).toList(),
   };
 }

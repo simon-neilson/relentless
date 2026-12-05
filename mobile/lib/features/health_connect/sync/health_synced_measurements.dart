@@ -15,7 +15,7 @@ class HealthSyncedMeasurements implements DeviceSyncedMeasurements {
   @override
   Future<Set<String>> typeKeys() async {
     try {
-      return {...?(await _backend.status()).syncedMeasurementTypes};
+      return {...(await _backend.status()).syncedMeasurementTypes};
     } on Object {
       return const {};
     }

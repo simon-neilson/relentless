@@ -4,31 +4,28 @@ import 'calendar_feed_view.dart';
 
 class CalendarFeedsResponse {
   const CalendarFeedsResponse({
-    this.feeds,
-    this.maxFeeds,
+    required this.feeds,
+    required this.maxFeeds,
     this.additionalProperties = const {},
   });
 
   factory CalendarFeedsResponse.fromJson(Map<String, Object?> json) =>
       CalendarFeedsResponse(
-        feeds: json.containsKey("feeds")
-            ? (json["feeds"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        CalendarFeedView.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        maxFeeds: json.containsKey("maxFeeds") ? json["maxFeeds"] as int : null,
+        feeds: (json["feeds"] as List<Object?>)
+            .map(
+              (item) => CalendarFeedView.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        maxFeeds: json["maxFeeds"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<CalendarFeedView>? feeds;
+  final List<CalendarFeedView> feeds;
 
-  final int? maxFeeds;
+  final int maxFeeds;
 
   static const _knownKeys = <String>{"feeds", "maxFeeds"};
 
@@ -37,8 +34,7 @@ class CalendarFeedsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.feeds != null)
-      "feeds": this.feeds?.map((item) => item.toJson()).toList(),
-    if (this.maxFeeds != null) "maxFeeds": this.maxFeeds,
+    "feeds": this.feeds.map((item) => item.toJson()).toList(),
+    "maxFeeds": this.maxFeeds,
   };
 }

@@ -14,7 +14,7 @@ final aiSimulatedProvider = FutureProvider<bool>((ref) async {
   if (ref.watch(sessionProvider) != SessionStatus.signedIn) return false;
   try {
     final status = await ref.watch(apiProvider).aiSettings.getAiStatus();
-    return status.simulated ?? false;
+    return status.simulated;
   } catch (_) {
     return false;
   }

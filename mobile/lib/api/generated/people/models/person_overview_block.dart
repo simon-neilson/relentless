@@ -4,10 +4,10 @@ class PersonOverviewBlock {
   const PersonOverviewBlock({
     this.blockId,
     this.name,
-    this.sessionsDone,
-    this.sessionsPlanned,
-    this.week,
-    this.weeks,
+    required this.sessionsDone,
+    required this.sessionsPlanned,
+    required this.week,
+    required this.weeks,
     this.additionalProperties = const {},
   });
 
@@ -15,14 +15,10 @@ class PersonOverviewBlock {
       PersonOverviewBlock(
         blockId: json.containsKey("blockId") ? json["blockId"] as String : null,
         name: json.containsKey("name") ? json["name"] as String : null,
-        sessionsDone: json.containsKey("sessionsDone")
-            ? json["sessionsDone"] as int
-            : null,
-        sessionsPlanned: json.containsKey("sessionsPlanned")
-            ? json["sessionsPlanned"] as int
-            : null,
-        week: json.containsKey("week") ? json["week"] as int : null,
-        weeks: json.containsKey("weeks") ? json["weeks"] as int : null,
+        sessionsDone: json["sessionsDone"] as int,
+        sessionsPlanned: json["sessionsPlanned"] as int,
+        week: json["week"] as int,
+        weeks: json["weeks"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -33,13 +29,13 @@ class PersonOverviewBlock {
 
   final String? name;
 
-  final int? sessionsDone;
+  final int sessionsDone;
 
-  final int? sessionsPlanned;
+  final int sessionsPlanned;
 
-  final int? week;
+  final int week;
 
-  final int? weeks;
+  final int weeks;
 
   static const _knownKeys = <String>{
     "blockId",
@@ -57,9 +53,9 @@ class PersonOverviewBlock {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.blockId != null) "blockId": this.blockId,
     if (this.name != null) "name": this.name,
-    if (this.sessionsDone != null) "sessionsDone": this.sessionsDone,
-    if (this.sessionsPlanned != null) "sessionsPlanned": this.sessionsPlanned,
-    if (this.week != null) "week": this.week,
-    if (this.weeks != null) "weeks": this.weeks,
+    "sessionsDone": this.sessionsDone,
+    "sessionsPlanned": this.sessionsPlanned,
+    "week": this.week,
+    "weeks": this.weeks,
   };
 }

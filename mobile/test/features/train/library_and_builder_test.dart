@@ -550,6 +550,7 @@ void main() {
             'restIsDefault': false,
             'startLoad': 40,
             'supersetWithNext': true,
+            'restAfter': true,
             'notes': 'Pause at the bottom',
           },
         ],

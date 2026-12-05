@@ -109,7 +109,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           .drafts
           .getDraftsById(id: draftId);
       if (mounted) {
-        setState(() => _saved = draft.changesets ?? const <ChangesetRef>[]);
+        setState(() => _saved = draft.changesets);
       }
     } on Exception {
       // Without them there's just no "put back" button; the day history
@@ -288,14 +288,14 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   /// The file's header, its notes, why it failed and its gym grids.
   List<Widget> _top(ImportView job) => [
     _Header(job: job),
-    for (final note in job.notes ?? const <String>[]) _Note(note),
+    for (final note in job.notes) _Note(note),
     if (job.error case final error? when job.status == ImportViewStatus.failed)
       Padding(
         padding: const EdgeInsets.only(top: TokenSpace.s12),
         child: ErrorMessage(error),
       ),
-    for (final sheet in job.sheets ?? const <SheetView>[])
-      if (sheet.gymGrid == true && (sheet.sessions ?? const []).isNotEmpty)
+    for (final sheet in job.sheets)
+      if (sheet.gymGrid == true && (sheet.sessions).isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: TokenSpace.s16),
           child: GymGridCard(importId: widget.importId, sheet: sheet),
@@ -303,11 +303,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   ];
 
   List<Widget> _previewSection(AppLocalizations l10n, ImportView job) => [
-    if ((job.headers ?? const []).isNotEmpty) ...[
+    if ((job.headers).isNotEmpty) ...[
       const SizedBox(height: TokenSpace.s24),
       SectionLabel(l10n.importPreviewSection),
       const SizedBox(height: TokenSpace.s8),
-      _Preview(headers: job.headers!, rows: job.preview ?? const []),
+      _Preview(headers: job.headers, rows: job.preview),
     ],
   ];
 
@@ -486,7 +486,7 @@ class _Header extends StatelessWidget {
                     if (job.sheet case final sheet?
                         when job.kind == ImportViewKind.xlsx)
                       sheet,
-                    l10n.importRows(job.rows ?? 0),
+                    l10n.importRows(job.rows),
                     importStatusLabel(l10n, job.status?.value),
                   ].join(' · '),
                   style: TokenText.caption.copyWith(

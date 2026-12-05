@@ -2,44 +2,36 @@
 
 class AdminRetentionWeek {
   const AdminRetentionWeek({
-    this.activeDays,
-    this.fromSavedChanges,
-    this.goalCheck,
-    this.goalCheckDays,
-    this.week,
+    required this.activeDays,
+    required this.fromSavedChanges,
+    required this.goalCheck,
+    required this.goalCheckDays,
+    required this.week,
     this.additionalProperties = const {},
   });
 
   factory AdminRetentionWeek.fromJson(Map<String, Object?> json) =>
       AdminRetentionWeek(
-        activeDays: json.containsKey("activeDays")
-            ? json["activeDays"] as int
-            : null,
-        fromSavedChanges: json.containsKey("fromSavedChanges")
-            ? json["fromSavedChanges"] as bool
-            : null,
-        goalCheck: json.containsKey("goalCheck")
-            ? json["goalCheck"] as bool
-            : null,
-        goalCheckDays: json.containsKey("goalCheckDays")
-            ? json["goalCheckDays"] as int
-            : null,
-        week: json.containsKey("week") ? json["week"] as int : null,
+        activeDays: json["activeDays"] as int,
+        fromSavedChanges: json["fromSavedChanges"] as bool,
+        goalCheck: json["goalCheck"] as bool,
+        goalCheckDays: json["goalCheckDays"] as int,
+        week: json["week"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? activeDays;
+  final int activeDays;
 
-  final bool? fromSavedChanges;
+  final bool fromSavedChanges;
 
-  final bool? goalCheck;
+  final bool goalCheck;
 
-  final int? goalCheckDays;
+  final int goalCheckDays;
 
-  final int? week;
+  final int week;
 
   static const _knownKeys = <String>{
     "activeDays",
@@ -54,11 +46,10 @@ class AdminRetentionWeek {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.activeDays != null) "activeDays": this.activeDays,
-    if (this.fromSavedChanges != null)
-      "fromSavedChanges": this.fromSavedChanges,
-    if (this.goalCheck != null) "goalCheck": this.goalCheck,
-    if (this.goalCheckDays != null) "goalCheckDays": this.goalCheckDays,
-    if (this.week != null) "week": this.week,
+    "activeDays": this.activeDays,
+    "fromSavedChanges": this.fromSavedChanges,
+    "goalCheck": this.goalCheck,
+    "goalCheckDays": this.goalCheckDays,
+    "week": this.week,
   };
 }

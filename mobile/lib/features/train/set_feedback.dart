@@ -37,7 +37,7 @@ class SetFeedback {
   /// The feedback for set [setNo] of [exercise] once logged. Null for a set
   /// not done, or a warm-up, which doesn't count.
   static SetFeedback? of(ExerciseView exercise, int setNo) {
-    final row = exercise.sets?.where((s) => s.setNo == setNo).firstOrNull;
+    final row = exercise.sets.where((s) => s.setNo == setNo).firstOrNull;
     if (row == null || row.done != true || row.kind?.value == 'WARMUP') {
       return null;
     }
@@ -65,7 +65,7 @@ class SetFeedback {
   /// A finished exercise's volume against last time's, in %: null until
   /// every set is done, or with no last time.
   static num? exercisePercent(ExerciseView exercise) {
-    final sets = exercise.sets ?? const <SetView>[];
+    final sets = exercise.sets;
     if (sets.isEmpty || sets.any((s) => s.done != true)) return null;
     final before = exercise.previousVolume;
     if (before == null || before == 0) return null;

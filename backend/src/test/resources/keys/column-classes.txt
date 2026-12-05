@@ -379,6 +379,15 @@ day.closed_at READABLE
 day.created_at READABLE
 day.updated_at READABLE
 
+# day_summary (a day's sums, sealed in SQL's stead by DaySummaries; version and stamp say whether they're current)
+day_summary.user_id READABLE
+day_summary.date READABLE
+day_summary.version READABLE
+day_summary.stamp READABLE
+day_summary.record SEALED
+day_summary.created_at READABLE
+day_summary.updated_at READABLE
+
 # demo_keyring (the one data key every demo account shares; demos hold only made-up people)
 demo_keyring.id READABLE
 demo_keyring.wrapped_key ENCRYPTED
@@ -1287,6 +1296,24 @@ steps_by_hour.date READABLE
 steps_by_hour.hours SEALED
 steps_by_hour.created_at READABLE
 steps_by_hour.updated_at READABLE
+
+# sync_change
+sync_change.user_id READABLE
+sync_change.kind READABLE
+sync_change.record_id READABLE
+sync_change.parent_id READABLE
+sync_change.deleted READABLE
+sync_change.seq READABLE
+sync_change.changed_at READABLE
+sync_change.created_at READABLE
+sync_change.updated_at READABLE
+
+# sync_counter
+sync_counter.user_id READABLE
+sync_counter.seq READABLE
+sync_counter.swept_through READABLE
+sync_counter.created_at READABLE
+sync_counter.updated_at READABLE
 
 # template_exercise
 template_exercise.id READABLE

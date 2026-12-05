@@ -1,3 +1,5 @@
+import 'local_workout.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -179,7 +181,7 @@ final workoutProvider = FutureProvider.autoDispose.family<WorkoutView, String>((
 ) async {
   final store = ref.watch(deviceStoreProvider);
   final local = TrainingCache.finished(store, id);
-  if (local != null) return WorkoutView.fromJson(local);
+  if (local != null) return workoutFromLocal(local);
   return ref.watch(apiProvider).training.getWorkoutsById(id: id);
 }, retry: (_, _) => null);
 
@@ -195,7 +197,7 @@ final trainingSettingsProvider =
     FutureProvider.autoDispose<({bool sound, bool awake})>((ref) async {
       final settings = await ref.watch(apiProvider).settings.getSettings();
       bool value(String key) =>
-          settings.settings?.where((s) => s.key == key).firstOrNull?.value !=
+          settings.settings.where((s) => s.key == key).firstOrNull?.value !=
           false;
       return (
         sound: value('training.timerSound'),

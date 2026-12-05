@@ -7,8 +7,8 @@ class ProfilesResponse {
   const ProfilesResponse({
     this.current,
     this.defaults,
-    this.history,
-    this.settings,
+    required this.history,
+    required this.settings,
     this.additionalProperties = const {},
   });
 
@@ -20,19 +20,12 @@ class ProfilesResponse {
         defaults: json.containsKey("defaults")
             ? Profile.fromJson(json["defaults"] as Map<String, Object?>)
             : null,
-        history: json.containsKey("history")
-            ? (json["history"] as List<Object?>)
-                  .map((item) => Profile.fromJson(item as Map<String, Object?>))
-                  .toList()
-            : null,
-        settings: json.containsKey("settings")
-            ? (json["settings"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        SettingValue.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        history: (json["history"] as List<Object?>)
+            .map((item) => Profile.fromJson(item as Map<String, Object?>))
+            .toList(),
+        settings: (json["settings"] as List<Object?>)
+            .map((item) => SettingValue.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -43,9 +36,9 @@ class ProfilesResponse {
 
   final Profile? defaults;
 
-  final List<Profile>? history;
+  final List<Profile> history;
 
-  final List<SettingValue>? settings;
+  final List<SettingValue> settings;
 
   static const _knownKeys = <String>{
     "current",
@@ -61,9 +54,7 @@ class ProfilesResponse {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.current != null) "current": this.current?.toJson(),
     if (this.defaults != null) "defaults": this.defaults?.toJson(),
-    if (this.history != null)
-      "history": this.history?.map((item) => item.toJson()).toList(),
-    if (this.settings != null)
-      "settings": this.settings?.map((item) => item.toJson()).toList(),
+    "history": this.history.map((item) => item.toJson()).toList(),
+    "settings": this.settings.map((item) => item.toJson()).toList(),
   };
 }

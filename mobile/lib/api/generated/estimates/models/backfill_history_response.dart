@@ -4,37 +4,30 @@ import 'backfill_gap.dart';
 
 class BackfillHistoryResponse {
   const BackfillHistoryResponse({
-    this.days,
-    this.estimatedKcal,
-    this.gaps,
+    required this.days,
+    required this.estimatedKcal,
+    required this.gaps,
     this.additionalProperties = const {},
   });
 
   factory BackfillHistoryResponse.fromJson(Map<String, Object?> json) =>
       BackfillHistoryResponse(
-        days: json.containsKey("days") ? json["days"] as int : null,
-        estimatedKcal: json.containsKey("estimatedKcal")
-            ? json["estimatedKcal"] as int
-            : null,
-        gaps: json.containsKey("gaps")
-            ? (json["gaps"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        BackfillGap.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        days: json["days"] as int,
+        estimatedKcal: json["estimatedKcal"] as int,
+        gaps: (json["gaps"] as List<Object?>)
+            .map((item) => BackfillGap.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? days;
+  final int days;
 
-  final int? estimatedKcal;
+  final int estimatedKcal;
 
-  final List<BackfillGap>? gaps;
+  final List<BackfillGap> gaps;
 
   static const _knownKeys = <String>{"days", "estimatedKcal", "gaps"};
 
@@ -43,9 +36,8 @@ class BackfillHistoryResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.days != null) "days": this.days,
-    if (this.estimatedKcal != null) "estimatedKcal": this.estimatedKcal,
-    if (this.gaps != null)
-      "gaps": this.gaps?.map((item) => item.toJson()).toList(),
+    "days": this.days,
+    "estimatedKcal": this.estimatedKcal,
+    "gaps": this.gaps.map((item) => item.toJson()).toList(),
   };
 }

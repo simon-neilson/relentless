@@ -24,7 +24,7 @@ String _date(String? iso) =>
 /// offer first when merging.
 bool sameWords(ExerciseItem a, ExerciseItem b) {
   Set<String> words(ExerciseItem e) => {
-    for (final name in [e.name ?? '', ...?e.aliases])
+    for (final name in [e.name ?? '', ...e.aliases])
       for (final w in name.toLowerCase().split(
         RegExp(r'[^\p{L}\p{N}]+', unicode: true),
       ))
@@ -36,9 +36,9 @@ bool sameWords(ExerciseItem a, ExerciseItem b) {
 /// "14 sessions · 6 Oct to 24 Nov": an exercise's history in a line, or
 /// "Not done yet".
 String historyLine(AppLocalizations l10n, ExerciseSummary? s) {
-  if (s == null || (s.sessions ?? 0) == 0) return l10n.trainNotDoneYet;
+  if (s == null || (s.sessions) == 0) return l10n.trainNotDoneYet;
   return [
-    l10n.trainSessionsN(s.sessions ?? 0),
+    l10n.trainSessionsN(s.sessions),
     l10n.trainFromTo(_date(s.firstDone), _date(s.lastDone)),
   ].join(' · ');
 }
@@ -303,8 +303,8 @@ class _KeepCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final s = summary;
     final lines = [
-      if (s != null && (s.sessions ?? 0) > 0) ...[
-        '${l10n.trainSessionsN(s.sessions ?? 0)} · ${l10n.trainSetsN(s.sets ?? 0)}',
+      if (s != null && (s.sessions) > 0) ...[
+        '${l10n.trainSessionsN(s.sessions)} · ${l10n.trainSetsN(s.sets)}',
         [
           l10n.trainFromTo(_date(s.firstDone), _date(s.lastDone)),
           if (s.heaviestLoad case final kg?)

@@ -12,20 +12,20 @@ import 'window_view.dart';
 class Explanation {
   const Explanation({
     this.bmr,
-    this.coverage,
+    required this.coverage,
     this.date,
-    this.daysUsed,
+    required this.daysUsed,
     this.figure,
     this.formula,
-    this.inputs,
+    required this.inputs,
     this.label,
-    this.notes,
+    required this.notes,
     this.paramsHash,
-    this.parts,
+    required this.parts,
     this.picture,
     this.provenanceMix,
-    this.settings,
-    this.steps,
+    required this.settings,
+    required this.steps,
     this.summary,
     this.unit,
     this.value,
@@ -40,32 +40,24 @@ class Explanation {
               ? null
               : ExplanationBmr.fromJson(json["bmr"] as Map<String, Object?>)
         : null,
-    coverage: json.containsKey("coverage") ? json["coverage"] as num : null,
+    coverage: json["coverage"] as num,
     date: json.containsKey("date") ? json["date"] as String : null,
-    daysUsed: json.containsKey("daysUsed") ? json["daysUsed"] as int : null,
+    daysUsed: json["daysUsed"] as int,
     figure: json.containsKey("figure") ? json["figure"] as String : null,
     formula: json.containsKey("formula") ? json["formula"] as String : null,
-    inputs: json.containsKey("inputs")
-        ? (json["inputs"] as List<Object?>)
-              .map((item) => InputDay.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    inputs: (json["inputs"] as List<Object?>)
+        .map((item) => InputDay.fromJson(item as Map<String, Object?>))
+        .toList(),
     label: json.containsKey("label") ? json["label"] as String : null,
-    notes: json.containsKey("notes")
-        ? (json["notes"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    notes: (json["notes"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     paramsHash: json.containsKey("paramsHash")
         ? json["paramsHash"] as String
         : null,
-    parts: json.containsKey("parts")
-        ? (json["parts"] as List<Object?>)
-              .map(
-                (item) => BreakdownPart.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    parts: (json["parts"] as List<Object?>)
+        .map((item) => BreakdownPart.fromJson(item as Map<String, Object?>))
+        .toList(),
     picture: json.containsKey("picture")
         ? json["picture"] == null
               ? null
@@ -76,16 +68,12 @@ class Explanation {
     provenanceMix: json.containsKey("provenanceMix")
         ? Mix.fromJson(json["provenanceMix"] as Map<String, Object?>)
         : null,
-    settings: json.containsKey("settings")
-        ? (json["settings"] as List<Object?>)
-              .map((item) => SettingUsed.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
-    steps: json.containsKey("steps")
-        ? (json["steps"] as List<Object?>)
-              .map((item) => Step.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    settings: (json["settings"] as List<Object?>)
+        .map((item) => SettingUsed.fromJson(item as Map<String, Object?>))
+        .toList(),
+    steps: (json["steps"] as List<Object?>)
+        .map((item) => Step.fromJson(item as Map<String, Object?>))
+        .toList(),
     summary: json.containsKey("summary") ? json["summary"] as String : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
@@ -101,33 +89,33 @@ class Explanation {
 
   final ExplanationBmr? bmr;
 
-  final num? coverage;
+  final num coverage;
 
   final String? date;
 
-  final int? daysUsed;
+  final int daysUsed;
 
   final String? figure;
 
   final String? formula;
 
-  final List<InputDay>? inputs;
+  final List<InputDay> inputs;
 
   final String? label;
 
-  final List<String>? notes;
+  final List<String> notes;
 
   final String? paramsHash;
 
-  final List<BreakdownPart>? parts;
+  final List<BreakdownPart> parts;
 
   final ExplanationPicture? picture;
 
   final Mix? provenanceMix;
 
-  final List<SettingUsed>? settings;
+  final List<SettingUsed> settings;
 
-  final List<Step>? steps;
+  final List<Step> steps;
 
   final String? summary;
 
@@ -168,25 +156,21 @@ class Explanation {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.bmr != null) "bmr": this.bmr?.toJson(),
-    if (this.coverage != null) "coverage": this.coverage,
+    "coverage": this.coverage,
     if (this.date != null) "date": this.date,
-    if (this.daysUsed != null) "daysUsed": this.daysUsed,
+    "daysUsed": this.daysUsed,
     if (this.figure != null) "figure": this.figure,
     if (this.formula != null) "formula": this.formula,
-    if (this.inputs != null)
-      "inputs": this.inputs?.map((item) => item.toJson()).toList(),
+    "inputs": this.inputs.map((item) => item.toJson()).toList(),
     if (this.label != null) "label": this.label,
-    if (this.notes != null) "notes": this.notes?.map((item) => item).toList(),
+    "notes": this.notes.map((item) => item).toList(),
     if (this.paramsHash != null) "paramsHash": this.paramsHash,
-    if (this.parts != null)
-      "parts": this.parts?.map((item) => item.toJson()).toList(),
+    "parts": this.parts.map((item) => item.toJson()).toList(),
     if (this.picture != null) "picture": this.picture?.toJson(),
     if (this.provenanceMix != null)
       "provenanceMix": this.provenanceMix?.toJson(),
-    if (this.settings != null)
-      "settings": this.settings?.map((item) => item.toJson()).toList(),
-    if (this.steps != null)
-      "steps": this.steps?.map((item) => item.toJson()).toList(),
+    "settings": this.settings.map((item) => item.toJson()).toList(),
+    "steps": this.steps.map((item) => item.toJson()).toList(),
     if (this.summary != null) "summary": this.summary,
     if (this.unit != null) "unit": this.unit,
     if (this.value != null) "value": this.value,

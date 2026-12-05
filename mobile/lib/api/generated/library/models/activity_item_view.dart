@@ -5,27 +5,25 @@ import 'activity_item_view_learned_from.dart';
 
 class ActivityItemView {
   const ActivityItemView({
-    this.aliases,
+    required this.aliases,
     this.basis,
     this.id,
     this.lastUsedAt,
     this.learnedFrom,
     this.name,
-    this.samples,
+    required this.samples,
     this.type,
     this.typicalActiveKcal,
     this.typicalDurationMin,
-    this.useCount,
+    required this.useCount,
     this.additionalProperties = const {},
   });
 
   factory ActivityItemView.fromJson(Map<String, Object?> json) =>
       ActivityItemView(
-        aliases: json.containsKey("aliases")
-            ? (json["aliases"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
+        aliases: (json["aliases"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
         basis: json.containsKey("basis")
             ? ActivityItemViewBasis.fromJson(json["basis"])
             : null,
@@ -39,7 +37,7 @@ class ActivityItemView {
             ? ActivityItemViewLearnedFrom.fromJson(json["learnedFrom"])
             : null,
         name: json.containsKey("name") ? json["name"] as String : null,
-        samples: json.containsKey("samples") ? json["samples"] as int : null,
+        samples: json["samples"] as int,
         type: json.containsKey("type") ? json["type"] as String : null,
         typicalActiveKcal: json.containsKey("typicalActiveKcal")
             ? json["typicalActiveKcal"] as num
@@ -47,14 +45,14 @@ class ActivityItemView {
         typicalDurationMin: json.containsKey("typicalDurationMin")
             ? json["typicalDurationMin"] as num?
             : null,
-        useCount: json.containsKey("useCount") ? json["useCount"] as int : null,
+        useCount: json["useCount"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<String>? aliases;
+  final List<String> aliases;
 
   final ActivityItemViewBasis? basis;
 
@@ -66,7 +64,7 @@ class ActivityItemView {
 
   final String? name;
 
-  final int? samples;
+  final int samples;
 
   final String? type;
 
@@ -74,7 +72,7 @@ class ActivityItemView {
 
   final num? typicalDurationMin;
 
-  final int? useCount;
+  final int useCount;
 
   static const _knownKeys = <String>{
     "aliases",
@@ -95,20 +93,19 @@ class ActivityItemView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.aliases != null)
-      "aliases": this.aliases?.map((item) => item).toList(),
+    "aliases": this.aliases.map((item) => item).toList(),
     if (this.basis != null) "basis": this.basis?.toJson(),
     if (this.id != null) "id": this.id,
     if (this.lastUsedAt != null)
       "lastUsedAt": this.lastUsedAt?.toUtc().toIso8601String(),
     if (this.learnedFrom != null) "learnedFrom": this.learnedFrom?.toJson(),
     if (this.name != null) "name": this.name,
-    if (this.samples != null) "samples": this.samples,
+    "samples": this.samples,
     if (this.type != null) "type": this.type,
     if (this.typicalActiveKcal != null)
       "typicalActiveKcal": this.typicalActiveKcal,
     if (this.typicalDurationMin != null)
       "typicalDurationMin": this.typicalDurationMin,
-    if (this.useCount != null) "useCount": this.useCount,
+    "useCount": this.useCount,
   };
 }

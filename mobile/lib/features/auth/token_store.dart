@@ -18,10 +18,10 @@ class AuthTokens {
     required DateTime now,
   }) => AuthTokens(
     accessToken: response.accessToken!,
-    accessExpiresAt: now.add(Duration(seconds: response.expiresIn!)),
+    accessExpiresAt: now.add(Duration(seconds: response.expiresIn)),
     refreshToken: response.refreshToken!,
     refreshExpiresAt: now.add(
-      Duration(seconds: response.refreshTokenExpiresIn!),
+      Duration(seconds: response.refreshTokenExpiresIn),
     ),
   );
 

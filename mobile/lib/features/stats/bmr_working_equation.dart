@@ -10,7 +10,7 @@ class _EquationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final equation = b.equation!;
-    final known = equation.known ?? false;
+    final known = equation.known;
     final caption = equation.caption ?? '';
     return GlassCard(
       child: Column(

@@ -37,11 +37,9 @@ import 'weight_units.dart';
 /// same.
 bool usesBlocks(SessionCategoryView? category) =>
     category == null ||
-    (category.types ?? const <SessionTypeView>[]).any((t) {
+    (category.types).any((t) {
       if (t.archived == true) return false;
-      final records = {
-        for (final r in t.setRecords ?? const <String>[]) r.toLowerCase(),
-      };
+      final records = {for (final r in t.setRecords) r.toLowerCase()};
       return records.contains('weight') && records.contains('reps');
     });
 
@@ -409,7 +407,7 @@ class _SessionPicker extends ConsumerWidget {
             AsyncData(:final value) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (final s in value.sessions ?? const <BlockGridSession>[])
+                for (final s in value.sessions)
                   if (s.sessionTemplateId != null)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -518,8 +516,8 @@ class _NextSession extends ConsumerWidget {
           Text(
             l10n.trainNextDetail(
               value.blockName ?? '',
-              value.exercises ?? 0,
-              value.sets ?? 0,
+              value.exercises,
+              value.sets,
             ),
             style: muted,
           ),

@@ -2,46 +2,44 @@
 
 class SyncBatchResponse {
   const SyncBatchResponse({
-    this.attached,
-    this.created,
-    this.deleted,
-    this.merged,
-    this.skipped,
-    this.unchanged,
-    this.updated,
+    required this.attached,
+    required this.created,
+    required this.deleted,
+    required this.merged,
+    required this.skipped,
+    required this.unchanged,
+    required this.updated,
     this.additionalProperties = const {},
   });
 
   factory SyncBatchResponse.fromJson(Map<String, Object?> json) =>
       SyncBatchResponse(
-        attached: json.containsKey("attached") ? json["attached"] as int : null,
-        created: json.containsKey("created") ? json["created"] as int : null,
-        deleted: json.containsKey("deleted") ? json["deleted"] as int : null,
-        merged: json.containsKey("merged") ? json["merged"] as int : null,
-        skipped: json.containsKey("skipped") ? json["skipped"] as int : null,
-        unchanged: json.containsKey("unchanged")
-            ? json["unchanged"] as int
-            : null,
-        updated: json.containsKey("updated") ? json["updated"] as int : null,
+        attached: json["attached"] as int,
+        created: json["created"] as int,
+        deleted: json["deleted"] as int,
+        merged: json["merged"] as int,
+        skipped: json["skipped"] as int,
+        unchanged: json["unchanged"] as int,
+        updated: json["updated"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? attached;
+  final int attached;
 
-  final int? created;
+  final int created;
 
-  final int? deleted;
+  final int deleted;
 
-  final int? merged;
+  final int merged;
 
-  final int? skipped;
+  final int skipped;
 
-  final int? unchanged;
+  final int unchanged;
 
-  final int? updated;
+  final int updated;
 
   static const _knownKeys = <String>{
     "attached",
@@ -58,12 +56,12 @@ class SyncBatchResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.attached != null) "attached": this.attached,
-    if (this.created != null) "created": this.created,
-    if (this.deleted != null) "deleted": this.deleted,
-    if (this.merged != null) "merged": this.merged,
-    if (this.skipped != null) "skipped": this.skipped,
-    if (this.unchanged != null) "unchanged": this.unchanged,
-    if (this.updated != null) "updated": this.updated,
+    "attached": this.attached,
+    "created": this.created,
+    "deleted": this.deleted,
+    "merged": this.merged,
+    "skipped": this.skipped,
+    "unchanged": this.unchanged,
+    "updated": this.updated,
   };
 }

@@ -15,7 +15,7 @@ class _MuscleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final grew = [...?change?.drivers]
-        .where((d) => (d.inputChange ?? 0) > 0 && (d.contribution ?? 0) < 0);
+        .where((d) => (d.inputChange) > 0 && (d.contribution) < 0);
     final input = grew.isEmpty ? '' : (grew.first.label ?? '').toLowerCase();
     return Container(
       padding: const EdgeInsets.all(TokenSpace.s14),
@@ -73,10 +73,10 @@ class _Drivers extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final drivers = change.drivers ?? const <EstimateDriver>[];
+    final drivers = change.drivers;
     final biggest = drivers.fold<double>(
       0,
-      (m, d) => math.max(m, (d.contribution ?? 0).abs().toDouble()),
+      (m, d) => math.max(m, (d.contribution).abs().toDouble()),
     );
     return GlassCard(
       child: Column(
@@ -92,7 +92,7 @@ class _Drivers extends StatelessWidget {
                   SizedBox(
                     width: 132,
                     child: Text(
-                      '${d.label} ${_signed(d.inputChange ?? 0, 1)}',
+                      '${d.label} ${_signed(d.inputChange, 1)}',
                       style: TokenText.bodyS,
                     ),
                   ),
@@ -100,13 +100,13 @@ class _Drivers extends StatelessWidget {
                     child: _DriverBar(
                       share: biggest == 0
                           ? 0
-                          : (d.contribution ?? 0).toDouble() / biggest,
+                          : (d.contribution).toDouble() / biggest,
                     ),
                   ),
                   SizedBox(
                     width: 56,
                     child: Text(
-                      _signed(d.contribution ?? 0, 1),
+                      _signed(d.contribution, 1),
                       textAlign: TextAlign.end,
                       style: TokenText.bodyS.copyWith(
                         fontWeight: FontWeight.w600,
@@ -199,11 +199,8 @@ class _HowSure extends StatelessWidget {
                 painter: _RangePainter(
                   low: low,
                   high: high,
-                  value: (latest.value ?? 0).toDouble(),
-                  lines: [
-                    for (final l in equation.lines ?? const <EstimateLine>[])
-                      (l.value ?? 0).toDouble(),
-                  ],
+                  value: (latest.value).toDouble(),
+                  lines: [for (final l in equation.lines) (l.value).toDouble()],
                   decimals: decimals,
                 ),
               ),
@@ -245,7 +242,7 @@ class _Needs extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final profile = _profile(l10n);
-    final inputs = equation.inputs ?? const <EstimateInput>[];
+    final inputs = equation.inputs;
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

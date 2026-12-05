@@ -62,7 +62,7 @@ class RecapWeeksScreen extends ConsumerWidget {
                     ),
                   ),
                   subtitle: Text(
-                    l10n.recapWeekDays(week.daysWithData ?? 0),
+                    l10n.recapWeekDays(week.daysWithData),
                     style: TokenText.bodyS.copyWith(
                       color: TokenColors.textMuted,
                     ),

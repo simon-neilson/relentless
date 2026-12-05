@@ -3,16 +3,16 @@
 class DayTotals {
   const DayTotals({
     this.activeKcal,
-    this.activityCount,
+    required this.activityCount,
     this.alcoholStd,
     this.carbsG,
     this.fatG,
     this.fibreG,
-    this.foodCount,
+    required this.foodCount,
     this.kcal,
-    this.measurementCount,
+    required this.measurementCount,
     this.proteinG,
-    this.steps,
+    required this.steps,
     this.sugarG,
     this.additionalProperties = const {},
   });
@@ -21,22 +21,18 @@ class DayTotals {
     activeKcal: json.containsKey("activeKcal")
         ? json["activeKcal"] as num
         : null,
-    activityCount: json.containsKey("activityCount")
-        ? json["activityCount"] as int
-        : null,
+    activityCount: json["activityCount"] as int,
     alcoholStd: json.containsKey("alcoholStd")
         ? json["alcoholStd"] as num
         : null,
     carbsG: json.containsKey("carbsG") ? json["carbsG"] as num : null,
     fatG: json.containsKey("fatG") ? json["fatG"] as num : null,
     fibreG: json.containsKey("fibreG") ? json["fibreG"] as num : null,
-    foodCount: json.containsKey("foodCount") ? json["foodCount"] as int : null,
+    foodCount: json["foodCount"] as int,
     kcal: json.containsKey("kcal") ? json["kcal"] as num : null,
-    measurementCount: json.containsKey("measurementCount")
-        ? json["measurementCount"] as int
-        : null,
+    measurementCount: json["measurementCount"] as int,
     proteinG: json.containsKey("proteinG") ? json["proteinG"] as num : null,
-    steps: json.containsKey("steps") ? json["steps"] as int : null,
+    steps: json["steps"] as int,
     sugarG: json.containsKey("sugarG") ? json["sugarG"] as num : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -46,7 +42,7 @@ class DayTotals {
 
   final num? activeKcal;
 
-  final int? activityCount;
+  final int activityCount;
 
   final num? alcoholStd;
 
@@ -56,15 +52,15 @@ class DayTotals {
 
   final num? fibreG;
 
-  final int? foodCount;
+  final int foodCount;
 
   final num? kcal;
 
-  final int? measurementCount;
+  final int measurementCount;
 
   final num? proteinG;
 
-  final int? steps;
+  final int steps;
 
   final num? sugarG;
 
@@ -89,17 +85,16 @@ class DayTotals {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.activeKcal != null) "activeKcal": this.activeKcal,
-    if (this.activityCount != null) "activityCount": this.activityCount,
+    "activityCount": this.activityCount,
     if (this.alcoholStd != null) "alcoholStd": this.alcoholStd,
     if (this.carbsG != null) "carbsG": this.carbsG,
     if (this.fatG != null) "fatG": this.fatG,
     if (this.fibreG != null) "fibreG": this.fibreG,
-    if (this.foodCount != null) "foodCount": this.foodCount,
+    "foodCount": this.foodCount,
     if (this.kcal != null) "kcal": this.kcal,
-    if (this.measurementCount != null)
-      "measurementCount": this.measurementCount,
+    "measurementCount": this.measurementCount,
     if (this.proteinG != null) "proteinG": this.proteinG,
-    if (this.steps != null) "steps": this.steps,
+    "steps": this.steps,
     if (this.sugarG != null) "sugarG": this.sugarG,
   };
 }

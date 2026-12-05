@@ -7,7 +7,7 @@ import 'app_update_answer_status.dart';
 class AppUpdateAnswer {
   const AppUpdateAnswer({
     /// The build asked about
-    this.build,
+    required this.build,
 
     /// Where to download the latest build
     this.downloadUrl,
@@ -26,7 +26,7 @@ class AppUpdateAnswer {
 
   factory AppUpdateAnswer.fromJson(Map<String, Object?> json) =>
       AppUpdateAnswer(
-        build: json.containsKey("build") ? json["build"] as int : null,
+        build: json["build"] as int,
         downloadUrl: json.containsKey("downloadUrl")
             ? json["downloadUrl"] as String?
             : null,
@@ -53,7 +53,7 @@ class AppUpdateAnswer {
       );
 
   /// The build asked about
-  final int? build;
+  final int build;
 
   /// Where to download the latest build
   final String? downloadUrl;
@@ -83,7 +83,7 @@ class AppUpdateAnswer {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.build != null) "build": this.build,
+    "build": this.build,
     if (this.downloadUrl != null) "downloadUrl": this.downloadUrl,
     if (this.latest != null) "latest": this.latest?.toJson(),
     if (this.minimumBuild != null) "minimumBuild": this.minimumBuild,

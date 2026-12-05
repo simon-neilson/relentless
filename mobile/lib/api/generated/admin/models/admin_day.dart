@@ -2,16 +2,14 @@
 
 class AdminDay {
   const AdminDay({
-    this.activePeople,
+    required this.activePeople,
     this.aiCostAud,
     this.day,
     this.additionalProperties = const {},
   });
 
   factory AdminDay.fromJson(Map<String, Object?> json) => AdminDay(
-    activePeople: json.containsKey("activePeople")
-        ? json["activePeople"] as int
-        : null,
+    activePeople: json["activePeople"] as int,
     aiCostAud: json.containsKey("aiCostAud") ? json["aiCostAud"] as num : null,
     day: json.containsKey("day") ? json["day"] as String : null,
     additionalProperties: {
@@ -20,7 +18,7 @@ class AdminDay {
     },
   );
 
-  final int? activePeople;
+  final int activePeople;
 
   final num? aiCostAud;
 
@@ -33,7 +31,7 @@ class AdminDay {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.activePeople != null) "activePeople": this.activePeople,
+    "activePeople": this.activePeople,
     if (this.aiCostAud != null) "aiCostAud": this.aiCostAud,
     if (this.day != null) "day": this.day,
   };

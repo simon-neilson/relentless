@@ -235,7 +235,7 @@ final planRecordProvider = FutureProvider.autoDispose
 
 /// A plan's exercise as planned: "3 sets of 6–10", or "8 × 1:00".
 String plannedLine(AppLocalizations l10n, TemplateExerciseItem e) {
-  final sets = e.sets ?? 1;
+  final sets = e.sets;
   final each = [
     if (e.targetMeters != null) TrainFormat.distance(e.targetMeters),
     if (e.targetSeconds != null)
@@ -243,15 +243,15 @@ String plannedLine(AppLocalizations l10n, TemplateExerciseItem e) {
     if (e.targetCount != null) '${e.targetCount}',
   ];
   return each.isEmpty
-      ? l10n.planPlannedReps(sets, e.repMin ?? 0, e.repMax ?? 0)
-      : l10n.trainRoundsSummary(sets, each.join(' · '), e.restSeconds ?? 0);
+      ? l10n.planPlannedReps(sets, e.repMin, e.repMax)
+      : l10n.trainRoundsSummary(sets, each.join(' · '), e.restSeconds);
 }
 
 /// Each exercise of [session] with its done sets: "Name: 20 × 8, 20 × 7".
 List<String> doneLines(AppLocalizations l10n, WorkoutView session) => [
-  for (final e in session.exercises ?? const <ExerciseView>[])
-    if ((e.sets ?? const <SetView>[]).any((s) => s.done == true))
-      '${e.name}: ${[for (final s in e.sets!)
+  for (final e in session.exercises)
+    if ((e.sets).any((s) => s.done == true))
+      '${e.name}: ${[for (final s in e.sets)
         if (s.done == true) figuresOf(l10n, e, s.toJson())].join(', ')}',
 ];
 
@@ -268,10 +268,10 @@ String planRecordText(AppLocalizations l10n, PlanRecord record) {
   out
     ..writeln()
     ..writeln(l10n.planPlanned);
-  for (final e in record.planned ?? const <TemplateExerciseItem>[]) {
+  for (final e in record.planned) {
     out.writeln('- ${e.exerciseName}: ${plannedLine(l10n, e)}');
   }
-  final sessions = record.sessions ?? const <WorkoutView>[];
+  final sessions = record.sessions;
   out
     ..writeln()
     ..writeln(
@@ -355,7 +355,7 @@ class PlanRecordScreen extends ConsumerWidget {
           Text(l10n.planReviewOn(planDay(value.plan!.reviewOn)), style: muted),
         const SizedBox(height: TokenSpace.s16),
         SectionLabel(l10n.planPlanned),
-        for (final e in value.planned ?? const <TemplateExerciseItem>[])
+        for (final e in value.planned)
           ListTile(
             contentPadding: EdgeInsets.zero,
             dense: true,
@@ -365,18 +365,15 @@ class PlanRecordScreen extends ConsumerWidget {
         const SizedBox(height: TokenSpace.s12),
         SectionLabel(
           value.since == null
-              ? l10n.planDoneAll(value.sessions?.length ?? 0)
-              : l10n.planDoneSince(
-                  value.sessions?.length ?? 0,
-                  planDay(value.since),
-                ),
+              ? l10n.planDoneAll(value.sessions.length)
+              : l10n.planDoneSince(value.sessions.length, planDay(value.since)),
         ),
-        if ((value.sessions ?? const []).isEmpty)
+        if ((value.sessions).isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: TokenSpace.s8),
             child: Text(l10n.planNothing, style: muted),
           ),
-        for (final s in value.sessions ?? const <WorkoutView>[])
+        for (final s in value.sessions)
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(planDay(s.occurredOn)),

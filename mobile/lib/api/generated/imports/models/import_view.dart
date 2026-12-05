@@ -16,18 +16,18 @@ class ImportView {
     this.error,
     this.estimate,
     this.fileName,
-    this.headers,
+    required this.headers,
     this.id,
     this.kind,
     this.mapping,
     this.mappingSource,
     this.mode,
-    this.notes,
-    this.preview,
+    required this.notes,
+    required this.preview,
     this.progress,
-    this.rows,
+    required this.rows,
     this.sheet,
-    this.sheets,
+    required this.sheets,
     this.status,
     this.updatedAt,
     this.additionalProperties = const {},
@@ -47,11 +47,9 @@ class ImportView {
                 )
         : null,
     fileName: json.containsKey("fileName") ? json["fileName"] as String : null,
-    headers: json.containsKey("headers")
-        ? (json["headers"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    headers: (json["headers"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     id: json.containsKey("id") ? json["id"] as String : null,
     kind: json.containsKey("kind")
         ? ImportViewKind.fromJson(json["kind"])
@@ -73,30 +71,23 @@ class ImportView {
               ? null
               : ImportViewMode.fromJson(json["mode"])
         : null,
-    notes: json.containsKey("notes")
-        ? (json["notes"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    preview: json.containsKey("preview")
-        ? (json["preview"] as List<Object?>)
-              .map(
-                (item) => (item as List<Object?>)
-                    .map((item) => item as String)
-                    .toList(),
-              )
-              .toList()
-        : null,
+    notes: (json["notes"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
+    preview: (json["preview"] as List<Object?>)
+        .map(
+          (item) =>
+              (item as List<Object?>).map((item) => item as String).toList(),
+        )
+        .toList(),
     progress: json.containsKey("progress")
         ? Progress.fromJson(json["progress"] as Map<String, Object?>)
         : null,
-    rows: json.containsKey("rows") ? json["rows"] as int : null,
+    rows: json["rows"] as int,
     sheet: json.containsKey("sheet") ? json["sheet"] as String? : null,
-    sheets: json.containsKey("sheets")
-        ? (json["sheets"] as List<Object?>)
-              .map((item) => SheetView.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    sheets: (json["sheets"] as List<Object?>)
+        .map((item) => SheetView.fromJson(item as Map<String, Object?>))
+        .toList(),
     status: json.containsKey("status")
         ? ImportViewStatus.fromJson(json["status"])
         : null,
@@ -119,7 +110,7 @@ class ImportView {
 
   final String? fileName;
 
-  final List<String>? headers;
+  final List<String> headers;
 
   final String? id;
 
@@ -131,17 +122,17 @@ class ImportView {
 
   final ImportViewMode? mode;
 
-  final List<String>? notes;
+  final List<String> notes;
 
-  final List<List<String>>? preview;
+  final List<List<String>> preview;
 
   final Progress? progress;
 
-  final int? rows;
+  final int rows;
 
   final String? sheet;
 
-  final List<SheetView>? sheets;
+  final List<SheetView> sheets;
 
   final ImportViewStatus? status;
 
@@ -180,24 +171,21 @@ class ImportView {
     if (this.error != null) "error": this.error,
     if (this.estimate != null) "estimate": this.estimate?.toJson(),
     if (this.fileName != null) "fileName": this.fileName,
-    if (this.headers != null)
-      "headers": this.headers?.map((item) => item).toList(),
+    "headers": this.headers.map((item) => item).toList(),
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.mapping != null) "mapping": this.mapping?.toJson(),
     if (this.mappingSource != null)
       "mappingSource": this.mappingSource?.toJson(),
     if (this.mode != null) "mode": this.mode?.toJson(),
-    if (this.notes != null) "notes": this.notes?.map((item) => item).toList(),
-    if (this.preview != null)
-      "preview": this.preview
-          ?.map((item) => item.map((item) => item).toList())
-          .toList(),
+    "notes": this.notes.map((item) => item).toList(),
+    "preview": this.preview
+        .map((item) => item.map((item) => item).toList())
+        .toList(),
     if (this.progress != null) "progress": this.progress?.toJson(),
-    if (this.rows != null) "rows": this.rows,
+    "rows": this.rows,
     if (this.sheet != null) "sheet": this.sheet,
-    if (this.sheets != null)
-      "sheets": this.sheets?.map((item) => item.toJson()).toList(),
+    "sheets": this.sheets.map((item) => item.toJson()).toList(),
     if (this.status != null) "status": this.status?.toJson(),
     if (this.updatedAt != null)
       "updatedAt": this.updatedAt?.toUtc().toIso8601String(),

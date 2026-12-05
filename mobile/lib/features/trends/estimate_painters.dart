@@ -134,12 +134,12 @@ class EstimateChartPainter extends CustomPainter {
   _EstimateScale _scale(Size size, List<DateTime> dates) {
     final values = <double>[
       for (final p in points) ...[
-        (p.value ?? 0).toDouble(),
+        (p.value).toDouble(),
         if (p.low != null) p.low!.toDouble(),
         if (p.high != null) p.high!.toDouble(),
       ],
-      for (final s in scans) (s.value ?? 0).toDouble(),
-      for (final l in lines) (l.value ?? 0).toDouble(),
+      for (final s in scans) (s.value).toDouble(),
+      for (final l in lines) (l.value).toDouble(),
     ];
     var lo = values.reduce(math.min);
     var hi = values.reduce(math.max);
@@ -212,7 +212,7 @@ class EstimateChartPainter extends CustomPainter {
       ..color = TokenColors.chartReference
       ..strokeWidth = 1;
     for (final line in lines) {
-      final ly = s.y((line.value ?? 0).toDouble());
+      final ly = s.y((line.value).toDouble());
       for (var d = _left; d < size.width; d += 8) {
         canvas.drawLine(
           Offset(d, ly),
@@ -222,7 +222,7 @@ class EstimateChartPainter extends CustomPainter {
       }
       _text(
         canvas,
-        '${_number(line.value ?? 0, decimals)} · ${line.label ?? ''}',
+        '${_number(line.value, decimals)} · ${line.label ?? ''}',
         Offset(_left + 4, ly - 15),
       );
     }
@@ -231,7 +231,7 @@ class EstimateChartPainter extends CustomPainter {
   /// The estimates, as a line with a dot on each day.
   void _paintEstimates(Canvas canvas, _EstimateScale s) {
     Offset at(EstimatePoint p) =>
-        Offset(s.x(DateTime.parse(p.date!)), s.y((p.value ?? 0).toDouble()));
+        Offset(s.x(DateTime.parse(p.date!)), s.y((p.value).toDouble()));
     final stroke = Paint()
       ..color = TokenColors.accentLight
       ..strokeWidth = 2.5
@@ -259,7 +259,7 @@ class EstimateChartPainter extends CustomPainter {
     for (final scan in scans) {
       final o = Offset(
         s.x(DateTime.parse(scan.date!)),
-        s.y((scan.value ?? 0).toDouble()),
+        s.y((scan.value).toDouble()),
       );
       canvas.drawPath(
         Path()

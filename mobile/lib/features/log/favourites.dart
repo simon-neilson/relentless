@@ -222,7 +222,7 @@ final foodsOnDayProvider =
             .library2
             .getLibraryFoodsDay(date: date);
         return {
-          for (final food in day.foods ?? const <FoodOnDay>[])
+          for (final food in day.foods)
             if (food.foodItemId != null) food.foodItemId!: food,
         };
       } on Object {
@@ -231,10 +231,10 @@ final foodsOnDayProvider =
     });
 
 List<Favourite> _favourites(ChipsResponse chips) => [
-  for (final meal in chips.meals ?? const <MealTemplateView>[])
+  for (final meal in chips.meals)
     if (meal.id != null)
       Favourite(FavouriteKind.meal, meal.id!, meal.name ?? ''),
-  for (final food in chips.foods ?? const <FoodItemView>[])
+  for (final food in chips.foods)
     if (food.id != null)
       Favourite(
         FavouriteKind.food,
@@ -244,7 +244,7 @@ List<Favourite> _favourites(ChipsResponse chips) => [
         serveSize: food.serveSize,
         serveNote: food.servingNote,
       ),
-  for (final activity in chips.activities ?? const <ActivityItemView>[])
+  for (final activity in chips.activities)
     if (activity.id != null)
       Favourite(FavouriteKind.activity, activity.id!, activity.name ?? ''),
 ];

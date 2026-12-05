@@ -6,7 +6,7 @@ class WorkoutCsvExercise {
   const WorkoutCsvExercise({
     this.matched,
     this.name,
-    this.sets,
+    required this.sets,
     this.source,
     this.additionalProperties = const {},
   });
@@ -17,7 +17,7 @@ class WorkoutCsvExercise {
             ? json["matched"] as String?
             : null,
         name: json.containsKey("name") ? json["name"] as String : null,
-        sets: json.containsKey("sets") ? json["sets"] as int : null,
+        sets: json["sets"] as int,
         source: json.containsKey("source")
             ? WorkoutCsvExerciseSource.fromJson(json["source"])
             : null,
@@ -31,7 +31,7 @@ class WorkoutCsvExercise {
 
   final String? name;
 
-  final int? sets;
+  final int sets;
 
   final WorkoutCsvExerciseSource? source;
 
@@ -44,7 +44,7 @@ class WorkoutCsvExercise {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.matched != null) "matched": this.matched,
     if (this.name != null) "name": this.name,
-    if (this.sets != null) "sets": this.sets,
+    "sets": this.sets,
     if (this.source != null) "source": this.source?.toJson(),
   };
 }

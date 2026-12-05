@@ -25,7 +25,7 @@ class FigureWorkingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final history = picture.history ?? const <HistoryDay>[];
+    final history = picture.history;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -72,7 +72,7 @@ class _EquationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final terms = picture.terms ?? const <Term>[];
+    final terms = picture.terms;
     final result = picture.result;
     final untrusted = picture.untrusted;
     final tiles = terms.length <= 3 && result != null;
@@ -272,9 +272,9 @@ class _HistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final history = picture.history ?? const <HistoryDay>[];
+    final history = picture.history;
     final weight = unit != 'kcal';
-    final logged = picture.daysLogged ?? 0;
+    final logged = picture.daysLogged;
     final flagged = history.where((d) => d.flagged == true).length;
     final caption = [
       weight

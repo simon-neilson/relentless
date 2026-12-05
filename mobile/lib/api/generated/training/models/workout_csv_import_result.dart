@@ -6,97 +6,80 @@ import 'workout_csv_import_result_weight_unit.dart';
 
 class WorkoutCsvImportResult {
   const WorkoutCsvImportResult({
-    this.burnsPending,
-    this.dryRun,
-    this.duplicateCount,
-    this.duplicates,
-    this.exercises,
+    required this.burnsPending,
+    required this.dryRun,
+    required this.duplicateCount,
+    required this.duplicates,
+    required this.exercises,
     this.first,
     this.last,
-    this.leftOut,
-    this.sessionsAdded,
-    this.sessionsInFile,
-    this.setsAdded,
-    this.unitFromFile,
+    required this.leftOut,
+    required this.sessionsAdded,
+    required this.sessionsInFile,
+    required this.setsAdded,
+    required this.unitFromFile,
     this.weightUnit,
     this.additionalProperties = const {},
   });
 
-  factory WorkoutCsvImportResult.fromJson(
-    Map<String, Object?> json,
-  ) => WorkoutCsvImportResult(
-    burnsPending: json.containsKey("burnsPending")
-        ? json["burnsPending"] as int
-        : null,
-    dryRun: json.containsKey("dryRun") ? json["dryRun"] as bool : null,
-    duplicateCount: json.containsKey("duplicateCount")
-        ? json["duplicateCount"] as int
-        : null,
-    duplicates: json.containsKey("duplicates")
-        ? (json["duplicates"] as List<Object?>)
-              .map(
-                (item) =>
-                    WorkoutCsvDuplicate.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    exercises: json.containsKey("exercises")
-        ? (json["exercises"] as List<Object?>)
-              .map(
-                (item) =>
-                    WorkoutCsvExercise.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    first: json.containsKey("first") ? json["first"] as String? : null,
-    last: json.containsKey("last") ? json["last"] as String? : null,
-    leftOut: json.containsKey("leftOut")
-        ? (json["leftOut"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
-    sessionsAdded: json.containsKey("sessionsAdded")
-        ? json["sessionsAdded"] as int
-        : null,
-    sessionsInFile: json.containsKey("sessionsInFile")
-        ? json["sessionsInFile"] as int
-        : null,
-    setsAdded: json.containsKey("setsAdded") ? json["setsAdded"] as int : null,
-    unitFromFile: json.containsKey("unitFromFile")
-        ? json["unitFromFile"] as bool
-        : null,
-    weightUnit: json.containsKey("weightUnit")
-        ? WorkoutCsvImportResultWeightUnit.fromJson(json["weightUnit"])
-        : null,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory WorkoutCsvImportResult.fromJson(Map<String, Object?> json) =>
+      WorkoutCsvImportResult(
+        burnsPending: json["burnsPending"] as int,
+        dryRun: json["dryRun"] as bool,
+        duplicateCount: json["duplicateCount"] as int,
+        duplicates: (json["duplicates"] as List<Object?>)
+            .map(
+              (item) =>
+                  WorkoutCsvDuplicate.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        exercises: (json["exercises"] as List<Object?>)
+            .map(
+              (item) =>
+                  WorkoutCsvExercise.fromJson(item as Map<String, Object?>),
+            )
+            .toList(),
+        first: json.containsKey("first") ? json["first"] as String? : null,
+        last: json.containsKey("last") ? json["last"] as String? : null,
+        leftOut: (json["leftOut"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
+        sessionsAdded: json["sessionsAdded"] as int,
+        sessionsInFile: json["sessionsInFile"] as int,
+        setsAdded: json["setsAdded"] as int,
+        unitFromFile: json["unitFromFile"] as bool,
+        weightUnit: json.containsKey("weightUnit")
+            ? WorkoutCsvImportResultWeightUnit.fromJson(json["weightUnit"])
+            : null,
+        additionalProperties: {
+          for (final entry in json.entries)
+            if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+        },
+      );
 
-  final int? burnsPending;
+  final int burnsPending;
 
-  final bool? dryRun;
+  final bool dryRun;
 
-  final int? duplicateCount;
+  final int duplicateCount;
 
-  final List<WorkoutCsvDuplicate>? duplicates;
+  final List<WorkoutCsvDuplicate> duplicates;
 
-  final List<WorkoutCsvExercise>? exercises;
+  final List<WorkoutCsvExercise> exercises;
 
   final String? first;
 
   final String? last;
 
-  final List<String>? leftOut;
+  final List<String> leftOut;
 
-  final int? sessionsAdded;
+  final int sessionsAdded;
 
-  final int? sessionsInFile;
+  final int sessionsInFile;
 
-  final int? setsAdded;
+  final int setsAdded;
 
-  final bool? unitFromFile;
+  final bool unitFromFile;
 
   final WorkoutCsvImportResultWeightUnit? weightUnit;
 
@@ -121,21 +104,18 @@ class WorkoutCsvImportResult {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.burnsPending != null) "burnsPending": this.burnsPending,
-    if (this.dryRun != null) "dryRun": this.dryRun,
-    if (this.duplicateCount != null) "duplicateCount": this.duplicateCount,
-    if (this.duplicates != null)
-      "duplicates": this.duplicates?.map((item) => item.toJson()).toList(),
-    if (this.exercises != null)
-      "exercises": this.exercises?.map((item) => item.toJson()).toList(),
+    "burnsPending": this.burnsPending,
+    "dryRun": this.dryRun,
+    "duplicateCount": this.duplicateCount,
+    "duplicates": this.duplicates.map((item) => item.toJson()).toList(),
+    "exercises": this.exercises.map((item) => item.toJson()).toList(),
     if (this.first != null) "first": this.first,
     if (this.last != null) "last": this.last,
-    if (this.leftOut != null)
-      "leftOut": this.leftOut?.map((item) => item).toList(),
-    if (this.sessionsAdded != null) "sessionsAdded": this.sessionsAdded,
-    if (this.sessionsInFile != null) "sessionsInFile": this.sessionsInFile,
-    if (this.setsAdded != null) "setsAdded": this.setsAdded,
-    if (this.unitFromFile != null) "unitFromFile": this.unitFromFile,
+    "leftOut": this.leftOut.map((item) => item).toList(),
+    "sessionsAdded": this.sessionsAdded,
+    "sessionsInFile": this.sessionsInFile,
+    "setsAdded": this.setsAdded,
+    "unitFromFile": this.unitFromFile,
     if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

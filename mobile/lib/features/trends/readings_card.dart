@@ -36,7 +36,7 @@ class _ReadingsCardState extends State<ReadingsCard> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final rows = [
-      for (final p in (widget.trend.series ?? const <TrendPoint>[]).reversed)
+      for (final p in (widget.trend.series).reversed)
         if ((DateTime.tryParse(p.date ?? ''), p.value) case (
           final date?,
           final value?,

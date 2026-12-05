@@ -2,13 +2,13 @@
 
 class MetricNormal {
   const MetricNormal({
-    this.days,
-    this.high,
-    this.highest,
+    required this.days,
+    required this.high,
+    required this.highest,
     this.label,
-    this.low,
-    this.lowest,
-    this.median,
+    required this.low,
+    required this.lowest,
+    required this.median,
     this.metric,
     this.unit,
     this.value,
@@ -16,13 +16,13 @@ class MetricNormal {
   });
 
   factory MetricNormal.fromJson(Map<String, Object?> json) => MetricNormal(
-    days: json.containsKey("days") ? json["days"] as int : null,
-    high: json.containsKey("high") ? json["high"] as num : null,
-    highest: json.containsKey("highest") ? json["highest"] as num : null,
+    days: json["days"] as int,
+    high: json["high"] as num,
+    highest: json["highest"] as num,
     label: json.containsKey("label") ? json["label"] as String : null,
-    low: json.containsKey("low") ? json["low"] as num : null,
-    lowest: json.containsKey("lowest") ? json["lowest"] as num : null,
-    median: json.containsKey("median") ? json["median"] as num : null,
+    low: json["low"] as num,
+    lowest: json["lowest"] as num,
+    median: json["median"] as num,
     metric: json.containsKey("metric") ? json["metric"] as String : null,
     unit: json.containsKey("unit") ? json["unit"] as String? : null,
     value: json.containsKey("value") ? json["value"] as num? : null,
@@ -32,19 +32,19 @@ class MetricNormal {
     },
   );
 
-  final int? days;
+  final int days;
 
-  final num? high;
+  final num high;
 
-  final num? highest;
+  final num highest;
 
   final String? label;
 
-  final num? low;
+  final num low;
 
-  final num? lowest;
+  final num lowest;
 
-  final num? median;
+  final num median;
 
   final String? metric;
 
@@ -70,13 +70,13 @@ class MetricNormal {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.days != null) "days": this.days,
-    if (this.high != null) "high": this.high,
-    if (this.highest != null) "highest": this.highest,
+    "days": this.days,
+    "high": this.high,
+    "highest": this.highest,
     if (this.label != null) "label": this.label,
-    if (this.low != null) "low": this.low,
-    if (this.lowest != null) "lowest": this.lowest,
-    if (this.median != null) "median": this.median,
+    "low": this.low,
+    "lowest": this.lowest,
+    "median": this.median,
     if (this.metric != null) "metric": this.metric,
     if (this.unit != null) "unit": this.unit,
     if (this.value != null) "value": this.value,

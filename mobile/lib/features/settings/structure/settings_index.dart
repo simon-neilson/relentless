@@ -187,7 +187,7 @@ class _SettingsIndex {
       id: 'setting.${s.key}',
       icon: LucideIcons.slidersHorizontal,
       name: s.title ?? s.key!,
-      also: s.also ?? const [],
+      also: s.also,
       place:
           '${_categoryTitle(SettingValueCategory.help)} › '
           '${l10n.settingsEverySetting}',
@@ -209,7 +209,7 @@ class _SettingsIndex {
     id: 'setting.${s.key}',
     icon: icon,
     name: s.title ?? s.key!,
-    also: s.also ?? const [],
+    also: s.also,
     place: place,
     description: plainDescription(s.description),
     location: location,

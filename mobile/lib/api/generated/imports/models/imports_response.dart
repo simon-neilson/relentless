@@ -3,25 +3,23 @@
 import 'import_summary.dart';
 
 class ImportsResponse {
-  const ImportsResponse({this.imports, this.additionalProperties = const {}});
+  const ImportsResponse({
+    required this.imports,
+    this.additionalProperties = const {},
+  });
 
   factory ImportsResponse.fromJson(Map<String, Object?> json) =>
       ImportsResponse(
-        imports: json.containsKey("imports")
-            ? (json["imports"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        ImportSummary.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        imports: (json["imports"] as List<Object?>)
+            .map((item) => ImportSummary.fromJson(item as Map<String, Object?>))
+            .toList(),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<ImportSummary>? imports;
+  final List<ImportSummary> imports;
 
   static const _knownKeys = <String>{"imports"};
 
@@ -30,7 +28,6 @@ class ImportsResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.imports != null)
-      "imports": this.imports?.map((item) => item.toJson()).toList(),
+    "imports": this.imports.map((item) => item.toJson()).toList(),
   };
 }

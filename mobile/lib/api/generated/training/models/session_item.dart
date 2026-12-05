@@ -6,10 +6,10 @@ import 'template_exercise_item.dart';
 class SessionItem {
   const SessionItem({
     this.clinicianPlan,
-    this.exercises,
+    required this.exercises,
     this.id,
     this.name,
-    this.ord,
+    required this.ord,
     this.sessionTypeId,
     this.additionalProperties = const {},
   });
@@ -22,17 +22,14 @@ class SessionItem {
                   json["clinicianPlan"] as Map<String, Object?>,
                 )
         : null,
-    exercises: json.containsKey("exercises")
-        ? (json["exercises"] as List<Object?>)
-              .map(
-                (item) =>
-                    TemplateExerciseItem.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    exercises: (json["exercises"] as List<Object?>)
+        .map(
+          (item) => TemplateExerciseItem.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
     id: json.containsKey("id") ? json["id"] as String : null,
     name: json.containsKey("name") ? json["name"] as String : null,
-    ord: json.containsKey("ord") ? json["ord"] as int : null,
+    ord: json["ord"] as int,
     sessionTypeId: json.containsKey("sessionTypeId")
         ? json["sessionTypeId"] as String?
         : null,
@@ -44,13 +41,13 @@ class SessionItem {
 
   final SessionItemClinicianPlan? clinicianPlan;
 
-  final List<TemplateExerciseItem>? exercises;
+  final List<TemplateExerciseItem> exercises;
 
   final String? id;
 
   final String? name;
 
-  final int? ord;
+  final int ord;
 
   final String? sessionTypeId;
 
@@ -70,11 +67,10 @@ class SessionItem {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.clinicianPlan != null)
       "clinicianPlan": this.clinicianPlan?.toJson(),
-    if (this.exercises != null)
-      "exercises": this.exercises?.map((item) => item.toJson()).toList(),
+    "exercises": this.exercises.map((item) => item.toJson()).toList(),
     if (this.id != null) "id": this.id,
     if (this.name != null) "name": this.name,
-    if (this.ord != null) "ord": this.ord,
+    "ord": this.ord,
     if (this.sessionTypeId != null) "sessionTypeId": this.sessionTypeId,
   };
 }

@@ -14,8 +14,8 @@ Future<void> openMilestones(
   final id = goal.id;
   if (id == null) return;
   final before = goal.milestones?.items
-      ?.where((m) => !(m.last ?? false))
-      .map((m) => MilestoneInput(value: m.value ?? 0, due: m.due ?? ''))
+      .where((m) => !(m.last))
+      .map((m) => MilestoneInput(value: m.value, due: m.due ?? ''))
       .toList();
   final choice = await showAppSheet<_Choice>(
     context: context,
@@ -109,14 +109,14 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
         for (final m in saved)
           if (m.state != GoalMilestoneState.reached &&
               m.state != GoalMilestoneState.passed)
-            MilestoneInput(value: m.value ?? 0, due: m.due ?? ''),
+            MilestoneInput(value: m.value, due: m.due ?? ''),
       ];
       _keptBefore = [
         for (final m in saved)
-          if (!(m.last ?? false) &&
+          if (!(m.last) &&
               (m.state == GoalMilestoneState.reached ||
                   m.state == GoalMilestoneState.passed))
-            MilestoneInput(value: m.value ?? 0, due: m.due ?? ''),
+            MilestoneInput(value: m.value, due: m.due ?? ''),
       ];
       _loading = false;
       unawaited(_load(quiet: true));
@@ -144,7 +144,7 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
       if (!mounted) return;
       setState(() {
         _plan = plan;
-        if (!quiet) _milestones = plan.milestones ?? const [];
+        if (!quiet) _milestones = plan.milestones;
         _loading = false;
         _failed = false;
       });
@@ -323,12 +323,12 @@ class _MilestonesSheetState extends ConsumerState<MilestonesSheet> {
         contentPadding: EdgeInsets.zero,
         title: Text(
           l10n.milestonePace(
-            '${StatsFormat.change(pace.perWeek ?? 0)} $unit'.trim(),
+            '${StatsFormat.change(pace.perWeek)} $unit'.trim(),
             _date(pace.due),
           ),
           style: TokenText.bodyS,
         ),
-        subtitle: pace.own ?? false
+        subtitle: pace.own
             ? Text(
                 l10n.milestoneYourPace,
                 style: TokenText.caption.copyWith(

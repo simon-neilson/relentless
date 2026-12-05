@@ -3,21 +3,22 @@
 import 'day_summary.dart';
 
 class DaysResponse {
-  const DaysResponse({this.days, this.additionalProperties = const {}});
+  const DaysResponse({
+    required this.days,
+    this.additionalProperties = const {},
+  });
 
   factory DaysResponse.fromJson(Map<String, Object?> json) => DaysResponse(
-    days: json.containsKey("days")
-        ? (json["days"] as List<Object?>)
-              .map((item) => DaySummary.fromJson(item as Map<String, Object?>))
-              .toList()
-        : null,
+    days: (json["days"] as List<Object?>)
+        .map((item) => DaySummary.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  final List<DaySummary>? days;
+  final List<DaySummary> days;
 
   static const _knownKeys = <String>{"days"};
 
@@ -26,7 +27,6 @@ class DaysResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.days != null)
-      "days": this.days?.map((item) => item.toJson()).toList(),
+    "days": this.days.map((item) => item.toJson()).toList(),
   };
 }

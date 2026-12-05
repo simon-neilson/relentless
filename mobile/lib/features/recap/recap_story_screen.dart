@@ -35,7 +35,7 @@ class RecapStoryScreen extends ConsumerWidget {
         child: SafeArea(
           bottom: false,
           child: switch (recap) {
-            AsyncData(:final value) when value.hasStory ?? false => RecapStory(
+            AsyncData(:final value) when value.hasStory => RecapStory(
               recap: value,
             ),
             AsyncData() => _Message(text: l10n.recapNoStory),
@@ -114,7 +114,7 @@ class _RecapStoryState extends State<RecapStory>
   late final List<RecapCard> _cards = recapCards(widget.recap);
   late final AnimationController _timer = AnimationController(
     vsync: this,
-    duration: Duration(seconds: widget.recap.cardSeconds ?? 7),
+    duration: Duration(seconds: widget.recap.cardSeconds),
   )..addStatusListener(_onTimer);
   final _seen = <int>{};
   int _index = 0;

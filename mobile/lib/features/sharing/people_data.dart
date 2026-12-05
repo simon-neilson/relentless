@@ -36,7 +36,7 @@ final askOptionsProvider = FutureProvider.autoDispose<List<PeopleAsk>>((
   ref,
 ) async {
   final response = await ref.watch(apiProvider).people.getPeopleCodeOptions();
-  return response.categories ?? const [];
+  return response.categories;
 });
 
 /// How the list is ordered (FR-SHR-06).

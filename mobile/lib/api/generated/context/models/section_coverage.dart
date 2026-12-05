@@ -5,15 +5,15 @@ import 'section_coverage_section_status.dart';
 
 class SectionCoverage {
   const SectionCoverage({
-    this.coreCovered,
-    this.coreTotal,
-    this.items,
+    required this.coreCovered,
+    required this.coreTotal,
+    required this.items,
     this.percent,
     this.reviewIntervalDays,
     this.sectionId,
     this.sectionStatus,
     this.sectionUpdatedAt,
-    this.stale,
+    required this.stale,
     this.title,
     this.type,
     this.additionalProperties = const {},
@@ -21,20 +21,11 @@ class SectionCoverage {
 
   factory SectionCoverage.fromJson(Map<String, Object?> json) =>
       SectionCoverage(
-        coreCovered: json.containsKey("coreCovered")
-            ? json["coreCovered"] as int
-            : null,
-        coreTotal: json.containsKey("coreTotal")
-            ? json["coreTotal"] as int
-            : null,
-        items: json.containsKey("items")
-            ? (json["items"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        CoverageItem.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
+        coreCovered: json["coreCovered"] as int,
+        coreTotal: json["coreTotal"] as int,
+        items: (json["items"] as List<Object?>)
+            .map((item) => CoverageItem.fromJson(item as Map<String, Object?>))
+            .toList(),
         percent: json.containsKey("percent") ? json["percent"] as int? : null,
         reviewIntervalDays: json.containsKey("reviewIntervalDays")
             ? json["reviewIntervalDays"] as int?
@@ -48,7 +39,7 @@ class SectionCoverage {
         sectionUpdatedAt: json.containsKey("sectionUpdatedAt")
             ? DateTime.parse(json["sectionUpdatedAt"] as String).toUtc()
             : null,
-        stale: json.containsKey("stale") ? json["stale"] as bool : null,
+        stale: json["stale"] as bool,
         title: json.containsKey("title") ? json["title"] as String : null,
         type: json.containsKey("type") ? json["type"] as String : null,
         additionalProperties: {
@@ -57,11 +48,11 @@ class SectionCoverage {
         },
       );
 
-  final int? coreCovered;
+  final int coreCovered;
 
-  final int? coreTotal;
+  final int coreTotal;
 
-  final List<CoverageItem>? items;
+  final List<CoverageItem> items;
 
   final int? percent;
 
@@ -73,7 +64,7 @@ class SectionCoverage {
 
   final DateTime? sectionUpdatedAt;
 
-  final bool? stale;
+  final bool stale;
 
   final String? title;
 
@@ -98,10 +89,9 @@ class SectionCoverage {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.coreCovered != null) "coreCovered": this.coreCovered,
-    if (this.coreTotal != null) "coreTotal": this.coreTotal,
-    if (this.items != null)
-      "items": this.items?.map((item) => item.toJson()).toList(),
+    "coreCovered": this.coreCovered,
+    "coreTotal": this.coreTotal,
+    "items": this.items.map((item) => item.toJson()).toList(),
     if (this.percent != null) "percent": this.percent,
     if (this.reviewIntervalDays != null)
       "reviewIntervalDays": this.reviewIntervalDays,
@@ -110,7 +100,7 @@ class SectionCoverage {
       "sectionStatus": this.sectionStatus?.toJson(),
     if (this.sectionUpdatedAt != null)
       "sectionUpdatedAt": this.sectionUpdatedAt?.toUtc().toIso8601String(),
-    if (this.stale != null) "stale": this.stale,
+    "stale": this.stale,
     if (this.title != null) "title": this.title,
     if (this.type != null) "type": this.type,
   };

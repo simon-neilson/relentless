@@ -4,8 +4,8 @@ import 'consent_status_kind.dart';
 
 class ConsentStatus {
   const ConsentStatus({
-    this.current,
-    this.currentVersion,
+    required this.current,
+    required this.currentVersion,
     this.grantedAt,
     this.grantedVersion,
     this.kind,
@@ -14,10 +14,8 @@ class ConsentStatus {
   });
 
   factory ConsentStatus.fromJson(Map<String, Object?> json) => ConsentStatus(
-    current: json.containsKey("current") ? json["current"] as bool : null,
-    currentVersion: json.containsKey("currentVersion")
-        ? json["currentVersion"] as int
-        : null,
+    current: json["current"] as bool,
+    currentVersion: json["currentVersion"] as int,
     grantedAt: json.containsKey("grantedAt")
         ? json["grantedAt"] == null
               ? null
@@ -40,9 +38,9 @@ class ConsentStatus {
     },
   );
 
-  final bool? current;
+  final bool current;
 
-  final int? currentVersion;
+  final int currentVersion;
 
   final DateTime? grantedAt;
 
@@ -66,8 +64,8 @@ class ConsentStatus {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.current != null) "current": this.current,
-    if (this.currentVersion != null) "currentVersion": this.currentVersion,
+    "current": this.current,
+    "currentVersion": this.currentVersion,
     if (this.grantedAt != null)
       "grantedAt": this.grantedAt?.toUtc().toIso8601String(),
     if (this.grantedVersion != null) "grantedVersion": this.grantedVersion,

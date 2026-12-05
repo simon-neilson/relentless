@@ -149,7 +149,7 @@ class _PlatesSheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(liveSessionProvider);
     final exercise = state.workout?.exercises
-        ?.where((e) => e.id == entryId)
+        .where((e) => e.id == entryId)
         .firstOrNull;
     final weight = state.draftLoad;
     if (exercise == null || weight == null) return const SizedBox.shrink();

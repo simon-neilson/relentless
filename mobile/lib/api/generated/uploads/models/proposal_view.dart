@@ -7,9 +7,9 @@ class ProposalView {
   const ProposalView({
     this.bodyMd,
     this.decision,
-    this.items,
-    this.position,
-    this.sectionHasText,
+    required this.items,
+    required this.position,
+    required this.sectionHasText,
     this.sectionId,
     this.sectionTitle,
     this.sectionType,
@@ -22,17 +22,11 @@ class ProposalView {
     decision: json.containsKey("decision")
         ? ProposalViewDecision.fromJson(json["decision"])
         : null,
-    items: json.containsKey("items")
-        ? (json["items"] as List<Object?>)
-              .map(
-                (item) => ProposedItem.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    position: json.containsKey("position") ? json["position"] as int : null,
-    sectionHasText: json.containsKey("sectionHasText")
-        ? json["sectionHasText"] as bool
-        : null,
+    items: (json["items"] as List<Object?>)
+        .map((item) => ProposedItem.fromJson(item as Map<String, Object?>))
+        .toList(),
+    position: json["position"] as int,
+    sectionHasText: json["sectionHasText"] as bool,
     sectionId: json.containsKey("sectionId")
         ? json["sectionId"] as String
         : null,
@@ -53,11 +47,11 @@ class ProposalView {
 
   final ProposalViewDecision? decision;
 
-  final List<ProposedItem>? items;
+  final List<ProposedItem> items;
 
-  final int? position;
+  final int position;
 
-  final bool? sectionHasText;
+  final bool sectionHasText;
 
   final String? sectionId;
 
@@ -86,10 +80,9 @@ class ProposalView {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.bodyMd != null) "bodyMd": this.bodyMd,
     if (this.decision != null) "decision": this.decision?.toJson(),
-    if (this.items != null)
-      "items": this.items?.map((item) => item.toJson()).toList(),
-    if (this.position != null) "position": this.position,
-    if (this.sectionHasText != null) "sectionHasText": this.sectionHasText,
+    "items": this.items.map((item) => item.toJson()).toList(),
+    "position": this.position,
+    "sectionHasText": this.sectionHasText,
     if (this.sectionId != null) "sectionId": this.sectionId,
     if (this.sectionTitle != null) "sectionTitle": this.sectionTitle,
     if (this.sectionType != null) "sectionType": this.sectionType,

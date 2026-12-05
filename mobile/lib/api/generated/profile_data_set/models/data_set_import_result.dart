@@ -2,60 +2,52 @@
 
 class DataSetImportResult {
   const DataSetImportResult({
-    this.coverageItems,
-    this.formatVersion,
-    this.interviews,
+    required this.coverageItems,
+    required this.formatVersion,
+    required this.interviews,
     this.migratedFrom,
-    this.notes,
-    this.ownItems,
-    this.sections,
-    this.targets,
+    required this.notes,
+    required this.ownItems,
+    required this.sections,
+    required this.targets,
     this.additionalProperties = const {},
   });
 
   factory DataSetImportResult.fromJson(Map<String, Object?> json) =>
       DataSetImportResult(
-        coverageItems: json.containsKey("coverageItems")
-            ? json["coverageItems"] as int
-            : null,
-        formatVersion: json.containsKey("formatVersion")
-            ? json["formatVersion"] as int
-            : null,
-        interviews: json.containsKey("interviews")
-            ? json["interviews"] as int
-            : null,
+        coverageItems: json["coverageItems"] as int,
+        formatVersion: json["formatVersion"] as int,
+        interviews: json["interviews"] as int,
         migratedFrom: json.containsKey("migratedFrom")
             ? json["migratedFrom"] as int?
             : null,
-        notes: json.containsKey("notes")
-            ? (json["notes"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
-        ownItems: json.containsKey("ownItems") ? json["ownItems"] as int : null,
-        sections: json.containsKey("sections") ? json["sections"] as int : null,
-        targets: json.containsKey("targets") ? json["targets"] as int : null,
+        notes: (json["notes"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
+        ownItems: json["ownItems"] as int,
+        sections: json["sections"] as int,
+        targets: json["targets"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final int? coverageItems;
+  final int coverageItems;
 
-  final int? formatVersion;
+  final int formatVersion;
 
-  final int? interviews;
+  final int interviews;
 
   final int? migratedFrom;
 
-  final List<String>? notes;
+  final List<String> notes;
 
-  final int? ownItems;
+  final int ownItems;
 
-  final int? sections;
+  final int sections;
 
-  final int? targets;
+  final int targets;
 
   static const _knownKeys = <String>{
     "coverageItems",
@@ -73,13 +65,13 @@ class DataSetImportResult {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.coverageItems != null) "coverageItems": this.coverageItems,
-    if (this.formatVersion != null) "formatVersion": this.formatVersion,
-    if (this.interviews != null) "interviews": this.interviews,
+    "coverageItems": this.coverageItems,
+    "formatVersion": this.formatVersion,
+    "interviews": this.interviews,
     if (this.migratedFrom != null) "migratedFrom": this.migratedFrom,
-    if (this.notes != null) "notes": this.notes?.map((item) => item).toList(),
-    if (this.ownItems != null) "ownItems": this.ownItems,
-    if (this.sections != null) "sections": this.sections,
-    if (this.targets != null) "targets": this.targets,
+    "notes": this.notes.map((item) => item).toList(),
+    "ownItems": this.ownItems,
+    "sections": this.sections,
+    "targets": this.targets,
   };
 }

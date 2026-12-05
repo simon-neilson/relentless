@@ -8,47 +8,39 @@ import 'body_photo_view_pose.dart';
 
 class BodyPhotoView {
   const BodyPhotoView({
-    this.changes,
-    this.circumferences,
+    required this.changes,
+    required this.circumferences,
     this.comparedWith,
     this.createdAt,
-    this.deleted,
+    required this.deleted,
     this.frame,
     this.id,
-    this.levels,
+    required this.levels,
     this.note,
     this.occurredOn,
     this.pose,
-    this.purged,
+    required this.purged,
     this.time,
     this.additionalProperties = const {},
   });
 
   factory BodyPhotoView.fromJson(Map<String, Object?> json) => BodyPhotoView(
-    changes: json.containsKey("changes")
-        ? (json["changes"] as List<Object?>)
-              .map(
-                (item) =>
-                    BodyPhotoChange.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
-    circumferences: json.containsKey("circumferences")
-        ? (json["circumferences"] as List<Object?>)
-              .map(
-                (item) => BodyPhotoCircumference.fromJson(
-                  item as Map<String, Object?>,
-                ),
-              )
-              .toList()
-        : null,
+    changes: (json["changes"] as List<Object?>)
+        .map((item) => BodyPhotoChange.fromJson(item as Map<String, Object?>))
+        .toList(),
+    circumferences: (json["circumferences"] as List<Object?>)
+        .map(
+          (item) =>
+              BodyPhotoCircumference.fromJson(item as Map<String, Object?>),
+        )
+        .toList(),
     comparedWith: json.containsKey("comparedWith")
         ? json["comparedWith"] as String?
         : null,
     createdAt: json.containsKey("createdAt")
         ? DateTime.parse(json["createdAt"] as String).toUtc()
         : null,
-    deleted: json.containsKey("deleted") ? json["deleted"] as bool : null,
+    deleted: json["deleted"] as bool,
     frame: json.containsKey("frame")
         ? json["frame"] == null
               ? null
@@ -57,13 +49,9 @@ class BodyPhotoView {
                 )
         : null,
     id: json.containsKey("id") ? json["id"] as String : null,
-    levels: json.containsKey("levels")
-        ? (json["levels"] as List<Object?>)
-              .map(
-                (item) => BodyPhotoLevel.fromJson(item as Map<String, Object?>),
-              )
-              .toList()
-        : null,
+    levels: (json["levels"] as List<Object?>)
+        .map((item) => BodyPhotoLevel.fromJson(item as Map<String, Object?>))
+        .toList(),
     note: json.containsKey("note") ? json["note"] as String? : null,
     occurredOn: json.containsKey("occurredOn")
         ? json["occurredOn"] as String
@@ -71,7 +59,7 @@ class BodyPhotoView {
     pose: json.containsKey("pose")
         ? BodyPhotoViewPose.fromJson(json["pose"])
         : null,
-    purged: json.containsKey("purged") ? json["purged"] as bool : null,
+    purged: json["purged"] as bool,
     time: json.containsKey("time") ? json["time"] as String? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -79,21 +67,21 @@ class BodyPhotoView {
     },
   );
 
-  final List<BodyPhotoChange>? changes;
+  final List<BodyPhotoChange> changes;
 
-  final List<BodyPhotoCircumference>? circumferences;
+  final List<BodyPhotoCircumference> circumferences;
 
   final String? comparedWith;
 
   final DateTime? createdAt;
 
-  final bool? deleted;
+  final bool deleted;
 
   final BodyPhotoViewFrame? frame;
 
   final String? id;
 
-  final List<BodyPhotoLevel>? levels;
+  final List<BodyPhotoLevel> levels;
 
   final String? note;
 
@@ -101,7 +89,7 @@ class BodyPhotoView {
 
   final BodyPhotoViewPose? pose;
 
-  final bool? purged;
+  final bool purged;
 
   final String? time;
 
@@ -126,24 +114,19 @@ class BodyPhotoView {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.changes != null)
-      "changes": this.changes?.map((item) => item.toJson()).toList(),
-    if (this.circumferences != null)
-      "circumferences": this.circumferences
-          ?.map((item) => item.toJson())
-          .toList(),
+    "changes": this.changes.map((item) => item.toJson()).toList(),
+    "circumferences": this.circumferences.map((item) => item.toJson()).toList(),
     if (this.comparedWith != null) "comparedWith": this.comparedWith,
     if (this.createdAt != null)
       "createdAt": this.createdAt?.toUtc().toIso8601String(),
-    if (this.deleted != null) "deleted": this.deleted,
+    "deleted": this.deleted,
     if (this.frame != null) "frame": this.frame?.toJson(),
     if (this.id != null) "id": this.id,
-    if (this.levels != null)
-      "levels": this.levels?.map((item) => item.toJson()).toList(),
+    "levels": this.levels.map((item) => item.toJson()).toList(),
     if (this.note != null) "note": this.note,
     if (this.occurredOn != null) "occurredOn": this.occurredOn,
     if (this.pose != null) "pose": this.pose?.toJson(),
-    if (this.purged != null) "purged": this.purged,
+    "purged": this.purged,
     if (this.time != null) "time": this.time,
   };
 }

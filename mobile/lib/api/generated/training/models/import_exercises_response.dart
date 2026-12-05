@@ -4,44 +4,32 @@ import 'exercise_item.dart';
 
 class ImportExercisesResponse {
   const ImportExercisesResponse({
-    this.created,
-    this.existing,
-    this.proposedByCoach,
+    required this.created,
+    required this.existing,
+    required this.proposedByCoach,
     this.additionalProperties = const {},
   });
 
   factory ImportExercisesResponse.fromJson(Map<String, Object?> json) =>
       ImportExercisesResponse(
-        created: json.containsKey("created")
-            ? (json["created"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        ExerciseItem.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        existing: json.containsKey("existing")
-            ? (json["existing"] as List<Object?>)
-                  .map(
-                    (item) =>
-                        ExerciseItem.fromJson(item as Map<String, Object?>),
-                  )
-                  .toList()
-            : null,
-        proposedByCoach: json.containsKey("proposedByCoach")
-            ? json["proposedByCoach"] as bool
-            : null,
+        created: (json["created"] as List<Object?>)
+            .map((item) => ExerciseItem.fromJson(item as Map<String, Object?>))
+            .toList(),
+        existing: (json["existing"] as List<Object?>)
+            .map((item) => ExerciseItem.fromJson(item as Map<String, Object?>))
+            .toList(),
+        proposedByCoach: json["proposedByCoach"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
         },
       );
 
-  final List<ExerciseItem>? created;
+  final List<ExerciseItem> created;
 
-  final List<ExerciseItem>? existing;
+  final List<ExerciseItem> existing;
 
-  final bool? proposedByCoach;
+  final bool proposedByCoach;
 
   static const _knownKeys = <String>{"created", "existing", "proposedByCoach"};
 
@@ -50,10 +38,8 @@ class ImportExercisesResponse {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.created != null)
-      "created": this.created?.map((item) => item.toJson()).toList(),
-    if (this.existing != null)
-      "existing": this.existing?.map((item) => item.toJson()).toList(),
-    if (this.proposedByCoach != null) "proposedByCoach": this.proposedByCoach,
+    "created": this.created.map((item) => item.toJson()).toList(),
+    "existing": this.existing.map((item) => item.toJson()).toList(),
+    "proposedByCoach": this.proposedByCoach,
   };
 }

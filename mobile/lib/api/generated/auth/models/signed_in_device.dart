@@ -4,7 +4,7 @@ import 'signed_in_device_kind.dart';
 
 class SignedInDevice {
   const SignedInDevice({
-    this.current,
+    required this.current,
     this.id,
     this.kind,
     this.label,
@@ -14,7 +14,7 @@ class SignedInDevice {
   });
 
   factory SignedInDevice.fromJson(Map<String, Object?> json) => SignedInDevice(
-    current: json.containsKey("current") ? json["current"] as bool : null,
+    current: json["current"] as bool,
     id: json.containsKey("id") ? json["id"] as String : null,
     kind: json.containsKey("kind")
         ? SignedInDeviceKind.fromJson(json["kind"])
@@ -32,7 +32,7 @@ class SignedInDevice {
     },
   );
 
-  final bool? current;
+  final bool current;
 
   final String? id;
 
@@ -58,7 +58,7 @@ class SignedInDevice {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.current != null) "current": this.current,
+    "current": this.current,
     if (this.id != null) "id": this.id,
     if (this.kind != null) "kind": this.kind?.toJson(),
     if (this.label != null) "label": this.label,

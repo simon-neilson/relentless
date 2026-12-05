@@ -6,34 +6,32 @@ class Section {
   const Section({
     this.bodyMd,
     this.covers,
-    this.custom,
+    required this.custom,
     this.id,
-    this.sensitive,
+    required this.sensitive,
     this.status,
-    this.taskScope,
+    required this.taskScope,
     this.title,
     this.type,
     this.updatedAt,
     this.validFrom,
     this.validTo,
-    this.version,
+    required this.version,
     this.additionalProperties = const {},
   });
 
   factory Section.fromJson(Map<String, Object?> json) => Section(
     bodyMd: json.containsKey("bodyMd") ? json["bodyMd"] as String : null,
     covers: json.containsKey("covers") ? json["covers"] as String? : null,
-    custom: json.containsKey("custom") ? json["custom"] as bool : null,
+    custom: json["custom"] as bool,
     id: json.containsKey("id") ? json["id"] as String : null,
-    sensitive: json.containsKey("sensitive") ? json["sensitive"] as bool : null,
+    sensitive: json["sensitive"] as bool,
     status: json.containsKey("status")
         ? SectionStatus.fromJson(json["status"])
         : null,
-    taskScope: json.containsKey("taskScope")
-        ? (json["taskScope"] as List<Object?>)
-              .map((item) => item as String)
-              .toList()
-        : null,
+    taskScope: (json["taskScope"] as List<Object?>)
+        .map((item) => item as String)
+        .toList(),
     title: json.containsKey("title") ? json["title"] as String : null,
     type: json.containsKey("type") ? json["type"] as String : null,
     updatedAt: json.containsKey("updatedAt")
@@ -43,7 +41,7 @@ class Section {
         ? json["validFrom"] as String?
         : null,
     validTo: json.containsKey("validTo") ? json["validTo"] as String? : null,
-    version: json.containsKey("version") ? json["version"] as int : null,
+    version: json["version"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -54,15 +52,15 @@ class Section {
 
   final String? covers;
 
-  final bool? custom;
+  final bool custom;
 
   final String? id;
 
-  final bool? sensitive;
+  final bool sensitive;
 
   final SectionStatus? status;
 
-  final List<String>? taskScope;
+  final List<String> taskScope;
 
   final String? title;
 
@@ -74,7 +72,7 @@ class Section {
 
   final String? validTo;
 
-  final int? version;
+  final int version;
 
   static const _knownKeys = <String>{
     "bodyMd",
@@ -99,18 +97,17 @@ class Section {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.bodyMd != null) "bodyMd": this.bodyMd,
     if (this.covers != null) "covers": this.covers,
-    if (this.custom != null) "custom": this.custom,
+    "custom": this.custom,
     if (this.id != null) "id": this.id,
-    if (this.sensitive != null) "sensitive": this.sensitive,
+    "sensitive": this.sensitive,
     if (this.status != null) "status": this.status?.toJson(),
-    if (this.taskScope != null)
-      "taskScope": this.taskScope?.map((item) => item).toList(),
+    "taskScope": this.taskScope.map((item) => item).toList(),
     if (this.title != null) "title": this.title,
     if (this.type != null) "type": this.type,
     if (this.updatedAt != null)
       "updatedAt": this.updatedAt?.toUtc().toIso8601String(),
     if (this.validFrom != null) "validFrom": this.validFrom,
     if (this.validTo != null) "validTo": this.validTo,
-    if (this.version != null) "version": this.version,
+    "version": this.version,
   };
 }

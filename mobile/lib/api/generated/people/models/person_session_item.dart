@@ -2,7 +2,7 @@
 
 class PersonSessionItem {
   const PersonSessionItem({
-    this.bodyweightLeftOut,
+    required this.bodyweightLeftOut,
     this.day,
     this.endedAt,
     this.id,
@@ -17,9 +17,7 @@ class PersonSessionItem {
 
   factory PersonSessionItem.fromJson(Map<String, Object?> json) =>
       PersonSessionItem(
-        bodyweightLeftOut: json.containsKey("bodyweightLeftOut")
-            ? json["bodyweightLeftOut"] as bool
-            : null,
+        bodyweightLeftOut: json["bodyweightLeftOut"] as bool,
         day: json.containsKey("day") ? json["day"] as String : null,
         endedAt: json.containsKey("endedAt")
             ? json["endedAt"] == null
@@ -45,7 +43,7 @@ class PersonSessionItem {
         },
       );
 
-  final bool? bodyweightLeftOut;
+  final bool bodyweightLeftOut;
 
   final String? day;
 
@@ -83,8 +81,7 @@ class PersonSessionItem {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.bodyweightLeftOut != null)
-      "bodyweightLeftOut": this.bodyweightLeftOut,
+    "bodyweightLeftOut": this.bodyweightLeftOut,
     if (this.day != null) "day": this.day,
     if (this.endedAt != null)
       "endedAt": this.endedAt?.toUtc().toIso8601String(),

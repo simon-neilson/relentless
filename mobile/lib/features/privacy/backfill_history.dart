@@ -227,10 +227,10 @@ class _GapCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final days = gap.days ?? const <BackfillDay>[];
+    final days = gap.days;
     final working = days.isEmpty
         ? const <String>[]
-        : (days.first.working ?? const <String>[]).take(2).toList();
+        : (days.first.working).take(2).toList();
     return GlassCard(
       padding: EdgeInsets.zero,
       child: Theme(

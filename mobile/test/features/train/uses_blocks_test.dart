@@ -6,10 +6,27 @@ SessionCategoryView _category(
   List<List<String>> types, {
   bool archived = false,
 }) => SessionCategoryView(
+  archived: false,
+  burnsEnergy: false,
+  clinicianPlans: false,
+  exercise: false,
+  metrics: const [],
+  prompts: const [],
   id: 'cat',
   types: [
     for (final (i, records) in types.indexed)
-      SessionTypeView(id: 'type-$i', setRecords: records, archived: archived),
+      SessionTypeView(
+        aliases: const [],
+        burnsEnergy: false,
+        exercise: false,
+        metrics: const [],
+        ownSwitches: false,
+        prompts: const [],
+        totals: const [],
+        id: 'type-$i',
+        setRecords: records,
+        archived: archived,
+      ),
   ],
 );
 

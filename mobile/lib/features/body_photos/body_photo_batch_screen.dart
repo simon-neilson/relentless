@@ -275,7 +275,7 @@ class _BodyPhotoBatchScreenState extends ConsumerState<BodyPhotoBatchScreen> {
   Widget _added(AppLocalizations l10n, int i, _Added item) {
     final photo = item.photo;
     final pose = poseLabel(l10n, BodyPose.of(photo.pose?.value));
-    final problems = item.result.problems ?? const <BodyPhotoProblem>[];
+    final problems = item.result.problems;
     return Opacity(
       opacity: item.removed ? 0.5 : 1,
       child: Row(

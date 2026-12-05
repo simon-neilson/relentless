@@ -6,7 +6,7 @@ import 'admin_app_version_latest.dart';
 class AdminAppVersion {
   const AdminAppVersion({
     /// The minimum in the server's configuration; 0 for none
-    this.floorBuild,
+    required this.floorBuild,
 
     /// The latest published build, when it's known
     this.latest,
@@ -26,9 +26,7 @@ class AdminAppVersion {
   factory AdminAppVersion.fromJson(
     Map<String, Object?> json,
   ) => AdminAppVersion(
-    floorBuild: json.containsKey("floorBuild")
-        ? json["floorBuild"] as int
-        : null,
+    floorBuild: json["floorBuild"] as int,
     latest: json.containsKey("latest")
         ? json["latest"] == null
               ? null
@@ -53,7 +51,7 @@ class AdminAppVersion {
   );
 
   /// The minimum in the server's configuration; 0 for none
-  final int? floorBuild;
+  final int floorBuild;
 
   /// The latest published build, when it's known
   final AdminAppVersionLatest? latest;
@@ -83,7 +81,7 @@ class AdminAppVersion {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    if (this.floorBuild != null) "floorBuild": this.floorBuild,
+    "floorBuild": this.floorBuild,
     if (this.latest != null) "latest": this.latest?.toJson(),
     if (this.minimumBuild != null) "minimumBuild": this.minimumBuild,
     if (this.platform != null) "platform": this.platform,

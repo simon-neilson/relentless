@@ -89,10 +89,7 @@ abstract final class ConsentRules {
   /// current, which is stricter: it stays false after AI processing is
   /// withdrawn.
   static bool allowApp(ConsentsResponse response, {bool managerOnly = false}) {
-    final consents = asked(
-      response.consents ?? const [],
-      managerOnly: managerOnly,
-    );
+    final consents = asked(response.consents, managerOnly: managerOnly);
     return consents.isNotEmpty &&
         consents.every(
           (consent) => consent.current == true || isAiOptOut(consent),

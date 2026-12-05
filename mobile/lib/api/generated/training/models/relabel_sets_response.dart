@@ -6,7 +6,7 @@ import 'relabel_sets_response_unit.dart';
 class RelabelSetsResponse {
   const RelabelSetsResponse({
     this.from,
-    this.setIds,
+    required this.setIds,
     this.unit,
     this.additionalProperties = const {},
   });
@@ -16,11 +16,9 @@ class RelabelSetsResponse {
         from: json.containsKey("from")
             ? RelabelSetsResponseFrom.fromJson(json["from"])
             : null,
-        setIds: json.containsKey("setIds")
-            ? (json["setIds"] as List<Object?>)
-                  .map((item) => item as String)
-                  .toList()
-            : null,
+        setIds: (json["setIds"] as List<Object?>)
+            .map((item) => item as String)
+            .toList(),
         unit: json.containsKey("unit")
             ? RelabelSetsResponseUnit.fromJson(json["unit"])
             : null,
@@ -32,7 +30,7 @@ class RelabelSetsResponse {
 
   final RelabelSetsResponseFrom? from;
 
-  final List<String>? setIds;
+  final List<String> setIds;
 
   final RelabelSetsResponseUnit? unit;
 
@@ -44,8 +42,7 @@ class RelabelSetsResponse {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.from != null) "from": this.from?.toJson(),
-    if (this.setIds != null)
-      "setIds": this.setIds?.map((item) => item).toList(),
+    "setIds": this.setIds.map((item) => item).toList(),
     if (this.unit != null) "unit": this.unit?.toJson(),
   };
 }

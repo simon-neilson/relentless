@@ -13,7 +13,7 @@ final contextSectionsProvider = FutureProvider.autoDispose<List<Section>>((
   ref,
 ) async {
   final response = await ref.watch(apiProvider).context.getContextSections();
-  return response.sections ?? const [];
+  return response.sections;
 }, retry: (_, _) => null);
 
 extension SectionCopy on Section {
