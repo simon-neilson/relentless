@@ -23,6 +23,7 @@ class ShareBindingArchitectureTest {
     void onlyTheSharingFeatureBindsAShare() throws IOException {
         assertThat(callers("bindShare(")).isNotEmpty().allMatch(path -> path.startsWith(SHARING));
         assertThat(callers("shareCoversUntyped(")).allMatch(path -> path.startsWith(SHARING));
+        assertThat(callers("leaveShare(")).allMatch(path -> path.startsWith(SHARING));
     }
 
     private static List<Path> callers(String call) throws IOException {

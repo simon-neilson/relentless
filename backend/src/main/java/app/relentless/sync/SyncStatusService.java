@@ -23,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.ErrorResponseException;
 
@@ -88,6 +89,15 @@ public class SyncStatusService {
     @Transactional(readOnly = true)
     public SyncApi.SyncStatus status(UUID userId) {
         rowLevelSecurity.bindUser(userId);
+        return statusBound(userId);
+    }
+
+    /**
+     * As {@link #status(UUID)}, under the binding the caller's transaction already has: the user's
+     * own, or a share a manager reads through (FR-SHR-07), which shows no sync state.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public SyncApi.SyncStatus statusBound(UUID userId) {
         return build(userId, currentHub(states.findByUserId(userId)));
     }
 
@@ -199,7 +209,7 @@ public class SyncStatusService {
 
     private SyncApi.SyncStatus build(UUID userId, Hub hub) {
         Instant now = clock.instant();
-        ZoneId zone = ZoneId.of(profiles.get(userId).timezone());
+        ZoneId zone = ZoneId.of(profiles.getBound(userId).timezone());
         Map<String, HealthSyncState> byType = states.findByUserIdAndHub(userId, hub.id()).stream()
                 .collect(Collectors.toMap(HealthSyncState::getRecordType, Function.identity()));
         Map<String, ExternalRefRepository.TypeCounts> counts =
