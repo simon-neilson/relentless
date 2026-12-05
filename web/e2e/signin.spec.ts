@@ -10,7 +10,8 @@ test('a signed-in visit reaches every area, and signing out ends it', async ({ p
 
   const nav = page.getByRole('navigation', { name: 'Main' });
   for (const [link, heading] of [
-    ['Trends', 'Trends'],
+    ['Goals', 'Goals'],
+    ['Everything else', 'Everything else'],
     ['Log', 'Log'],
     ['Coach', 'Coach'],
     ['About you', 'About you'],
@@ -18,7 +19,7 @@ test('a signed-in visit reaches every area, and signing out ends it', async ({ p
     ['Settings', 'Settings'],
     ['Today', /\w{3} \d{1,2} \w{3}/],
   ] as const) {
-    await nav.getByRole('link', { name: link }).click();
+    await nav.getByRole('link', { name: link, exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
   }
 
