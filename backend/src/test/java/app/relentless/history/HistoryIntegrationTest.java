@@ -191,6 +191,30 @@ class HistoryIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void theListCanComeWithCountsAndAChangeOpensWithItsChanges() {
+        TestUser user = Consents.consentedUser(api);
+        JsonNode logged = log(user, food("Coffee", 60), food("Banana", 105));
+        String range = "/api/v1/history?from=" + DAY + "&to=" + DAY;
+
+        JsonNode full =
+                api.body(api.get(range, user.accessToken())).get("changesets").get(0);
+        assertThat(full.get("changes")).hasSize(2);
+        assertThat(full.get("changeCount").intValue()).isEqualTo(2);
+
+        JsonNode brief = api.body(api.get(range + "&changes=false", user.accessToken()))
+                .get("changesets")
+                .get(0);
+        assertThat(brief.get("id").stringValue())
+                .isEqualTo(logged.get("changesetId").stringValue());
+        assertThat(brief.get("changes")).isEmpty();
+        assertThat(brief.get("changeCount").intValue()).isEqualTo(2);
+
+        JsonNode opened =
+                api.body(api.get("/api/v1/changesets/" + brief.get("id").stringValue(), user.accessToken()));
+        assertThat(opened.get("changes")).hasSize(2);
+    }
+
+    @Test
     void anotherUsersChangesCantBeUndone() {
         TestUser owner = Consents.consentedUser(api);
         TestUser other = Consents.consentedUser(api);
