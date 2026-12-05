@@ -62,10 +62,11 @@ class TrainingStatsService implements TrainingStats {
         rowLevelSecurity.bindUser(userId);
         int maxReps = settings.value(userId, "training.e1rmMaxReps").intValue();
         List<WorkoutSession> done = finished(userId, from, to);
-        Map<UUID, Map<UUID, List<SetEntry>>> setsOf = history.setsBySessionAndExercise(done);
+        // Only this exercise's sets: every set of every session is many times the rows.
+        Map<UUID, List<SetEntry>> setsOf = history.setsOfExercise(done, exerciseId);
         TreeMap<LocalDate, BigDecimal> days = new TreeMap<>();
         for (WorkoutSession s : done) {
-            setsOf.getOrDefault(s.getId(), Map.of()).getOrDefault(exerciseId, List.of()).stream()
+            setsOf.getOrDefault(s.getId(), List.of()).stream()
                     .filter(e -> e.getKind().counts() && e.isWeightAndReps())
                     .map(e -> TrainingMaths.e1rm(e.getLoadCounted(), e.getReps(), maxReps))
                     .filter(Objects::nonNull)

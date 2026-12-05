@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/api_problem.dart';
-import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
@@ -118,9 +117,8 @@ class _DefaultMacrosSheetState extends ConsumerState<DefaultMacrosSheet> {
       _problem = null;
     });
     try {
-      await ref.read(apiProvider).settings.patchSettings(body: body);
+      await saveSettings(ref, body);
       if (!mounted) return;
-      refreshSettingCopies(ref);
       // Today's macro bars follow at once.
       ref.read(entriesChangedProvider.notifier).changed();
       Navigator.of(context).pop();

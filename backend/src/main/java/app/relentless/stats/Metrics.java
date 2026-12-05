@@ -1,5 +1,6 @@
 package app.relentless.stats;
 
+import app.relentless.common.db.TransactionMemo;
 import app.relentless.engine.DayInput;
 import app.relentless.engine.DayResult;
 import app.relentless.engine.DayStatus;
@@ -740,7 +741,11 @@ public class Metrics {
         for (MetricProvider provider : providers) {
             if (provider.supports(metric)) {
                 MetricInfo info = provider.info(metric);
-                List<DailyValue> values = provider.daily(snapshot.userId(), metric, from, to);
+                // A request often asks for the same series more than once (a goal's progress, its
+                // metric's state, its label), and a provider reads the database every time.
+                List<DailyValue> values = new ArrayList<>(TransactionMemo.get(
+                        List.of("metric-daily", snapshot.userId(), metric, from, to),
+                        () -> List.copyOf(provider.daily(snapshot.userId(), metric, from, to))));
                 Map<LocalDate, Double> weights = new LinkedHashMap<>();
                 for (DailyValue value : values) {
                     if (!value.partial()) {

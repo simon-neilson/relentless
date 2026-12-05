@@ -30,7 +30,6 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -290,7 +289,8 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
     @Override
     public List<LoggedMeasurement> loggedMeasurements(UUID userId, String measurementType, Instant from, Instant to) {
         ZoneId zone = zone(userId);
-        return measurements(userId, LocalDate.ofInstant(from, zone), LocalDate.ofInstant(to, zone)).stream()
+        return measurements(userId, measurementType, LocalDate.ofInstant(from, zone), LocalDate.ofInstant(to, zone))
+                .stream()
                 .filter(e -> !e.source().isDevice())
                 .filter(e -> measurementType.equals(e.measurement().typeKey()))
                 .filter(e -> e.time() != null && e.measurement().value() != null)
@@ -309,7 +309,7 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
     public OptionalDouble latestDeviceValue(UUID userId, String measurementType, Instant atOrBefore) {
         ZoneId zone = zone(userId);
         LocalDate last = LocalDate.ofInstant(atOrBefore, zone);
-        return measurements(userId, last.minusDays(LOOK_BACK_DAYS), last).stream()
+        return measurements(userId, measurementType, last.minusDays(LOOK_BACK_DAYS), last).stream()
                 .filter(e -> e.source().isDevice())
                 .filter(e -> measurementType.equals(e.measurement().typeKey()))
                 .filter(e -> e.measurement().value() != null)
@@ -341,8 +341,9 @@ class LoggedEntries implements DeviceEntryWriter, EntryReader {
         }
     }
 
-    private List<Entry> measurements(UUID userId, LocalDate from, LocalDate to) {
-        return entries.entriesBound(userId, from, to, EnumSet.of(app.relentless.logging.EntryKind.MEASUREMENT), false);
+    /** One type's measurements: reading every type would pull a watch's thousands of readings each time. */
+    private List<Entry> measurements(UUID userId, String measurementType, LocalDate from, LocalDate to) {
+        return entries.measurementsBound(userId, measurementType, from, to);
     }
 
     // --- Helpers ---
