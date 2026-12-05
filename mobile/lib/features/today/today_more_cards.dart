@@ -41,21 +41,14 @@ class CoachLineCard extends ConsumerWidget {
         ? BriefingDigest.of(briefing?.bodyMd)
         : const BriefingDigest(headline: null, topics: []);
     final headline = digest.headline;
-    final (String? note, String action) = switch (today) {
-      null when briefingState.hasError => (
-        l10n.coachLineUnavailable,
-        l10n.coachLineGoToCoach,
-      ),
-      null => (l10n.coachLineLoading, l10n.coachLineGoToCoach),
-      _ when alert => (l10n.coachLineAlert, l10n.coachLineReadAlert),
-      _ when ready && headline != null => (null, l10n.coachLineRead),
-      _ when ready => (l10n.coachLineWritten, l10n.coachLineRead),
-      _ when today.availability != TodayBriefingAvailability.available => (
-        l10n.coachLinePaused,
-        l10n.coachLinePausedWhy,
-      ),
-      _ => (l10n.coachLineOpen, l10n.coachLineGoToCoach),
-    };
+    final (note, action) = _words(
+      l10n,
+      today,
+      failed: briefingState.hasError,
+      ready: ready,
+      alert: alert,
+      headline: headline,
+    );
     final finishedAt = ready ? briefing?.finishedAt : null;
     final writtenAt = finishedAt == null
         ? null
@@ -76,45 +69,7 @@ class CoachLineCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  alert
-                      ? const CoachBadge(
-                          icon: LucideIcons.triangleAlert,
-                          size: 36,
-                          colour: TokenColors.statusWarning,
-                        )
-                      : const CoachBadge(size: 36),
-                  const SizedBox(width: TokenSpace.s12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SectionLabel(
-                          l10n.coachLineTitle,
-                          color: alert
-                              ? TokenColors.statusWarning
-                              : TokenColors.textMuted,
-                        ),
-                        Text(
-                          alert
-                              ? l10n.coachLineAlertHeading
-                              : l10n.coachLineHeading,
-                          style: TokenText.title,
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (writtenAt != null)
-                    Text(
-                      writtenAt,
-                      style: TokenText.caption.copyWith(
-                        color: TokenColors.textMuted,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                ],
-              ),
+              _header(l10n, alert: alert, writtenAt: writtenAt),
               const SizedBox(height: TokenSpace.s14),
               if (headline != null)
                 _CoachFocus(headline)
@@ -135,36 +90,92 @@ class CoachLineCard extends ConsumerWidget {
               ],
               const SizedBox(height: TokenSpace.s14),
               const Divider(height: 1),
-              ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: TokenLayout.minTouchTarget,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        action,
-                        style: TokenText.bodyS.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: alert
-                              ? TokenColors.statusWarning
-                              : TokenColors.accentLight,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      LucideIcons.arrowRight,
-                      size: 18,
-                      color: alert
-                          ? TokenColors.statusWarning
-                          : TokenColors.accentLight,
-                    ),
-                  ],
-                ),
-              ),
+              _link(action, alert: alert),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// The card's note, when there's no headline, and its link's words.
+  static (String?, String) _words(
+    AppLocalizations l10n,
+    TodayBriefing? today, {
+    required bool failed,
+    required bool ready,
+    required bool alert,
+    required List<md.Node>? headline,
+  }) => switch (today) {
+    null when failed => (l10n.coachLineUnavailable, l10n.coachLineGoToCoach),
+    null => (l10n.coachLineLoading, l10n.coachLineGoToCoach),
+    _ when alert => (l10n.coachLineAlert, l10n.coachLineReadAlert),
+    _ when ready && headline != null => (null, l10n.coachLineRead),
+    _ when ready => (l10n.coachLineWritten, l10n.coachLineRead),
+    _ when today.availability != TodayBriefingAvailability.available => (
+      l10n.coachLinePaused,
+      l10n.coachLinePausedWhy,
+    ),
+    _ => (l10n.coachLineOpen, l10n.coachLineGoToCoach),
+  };
+
+  Widget _header(
+    AppLocalizations l10n, {
+    required bool alert,
+    required String? writtenAt,
+  }) => Row(
+    children: [
+      alert
+          ? const CoachBadge(
+              icon: LucideIcons.triangleAlert,
+              size: 36,
+              colour: TokenColors.statusWarning,
+            )
+          : const CoachBadge(size: 36),
+      const SizedBox(width: TokenSpace.s12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionLabel(
+              l10n.coachLineTitle,
+              color: alert ? TokenColors.statusWarning : TokenColors.textMuted,
+            ),
+            Text(
+              alert ? l10n.coachLineAlertHeading : l10n.coachLineHeading,
+              style: TokenText.title,
+            ),
+          ],
+        ),
+      ),
+      if (writtenAt != null)
+        Text(
+          writtenAt,
+          style: TokenText.caption.copyWith(
+            color: TokenColors.textMuted,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+    ],
+  );
+
+  Widget _link(String action, {required bool alert}) {
+    final colour = alert ? TokenColors.statusWarning : TokenColors.accentLight;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: TokenLayout.minTouchTarget),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              action,
+              style: TokenText.bodyS.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colour,
+              ),
+            ),
+          ),
+          Icon(LucideIcons.arrowRight, size: 18, color: colour),
+        ],
       ),
     );
   }
