@@ -55,6 +55,10 @@ public class WorkoutExercise extends AbstractEntity {
     @Column(nullable = false)
     private boolean supersetWithNext;
 
+    /** The block's "Rest after each set" for it, when it started (FR-TRN-05); on otherwise. */
+    @Column(nullable = false)
+    private boolean restAfter = true;
+
     protected WorkoutExercise() {}
 
     /** What the database checked before these values were encrypted (FR-KEY-01). */
@@ -126,6 +130,14 @@ public class WorkoutExercise extends AbstractEntity {
 
     public boolean isSupersetWithNext() {
         return supersetWithNext;
+    }
+
+    public boolean isRestAfter() {
+        return restAfter;
+    }
+
+    void setRestAfter(boolean restAfter) {
+        this.restAfter = restAfter;
     }
 
     void set(

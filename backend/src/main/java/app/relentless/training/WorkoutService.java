@@ -364,6 +364,7 @@ public class WorkoutService {
                         t.getRepMax(),
                         rest,
                         t.isSupersetWithNext());
+                we.setRestAfter(t.isRestAfter());
                 planned.add(we);
             }
             workoutExercises.saveAllAndFlush(planned);
@@ -679,6 +680,7 @@ public class WorkoutService {
                 request.completedAt() == null ? clock.instant() : request.completedAt(),
                 request.restSecondsActual(),
                 request.notes() == null ? "" : request.notes().strip());
+        set.restOff(Boolean.TRUE.equals(request.restOff()));
         // The watch app's heart rate stays when the set is logged again without it (FR-WATCH-08).
         if (request.heartRateAvg() != null || request.heartRateMax() != null) {
             set.heartRate(request.heartRateAvg(), request.heartRateMax());

@@ -8137,6 +8137,9 @@
             "format": "int32",
             "type": "integer"
           },
+          "restAfter": {
+            "type": "boolean"
+          },
           "restSeconds": {
             "format": "int32",
             "type": "integer"
@@ -11361,6 +11364,12 @@
             "maximum": 200,
             "minimum": 0,
             "type": "integer"
+          },
+          "restOff": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "restSecondsActual": {
             "format": "int32",
@@ -18639,6 +18648,9 @@
               "null"
             ]
           },
+          "restOff": {
+            "type": "boolean"
+          },
           "restSeconds": {
             "format": "int32",
             "type": "integer"
@@ -20441,6 +20453,9 @@
             "minimum": 1,
             "type": "integer"
           },
+          "restAfter": {
+            "type": "boolean"
+          },
           "restSeconds": {
             "format": "int32",
             "maximum": 900,
@@ -20515,6 +20530,9 @@
           "repMin": {
             "format": "int32",
             "type": "integer"
+          },
+          "restAfter": {
+            "type": "boolean"
           },
           "restIsDefault": {
             "type": "boolean"

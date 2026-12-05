@@ -120,7 +120,8 @@ object SessionEngine {
         val row = exercise.sets.firstOrNull { it.setNo == op.setNo } ?: return view
         // Logged on the phone first: the phone's stands (FR-WATCH-09).
         if (row.done) return view
-        val rest = op.restSeconds ?: row.restSeconds ?: exercise.restSeconds ?: Rests.DEFAULT_SECONDS
+        // The Rest tick off keeps the length for later and records none (FR-TRN-10).
+        val rest = (if (op.restOff) null else op.restSeconds) ?: row.restSeconds ?: exercise.restSeconds ?: Rests.DEFAULT_SECONDS
         val counted = counted(exercise, row, op.enteredAmount)
         val counts = op.kind != "WARMUP" && counted != null && op.reps != null
         val logged = row.copy(
@@ -136,6 +137,7 @@ object SessionEngine {
             value = op.value,
             rpe = op.rpe,
             restSeconds = rest,
+            restOff = op.restOff,
         )
         val volume = (exercise.volume ?: 0.0) + if (counts) counted!! * op.reps!! else 0.0
         val updated = Rests.cascade(
@@ -146,7 +148,7 @@ object SessionEngine {
             session = next,
             plans = view.plans.without(exercise.id, op.setNo),
             at = SetFlow.afterLogging(next.exercises, index, op.setNo),
-            rest = RestRun(exercise.id, op.setNo, rest, parseMillis(op.at)),
+            rest = if (op.restOff) null else RestRun(exercise.id, op.setNo, rest, parseMillis(op.at)),
         )
     }
 

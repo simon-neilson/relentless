@@ -26,6 +26,7 @@ class ExerciseView {
     this.records,
     this.repMax,
     this.repMin,
+    this.restAfter,
     this.restSeconds,
     this.sets,
     this.setsDone,
@@ -84,6 +85,7 @@ class ExerciseView {
         : null,
     repMax: json.containsKey("repMax") ? json["repMax"] as int : null,
     repMin: json.containsKey("repMin") ? json["repMin"] as int : null,
+    restAfter: json.containsKey("restAfter") ? json["restAfter"] as bool : null,
     restSeconds: json.containsKey("restSeconds")
         ? json["restSeconds"] as int
         : null,
@@ -162,6 +164,8 @@ class ExerciseView {
 
   final int? repMin;
 
+  final bool? restAfter;
+
   final int? restSeconds;
 
   final List<SetView>? sets;
@@ -211,6 +215,7 @@ class ExerciseView {
     "records",
     "repMax",
     "repMin",
+    "restAfter",
     "restSeconds",
     "sets",
     "setsDone",
@@ -253,6 +258,7 @@ class ExerciseView {
       "records": this.records?.map((item) => item.toJson()).toList(),
     if (this.repMax != null) "repMax": this.repMax,
     if (this.repMin != null) "repMin": this.repMin,
+    if (this.restAfter != null) "restAfter": this.restAfter,
     if (this.restSeconds != null) "restSeconds": this.restSeconds,
     if (this.sets != null)
       "sets": this.sets?.map((item) => item.toJson()).toList(),

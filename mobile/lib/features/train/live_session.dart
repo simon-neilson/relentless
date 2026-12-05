@@ -59,6 +59,7 @@ class LiveSessionState {
     this.draftCount,
     this.draftValue,
     this.draftRest,
+    this.draftRestOff = false,
     this.restTouched = false,
     this.touched = false,
     this.draftKind = 'WORKING',
@@ -101,6 +102,10 @@ class LiveSessionState {
   /// The rest after the current set, in seconds (FR-TRN-27): what was used
   /// after that set last time until changed.
   final int? draftRest;
+
+  /// The open set's Rest tick is off: no timer after it, and no rest
+  /// recorded (FR-TRN-10). From its row until changed.
+  final bool draftRestOff;
 
   /// The rest was changed by hand, so a refresh from the server keeps it.
   final bool restTouched;
@@ -166,6 +171,7 @@ class LiveSessionState {
     int? draftCount,
     num? draftValue,
     int? draftRest,
+    bool? draftRestOff,
     bool? restTouched,
     bool? touched,
     String? draftKind,
@@ -204,6 +210,7 @@ class LiveSessionState {
         ? null
         : draftValue ?? (newQuantities ? null : this.draftValue),
     draftRest: clearDraft ? null : draftRest ?? this.draftRest,
+    draftRestOff: draftRestOff ?? this.draftRestOff,
     restTouched: restTouched ?? this.restTouched,
     touched: touched ?? this.touched,
     draftKind: draftKind ?? this.draftKind,
@@ -612,6 +619,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     );
   }
 
+  /// The open set's Rest tick (FR-TRN-10): off, the set goes straight on
+  /// to the next with no timer. Logging it carries it on to the sets after.
+  void setRestOff(bool off) {
+    state = state.copyWith(draftRestOff: off, restTouched: true);
+  }
+
   static const restStep = 15;
   static const maxRest = 900;
 
@@ -719,6 +732,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final e = state.exercise;
     final setNo = state.currentSetNo;
     final rest = state.draftRest ?? e?.restSeconds ?? 90;
+    final restOff = state.draftRestOff;
     final figures = e == null ? null : _figures(e);
     if (view == null ||
         e == null ||
@@ -748,7 +762,9 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       kind: state.draftKind,
       rpe: state.draftRpe,
       bodyweight: known,
-      rest: rest,
+      // Off keeps the length for when it's back on, and records no rest.
+      rest: restOff ? null : rest,
+      restOff: restOff,
       at: when,
     );
     _enqueue(
@@ -760,7 +776,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         ...figures,
         'rpe': ?state.draftRpe,
         'completedAt': when.toUtc().toIso8601String(),
-        'restSecondsActual': rest,
+        if (restOff) 'restOff': true else 'restSecondsActual': rest,
         if (known != null &&
             WeightRule.parse(e.weightRule?.value).needsBodyweight)
           'bodyweightKg': known,
@@ -796,7 +812,8 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         e.id == state.workout?.exercises?.lastOrNull?.id &&
         setNo >= (e.sets?.length ?? 0);
     return _cue(
-      rest: rest,
+      // The Rest tick off: no timer (FR-TRN-10).
+      rest: restOff ? 0 : rest,
       setId: id,
       fallbackName: e.name ?? '',
       done: lastOfSession,
@@ -1385,6 +1402,9 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       draftRest: keepRest
           ? s.draftRest
           : row.restSeconds ?? e.restSeconds ?? 90,
+      draftRestOff: keepRest
+          ? s.draftRestOff
+          : row.restOff ?? e.restAfter == false,
       restTouched: keepRest,
       // Weights in the exercise's unit (FR-TRN-49): a done set as typed, or
       // converted when it was typed in the other unit.

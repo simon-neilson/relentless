@@ -20,6 +20,8 @@
     <string name="skip">Skip</string>
     <string name="minus_15">−15</string>
     <string name="plus_15">+15</string>
+    <string name="rest_pill">Rest</string>
+    <string name="rest_pill_off">No rest</string>
     <string name="rest_over">Rest over</string>
     <string name="rest_over_set">%1$s · set %2$d of %3$d</string>
     <string name="rest_of">of %1$s</string>
