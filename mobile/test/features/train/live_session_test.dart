@@ -671,6 +671,61 @@ void main() {
     await tester.pump(const Duration(seconds: 100));
   });
 
+  testWidgets('a set the server fails on is kept and sent again, not lost '
+      '(D80)', (tester) async {
+    final (backend, _) = await openLiveSession(tester);
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+    final key = 'POST /api/v1/workouts/$workoutId/sets';
+    final served = backend.handlers[key]!;
+    backend.handlers[key] = (_) =>
+        FakeBackend.problem(503, 'The server is starting.');
+
+    await tester.tap(find.text('Complete set 3'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Waiting, never shown as an error, and still counted on screen.
+    expect(find.textContaining('1 on phone'), findsNothing);
+    expect(find.text('Syncing 1'), findsOneWidget);
+    expect(find.text('1,872'), findsOneWidget);
+
+    backend.handlers[key] = served;
+    await tester.tap(find.text('Complete set 4'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final sent = backend.requests.where((r) => r.key == key).toList();
+    expect([for (final r in sent) (r.body! as Map)['setNo']], [3, 3, 4]);
+    expect(find.text('Syncing 1'), findsNothing);
+    await tester.pump(const Duration(seconds: 100));
+  });
+
+  testWidgets('a set logged on another device first is let go, the saved '
+      'session is shown, and it says so once (D80)', (tester) async {
+    final (backend, _) = await openLiveSession(tester);
+    await tester.tap(find.text('Start Push'));
+    await tester.settle();
+    final reads = backend.sentTo('GET /api/v1/workouts/$workoutId').length;
+    backend.handlers['POST /api/v1/workouts/$workoutId/sets'] = (_) =>
+        FakeBackend.problem(
+          409,
+          'That set is already logged; change it instead.',
+        );
+
+    await tester.tap(find.text('Complete set 3'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.textContaining('Changed on another device'), findsOneWidget);
+    expect(
+      backend.sentTo('GET /api/v1/workouts/$workoutId'),
+      hasLength(reads + 1),
+    );
+    expect(find.textContaining('on phone'), findsNothing);
+    await tester.pump(const Duration(seconds: 100));
+  });
+
   testWidgets(
     'with no connection, a session starts from its preview (FR-TRN-15)',
     (tester) async {

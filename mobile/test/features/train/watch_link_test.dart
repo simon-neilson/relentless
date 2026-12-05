@@ -251,7 +251,7 @@ void main() {
 
     final ack = await ops().apply(op);
     expect(ack['ok'], false);
-    expect(ack['problem'], 'refused');
+    expect(ack['problem'], 'gone');
     expect(session().workout, isNull);
     // Sent again, it's answered the same without asking the server.
     expect(await ops().apply(op), ack);
