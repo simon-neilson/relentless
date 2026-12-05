@@ -58,9 +58,14 @@ class TrainingOutbox {
     return add(op);
   }
 
-  /// Sends what's waiting, in order, until it's all gone or the phone is
-  /// offline. A change the server refuses is dropped and reported to
-  /// [refused]; [sent] hears how many are still waiting after each one.
+  /// Sends what's waiting, in order, until it's all gone or one has to wait.
+  /// What each answer does is the rule every queue shares
+  /// ([ApiProblem.queued], D80): with no connection or trouble on the
+  /// server the change stays, with everything after it, to go again later;
+  /// anything else lets it go, and the run says the session should be read
+  /// again. A change refused for good, or one that clashed with a change made
+  /// elsewhere, is reported to [refused]; [sent] hears how many are still
+  /// waiting after each one.
   Future<OutboxRun> send(
     Dio dio, {
     required void Function(int waiting) sent,
@@ -69,6 +74,7 @@ class TrainingOutbox {
     var outbox = read();
     Map<String, Object?>? latest;
     final finished = <String>[];
+    var reload = false;
     while (outbox.isNotEmpty) {
       final op = outbox.first;
       try {
@@ -84,15 +90,25 @@ class TrainingOutbox {
         if (op.finishes case final id?) finished.add(id);
       } on DioException catch (error) {
         final problem = ApiProblem.from(error);
-        if (problem.kind == ApiProblemKind.offline) {
-          return (
-            latest: latest,
-            finished: finished,
-            offlineWith: outbox.length,
-          );
+        switch (problem.queued) {
+          case QueuedAnswer.retry:
+            return (
+              latest: latest,
+              finished: finished,
+              waitingWith: outbox.length,
+              offline: problem.kind == ApiProblemKind.offline,
+              reload: reload,
+            );
+          case QueuedAnswer.gone:
+            // What it changed isn't there any more. Reading the session
+            // again shows what is, or lets the session go if it's that.
+            break;
+          case QueuedAnswer.conflict:
+            refused(ApiProblem.changedElsewhere);
+          case QueuedAnswer.refused:
+            refused(problem);
         }
-        // The server refused it: drop it, say why, and take the server's view.
-        refused(problem);
+        reload = true;
         if (op.finishes case final id?) finished.add(id);
       }
       // Read it again: changes made while this one was on its way were added.
@@ -100,17 +116,27 @@ class TrainingOutbox {
       save(outbox);
       sent(outbox.length);
     }
-    return (latest: latest, finished: finished, offlineWith: null);
+    return (
+      latest: latest,
+      finished: finished,
+      waitingWith: null,
+      offline: false,
+      reload: reload,
+    );
   }
 
   void clear() => unawaited(_store.remove(DeviceKeys.trainingOutbox));
 }
 
 /// How a run of [TrainingOutbox.send] went: the last session view the server
-/// sent back, the sessions whose finish reached it, and, when the phone went
-/// offline part-way, how many changes are still waiting.
+/// sent back, the sessions whose finish reached it, how many changes still
+/// wait when one had to wait ([offline] when that was for want of a
+/// connection rather than trouble on the server), and whether a change was
+/// let go, so the session should be read again.
 typedef OutboxRun = ({
   Map<String, Object?>? latest,
   List<String> finished,
-  int? offlineWith,
+  int? waitingWith,
+  bool offline,
+  bool reload,
 });
