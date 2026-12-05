@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
@@ -176,6 +177,33 @@ void main() {
       'reps': 5,
     });
     expect(ack['problem'], 'unknown-set');
+  });
+
+  test('discarding on the watch discards the session on the phone', () async {
+    backend.prefixHandlers['DELETE /api/v1/workouts/'] = (_) =>
+        ResponseBody.fromString('', 204);
+    final other = await ops().apply({
+      'v': 1,
+      'op': 'discard',
+      'id': 'op-d0',
+      'workoutId': 'another-session',
+    });
+    expect(other['problem'], 'no-session');
+    expect(session().workout, isNotNull);
+    final ack = await ops().apply({
+      'v': 1,
+      'op': 'discard',
+      'id': 'op-d1',
+      'workoutId': workoutId,
+    });
+    expect(ack['ok'], true);
+    expect(session().workout, isNull);
+    expect(
+      backend.requests.where(
+        (r) => r.key == 'DELETE /api/v1/workouts/$workoutId',
+      ),
+      hasLength(1),
+    );
   });
 
   test('a set ahead changed on the watch carries forward', () async {

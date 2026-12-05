@@ -30,6 +30,12 @@
     <string name="finish">Finish</string>
     <string name="finish_sets_left">Finish with %1$d sets left?</string>
     <string name="finished">Finished</string>
+    <string name="discard_session">Discard session</string>
+    <string name="discard_title">Discard this session?</string>
+    <plurals name="discard_body">
+        <item quantity="one">Its %1$d logged set is deleted, on your phone too. This can\'t be undone.</item>
+        <item quantity="other">Its %1$d logged sets are deleted, on your phone too. This can\'t be undone.</item>
+    </plurals>
     <string name="finished_body">%1$d sets. The review is on your phone.</string>
 
     <string name="phone_away">Phone away · %1$d on watch</string>

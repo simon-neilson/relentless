@@ -67,6 +67,9 @@ interface WatchActions {
     /** Opens set [setNo] of exercise [exercise]: a swipe up or down on the set (FR-WATCH-03). */
     fun goTo(exercise: Int, setNo: Int) {}
 
+    /** Discards the running session, once the person has said yes to the question. */
+    fun discard() {}
+
     /** The person stopped waiting for the phone to start a session. */
     fun cancelStart() {}
 
@@ -147,6 +150,7 @@ fun WatchApp(
                                         scope.launch { pager.animateScrollToPage(0) }
                                     },
                                     onFinish = actions::finish,
+                                    onDiscard = actions::discard,
                                 )
                             } else {
                                 val rest = view.rest

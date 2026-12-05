@@ -204,6 +204,18 @@ class WatchControllerTest {
     }
 
     @Test
+    fun aDiscardedSessionGoesFromTheWatchWithNoSummary() {
+        val c = controller()
+        c.act(log("op-1"))
+        c.act(Op.Discard(id = "op-2", workoutId = "w-1"))
+        val view = c.state.value.view
+        assertNull(view.session)
+        assertNull(view.rest)
+        assertFalse(view.finished)
+        assertEquals("op-2", sent.last().id)
+    }
+
+    @Test
     fun aStartTheWatchGaveUpOnIsNotAskedForAgain() {
         val c = WatchController(MemoryStore(), { sent += it }, now = { t0 }).also { it.onSession(SessionItem(start = startList)) }
         c.act(Op.Start(id = "op-1", workoutId = "w-1", from = "quick"))

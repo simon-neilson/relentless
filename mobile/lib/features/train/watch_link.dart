@@ -262,6 +262,12 @@ class WatchOps {
       );
       return _ack(id);
     }
+    if (op['op'] == 'discard') {
+      // Asked on the watch first, as on the phone: the session and its sets go.
+      if (op['workoutId'] != workout.id) return _ack(id, problem: 'no-session');
+      await _session.discard();
+      return _ack(id);
+    }
     final exercises = workout.exercises ?? const <ExerciseView>[];
     final index = exercises.indexWhere((e) => e.id == op['entryId']);
     if (index < 0) return _ack(id, problem: 'unknown-set');

@@ -204,6 +204,15 @@ class ScreensTest {
     }
 
     @Test
+    fun discardingAsksFirst() = shot("18_discard") {
+        RelentlessTheme {
+            AppScaffold {
+                ExercisesScreen(session, current = 0, onOpen = {}, onAddSet = {}, onFinish = {}, confirmingDiscard = true)
+            }
+        }
+    }
+
+    @Test
     fun nothingRunning() = shot("6_waiting") {
         WatchApp(WatchState(WatchView(null, null)), phoneNear = true, actions = actions, clock = { t0 })
     }

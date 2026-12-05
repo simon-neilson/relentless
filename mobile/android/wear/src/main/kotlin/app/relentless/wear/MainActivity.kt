@@ -404,6 +404,13 @@ class MainActivity : ComponentActivity(), WatchActions {
         controller.act(Op.AddSet(id = id(), entryId = e.id, again = again))
     }
 
+    override fun discard() {
+        val session = controller.session ?: return
+        effortAsk.value = null
+        sessionHeart.value = null
+        controller.act(Op.Discard(id = id(), workoutId = session.id))
+    }
+
     override fun finish() {
         val session = controller.session ?: return
         val at = Instant.now().toString()
