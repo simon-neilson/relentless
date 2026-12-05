@@ -54,6 +54,7 @@ void main() {
   ) async {
     tester.usePhoneScreen();
     final view = pushWeek3()
+      ..['startedAt'] = start
       ..['prompts'] = [
         {'text': 'Roll your shoulders.', 'everyMinutes': 20},
       ];

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Records the API's answers again for the phone's test fakes (mobile/test/fixtures/api/), from
-# backend PhoneFixturesIntegrationTest: a made-up account sent through the real API, against
+# backend's *PhoneFixturesIntegrationTest classes: made-up accounts sent through the real API, against
 # Postgres in Docker. Run it when that test fails because the API changed on purpose, then run the
 # phone tests that use the fakes (flutter test in mobile/) and fix what they find. Commit the
 # recordings with the change.
@@ -18,7 +18,7 @@ if [[ -z "${JAVA_HOME:-}" || ! -x "${JAVA_HOME}/bin/javac" ]] || ! "${JAVA_HOME}
     if [[ -x "$jdk/bin/javac" ]]; then export JAVA_HOME="$jdk"; break; fi
   done
 fi
-"$repo_root/tool/heavy.sh" ./mvnw -B -q -ntp test -Dtest=PhoneFixturesIntegrationTest -Dfixtures.update=true \
+"$repo_root/tool/heavy.sh" ./mvnw -B -q -ntp test -Dtest='*PhoneFixturesIntegrationTest' -Dfixtures.update=true \
   -Djacoco.skip=true -Dspotless.check.skip=true
 git -C "$repo_root" status --short -- mobile/test/fixtures/api/
 echo "Recorded. Now run the phone tests: (cd mobile && flutter test)"

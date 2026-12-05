@@ -14,7 +14,7 @@ void main() {
   Map<String, Object?> benchAfterSet3({num load = 78.2, int reps = 6}) =>
       OverviewMath.logSet(
         pushWeek3(),
-        entryId: 'entry-0',
+        entryId: pushEntryId(0),
         setNo: 3,
         setId: 'set-3',
         entered: load,
