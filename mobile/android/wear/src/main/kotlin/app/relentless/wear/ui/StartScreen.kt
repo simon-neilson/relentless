@@ -37,7 +37,8 @@ fun sizeLine(item: StartItem): String? = listOfNotNull(
 /**
  * Starting from the watch (FR-WATCH-02): the next session in the block with its size and the
  * volume to beat, Choose another (any session of the block), Quick workout and the person's
- * session types. Starting needs the phone in reach; after that it can be anywhere.
+ * other workout types (the phone chooses which, FR-WATCH-02). Starting needs the phone in reach;
+ * after that it can be anywhere.
  */
 @Composable
 fun StartScreen(

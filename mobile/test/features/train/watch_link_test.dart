@@ -310,10 +310,41 @@ void main() {
       categories: [
         SessionCategoryView.fromJson({
           'id': 'cat-1',
+          'name': 'Made-up training',
+          'types': [
+            {
+              'id': 'type-lift',
+              'name': 'Lifting',
+              'setRecords': ['weight', 'reps'],
+            },
+            {
+              'id': 'type-move',
+              'name': 'Moving about',
+              'setRecords': ['time'],
+            },
+            {
+              'id': 'type-far',
+              'name': 'Going far',
+              'setRecords': ['distance', 'time'],
+            },
+            {
+              'id': 'type-old',
+              'name': 'Old',
+              'setRecords': ['time'],
+              'archived': true,
+            },
+          ],
+        }),
+        // A category with no programme isn't offered on the watch.
+        SessionCategoryView.fromJson({
+          'id': 'cat-2',
           'name': 'Practice',
           'types': [
-            {'id': 'type-1', 'name': 'Scales'},
-            {'id': 'type-2', 'name': 'Old', 'archived': true},
+            {
+              'id': 'type-1',
+              'name': 'Scales',
+              'setRecords': ['time'],
+            },
           ],
         }),
       ],
@@ -324,8 +355,11 @@ void main() {
       'Push',
       'Pull',
     ]);
+    // Only workouts: not the weights type (the next session and Quick
+    // workout start it), not one recording a distance, nothing outside a
+    // category that runs a programme.
     expect(start['types'], [
-      {'ref': 'type-1', 'name': 'Scales'},
+      {'ref': 'type-move', 'name': 'Moving about'},
     ]);
     final running = watchSessionItem(
       session(),
