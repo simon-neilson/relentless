@@ -34,6 +34,8 @@ jobs:
       - name: Merge main into pull requests set to merge, and check them again
         env:
           GH_TOKEN: ${{ github.token }}
+          # The job has no checkout, so gh is told the repo rather than reading it from git.
+          GH_REPO: ${{ github.repository }}
           REPO: ${{ github.repository }}
         run: |
           main=$(gh api "repos/$REPO/commits/main" --jq .sha)
