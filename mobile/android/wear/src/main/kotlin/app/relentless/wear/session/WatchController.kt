@@ -20,6 +20,12 @@ interface WatchStore {
     fun setRest(rest: RestRun?)
 }
 
+/** The watch app is too old to use, and needs updating (FR-UPD-06). */
+const val UPDATE_WATCH = "watch"
+
+/** The phone's app is too old to use, and needs updating (FR-UPD-06). */
+const val UPDATE_PHONE = "phone"
+
 /** Sends one operation to the phone, if it can be reached; the controller sends it again if not. */
 fun interface PhoneSender {
     fun send(op: Op)
@@ -34,6 +40,8 @@ data class WatchState(
     val start: StartList? = null,
     /** The phone couldn't start the session asked for: it's started on the phone instead. */
     val startFailed: Boolean = false,
+    /** "watch" or "phone": which needs updating before anything can start (FR-UPD-06). */
+    val update: String? = null,
 )
 
 /**
@@ -135,6 +143,13 @@ class WatchController(
         val shown = finished?.takeIf { view.session == null && !view.starting }
             ?.let { view.copy(session = it, finished = true, at = null, rest = null) }
             ?: view
-        return WatchState(shown, item?.settings ?: WatchSettings(), pending.size, item?.start, startFailed)
+        return WatchState(
+            shown,
+            item?.settings ?: WatchSettings(),
+            pending.size,
+            item?.start,
+            startFailed,
+            item?.update?.takeIf { it == UPDATE_WATCH || it == UPDATE_PHONE },
+        )
     }
 }
