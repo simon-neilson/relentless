@@ -303,7 +303,24 @@ class MainActivity : ComponentActivity(), WatchActions {
     override fun done(exercise: Int, setNo: Int, figures: Figures) {
         val e = controller.session?.exercises?.getOrNull(exercise) ?: return
         val set = e.sets.firstOrNull { it.setNo == setNo } ?: return
-        if (set.done) return
+        if (set.done) {
+            // A set already logged, changed: saved as it is now (FR-TRN-08), with no rest.
+            if (figures.copy(rest = null) == Targets.of(e, set, controller.state.value.view.plans).copy(rest = null)) return
+            controller.act(
+                Op.Fix(
+                    id = id(),
+                    entryId = e.id,
+                    setNo = setNo,
+                    enteredAmount = figures.load,
+                    reps = figures.reps,
+                    durationSeconds = figures.seconds,
+                    distanceMeters = figures.meters,
+                    count = figures.count,
+                    value = figures.value,
+                ),
+            )
+            return
+        }
         val rest = figures.rest ?: Targets.of(e, set, controller.state.value.view.plans).rest
         val now = System.currentTimeMillis()
         val heart = Recorder.setDone(now)
@@ -369,6 +386,11 @@ class MainActivity : ComponentActivity(), WatchActions {
 
     override fun timerEnded() {
         buzz(controller.state.value.settings.restPattern.toLongArray())
+    }
+
+    override fun goTo(exercise: Int, setNo: Int) {
+        val e = controller.session?.exercises?.getOrNull(exercise) ?: return
+        controller.act(Op.GoTo(id = id(), entryId = e.id, setNo = setNo))
     }
 
     override fun open(exercise: Int) {

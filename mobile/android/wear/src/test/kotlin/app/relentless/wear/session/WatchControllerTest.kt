@@ -190,6 +190,20 @@ class WatchControllerTest {
     }
 
     @Test
+    fun aLoggedSetFixedOnTheWatchShowsItsNewFigures() {
+        val c = controller()
+        c.act(log("op-1"))
+        c.act(Op.Fix(id = "op-2", entryId = "entry-a", setNo = 1, enteredAmount = 62.5, reps = 6))
+        val row = c.state.value.view.session!!.exercises[0].sets[0]
+        assertTrue(row.done)
+        assertEquals(62.5, row.enteredAmount!!, 1e-9)
+        assertEquals(6, row.reps)
+        // A set not logged yet isn't changed by a fix.
+        c.act(Op.Fix(id = "op-3", entryId = "entry-a", setNo = 3, reps = 2))
+        assertNull(c.state.value.view.session!!.exercises[0].sets[2].reps)
+    }
+
+    @Test
     fun aStartTheWatchGaveUpOnIsNotAskedForAgain() {
         val c = WatchController(MemoryStore(), { sent += it }, now = { t0 }).also { it.onSession(SessionItem(start = startList)) }
         c.act(Op.Start(id = "op-1", workoutId = "w-1", from = "quick"))

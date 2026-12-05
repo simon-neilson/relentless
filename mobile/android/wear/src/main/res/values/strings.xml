@@ -11,6 +11,7 @@
     <string name="reps">reps</string>
     <string name="done">Done</string>
     <string name="logged">Logged</string>
+    <string name="save">Save</string>
     <string name="beat_with">%1$d reps beat last time</string>
     <string name="beat_already">Past last time already</string>
     <string name="number_label">number</string>
@@ -60,6 +61,8 @@
     <string name="minus">−</string>
     <string name="plus">+</string>
     <string name="seconds_label">seconds</string>
+    <string name="pad_cancel">✕</string>
+    <string name="pad_now">Now %1$s</string>
     <string name="effort_question">How hard was it?</string>
     <string name="effort_rpe">RPE</string>
     <string name="effort_rir">reps in reserve</string>

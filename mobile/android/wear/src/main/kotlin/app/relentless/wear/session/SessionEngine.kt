@@ -46,6 +46,7 @@ object SessionEngine {
         val entryId = when (op) {
             is Op.Log -> op.entryId
             is Op.Save -> op.entryId
+            is Op.Fix -> op.entryId
             is Op.Rest -> op.entryId
             is Op.Skip -> op.entryId
             is Op.GoTo -> op.entryId
@@ -58,6 +59,25 @@ object SessionEngine {
         val exercise = session.exercises[index]
         return when (op) {
             is Op.GoTo -> view.copy(at = Place(index, op.setNo))
+            is Op.Fix -> view.copy(
+                session = session.withExercise(
+                    index,
+                    withSet(exercise, op.setNo) { row ->
+                        if (!row.done) {
+                            row
+                        } else {
+                            row.copy(
+                                enteredAmount = op.enteredAmount ?: row.enteredAmount,
+                                reps = op.reps ?: row.reps,
+                                durationSeconds = op.durationSeconds ?: row.durationSeconds,
+                                distanceMeters = op.distanceMeters ?: row.distanceMeters,
+                                count = op.count ?: row.count,
+                                value = op.value ?: row.value,
+                            )
+                        }
+                    },
+                ),
+            )
             is Op.Save -> view.copy(
                 plans = view.plans.change(
                     entryId,
