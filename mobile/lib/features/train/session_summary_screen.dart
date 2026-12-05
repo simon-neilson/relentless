@@ -249,100 +249,120 @@ class _Summary extends ConsumerWidget {
               ),
               if (weights || byExercise.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                _Card(
-                  label: l10n.trainByExercise,
-                  children: [
-                    for (final e in byExercise) ...[
-                      _ExerciseLine(
-                        e,
-                        unit: exerciseUnit(workout, e.exerciseId, gymUnit),
-                        onTap: e.exerciseId == null
-                            ? null
-                            : () => context.push(
-                                AppRoutes.trainExercise(e.exerciseId!),
-                              ),
-                      ),
-                      _SetPills(
-                        exercises: [
-                          for (final x
-                              in workout.exercises ?? const <ExerciseView>[])
-                            if (x.exerciseId == e.exerciseId) x,
-                        ],
-                        onTap: (exercise, set) =>
-                            _editSet(context, ref, exercise, set),
-                      ),
-                    ],
-                  ],
-                ),
+                _byExercise(context, ref, byExercise, gymUnit),
               ],
-              if ((s.records ?? const []).isNotEmpty) ...[
-                const SizedBox(height: 12),
-                _Card(
-                  label: l10n.trainRecords(s.records!.length),
-                  children: [
-                    for (final r in s.records!)
-                      _RecordLine(recordText(l10n, r, workout, gymUnit)),
-                  ],
-                ),
-              ],
-              // The tile has the figure; "added to today's" is for just now.
-              if (s.activeKcal case final kcal? when !fromList) ...[
-                const SizedBox(height: 12),
-                _KcalAdded(kcal: kcal, source: s.kcalSource?.value),
-              ],
-              if (s.blockComplete == true) ...[
-                const SizedBox(height: 12),
-                Text(
-                  l10n.trainBlockComplete,
-                  style: TokenText.bodyS.copyWith(
-                    color: TokenColors.accentLight,
-                  ),
-                ),
-              ],
+              ..._closing(l10n, s, gymUnit),
             ],
           ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-          child: Row(
-            children: [
-              SizedBox(
-                height: 52,
-                child: OutlinedButton.icon(
-                  icon: const Icon(LucideIcons.share, size: 16),
-                  label: Text(l10n.trainShare),
-                  onPressed: () => SharePlus.instance.share(
-                    ShareParams(text: _shareText(l10n, comparison)),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              // Just finished, it can be put right or deleted here too.
-              if (!fromList) ...[
-                SizedBox.square(
-                  dimension: 52,
-                  child: IconButton.outlined(
-                    key: const ValueKey('trainEditJustFinished'),
-                    tooltip: l10n.trainEditSession,
-                    icon: const Icon(LucideIcons.pencil, size: 18),
-                    onPressed: () => _editSession(context, ref),
-                  ),
-                ),
-                const SizedBox(width: 10),
-              ],
-              Expanded(
-                child: fromList
-                    ? GradientButton(
-                        label: l10n.trainEditSession,
-                        onPressed: () => _editSession(context, ref),
-                      )
-                    : GradientButton(
-                        label: l10n.trainDone,
-                        onPressed: () => context.go(AppRoutes.train),
-                      ),
-              ),
-            ],
+          child: _actions(context, ref, comparison),
+        ),
+      ],
+    );
+  }
+
+  /// Records, the burn just added to today, and a finished block.
+  List<Widget> _closing(
+    AppLocalizations l10n,
+    WorkoutViewSummary s,
+    WeightUnit gymUnit,
+  ) => [
+    if ((s.records ?? const []).isNotEmpty) ...[
+      const SizedBox(height: 12),
+      _Card(
+        label: l10n.trainRecords(s.records!.length),
+        children: [
+          for (final r in s.records!)
+            _RecordLine(recordText(l10n, r, workout, gymUnit)),
+        ],
+      ),
+    ],
+    // The tile has the figure; "added to today's" is for just now.
+    if (s.activeKcal case final kcal? when !fromList) ...[
+      const SizedBox(height: 12),
+      _KcalAdded(kcal: kcal, source: s.kcalSource?.value),
+    ],
+    if (s.blockComplete == true) ...[
+      const SizedBox(height: 12),
+      Text(
+        l10n.trainBlockComplete,
+        style: TokenText.bodyS.copyWith(color: TokenColors.accentLight),
+      ),
+    ],
+  ];
+
+  /// The exercises done, each with its sets to fix.
+  Widget _byExercise(
+    BuildContext context,
+    WidgetRef ref,
+    List<ExerciseTotal> byExercise,
+    WeightUnit gymUnit,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    return _Card(
+      label: l10n.trainByExercise,
+      children: [
+        for (final e in byExercise) ...[
+          _ExerciseLine(
+            e,
+            unit: exerciseUnit(workout, e.exerciseId, gymUnit),
+            onTap: e.exerciseId == null
+                ? null
+                : () => context.push(AppRoutes.trainExercise(e.exerciseId!)),
           ),
+          _SetPills(
+            exercises: [
+              for (final x in workout.exercises ?? const <ExerciseView>[])
+                if (x.exerciseId == e.exerciseId) x,
+            ],
+            onTap: (exercise, set) => _editSet(context, ref, exercise, set),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Share, and edit or done.
+  Widget _actions(BuildContext context, WidgetRef ref, _Comparison comparison) {
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        SizedBox(
+          height: 52,
+          child: OutlinedButton.icon(
+            icon: const Icon(LucideIcons.share, size: 16),
+            label: Text(l10n.trainShare),
+            onPressed: () => SharePlus.instance.share(
+              ShareParams(text: _shareText(l10n, comparison)),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        // Just finished, it can be put right or deleted here too.
+        if (!fromList) ...[
+          SizedBox.square(
+            dimension: 52,
+            child: IconButton.outlined(
+              key: const ValueKey('trainEditJustFinished'),
+              tooltip: l10n.trainEditSession,
+              icon: const Icon(LucideIcons.pencil, size: 18),
+              onPressed: () => _editSession(context, ref),
+            ),
+          ),
+          const SizedBox(width: 10),
+        ],
+        Expanded(
+          child: fromList
+              ? GradientButton(
+                  label: l10n.trainEditSession,
+                  onPressed: () => _editSession(context, ref),
+                )
+              : GradientButton(
+                  label: l10n.trainDone,
+                  onPressed: () => context.go(AppRoutes.train),
+                ),
         ),
       ],
     );
@@ -629,6 +649,27 @@ class _Tiles extends StatelessWidget {
   /// Whether its type burns energy, so its active burn has a place.
   final bool burns;
 
+  /// The distance covered, else the count, when the session has one.
+  static Widget? _quantityTile(AppLocalizations l10n, SetTotals? totals) {
+    if ((totals?.meters ?? 0) > 0) {
+      return _Tile(
+        label: l10n.trainDistance,
+        value: TrainFormat.distance(totals!.meters),
+      );
+    }
+    if ((totals?.count ?? 0) > 0) {
+      return _Tile(label: l10n.trainCount, value: '${totals!.count}');
+    }
+    return null;
+  }
+
+  /// The active burn, or when it comes once a session finished offline is
+  /// back online.
+  String _active(AppLocalizations l10n) {
+    if (summary.activeKcal case final kcal?) return l10n.trainKcal(kcal);
+    return onPhone ? l10n.trainKcalWhenOnline : '–';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -642,22 +683,8 @@ class _Tiles extends StatelessWidget {
         ),
       if (weights || (s.sets ?? 0) > 0)
         _Tile(label: l10n.trainSets, value: '${s.sets ?? 0}'),
-      if ((totals?.meters ?? 0) > 0)
-        _Tile(
-          label: l10n.trainDistance,
-          value: TrainFormat.distance(totals!.meters),
-        )
-      else if ((totals?.count ?? 0) > 0)
-        _Tile(label: l10n.trainCount, value: '${totals!.count}'),
-      if (burns)
-        _Tile(
-          label: l10n.trainActive,
-          value: s.activeKcal != null
-              ? l10n.trainKcal(s.activeKcal!)
-              : onPhone
-              ? l10n.trainKcalWhenOnline
-              : '–',
-        ),
+      ?_quantityTile(l10n, totals),
+      if (burns) _Tile(label: l10n.trainActive, value: _active(l10n)),
     ];
     if (tiles.isEmpty) return const SizedBox.shrink();
     return Row(
