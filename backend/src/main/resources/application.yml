@@ -22,7 +22,12 @@ spring:
       pool-name: app
       # Neon's pooled endpoint does the real pooling; keep ours small.
       maximum-pool-size: 5
-      minimum-idle: 1
+      # Neon suspends its compute 5 minutes after the last query, and bills by the hour it's up.
+      # Keep no idle connection and send no keep-alive pings, so an idle server lets it sleep:
+      # a held connection's pings count as queries and kept it up for as long as the instance ran.
+      minimum-idle: 0
+      idle-timeout: 60000
+      keepalive-time: 0
   flyway:
     # url, user and password come from DB_URL_MIGRATOR: migrations run as the owner role,
     # forward-only, at start-up (SPEC §11.4).

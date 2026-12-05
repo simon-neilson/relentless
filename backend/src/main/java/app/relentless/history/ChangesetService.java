@@ -106,7 +106,7 @@ public class ChangesetService {
 
     /**
      * Today's sync changeset from the same source, when it's still the user's most recent change
-     * (D68). Background sync runs every hour or so; carrying on the day's changeset, with one
+     * (D68). Background sync runs every few hours; carrying on the day's changeset, with one
      * revision per entity ({@link #record}), keeps a day's sync to a handful of rows, and Undo still
      * takes the whole day's sync back. Anything else changed since starts a new one, so the history
      * stays in order.
