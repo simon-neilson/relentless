@@ -379,6 +379,15 @@ day.closed_at READABLE
 day.created_at READABLE
 day.updated_at READABLE
 
+# day_summary (a day's sums, sealed in SQL's stead by DaySummaries; version and stamp say whether they're current)
+day_summary.user_id READABLE
+day_summary.date READABLE
+day_summary.version READABLE
+day_summary.stamp READABLE
+day_summary.record SEALED
+day_summary.created_at READABLE
+day_summary.updated_at READABLE
+
 # demo_keyring (the one data key every demo account shares; demos hold only made-up people)
 demo_keyring.id READABLE
 demo_keyring.wrapped_key ENCRYPTED
