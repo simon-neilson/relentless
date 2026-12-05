@@ -28,6 +28,10 @@ relentless:
       # Every MockMvc request comes from 127.0.0.1, so the per-address limit is covered by
       # FailedAttemptLimiterTest instead.
       max-failures-per-address: 10000
+  investigation:
+    # The investigator routes are open in tests with this made-up key (FR-ADM-19); no pokes, since
+    # there's no task to poke.
+    investigator-key: not-a-secret-not-a-secret-not-a-secret
   calendar-feeds:
     # A fake calendar on this machine may be read over http (SPEC FR-SRC-08). Prod refuses to start
     # with allow-local-addresses.
