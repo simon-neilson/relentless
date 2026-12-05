@@ -2,7 +2,6 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:health/health.dart';
 import 'package:workmanager/workmanager.dart';
 
@@ -15,6 +14,7 @@ import '../health_connect_gateway.dart';
 import 'health_sync.dart';
 import 'health_sync_source.dart';
 import 'sync_backend.dart';
+import '../../../core/secure_storage.dart';
 
 /// Schedules the background sync (FR-DEV-03): every
 /// `sync.backgroundIntervalMinutes`, through Android's WorkManager, which may
@@ -37,11 +37,11 @@ void healthSyncDispatcher() {
     final store = await openDeviceStore();
     if (store.getBool(DeviceKeys.healthConnectConnected) != true) return true;
     final dio = buildDio(
-      tokens: TokenStore(const FlutterSecureStorage()),
+      tokens: TokenStore(secureStorage),
       onSessionEnded: () {},
       // A Private account's data is sent with this phone's copy; while it
       // has none, the upload is locked out and waits (FR-KEY-04).
-      keys: DeviceKeyStore(const FlutterSecureStorage()),
+      keys: DeviceKeyStore(secureStorage),
     );
     final reread =
         (store.getInt(DeviceKeys.dailyTotalsVersion) ?? 0) <

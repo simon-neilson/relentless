@@ -8137,6 +8137,9 @@
             "format": "int32",
             "type": "integer"
           },
+          "restAfter": {
+            "type": "boolean"
+          },
           "restSeconds": {
             "format": "int32",
             "type": "integer"
@@ -9299,6 +9302,10 @@
           "showOnToday": {
             "type": "boolean"
           },
+          "source": {
+            "$ref": "#/components/schemas/GoalSource",
+            "type": "null"
+          },
           "start": {
             "format": "double",
             "type": [
@@ -9355,6 +9362,29 @@
             "format": "double",
             "type": [
               "number",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "GoalSource": {
+        "properties": {
+          "hold": {
+            "enum": [
+              "WAITING_FOR_DATA",
+              "PAUSED",
+              "LATE"
+            ],
+            "type": "string"
+          },
+          "metric": {
+            "$ref": "#/components/schemas/MetricStateView"
+          },
+          "since": {
+            "format": "date",
+            "type": [
+              "string",
               "null"
             ]
           }
@@ -11361,6 +11391,12 @@
             "maximum": 200,
             "minimum": 0,
             "type": "integer"
+          },
+          "restOff": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "restSecondsActual": {
             "format": "int32",
@@ -18759,6 +18795,9 @@
               "null"
             ]
           },
+          "restOff": {
+            "type": "boolean"
+          },
           "restSeconds": {
             "format": "int32",
             "type": "integer"
@@ -20561,6 +20600,9 @@
             "minimum": 1,
             "type": "integer"
           },
+          "restAfter": {
+            "type": "boolean"
+          },
           "restSeconds": {
             "format": "int32",
             "maximum": 900,
@@ -20635,6 +20677,9 @@
           "repMin": {
             "format": "int32",
             "type": "integer"
+          },
+          "restAfter": {
+            "type": "boolean"
           },
           "restIsDefault": {
             "type": "boolean"

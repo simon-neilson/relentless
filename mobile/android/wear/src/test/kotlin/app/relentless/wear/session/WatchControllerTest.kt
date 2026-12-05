@@ -170,6 +170,19 @@ class WatchControllerTest {
     }
 
     @Test
+    fun aSetWithItsRestTickOffGoesStraightOnAndTheSetsAfterFollow() {
+        val c = controller()
+        c.act(log("op-1").copy(restSeconds = 150, restOff = true))
+        val view = c.state.value.view
+        // No rest, and the length is kept for when it's back on (FR-TRN-10).
+        assertNull(view.rest)
+        assertEquals(Place(0, 2), view.at)
+        val sets = view.session!!.exercises[0].sets
+        assertEquals(listOf(true, true, true), sets.map { it.restOff })
+        assertEquals(listOf(120, 120, 120), sets.map { it.restSeconds })
+    }
+
+    @Test
     fun aWeightInPoundsCountsInKilos() {
         val c = controller()
         c.act(log("op-1", entry = "entry-b", amount = 100.0))

@@ -201,7 +201,25 @@ class PlannedExerciseCard extends StatelessWidget {
                     },
                   ),
                 ),
-                const SizedBox(height: 4),
+                SwitchListTile(
+                  contentPadding: const EdgeInsets.only(left: 8),
+                  dense: true,
+                  title: Text(l10n.trainRestAfterEachSet),
+                  subtitle: Text(
+                    item.superset
+                        ? l10n.trainRestAfterSuperset
+                        : l10n.trainRestAfterHint,
+                    style: muted,
+                  ),
+                  // In a superset only the group's last exercise rests.
+                  value: item.restAfter && !item.superset,
+                  onChanged: item.superset
+                      ? null
+                      : (on) {
+                          item.restAfter = on;
+                          onChanged();
+                        },
+                ),
                 Wrap(
                   spacing: 4,
                   children: [

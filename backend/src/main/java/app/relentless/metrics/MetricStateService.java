@@ -25,6 +25,7 @@ import app.relentless.user.ProfileService;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -40,6 +41,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -194,8 +196,30 @@ public class MetricStateService {
         }
     }
 
+    /**
+     * The states of the metrics goals measure (FR-MET-07), from a snapshot already loaded, for callers
+     * already inside a transaction bound to the user. By metric; unknown metrics are left out.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public Map<String, MetricStateView> forGoals(UUID userId, Snapshot snapshot, Collection<String> wanted) {
+        Map<String, MetricStateView> out = new HashMap<>();
+        if (wanted.isEmpty()) {
+            return out;
+        }
+        Context context = context(userId, snapshot);
+        for (String metric : wanted.stream().distinct().limit(MAX_METRICS).toList()) {
+            if (Metrics.isKnown(metric, snapshot)) {
+                out.put(metric, context.view(metric));
+            }
+        }
+        return out;
+    }
+
     private Context context(UUID userId) {
-        Snapshot snapshot = loader.load(userId);
+        return context(userId, loader.load(userId));
+    }
+
+    private Context context(UUID userId, Snapshot snapshot) {
         SyncApi.SyncStatus status = sync.status(userId);
         ZoneId zone = ZoneId.of(profiles.get(userId).timezone());
         Map<String, Choice> choices = new HashMap<>();

@@ -18,6 +18,7 @@ import '../setup/setup_coach_screen.dart';
 import '../stats/metric_states.dart';
 import '../stats/whats_coming_in.dart';
 import 'goals_data.dart';
+import '../health_connect/device_hub.dart';
 
 /// The section that holds how you like to be coached.
 const _styleSectionType = 'coach_persona';
@@ -80,9 +81,12 @@ typedef GettingStartedStep = ({
 /// The steps, in order: devices, goals, coaching style, and a first log
 /// only while food is part of how the person uses the app ([foodInUse],
 /// FR-ACC-11, FR-TRD-12). Nobody is asked to log food to finish setting up.
+/// Devices only on a phone with a health hub ([devices]): an iPhone has none
+/// yet.
 List<GettingStartedStep> gettingStartedSteps(
   AppLocalizations l10n, {
   required bool connected,
+  bool devices = true,
   required List<Section> sections,
   required bool logged,
   bool foodInUse = false,
@@ -95,15 +99,16 @@ List<GettingStartedStep> gettingStartedSteps(
   final goals = of(goalsSectionType);
   final style = of(_styleSectionType);
   return [
-    (
-      icon: LucideIcons.watch,
-      title: l10n.startedDevices,
-      done: connected,
-      route: AppRoutes.healthConnect,
-    ),
+    if (devices)
+      (
+        icon: LucideIcons.watch,
+        title: l10n.startedDevices,
+        done: connected,
+        route: AppRoutes.healthConnect,
+      ),
     // Once connected, until each key metric arrives or is marked I don't
     // track this (FR-MET-05). Not known yet counts as not done.
-    if (connected && (keyMetrics == null || keyMetrics.total > 0))
+    if (devices && connected && (keyMetrics == null || keyMetrics.total > 0))
       (
         icon: LucideIcons.activity,
         title: keyMetrics == null
@@ -154,6 +159,7 @@ class GettingStartedCard extends ConsumerWidget {
     final steps = gettingStartedSteps(
       l10n,
       connected: connected,
+      devices: ref.watch(deviceHubProvider) != null,
       keyMetrics: keyStates == null ? null : keyMetricsCount(keyStates),
       sections: sections,
       logged: ref.read(gettingStartedProvider.notifier).logged,

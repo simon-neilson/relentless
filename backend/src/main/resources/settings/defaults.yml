@@ -320,6 +320,21 @@ settings:
       in place of Today, Log, your categories, Trends and Coach (D51). Off until it becomes the
       default
 
+  # The iPhone app's half-built parts (SPEC §4.20, DESIGN IPHONE.md §1).
+
+  - key: ios.preview
+    title: "iPhone preview"
+    category: devices
+    level: advanced
+    also: ["iphone", "ios", "apple health", "apple"]
+    clients: [phone]
+    type: boolean
+    default: false
+    description: >-
+      Shows the parts of the iPhone app that are still being built and can't yet be tested on an
+      iPhone, such as Apple Health (M10). Off until the iPhone app is finished; it changes nothing
+      on Android
+
   # Goals and milestones (SPEC §4.18).
 
   - key: today.checkDays

@@ -5,8 +5,8 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart'
     show Dio, Options, ResponseType, CancelToken, ListParam, ListFormat;
 
+import '../goals/models/metric_state_view.dart' as models show MetricStateView;
 import 'models/ignore_metric_request.dart' as models show IgnoreMetricRequest;
-import 'models/metric_state_view.dart' as models show MetricStateView;
 import 'models/metric_states.dart' as models show MetricStates;
 import 'models/not_tracked_request.dart' as models show NotTrackedRequest;
 

@@ -26,6 +26,7 @@ abstract final class OverviewMath {
     num? rpe,
     num? bodyweight,
     int? rest,
+    bool restOff = false,
     required DateTime at,
   }) {
     final copy = _deepCopy(view);
@@ -74,6 +75,7 @@ abstract final class OverviewMath {
       ..['value'] = value
       ..['rpe'] = rpe
       ..['restSeconds'] = rest ?? row['restSeconds'] ?? exercise['restSeconds']
+      ..['restOff'] = restOff
       ..['completedAt'] = at.toUtc().toIso8601String();
     cascadeRests(exercise);
     final counts = kind != 'WARMUP';
@@ -116,8 +118,13 @@ abstract final class OverviewMath {
   /// Each set's rest (FR-TRN-27), as the server works it out: the rest
   /// recorded with a done set, else the rest after the set before it. Set 1
   /// takes the exercise's planned rest from the block.
+  ///
+  /// The Rest tick follows the same way (FR-TRN-10): as logged with a done
+  /// set, else as the set before it; set 1 takes the exercise's default
+  /// (`restAfter`, on when it has none).
   static void cascadeRests(Map<String, Object?> exercise) {
     var rest = exercise['restSeconds'] as int? ?? 90;
+    var off = exercise['restAfter'] == false;
     final sets = (exercise['sets'] as List? ?? const [])
         .cast<Map<String, Object?>>();
     for (final s in sets) {
@@ -125,6 +132,11 @@ abstract final class OverviewMath {
         rest = s['restSeconds']! as int;
       } else {
         s['restSeconds'] = rest;
+      }
+      if (s['done'] == true) {
+        off = s['restOff'] == true;
+      } else {
+        s['restOff'] = off;
       }
     }
   }

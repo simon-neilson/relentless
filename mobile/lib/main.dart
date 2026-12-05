@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'core/device_store.dart';
+import 'core/secure_storage.dart';
 import 'core/problems/problem_reporter.dart';
 import 'features/reminders/reminders_background.dart';
 import 'features/train/session_notice.dart';
@@ -38,6 +39,8 @@ Future<void> main() async {
 
   // A few small flags, read before the first frame so routing never waits.
   final deviceStore = await openDeviceStore();
+  // A reinstall on iPhone starts signed out (FR-IOS-09).
+  await clearKeychainOnFirstStart(deviceStore);
 
   // Buttons pressed on the session's notification with the app in the
   // background, from the lock screen or a watch (FR-TRN-10).

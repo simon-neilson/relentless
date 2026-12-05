@@ -52,6 +52,10 @@ public class TemplateExercise extends AbstractEntity {
     @Column(nullable = false)
     private boolean supersetWithNext;
 
+    /** The default for its sets' Rest tick (FR-TRN-05, FR-TRN-10). */
+    @Column(nullable = false)
+    private boolean restAfter = true;
+
     @Sealed("template_exercise.notes")
     @Column(nullable = false)
     private String notes = "";
@@ -132,6 +136,14 @@ public class TemplateExercise extends AbstractEntity {
 
     public boolean isSupersetWithNext() {
         return supersetWithNext;
+    }
+
+    public boolean isRestAfter() {
+        return restAfter;
+    }
+
+    void setRestAfter(boolean restAfter) {
+        this.restAfter = restAfter;
     }
 
     public String getNotes() {

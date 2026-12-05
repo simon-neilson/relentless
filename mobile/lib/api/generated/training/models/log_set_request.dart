@@ -17,6 +17,7 @@ class LogSetRequest {
     this.loadEntered,
     this.notes,
     this.reps,
+    this.restOff,
     this.restSecondsActual,
     this.rpe,
     required this.setNo,
@@ -55,6 +56,7 @@ class LogSetRequest {
         : null,
     notes: json.containsKey("notes") ? json["notes"] as String : null,
     reps: json.containsKey("reps") ? json["reps"] as int : null,
+    restOff: json.containsKey("restOff") ? json["restOff"] as bool? : null,
     restSecondsActual: json.containsKey("restSecondsActual")
         ? json["restSecondsActual"] as int
         : null,
@@ -97,6 +99,8 @@ class LogSetRequest {
 
   final int? reps;
 
+  final bool? restOff;
+
   final int? restSecondsActual;
 
   final num? rpe;
@@ -122,6 +126,7 @@ class LogSetRequest {
     "loadEntered",
     "notes",
     "reps",
+    "restOff",
     "restSecondsActual",
     "rpe",
     "setNo",
@@ -148,6 +153,7 @@ class LogSetRequest {
     if (this.loadEntered != null) "loadEntered": this.loadEntered,
     if (this.notes != null) "notes": this.notes,
     if (this.reps != null) "reps": this.reps,
+    if (this.restOff != null) "restOff": this.restOff,
     if (this.restSecondsActual != null)
       "restSecondsActual": this.restSecondsActual,
     if (this.rpe != null) "rpe": this.rpe,

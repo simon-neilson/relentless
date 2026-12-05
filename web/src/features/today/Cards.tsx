@@ -18,7 +18,7 @@ import { digest } from '../coach/markdown';
 import { energyBudget, levelInWords, type EnergyBudget } from './budget';
 import { dayKeys } from './data';
 import { MetricFlag } from '../metrics/MetricFlag';
-import { isShown, looksWrong, type MetricStateView } from '../metrics/states';
+import { isShown, looksWrong, noSourceLine, type MetricStateView } from '../metrics/states';
 import { KG_PER_LB } from '../train/units';
 import { goalsLineParts } from './goalsLine';
 import { milestoneReachedText, milestoneText } from './milestones';
@@ -38,6 +38,26 @@ export const GOAL_STATUS: Record<string, string> = {
   NO_DATA: 'No data',
   PAUSED: 'Paused',
 };
+
+/**
+ * A goal's status in a word. One waiting for its metric's first data says so rather than No data
+ * (FR-MET-07).
+ */
+export function goalStatusWord(goal: GoalProgress): string {
+  if (goal.source?.hold === 'WAITING_FOR_DATA') return 'Waiting for data';
+  return GOAL_STATUS[goal.status ?? ''] ?? MISSING;
+}
+
+/** Why a goal is held by its metric's source, in a line: waiting for data or paused by itself. */
+export function goalHoldLine(goal: GoalProgress): string | null {
+  const view = goal.source?.metric;
+  if (!view) return null;
+  if (goal.source?.hold === 'WAITING_FOR_DATA')
+    return `Waiting for data. ${noSourceLine(view, 'Health Connect')}`;
+  if (goal.source?.hold === 'PAUSED')
+    return `Paused: ${view.label ?? view.metric} stopped coming in. It picks up again by itself when data comes back, and it isn’t counted as missed.`;
+  return null;
+}
 
 export function goalTone(status: string | undefined): Tone {
   if (status === 'DONE' || status === 'ON_TRACK') return 'good';
@@ -193,7 +213,8 @@ export function GoalsCard({
 
 function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
   const tone = goalTone(goal.status);
-  const status = GOAL_STATUS[goal.status ?? ''] ?? MISSING;
+  const status = goalStatusWord(goal);
+  const hold = goalHoldLine(goal);
   const habit = goal.kind === 'HABIT';
   const unit = goal.unit ?? '';
   const counted =
@@ -250,6 +271,7 @@ function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
           ))}
         </ul>
       )}
+      {hold && <p className="muted caption">{hold}</p>}
       {goal.judgedTo && (
         <p className="muted">Judged to {judgedDay.format(new Date(`${goal.judgedTo}T00:00:00`))}</p>
       )}
@@ -257,6 +279,9 @@ function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
         <StatusChip tone={tone} severity={goal.severity ?? 0}>
           {status}
         </StatusChip>
+        {goal.source?.hold === 'LATE' && goal.source.metric && (
+          <MetricFlag view={goal.source.metric} hub="Health Connect" />
+        )}
         {streak >= 3 && (goal.cadence === 'DAILY' || goal.cadence === 'WEEKLY') && (
           <span className={styles.streak} aria-label={`${streak} ${streakUnit}s in a row`}>
             <Flame aria-hidden />

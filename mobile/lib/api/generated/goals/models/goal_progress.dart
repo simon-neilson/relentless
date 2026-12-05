@@ -7,6 +7,7 @@ import 'goal_progress_comparator.dart';
 import 'goal_progress_history_item.dart';
 import 'goal_progress_kind.dart';
 import 'goal_progress_milestones.dart';
+import 'goal_progress_source.dart';
 import 'goal_progress_status.dart';
 
 class GoalProgress {
@@ -35,6 +36,7 @@ class GoalProgress {
     this.sectionId,
     this.severity,
     this.showOnToday,
+    this.source,
     this.start,
     this.startedOn,
     this.status,
@@ -111,6 +113,13 @@ class GoalProgress {
     showOnToday: json.containsKey("showOnToday")
         ? json["showOnToday"] as bool
         : null,
+    source: json.containsKey("source")
+        ? json["source"] == null
+              ? null
+              : GoalProgressSource.fromJson(
+                  json["source"] as Map<String, Object?>,
+                )
+        : null,
     start: json.containsKey("start") ? json["start"] as num? : null,
     startedOn: json.containsKey("startedOn")
         ? json["startedOn"] as String?
@@ -181,6 +190,8 @@ class GoalProgress {
 
   final bool? showOnToday;
 
+  final GoalProgressSource? source;
+
   final num? start;
 
   final String? startedOn;
@@ -226,6 +237,7 @@ class GoalProgress {
     "sectionId",
     "severity",
     "showOnToday",
+    "source",
     "start",
     "startedOn",
     "status",
@@ -270,6 +282,7 @@ class GoalProgress {
     if (this.sectionId != null) "sectionId": this.sectionId,
     if (this.severity != null) "severity": this.severity,
     if (this.showOnToday != null) "showOnToday": this.showOnToday,
+    if (this.source != null) "source": this.source?.toJson(),
     if (this.start != null) "start": this.start,
     if (this.startedOn != null) "startedOn": this.startedOn,
     if (this.status != null) "status": this.status?.toJson(),

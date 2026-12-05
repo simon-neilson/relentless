@@ -13,6 +13,8 @@ data class Figures(
     val count: Int? = null,
     val value: Double? = null,
     val rest: Int? = null,
+    /** The Rest tick off (FR-TRN-10). */
+    val restOff: Boolean = false,
 )
 
 /**
@@ -30,6 +32,7 @@ object Targets {
                 count = set.count,
                 value = set.value,
                 rest = set.restSeconds,
+                restOff = set.restOff,
             )
         }
         val plan = plans.effective(exercise, set.setNo)
@@ -43,6 +46,7 @@ object Targets {
             count = plan?.count ?: last?.count,
             value = plan?.value ?: last?.value,
             rest = plan?.rest ?: set.restSeconds,
+            restOff = set.restOff,
         )
     }
 }

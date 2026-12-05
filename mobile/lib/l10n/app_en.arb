@@ -1869,6 +1869,9 @@
   "trainRepsTo": "Reps to",
   "trainRest": "Rest",
   "trainRestDefault": "the exercise’s rest",
+  "trainRestAfterEachSet": "Rest after each set",
+  "trainRestAfterHint": "The rest timer runs after each set. Each set’s Rest tick can still change it.",
+  "trainRestAfterSuperset": "In a superset with the next exercise, so it goes straight on to it.",
   "trainReview": "Review",
   "trainSaveExercise": "Save exercise",
   "trainSearchExercises": "Search exercises",
@@ -9271,5 +9274,10 @@
   "whatsComingInDontTrack": "I don't track this",
   "startedKeyMetricsPlain": "Key metrics coming in",
   "startedKeyMetrics": "Key metrics coming in, {arrived} of {total}",
-  "@startedKeyMetrics": {"placeholders": {"arrived": {"type": "int"}, "total": {"type": "int"}}}
+  "@startedKeyMetrics": {"placeholders": {"arrived": {"type": "int"}, "total": {"type": "int"}}},
+  "goalStatusWaiting": "Waiting for data",
+  "goalFigureWaiting": "Waiting for data. {how}",
+  "@goalFigureWaiting": {"placeholders": {"how": {"type": "String"}}},
+  "goalFigureSourcePaused": "Paused: {name} stopped coming in. It picks up again by itself when data comes back, and it isn't counted as missed.",
+  "@goalFigureSourcePaused": {"placeholders": {"name": {"type": "String"}}}
 }

@@ -93,6 +93,18 @@ class SetScreenTest {
     }
 
     @Test
+    fun theRestPillTurnsTheRestOffAndTheBezelLeavesItBe() {
+        show()
+        rule.onNodeWithText("Rest").performClick()
+        rule.onNodeWithText("No rest").assertExists()
+        turn(1)
+        rule.onNodeWithText("No rest").assertExists()
+        rule.onNodeWithText("Done").performClick()
+        assertEquals(true, logged!!.restOff)
+        assertEquals(9, logged!!.reps)
+    }
+
+    @Test
     fun tappingTheRingedFigureOpensThePadWithTheFigureAsItIs() {
         show()
         // The first tap rings the weight, the second opens its pad.

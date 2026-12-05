@@ -3,12 +3,11 @@ import { ChevronRight, TrendingUp } from 'lucide-react';
 import type { GoalProgress } from '../../api/types';
 import { isoDate, parseIsoDate, today } from '../../lib/dates';
 import { figureText } from '../../lib/figures';
-import { MISSING } from '../../lib/format';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { Page } from '../../ui/Page';
 import { StatusChip } from '../../ui/StatusChip';
-import { GOAL_STATUS, goalTone } from '../today/Cards';
+import { goalStatusWord, goalTone } from '../today/Cards';
 import { useGoals } from '../today/data';
 import { useGoalLifecycle, usePastGoals, figureMetric } from './data';
 import styles from './Goals.module.css';
@@ -64,7 +63,7 @@ function GoalLink({ goal }: { goal: GoalProgress }) {
       <span className={styles.rowName}>{goal.name}</span>
       <span className="muted">{figure}</span>
       <StatusChip tone={goalTone(goal.status)} severity={goal.severity ?? 0}>
-        {GOAL_STATUS[goal.status ?? ''] ?? MISSING}
+        {goalStatusWord(goal)}
       </StatusChip>
     </Link>
   );

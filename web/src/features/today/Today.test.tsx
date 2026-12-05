@@ -1,12 +1,13 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
-import type { DayResponse, Entry } from '../../api/types';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { DayResponse, DayTile, Entry } from '../../api/types';
 import { PanelProvider, usePanel } from '../../shell/panel';
 import { classOf, entryAmount, kindOf } from '../entries/entryClass';
-import { BudgetCard, EnergyCard, tileFigure } from './Cards';
+import type { MetricStateView } from '../metrics/states';
+import { BudgetCard, EnergyCard, MetricsCard, tileFigure } from './Cards';
 import { Timeline } from './Timeline';
 
 // Made-up figures.
@@ -178,5 +179,107 @@ describe('metric tiles', () => {
     expect(tileFigure('measurement.weight', 84.62, 'kg')).toEqual({ value: '84.6', unit: 'kg' });
     expect(tileFigure('activity.steps', 8412, 'steps')).toEqual({ value: '8,412', unit: null });
     expect(tileFigure('heart.resting', null, 'bpm').value).toBe('–');
+  });
+});
+
+describe('Your metrics and where they come from (FR-MET-03, FR-MET-04, FR-MET-06)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // Made-up figures and a made-up device.
+  const tiles: DayTile[] = [
+    { metric: 'activity.steps', label: 'Steps', value: 6420, unit: 'steps', average7: 8105 },
+    { metric: 'sleep.duration', label: 'Sleep', value: 6.5, unit: 'h' },
+    { metric: 'measurement.waist', label: 'Waist', value: null, unit: 'cm' },
+    { metric: 'heart.resting', label: 'Resting HR', value: 58, unit: 'bpm' },
+    { metric: 'heart.average', label: 'Average HR', value: 240, unit: 'bpm' },
+  ];
+  const view = (metric: string, extra: Partial<MetricStateView>): MetricStateView => ({
+    metric,
+    types: [{ key: 'sleepSession', health: 'STALE', ignored: false, error: null }],
+    logged: false,
+    inputs: [],
+    notTracked: false,
+    ...extra,
+  });
+  const states: Record<string, MetricStateView> = {
+    'activity.steps': view('activity.steps', { label: 'Steps', state: 'COMING_IN' }),
+    'sleep.duration': view('sleep.duration', {
+      label: 'Sleep',
+      state: 'LATE',
+      cause: 'STOPPED',
+      lastOn: '2026-11-28',
+      hiddenOn: '2026-12-12',
+      lastDevice: 'Made-up Band',
+    }),
+    'measurement.waist': view('measurement.waist', { label: 'Waist', state: 'NO_SOURCE', cause: 'NEVER' }),
+    'heart.resting': view('heart.resting', { label: 'Resting HR', state: 'IGNORED', cause: 'IGNORED' }),
+    'heart.average': view('heart.average', {
+      label: 'Average HR',
+      state: 'COMING_IN',
+      plausibleMin: 25,
+      plausibleMax: 220,
+    }),
+  };
+
+  it('leaves off a tile with no source or ignored, and flags a late one and a wrong one', () => {
+    render(wrap(<MetricsCard tiles={tiles} loading={false} states={states} />));
+    expect(screen.getByText('Steps')).toBeInTheDocument();
+    expect(screen.getByText('Sleep')).toBeInTheDocument();
+    expect(screen.queryByText('Waist')).not.toBeInTheDocument();
+    expect(screen.queryByText('Resting HR')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sleep is late. Why?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Average HR looks wrong. Why?' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Steps .* Why\?/ })).not.toBeInTheDocument();
+  });
+
+  it('says so when none of the chosen metrics are coming in', () => {
+    render(wrap(<MetricsCard tiles={tiles.slice(2, 4)} loading={false} states={states} />));
+    expect(screen.getByText(/None of these metrics are coming in/)).toBeInTheDocument();
+  });
+
+  it('opens the (!) to say what is wrong and where it came from, and ignores it until it is back', async () => {
+    const fetch = vi.fn((input: RequestInfo | URL) => {
+      void input;
+      return Promise.resolve(
+        new Response(JSON.stringify({ ...states['sleep.duration'], state: 'IGNORED', cause: 'IGNORED' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(wrap(<MetricsCard tiles={tiles} loading={false} states={states} hub="Health Connect" />));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sleep is late. Why?' }));
+    const popover = screen.getByRole('dialog', { name: 'Sleep is late' });
+    expect(
+      within(popover).getByText(/Nothing new for Sleep since 28 Nov. It last came from Made-up Band./),
+    ).toBeInTheDocument();
+    expect(within(popover).getByText('From Made-up Band through Health Connect')).toBeInTheDocument();
+    expect(within(popover).getByText(/If nothing comes by 12 Dec/)).toBeInTheDocument();
+
+    await userEvent.click(within(popover).getByRole('button', { name: 'Ignore until it’s back' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    const request = fetch.mock.calls[0]![0] as Request;
+    expect(request.method).toBe('POST');
+    expect(new URL(request.url).pathname).toBe('/api/v1/metrics/ignored');
+    expect(await request.json()).toEqual({ metric: 'sleep.duration' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('closes the (!) with Escape', async () => {
+    render(wrap(<MetricsCard tiles={tiles} loading={false} states={states} />));
+    await userEvent.click(screen.getByRole('button', { name: 'Sleep is late. Why?' }));
+    expect(screen.getByRole('dialog', { name: 'Sleep is late' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('says a figure outside what it can be looks wrong, with no Ignore', async () => {
+    render(wrap(<MetricsCard tiles={tiles} loading={false} states={states} />));
+    await userEvent.click(screen.getByRole('button', { name: 'Average HR looks wrong. Why?' }));
+    const popover = screen.getByRole('dialog', { name: 'Average HR looks wrong' });
+    expect(within(popover).getByText(/240 bpm is outside what Average HR can be/)).toBeInTheDocument();
+    expect(within(popover).queryByRole('button', { name: /Ignore/ })).not.toBeInTheDocument();
   });
 });

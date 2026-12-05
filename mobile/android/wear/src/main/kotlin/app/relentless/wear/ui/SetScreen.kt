@@ -1,5 +1,8 @@
 package app.relentless.wear.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -248,12 +251,21 @@ fun SetScreen(
                         }
                     }
                 }
-                if (!touched && !set.done && elapsed == null) {
-                    Text(
-                        stringResource(R.string.target),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
-                    )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!touched && !set.done && elapsed == null) {
+                        Text(
+                            stringResource(R.string.target),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
+                    // The set's Rest tick (FR-TRN-10): a tap turns it on or off; the bezel never does.
+                    if (!set.done) {
+                        RestPill(off = figures.restOff) { figures = figures.copy(restOff = !figures.restOff) }
+                    }
                 }
                 when (beat) {
                     is BeatLastTime.With -> Text(
@@ -416,4 +428,27 @@ private fun lastLine(set: SetRow): String? {
 private fun counted(exercise: Exercise, set: SetRow, amount: Double): Double {
     set.suggestion?.let { s -> if (s.amount != null && s.load != null && abs(s.amount - amount) < 1e-9) return s.load }
     return if (exercise.weightUnit == "LB") amount * 0.45359237 else amount
+}
+
+/**
+ * The set's Rest tick as a small pill (FR-TRN-10): "Rest", filled, while on; "No rest", outlined,
+ * while off. Kept to one line of small text so the set's other lines still fit above Done.
+ */
+@Composable
+private fun RestPill(off: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .clip(CircleShape)
+            .background(if (off) Color.Transparent else colors.surfaceContainer)
+            .border(1.dp, if (off) colors.outline else Color.Transparent, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 2.dp),
+    ) {
+        Text(
+            stringResource(if (off) R.string.rest_pill_off else R.string.rest_pill),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (off) colors.onSurfaceVariant else colors.onSurface,
+        )
+    }
 }

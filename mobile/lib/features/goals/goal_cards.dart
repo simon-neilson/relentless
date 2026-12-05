@@ -118,7 +118,7 @@ class GoalCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colour = goalStatusColour(goal.status, goal.severity);
-    final status = goalStatusLabel(l10n, goal.status);
+    final status = goalStatusLabel(l10n, goal.status, source: goal.source);
     final figure = goalFigure(l10n, goal);
     final metric = goal.metric;
     final measured = goal.kind != GoalProgressKind.habit && metric != null;

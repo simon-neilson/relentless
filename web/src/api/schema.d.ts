@@ -8517,6 +8517,7 @@ export interface components {
             repMax?: number;
             /** Format: int32 */
             repMin?: number;
+            restAfter?: boolean;
             /** Format: int32 */
             restSeconds?: number;
             sets?: components["schemas"]["SetView"][];
@@ -8826,6 +8827,7 @@ export interface components {
             /** Format: double */
             severity?: number;
             showOnToday?: boolean;
+            source?: components["schemas"]["GoalSource"];
             /** Format: double */
             start?: number | null;
             /** Format: date */
@@ -8841,6 +8843,13 @@ export interface components {
             unit?: string;
             /** Format: double */
             value?: number | null;
+        };
+        GoalSource: {
+            /** @enum {string} */
+            hold?: "WAITING_FOR_DATA" | "PAUSED" | "LATE";
+            metric?: components["schemas"]["MetricStateView"];
+            /** Format: date */
+            since?: string | null;
         };
         GoalsResponse: {
             /** Format: date */
@@ -9377,6 +9386,7 @@ export interface components {
             notes?: string;
             /** Format: int32 */
             reps?: number;
+            restOff?: boolean | null;
             /** Format: int32 */
             restSecondsActual?: number;
             rpe?: number;
@@ -11479,6 +11489,7 @@ export interface components {
             notes?: string;
             /** Format: int32 */
             reps?: number | null;
+            restOff?: boolean;
             /** Format: int32 */
             restSeconds?: number;
             rpe?: number | null;
@@ -12049,6 +12060,7 @@ export interface components {
             repMax: number;
             /** Format: int32 */
             repMin: number;
+            restAfter?: boolean;
             /** Format: int32 */
             restSeconds?: number;
             /** Format: int32 */
@@ -12075,6 +12087,7 @@ export interface components {
             repMax?: number;
             /** Format: int32 */
             repMin?: number;
+            restAfter?: boolean;
             restIsDefault?: boolean;
             /** Format: int32 */
             restSeconds?: number;
