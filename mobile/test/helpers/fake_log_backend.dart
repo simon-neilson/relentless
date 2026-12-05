@@ -581,7 +581,7 @@ class FakeLogBackend {
     backend.handlers['PATCH $path'] = (request) {
       final patch = request.body! as Json;
       if (_stale(entry, patch['expectedVersion'])) return _changedElsewhere();
-      entry['version'] = (entry['version']! as int) + 1;
+      final before = jsonEncode(entry);
       for (final key in ['description', 'time', 'occurredOn', 'provenance']) {
         if (patch[key] != null) entry[key] = patch[key];
       }
@@ -593,6 +593,10 @@ class FakeLogBackend {
           });
         }
       }
+      // As the database: only a change that changed something raises it.
+      if (jsonEncode(entry) != before) {
+        entry['version'] = (entry['version']! as int) + 1;
+      }
       return _changed([entry]);
     };
     backend.handlers['DELETE $path'] = (request) {
@@ -603,6 +607,7 @@ class FakeLogBackend {
       return _changed([entry], deleting: true);
     };
     backend.handlers['POST $path/restore'] = (_) {
+      entry['version'] = (entry['version']! as int) + 1;
       entry['deleted'] = false;
       return _changed([entry]);
     };
@@ -697,7 +702,10 @@ class FakeLogBackend {
       }
       undone.add(id);
       for (final entryId in entryIds) {
-        entries[entryId]?['deleted'] = !deleting;
+        final entry = entries[entryId];
+        if (entry == null || entry['deleted'] == !deleting) continue;
+        entry['deleted'] = !deleting;
+        entry['version'] = (entry['version']! as int) + 1;
       }
       final undo = _id('c5000000');
       return FakeBackend.json(200, {
@@ -795,6 +803,8 @@ class FakeLogBackend {
       final entry = existing == null
           ? logged(serves, on, quantity: quantity, unit: unit)
           : (entries[existing['entryId']]!
+              ..['version'] =
+                  (entries[existing['entryId']]!['version']! as int) + 1
               ..['description'] = described(serves)
               ..['food'] = {
                 ...(entries[existing['entryId']]!['food']! as Json),
