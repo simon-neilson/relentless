@@ -15,6 +15,11 @@ listed:
 
 The lists may only shrink. Never add a line, or raise a figure, to get a change through.
 
+A part can also hold a bar for its grade (the phone holds the A bar of the phone complexity plan):
+no function over CCN 30, at most 37 over CCN 15 and 5 over 100 lines, at most 5 files over 800
+lines, and a mean CCN that may not rise. Lower the bar's figures as the code improves; never raise
+them.
+
   tool/complexity_gate.py [part ...]            check (from anywhere in the repo); the parts are
                                                 mobile, backend and web, and none means all three
   tool/complexity_gate.py [part ...] --update   rewrite the lists from the code as it stands,
@@ -30,6 +35,7 @@ Needs lizard (pipx install lizard==1.26.1, or pip). Prints a summary, and append
 job summary when there is one.
 """
 import csv
+import fnmatch
 import io
 import os
 import shutil
@@ -39,14 +45,47 @@ from collections import defaultdict
 
 CCN_LIMIT = 15
 NLOC_LIMIT = 100
+FILE_LINES = 800
+
+
+class Bar:
+    """Ceilings for a whole part, on top of the per-function budget (the phone's A bar, 5 Dec
+    2026). The budget already stops each figure rising; these keep the part at its grade even if
+    someone raises a line in the budget."""
+
+    def __init__(self, grade, max_ccn, over_ccn, over_lines, long_files, mean):
+        self.grade = grade
+        self.max_ccn = max_ccn  # no function, listed or not, above this
+        self.over_ccn = over_ccn  # at most this many functions over CCN_LIMIT
+        self.over_lines = over_lines  # at most this many over NLOC_LIMIT
+        self.long_files = long_files  # at most this many files over FILE_LINES
+        self.mean = mean  # mean CCN may not rise above this
+
+    def failures(self, functions, files):
+        ccns = [ccn for _, _, ccn, _ in functions]
+        mean = sum(ccns) / len(ccns)
+        long_files = [path for path, lines in files if lines > FILE_LINES]
+        checks = [
+            (max(ccns) <= self.max_ccn, f"a function is over CCN {self.max_ccn}"),
+            (sum(c > CCN_LIMIT for c in ccns) <= self.over_ccn,
+             f"more than {self.over_ccn} functions over CCN {CCN_LIMIT}"),
+            (sum(n > NLOC_LIMIT for *_, n in functions) <= self.over_lines,
+             f"more than {self.over_lines} functions over {NLOC_LIMIT} lines"),
+            (len(long_files) <= self.long_files,
+             f"more than {self.long_files} files over {FILE_LINES} lines "
+             f"({', '.join(sorted(long_files))}); split one"),
+            (round(mean, 2) <= self.mean, f"mean CCN {mean:.2f} is above {self.mean}"),
+        ]
+        return [f"{self.grade} bar: {text}" for ok, text in checks if not ok]
 
 
 class Part:
-    def __init__(self, name, label, sources, exclude):
+    def __init__(self, name, label, sources, exclude, bar=None):
         self.name = name  # its folder at the root of the repo
         self.label = label
         self.sources = sources  # under the folder
         self.exclude = exclude
+        self.bar = bar
 
     def header(self):
         return [
@@ -65,7 +104,10 @@ class Part:
 
 PARTS = {
     "mobile": Part("mobile", "Phone", ["lib"],
-                   ["*.g.dart", "*.freezed.dart", "*/api/generated/*", "*/l10n/*"]),
+                   ["*.g.dart", "*.freezed.dart", "*/api/generated/*", "*/l10n/*"],
+                   # The A bar from the phone complexity plan. The mean is held where it stands
+                   # (the plan's target is 3.8): lower it as it falls, never raise it.
+                   Bar("A", max_ccn=30, over_ccn=37, over_lines=5, long_files=5, mean=3.96)),
     "backend": Part("backend", "Backend", ["src/main/java"], []),
     # The API types (schema.d.ts) are generated; tests are left out.
     "web": Part("web", "Web", ["src"],
@@ -89,6 +131,21 @@ def measure(folder, part):
     if not functions:
         raise SystemExit(f"lizard found no functions under {part.name}/")
     return functions
+
+
+def file_lengths(folder, part):
+    """Each hand-written source file under the part, with its line count."""
+    found = []
+    for source in part.sources:
+        for root, _, names in os.walk(os.path.join(folder, source)):
+            for name in names:
+                path = os.path.relpath(os.path.join(root, name), folder)
+                if any(fnmatch.fnmatch(path, p) or fnmatch.fnmatch(name, p) for p in part.exclude):
+                    continue
+                if os.path.splitext(name)[1] in (".dart", ".java", ".ts", ".tsx"):
+                    with open(os.path.join(folder, path), encoding="utf-8") as f:
+                        found.append((path, sum(1 for _ in f)))
+    return found
 
 
 def read_budget(path):
@@ -145,8 +202,10 @@ def update(part, budget_path, header, budget, outliers):
     return 0
 
 
-def check(part, functions, budget, outliers):
+def check(part, functions, budget, outliers, files):
     failures, done = [], []
+    if part.bar:
+        failures += part.bar.failures(functions, files)
     for key, figures in sorted(outliers.items()):
         allowed = budget.get(key, [])
         for i, (ccn, nloc) in enumerate(figures):
@@ -208,7 +267,7 @@ def run(repo, part, updating):
         raise SystemExit(f"{part.name}/complexity_budget.txt is missing")
     if updating:
         return update(part, budget_path, header, budget, outliers)
-    return check(part, functions, budget, outliers)
+    return check(part, functions, budget, outliers, file_lengths(folder, part))
 
 
 def main() -> int:
