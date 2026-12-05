@@ -105,9 +105,14 @@ Future<bool> _save(
     ref.invalidate(favouritesProvider);
     return true;
   } on Object catch (error) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(ApiProblem.from(error).message(l10n))),
-    );
+    final problem = ApiProblem.from(error);
+    // Changed on another device first: show what's saved now (FR-SYNC-05).
+    if (problem.reason == ApiProblem.changedElsewhereReason) {
+      for (final provider in reload) {
+        ref.invalidate(provider);
+      }
+    }
+    messenger.showSnackBar(SnackBar(content: Text(problem.message(l10n))));
     return false;
   }
 }
@@ -223,11 +228,20 @@ class _Foods extends ConsumerWidget {
     await _save(context, ref, (api) async {
       switch (result) {
         case _Archive():
-          await api.deleteLibraryFoodsById(id: food!.id!);
+          await api.deleteLibraryFoodsById(
+            id: food!.id!,
+            expectedVersion: food.version,
+          );
         case _Saved(:final value) when food == null:
           await api.postLibraryFoods(body: value);
         case _Saved(:final value):
-          await api.putLibraryFoodsById(id: food!.id!, body: value);
+          await api.putLibraryFoodsById(
+            id: food!.id!,
+            body: FoodItemInput.fromJson({
+              ...value.toJson(),
+              'expectedVersion': food.version,
+            }),
+          );
       }
     }, [libraryFoodsProvider, librarySuggestionsProvider]);
   }
@@ -328,11 +342,20 @@ class _Activities extends ConsumerWidget {
     await _save(context, ref, (api) async {
       switch (result) {
         case _Archive():
-          await api.deleteLibraryActivitiesById(id: activity!.id!);
+          await api.deleteLibraryActivitiesById(
+            id: activity!.id!,
+            expectedVersion: activity.version,
+          );
         case _Saved(:final value) when activity == null:
           await api.postLibraryActivities(body: value);
         case _Saved(:final value):
-          await api.putLibraryActivitiesById(id: activity!.id!, body: value);
+          await api.putLibraryActivitiesById(
+            id: activity!.id!,
+            body: ActivityItemInput.fromJson({
+              ...value.toJson(),
+              'expectedVersion': activity.version,
+            }),
+          );
       }
     }, [libraryActivitiesProvider]);
   }

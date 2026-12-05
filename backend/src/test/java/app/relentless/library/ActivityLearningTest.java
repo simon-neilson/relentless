@@ -21,6 +21,7 @@ class ActivityLearningTest {
                         "golf",
                         ActivityBasis.PER_SESSION,
                         new BigDecimal("900"),
+                        null,
                         null),
                 LearnedFrom.CONFIRMED);
 
@@ -42,7 +43,7 @@ class ActivityLearningTest {
                 UUID.randomUUID(),
                 UUID.randomUUID(),
                 new LibraryApi.ActivityItemInput(
-                        "Mowing", List.of(), "mowing", ActivityBasis.PER_HOUR, new BigDecimal("300"), null),
+                        "Mowing", List.of(), "mowing", ActivityBasis.PER_HOUR, new BigDecimal("300"), null, null),
                 LearnedFrom.EDITED);
 
         mowing.observe(new BigDecimal("450"), new BigDecimal("90"), false);

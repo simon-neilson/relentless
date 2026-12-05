@@ -233,11 +233,20 @@ Future<void> openMealForm(
   await _save(context, ref, (api) async {
     switch (result) {
       case _Archive():
-        await api.deleteLibraryMealsById(id: meal!.id!);
+        await api.deleteLibraryMealsById(
+          id: meal!.id!,
+          expectedVersion: meal.version,
+        );
       case _Saved(:final value) when meal == null:
         await api.postLibraryMeals(body: value);
       case _Saved(:final value):
-        await api.putLibraryMealsById(id: meal!.id!, body: value);
+        await api.putLibraryMealsById(
+          id: meal!.id!,
+          body: MealTemplateInput.fromJson({
+            ...value.toJson(),
+            'expectedVersion': meal.version,
+          }),
+        );
     }
   }, [libraryMealsProvider, librarySuggestionsProvider]);
 }

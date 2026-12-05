@@ -12,6 +12,7 @@ class MealTemplateView {
     this.mealSlot,
     this.name,
     required this.useCount,
+    required this.version,
     this.additionalProperties = const {},
   });
 
@@ -34,6 +35,7 @@ class MealTemplateView {
             : null,
         name: json.containsKey("name") ? json["name"] as String : null,
         useCount: json["useCount"] as int,
+        version: json["version"] as int,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -54,6 +56,8 @@ class MealTemplateView {
 
   final int useCount;
 
+  final int version;
+
   static const _knownKeys = <String>{
     "id",
     "items",
@@ -62,6 +66,7 @@ class MealTemplateView {
     "mealSlot",
     "name",
     "useCount",
+    "version",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -77,5 +82,6 @@ class MealTemplateView {
     if (this.mealSlot != null) "mealSlot": this.mealSlot?.toJson(),
     if (this.name != null) "name": this.name,
     "useCount": this.useCount,
+    "version": this.version,
   };
 }

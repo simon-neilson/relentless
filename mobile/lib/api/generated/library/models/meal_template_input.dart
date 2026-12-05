@@ -5,6 +5,7 @@ import 'meal_template_input_meal_slot.dart';
 
 class MealTemplateInput {
   const MealTemplateInput({
+    this.expectedVersion,
     required this.items,
     this.mealSlot,
     required this.name,
@@ -13,6 +14,9 @@ class MealTemplateInput {
 
   factory MealTemplateInput.fromJson(Map<String, Object?> json) =>
       MealTemplateInput(
+        expectedVersion: json.containsKey("expectedVersion")
+            ? json["expectedVersion"] as int?
+            : null,
         items: (json["items"] as List<Object?>)
             .map((item) => MealItem.fromJson(item as Map<String, Object?>))
             .toList(),
@@ -28,19 +32,27 @@ class MealTemplateInput {
         },
       );
 
+  final int? expectedVersion;
+
   final List<MealItem> items;
 
   final MealTemplateInputMealSlot? mealSlot;
 
   final String name;
 
-  static const _knownKeys = <String>{"items", "mealSlot", "name"};
+  static const _knownKeys = <String>{
+    "expectedVersion",
+    "items",
+    "mealSlot",
+    "name",
+  };
 
   final Map<String, Object?> additionalProperties;
 
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    if (this.expectedVersion != null) "expectedVersion": this.expectedVersion,
     "items": this.items.map((item) => item.toJson()).toList(),
     if (this.mealSlot != null) "mealSlot": this.mealSlot?.toJson(),
     "name": this.name,

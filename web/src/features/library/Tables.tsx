@@ -271,14 +271,19 @@ export function FoodsTable({
       name={(f) => f.name ?? 'this food'}
       toDraft={(f) => foodDraft(f)}
       check={(draft, f) => foodInput(draft, f)}
-      save={async (body, id) =>
+      save={async (body, id, row) =>
         id
-          ? data(await api.PUT('/api/v1/library/foods/{id}', { params: { path: { id } }, body }))
+          ? data(
+              await api.PUT('/api/v1/library/foods/{id}', {
+                params: { path: { id } },
+                body: { ...body, expectedVersion: row?.version },
+              }),
+            )
           : data(await api.POST('/api/v1/library/foods', { body }))
       }
-      archive={async (id) => {
+      archive={async (id, row) => {
         const { error, response } = await api.DELETE('/api/v1/library/foods/{id}', {
-          params: { path: { id } },
+          params: { path: { id }, query: { expectedVersion: row.version } },
         });
         if (!response.ok) throw new ApiError(response.status, error);
       }}
@@ -422,14 +427,19 @@ export function ActivitiesTable({ search }: { search: string }) {
       name={(a) => a.name ?? 'this activity'}
       toDraft={(a) => activityDraft(a)}
       check={(draft, a) => activityInput(draft, a)}
-      save={async (body, id) =>
+      save={async (body, id, row) =>
         id
-          ? data(await api.PUT('/api/v1/library/activities/{id}', { params: { path: { id } }, body }))
+          ? data(
+              await api.PUT('/api/v1/library/activities/{id}', {
+                params: { path: { id } },
+                body: { ...body, expectedVersion: row?.version },
+              }),
+            )
           : data(await api.POST('/api/v1/library/activities', { body }))
       }
-      archive={async (id) => {
+      archive={async (id, row) => {
         const { error, response } = await api.DELETE('/api/v1/library/activities/{id}', {
-          params: { path: { id } },
+          params: { path: { id }, query: { expectedVersion: row.version } },
         });
         if (!response.ok) throw new ApiError(response.status, error);
       }}
@@ -588,14 +598,19 @@ export function MealsTable({
       name={(m) => m.name ?? 'this meal'}
       toDraft={(m) => mealDraft(m)}
       check={(draft) => mealInput(draft)}
-      save={async (body, id) =>
+      save={async (body, id, row) =>
         id
-          ? data(await api.PUT('/api/v1/library/meals/{id}', { params: { path: { id } }, body }))
+          ? data(
+              await api.PUT('/api/v1/library/meals/{id}', {
+                params: { path: { id } },
+                body: { ...body, expectedVersion: row?.version },
+              }),
+            )
           : data(await api.POST('/api/v1/library/meals', { body }))
       }
-      archive={async (id) => {
+      archive={async (id, row) => {
         const { error, response } = await api.DELETE('/api/v1/library/meals/{id}', {
-          params: { path: { id } },
+          params: { path: { id }, query: { expectedVersion: row.version } },
         });
         if (!response.ok) throw new ApiError(response.status, error);
       }}

@@ -48,6 +48,7 @@ activity_item.last_used_at READABLE
 activity_item.archived_at READABLE
 activity_item.created_at READABLE
 activity_item.updated_at READABLE
+activity_item.version READABLE
 
 # admin_grant
 admin_grant.user_id READABLE
@@ -680,6 +681,7 @@ food_item.last_used_at READABLE
 food_item.archived_at READABLE
 food_item.created_at READABLE
 food_item.updated_at READABLE
+food_item.version READABLE
 
 # goal_milestone
 goal_milestone.id READABLE
@@ -839,6 +841,7 @@ meal_template.last_used_at READABLE
 meal_template.archived_at READABLE
 meal_template.created_at READABLE
 meal_template.updated_at READABLE
+meal_template.version READABLE
 
 # measurement
 measurement.id READABLE

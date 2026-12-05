@@ -6,6 +6,7 @@ class ActivityItemInput {
   const ActivityItemInput({
     this.aliases,
     required this.basis,
+    this.expectedVersion,
     required this.name,
     required this.type,
     required this.typicalActiveKcal,
@@ -23,6 +24,9 @@ class ActivityItemInput {
                         .toList()
             : null,
         basis: ActivityItemInputBasis.fromJson(json["basis"]),
+        expectedVersion: json.containsKey("expectedVersion")
+            ? json["expectedVersion"] as int?
+            : null,
         name: json["name"] as String,
         type: json["type"] as String,
         typicalActiveKcal: json["typicalActiveKcal"] as num,
@@ -39,6 +43,8 @@ class ActivityItemInput {
 
   final ActivityItemInputBasis basis;
 
+  final int? expectedVersion;
+
   final String name;
 
   final String type;
@@ -50,6 +56,7 @@ class ActivityItemInput {
   static const _knownKeys = <String>{
     "aliases",
     "basis",
+    "expectedVersion",
     "name",
     "type",
     "typicalActiveKcal",
@@ -64,6 +71,7 @@ class ActivityItemInput {
     if (this.aliases != null)
       "aliases": this.aliases?.map((item) => item).toList(),
     "basis": this.basis.toJson(),
+    if (this.expectedVersion != null) "expectedVersion": this.expectedVersion,
     "name": this.name,
     "type": this.type,
     "typicalActiveKcal": this.typicalActiveKcal,

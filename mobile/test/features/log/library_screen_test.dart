@@ -77,7 +77,37 @@ void main() {
       expect(sent['name'], 'Usual porridge');
       expect(sent['kcal'], 380);
       expect(sent['basis'], 'PER_SERVING');
+      // With the version it was made from (FR-SYNC-05).
+      expect(sent['expectedVersion'], 1);
       expect(find.text('380 kcal per serving'), findsOneWidget);
+    });
+
+    testWidgets('a food changed on another device first is kept', (
+      tester,
+    ) async {
+      final log = await openFromMenu(
+        tester,
+        'Your library',
+        prepare: withLibrary,
+      );
+      final food = log.libraryFoods.single;
+
+      await tester.tap(find.text('Usual porridge'));
+      await tester.settle();
+      // Meanwhile the web changes it.
+      food['version'] = 2;
+      await tester.enterText(find.widgetWithText(TextField, 'Energy'), '380');
+      await tester.tap(find.text('Save'));
+      await tester.settle();
+
+      expect(
+        find.text(
+          "Changed on another device, so that change wasn't saved. "
+          "This shows what's saved now.",
+        ),
+        findsOneWidget,
+      );
+      expect(food['kcal'], 350);
     });
 
     testWidgets('a food can be added', (tester) async {

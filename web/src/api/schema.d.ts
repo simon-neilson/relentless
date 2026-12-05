@@ -6271,6 +6271,8 @@ export interface components {
             aliases?: string[] | null;
             /** @enum {string} */
             basis: "PER_SESSION" | "PER_HOUR";
+            /** Format: int64 */
+            expectedVersion?: number | null;
             name: string;
             type: string;
             typicalActiveKcal: number;
@@ -6294,6 +6296,8 @@ export interface components {
             typicalDurationMin?: number | null;
             /** Format: int32 */
             useCount: number;
+            /** Format: int64 */
+            version: number;
         };
         ActivityView: {
             activeKcal?: number | null;
@@ -8948,6 +8952,8 @@ export interface components {
             /** @enum {string} */
             basis: "PER_100G" | "PER_100ML" | "PER_PIECE" | "PER_SERVING";
             carbsG?: number | null;
+            /** Format: int64 */
+            expectedVersion?: number | null;
             fatG?: number | null;
             fibreG?: number | null;
             kcal: number;
@@ -8981,6 +8987,8 @@ export interface components {
             sugarG?: number | null;
             /** Format: int32 */
             useCount: number;
+            /** Format: int64 */
+            version: number;
         };
         FoodOnDay: {
             /** Format: uuid */
@@ -9760,6 +9768,8 @@ export interface components {
             times: number;
         };
         MealTemplateInput: {
+            /** Format: int64 */
+            expectedVersion?: number | null;
             items: components["schemas"]["MealItem"][];
             /** @enum {string|null} */
             mealSlot?: "BREAKFAST" | "LUNCH" | "DINNER" | "SNACK" | "DRINK" | null;
@@ -9777,6 +9787,8 @@ export interface components {
             name?: string;
             /** Format: int32 */
             useCount: number;
+            /** Format: int64 */
+            version: number;
         };
         MealsResponse: {
             meals: components["schemas"]["MealTemplateView"][];
@@ -17773,7 +17785,9 @@ export interface operations {
     };
     archiveLibraryActivity: {
         parameters: {
-            query?: never;
+            query?: {
+                expectedVersion?: number | null;
+            };
             header?: never;
             path: {
                 id: string;
@@ -17959,7 +17973,9 @@ export interface operations {
     };
     archiveLibraryFood: {
         parameters: {
-            query?: never;
+            query?: {
+                expectedVersion?: number | null;
+            };
             header?: never;
             path: {
                 id: string;
@@ -18133,7 +18149,9 @@ export interface operations {
     };
     archiveLibraryMeal: {
         parameters: {
-            query?: never;
+            query?: {
+                expectedVersion?: number | null;
+            };
             header?: never;
             path: {
                 id: string;

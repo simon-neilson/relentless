@@ -167,6 +167,7 @@ class LibraryClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
+    int? expectedVersion,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -181,6 +182,9 @@ class LibraryClient {
     await _transport.request<dynamic>(
       "/api/v1/library/activities/" + Uri.encodeComponent(id),
       options: _options,
+      queryParameters: <String, Object?>{
+        if (expectedVersion != null) "expectedVersion": expectedVersion,
+      },
       cancelToken: cancelToken,
     );
   }
@@ -473,6 +477,7 @@ class LibraryClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
+    int? expectedVersion,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -487,6 +492,9 @@ class LibraryClient {
     await _transport.request<dynamic>(
       "/api/v1/library/foods/" + Uri.encodeComponent(id),
       options: _options,
+      queryParameters: <String, Object?>{
+        if (expectedVersion != null) "expectedVersion": expectedVersion,
+      },
       cancelToken: cancelToken,
     );
   }
@@ -765,6 +773,7 @@ class LibraryClient {
     CancelToken? cancelToken,
     Options? options,
     required String id,
+    int? expectedVersion,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -779,6 +788,9 @@ class LibraryClient {
     await _transport.request<dynamic>(
       "/api/v1/library/meals/" + Uri.encodeComponent(id),
       options: _options,
+      queryParameters: <String, Object?>{
+        if (expectedVersion != null) "expectedVersion": expectedVersion,
+      },
       cancelToken: cancelToken,
     );
   }

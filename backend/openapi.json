@@ -148,6 +148,13 @@
             ],
             "type": "string"
           },
+          "expectedVersion": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "name": {
             "maxLength": 120,
             "minLength": 0,
@@ -236,12 +243,17 @@
           "useCount": {
             "format": "int32",
             "type": "integer"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
           "aliases",
           "samples",
-          "useCount"
+          "useCount",
+          "version"
         ],
         "type": "object"
       },
@@ -9713,6 +9725,13 @@
               "null"
             ]
           },
+          "expectedVersion": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "fatG": {
             "maximum": 2000,
             "minimum": 0,
@@ -9884,11 +9903,16 @@
           "useCount": {
             "format": "int32",
             "type": "integer"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
           "aliases",
-          "useCount"
+          "useCount",
+          "version"
         ],
         "type": "object"
       },
@@ -12943,6 +12967,13 @@
       },
       "MealTemplateInput": {
         "properties": {
+          "expectedVersion": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/MealItem"
@@ -13019,11 +13050,16 @@
           "useCount": {
             "format": "int32",
             "type": "integer"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
           "items",
-          "useCount"
+          "useCount",
+          "version"
         ],
         "type": "object"
       },
@@ -31922,6 +31958,18 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "expectedVersion",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
           }
         ],
         "responses": {
@@ -32197,6 +32245,18 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "expectedVersion",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
           }
         ],
         "responses": {
@@ -32461,6 +32521,18 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expectedVersion",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
             }
           }
         ],
