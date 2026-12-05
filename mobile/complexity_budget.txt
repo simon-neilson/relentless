@@ -32,10 +32,6 @@ lib/features/setup/setup_kinds_screen.dart _SetupKindsState::build 31 168
 lib/features/shell/app_shell.dart AppShell::build 14 117
 lib/features/stats/metric_states.dart _MetricStateSheetState::build 19 124
 lib/features/stats/whats_coming_in.dart _KeyMetricRowState::build 26 118
-lib/features/train/live_session_screen.dart _LiveSessionScreenState::_dockAction 17 46
-lib/features/train/live_session_screen.dart _LiveSessionScreenState::_finish 19 76
-lib/features/train/live_session_screen.dart _LiveSessionScreenState::build 20 88
-lib/features/train/session_burns.dart followSessionBurns 18 44
 lib/routing/app_router.dart _redirect 26 41
 lib/theme/app_theme.dart AppTheme::dark 4 136
 lib/ui/markdown_text.dart MarkdownText::_block 16 35
