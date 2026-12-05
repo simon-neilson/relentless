@@ -47,6 +47,12 @@ List<SettingValue> advancedSettings(List<SettingValue> all) => [
     if (!everyday(s) && onPhone(s)) s,
 ];
 
+/// Saves several settings at once, then refreshes the phone's copies of them.
+Future<void> saveSettings(WidgetRef ref, Map<String, JsonNode> body) async {
+  await ref.read(apiProvider).settings.patchSettings(body: body);
+  refreshSettingCopies(ref);
+}
+
 /// Refreshes the phone's own copies of settings after one changes from a
 /// generated sheet, so the screens that use them follow at once.
 void refreshSettingCopies(WidgetRef ref) {
