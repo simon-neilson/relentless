@@ -766,6 +766,25 @@
       }
     }
   },
+  "goalChangesWaiting": "{count, plural, =1{1 goal change to confirm on Today} other{{count} goal changes to confirm on Today}}",
+  "@goalChangesWaiting": {
+    "description": "After saving a section of About you: changes to its goals found from the new text, waiting on Today's To check (D78).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalChangesNone": "Your goals already match what you wrote",
+  "goalChangesShow": "Show",
+  "goalChangesFailed": "Couldn't check your goals for changes. {reason}",
+  "@goalChangesFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "coachEditorTitleLabel": "Title",
   "coachEditorBodyLabel": "What your coach should know",
   "coachEditorDraftRestored": "This is your unsaved draft.",

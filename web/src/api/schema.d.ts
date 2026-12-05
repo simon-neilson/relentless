@@ -1956,6 +1956,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/context/sections/{sectionId}/targets/after-save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * After saving a section's text, look for changes to the goals it holds
+         * @description Only for a section in use that holds goals; any other answers checked false at once. New goals, and changes to goals you have, wait on To check (D78). Takes a few seconds.
+         */
+        post: operations["checkGoalsAfterSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/context/sections/{sectionId}/targets/propose": {
         parameters: {
             query?: never;
@@ -8824,6 +8844,11 @@ export interface components {
             /** Format: int32 */
             windowDays?: number;
         };
+        GoalChangesResponse: {
+            checked?: boolean;
+            /** Format: int32 */
+            waiting?: number;
+        };
         GoalLifecycleRequest: {
             /** @enum {string} */
             action: "KEEP" | "RAISE" | "RETIRE" | "MOVE_DATE" | "KEEP_GOING" | "REPLAN" | "REACTIVATE" | "PAUSE" | "RESUME";
@@ -15649,6 +15674,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Target"];
+                };
+            };
+        };
+    };
+    checkGoalsAfterSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalChangesResponse"];
                 };
             };
         };

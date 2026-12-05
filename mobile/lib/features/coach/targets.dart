@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,11 +9,62 @@ import '../../api/api_config.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
+import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import '../today/goals_data.dart';
+
+/// After a section's text is saved, asks for changes to the goals it holds
+/// (FR-CTX-06, D78). What's found waits on Today's To check, which reloads,
+/// and a snackbar says how many wait, with a way there. A section that holds
+/// no goals answers at once, and nothing is said.
+Future<void> checkGoalsAfterSave(
+  ProviderContainer providers,
+  String sectionId, {
+  required ScaffoldMessengerState messenger,
+  required AppLocalizations l10n,
+  required GoRouter router,
+}) async {
+  try {
+    final found = await providers
+        .read(apiProvider)
+        .targets
+        .postContextSectionsBySectionIdTargetsAfterSave(
+          options: aiCall,
+          sectionId: sectionId,
+        );
+    if (!(found.checked ?? false)) return;
+    providers.read(goalsChangedProvider.notifier).changed();
+    final waiting = found.waiting ?? 0;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            waiting > 0
+                ? l10n.goalChangesWaiting(waiting)
+                : l10n.goalChangesNone,
+          ),
+          action: waiting > 0
+              ? SnackBarAction(
+                  label: l10n.goalChangesShow,
+                  onPressed: () => router.go(AppRoutes.today),
+                )
+              : null,
+        ),
+      );
+  } on Object catch (error) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          l10n.goalChangesFailed(ApiProblem.from(error).message(l10n)),
+        ),
+      ),
+    );
+  }
+}
 
 /// One section's derived targets (FR-CTX-06), in every status.
 final sectionTargetsProvider = FutureProvider.autoDispose

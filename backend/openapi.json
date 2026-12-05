@@ -9106,6 +9106,18 @@
         },
         "type": "object"
       },
+      "GoalChangesResponse": {
+        "properties": {
+          "checked": {
+            "type": "boolean"
+          },
+          "waiting": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "GoalLifecycleRequest": {
         "properties": {
           "action": {
@@ -27094,6 +27106,39 @@
           }
         },
         "summary": "Add a target of your own to a section",
+        "tags": [
+          "Targets"
+        ]
+      }
+    },
+    "/api/v1/context/sections/{sectionId}/targets/after-save": {
+      "post": {
+        "description": "Only for a section in use that holds goals; any other answers checked false at once. New goals, and changes to goals you have, wait on To check (D78). Takes a few seconds.",
+        "operationId": "checkGoalsAfterSave",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalChangesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "After saving a section's text, look for changes to the goals it holds",
         "tags": [
           "Targets"
         ]

@@ -175,6 +175,19 @@ class TodayScreen extends ConsumerWidget {
     // One hero a screen (DESIGN.md §2): with the goal hero up, the first
     // standard card is a plain one.
     final heroFree = goalsCard is! GoalsCard || goalsCard.goals.isEmpty;
+    final checks = isPast
+        ? const <TodayCheck>[]
+        : ref.watch(todayChecksProvider(date)).value?.items ??
+              const <TodayCheck>[];
+    // What's waiting on an answer sits under Your goals (FR-TRD-16), in the
+    // standard layout too once something is waiting. A change to a goal comes
+    // first, above them, since the goals shown wait on it (D78).
+    final goalChangeWaits = checks.any(
+      (c) => c.kind == TodayCheckKind.goalToConfirm,
+    );
+    final toCheck = !isPast && (goalsLayout || checks.isNotEmpty)
+        ? ToCheckCard(date: date)
+        : null;
     return [
       // Only for someone new, until they're set up.
       if (!isPast && ref.watch(gettingStartedProvider))
@@ -184,15 +197,9 @@ class TodayScreen extends ConsumerWidget {
       // A milestone reached plays its moment once, above the goals.
       if (goals?.goals case final all? when !isPast && all.isNotEmpty)
         MilestoneMomentCard(goals: all, day: day),
+      if (goalChangeWaits) ?toCheck,
       ?goalsCard,
-      // What's waiting on an answer, under Your goals (FR-TRD-16). In the
-      // standard layout too, once something is waiting, so a goal suggested
-      // from Your coach gets its tap (D78) without adding a gap otherwise.
-      if (!isPast &&
-          (goalsLayout ||
-              (ref.watch(todayChecksProvider(date)).value?.items?.isNotEmpty ??
-                  false)))
-        ToCheckCard(date: date),
+      if (!goalChangeWaits) ?toCheck,
       // Dates from your calendars, never sessions (FR-SRC-08). Only there
       // when something is coming up, so it adds no gap otherwise.
       if (!isPast &&
