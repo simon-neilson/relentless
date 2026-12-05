@@ -55,7 +55,7 @@ export function Shell() {
   const openSomethingOff = useCallback(() => {
     setThanks(false);
     setSomethingOff({ screenshot: captureScreen() });
-  }, []);
+  }, [setThanks]);
 
   // While someone is signed in, problems the page meets go to the server (FR-ADM-15).
   useEffect(() => {

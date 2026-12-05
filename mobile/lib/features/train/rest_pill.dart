@@ -89,12 +89,10 @@ class RestPill extends ConsumerWidget {
           height: 60,
           padding: const EdgeInsets.fromLTRB(8, 0, 12, 0),
           decoration: BoxDecoration(
-            color: const Color(0xEB0C1634),
+            color: TokenColors.surfaceBar,
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: const Color(0x597FB2FF)),
-            boxShadow: const [
-              BoxShadow(color: Color(0x4D4078FF), blurRadius: 24),
-            ],
+            border: Border.all(color: TokenColors.selectedLine),
+            boxShadow: const [TokenGlow.bar],
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -155,7 +153,7 @@ class RestRingPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
-        ..color = const Color(0x1AFFFFFF),
+        ..color = TokenColors.surfaceTrack,
     );
     if (fraction <= 0) return;
     canvas.drawArc(

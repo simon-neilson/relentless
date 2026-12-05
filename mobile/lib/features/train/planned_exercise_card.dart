@@ -45,11 +45,13 @@ class PlannedExerciseCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: expanded ? const Color(0x1A2E6BFF) : TokenColors.surfaceGlass,
+        color: expanded ? TokenColors.selectedFill : TokenColors.surfaceGlass,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(TokenRadius.tile),
           side: BorderSide(
-            color: expanded ? const Color(0x8C7FB2FF) : TokenColors.borderGlass,
+            color: expanded
+                ? TokenColors.selectedBorder
+                : TokenColors.borderGlass,
           ),
         ),
         child: Padding(

@@ -88,7 +88,7 @@ class StepperField extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0x0FFFFFFF),
+        color: TokenColors.surfaceInset,
         borderRadius: BorderRadius.circular(TokenLayout.minTouchTarget / 2),
       ),
       child: Row(
@@ -210,7 +210,7 @@ class _RepeatButtonState extends State<_RepeatButton> {
           width: TokenLayout.minTouchTarget,
           height: TokenLayout.minTouchTarget,
           decoration: const BoxDecoration(
-            color: Color(0x14FFFFFF),
+            color: TokenColors.surfaceTrack,
             shape: BoxShape.circle,
           ),
           child: Icon(widget.icon, size: 18, color: TokenColors.textPrimary),

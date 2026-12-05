@@ -264,7 +264,7 @@
                 </executions>
             </plugin>
             <!-- Line coverage, measured on every test run. CI's coverage gate (tool/coverage_gate.py)
-                 reads the report: at least 80% in engine, stats and ai (SPEC NFR-MAINT-01). Skip it
+                 holds every package to its floor in tool/coverage_floors.txt (SPEC NFR-MAINT-01). Skip it
                  locally with -Djacoco.skip=true. -->
             <plugin>
                 <groupId>org.jacoco</groupId>

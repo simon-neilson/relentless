@@ -1,0 +1,53 @@
+# Coverage floors for the backend, one feature package per line (tool/coverage_gate.py).
+#
+#   package  lines%  branches%   ("-" for no branch floor)
+#
+# Each floor sits a point under where the package stood on 5 Dec 2026 (code review, concern 8), so
+# coverage can only go up. Raise a floor when tests lift a package; never lower one to get a change
+# through. A package not listed here is held to 80% of lines.
+#
+# Targets still to reach: 70% of branches in assistant (the property and policy tests of concern 7
+# lift it), and 80% of lines in assistant, problems, recap and reminders. e2e is test-only wiring.
+
+admin         92   76
+ai            86   71
+assistant     75   52
+auth          87   72
+backfill      94   79
+bodyphoto     86   73
+calendar      84   62
+coach         88   69
+common        82   68
+consent       95   77
+context       90   71
+dataset       94   78
+demo          90   69
+drafts        92   69
+e2e           55   69
+engagement    89   74
+engine        97   93
+goals         88   72
+health        84   68
+history       96   80
+imports       89   69
+keys          93   75
+library       87   66
+logging       91   72
+metrics       89   70
+money         85   65
+nutrition     83   61
+ownai         83   69
+privacy       96   94
+problems      75   62
+progress      99   85
+recap         68   54
+reminders     76   59
+sessions      87   69
+settings      95   79
+sharing       90   67
+sources       89   65
+stats         90   72
+sync          91   77
+training      90   72
+user          96   89
+web           99   79

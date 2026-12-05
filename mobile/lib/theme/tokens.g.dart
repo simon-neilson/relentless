@@ -30,11 +30,41 @@ abstract final class TokenColors {
   /// `surface.track`: #FFFFFF at 9%
   static const Color surfaceTrack = Color(0x17FFFFFF);
 
+  /// `surface.inset`: #FFFFFF at 6%
+  static const Color surfaceInset = Color(0x0FFFFFFF);
+
+  /// `surface.faint`: #FFFFFF at 4%
+  static const Color surfaceFaint = Color(0x0AFFFFFF);
+
+  /// `surface.bar`: #0C1634 at 92%
+  static const Color surfaceBar = Color(0xEB0C1634);
+
   /// `border.glass`: #A0BEFF at 16%
   static const Color borderGlass = Color(0x29A0BEFF);
 
   /// `border.glass.width`
   static const double borderGlassWidth = 1;
+
+  /// `border.faint`: #A0BEFF at 12%
+  static const Color borderFaint = Color(0x1FA0BEFF);
+
+  /// `selected.fill`: #2E6BFF at 10%
+  static const Color selectedFill = Color(0x1A2E6BFF);
+
+  /// `selected.fillStrong`: #2E6BFF at 22%
+  static const Color selectedFillStrong = Color(0x382E6BFF);
+
+  /// `selected.border`: #7FB2FF at 55%
+  static const Color selectedBorder = Color(0x8C7FB2FF);
+
+  /// `selected.borderStrong`: #7FB2FF at 60%
+  static const Color selectedBorderStrong = Color(0x997FB2FF);
+
+  /// `selected.line`: #7FB2FF at 35%
+  static const Color selectedLine = Color(0x597FB2FF);
+
+  /// `selected.glow`: #7FB2FF at 67%
+  static const Color selectedGlow = Color(0xAB7FB2FF);
 
   /// `userBubble.fill`: #2E6BFF at 24%
   static const Color userBubbleFill = Color(0x3D2E6BFF);
@@ -50,6 +80,9 @@ abstract final class TokenColors {
 
   /// `text.muted`: #A3AFCC
   static const Color textMuted = Color(0xFFA3AFCC);
+
+  /// `text.faint`: #A3AFCC at 45%
+  static const Color textFaint = Color(0x73A3AFCC);
 
   /// `text.target`: #C3A6FF
   static const Color textTarget = Color(0xFFC3A6FF);
@@ -276,6 +309,12 @@ abstract final class TokenGlow {
   /// `glow.action`: #508CFF at 55%, 24 px blur.
   static const BoxShadow action = BoxShadow(
     color: Color(0x8C508CFF),
+    blurRadius: 24,
+  );
+
+  /// `glow.bar`: #4078FF at 30%, 24 px blur.
+  static const BoxShadow bar = BoxShadow(
+    color: Color(0x4D4078FF),
     blurRadius: 24,
   );
 }

@@ -146,21 +146,27 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
   }, []);
 
   /** The conversation the next message goes to. */
-  const target = () => sideRef.current?.id ?? conversation.current;
+  const target = useCallback(() => sideRef.current?.id ?? conversation.current, []);
 
-  const retarget = (id: string) => {
-    const current = sideRef.current;
-    if (current) setSide({ ...current, id });
-    else conversation.current = id;
-  };
+  const retarget = useCallback(
+    (id: string) => {
+      const current = sideRef.current;
+      if (current) setSide({ ...current, id });
+      else conversation.current = id;
+    },
+    [setSide],
+  );
 
   /** Questions left unanswered are closed when the conversation moves on. */
-  const closeQuestions = () =>
-    setItems((all) =>
-      all.map((item) =>
-        item.kind === 'question' && !item.answered ? { ...item, answered: 'Not answered' } : item,
+  const closeQuestions = useCallback(
+    () =>
+      setItems((all) =>
+        all.map((item) =>
+          item.kind === 'question' && !item.answered ? { ...item, answered: 'Not answered' } : item,
+        ),
       ),
-    );
+    [],
+  );
 
   const startBackfill = useCallback(
     async (input?: string) => {
@@ -267,9 +273,7 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       }
       after(effects);
     },
-    // retarget and target read refs only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [add, after, change, keys],
+    [add, after, change, keys, retarget, target],
   );
 
   /** Sends a message already shown as said. */
@@ -284,7 +288,7 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       change(key, (item) => ({ ...item, waiting: false, conversationId: id }) as ChatItem);
       await follow(async (signal) => streamMessage(id, text, screen, signal), key);
     },
-    [change, follow],
+    [change, closeQuestions, follow, target],
   );
 
   /**
@@ -319,7 +323,7 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       await sendShown(key, trimmed, screen);
       await drainRef.current();
     },
-    [add, day, keys, sendShown],
+    [add, day, keys, sendShown, target],
   );
 
   /** Sends what waited while the coach worked, one at a time. */
@@ -383,9 +387,7 @@ export function useLogChat(day: () => { screen: Record<string, string>; date: st
       }
       await drainRef.current();
     },
-    // closeQuestions and retarget read refs and set state only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [add, after, change, keys, setSide],
+    [add, after, change, closeQuestions, keys, retarget, setSide],
   );
 
   /** Sends a message that got no reply again; the failed one goes, here and on the server. */
