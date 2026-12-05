@@ -134,6 +134,17 @@ jobs:
       - name: Check formatting
         run: ./mvnw -B -ntp spotless:check
 
+      # No function over CCN 15 or 100 lines unless backend/complexity_budget.txt lists it, and no
+      # listed one grows (code review of 5 Dec 2026). Takes a few seconds.
+      - name: Complexity budget
+        run: |
+          if command -v pipx >/dev/null; then
+            pipx install lizard==1.26.1 >/dev/null
+          else
+            python3 -m pip install --user --quiet lizard==1.26.1
+          fi
+          python3 ../tool/complexity_gate.py backend
+
       # Unit and Testcontainers integration tests (Postgres 18), then SpotBugs with FindSecBugs.
       # OpenApiSpecIntegrationTest also fails if backend/openapi.json no longer matches the API.
       - name: Build, test and analyse
@@ -246,7 +257,7 @@ jobs:
           else
             python3 -m pip install --user --quiet lizard==1.26.1
           fi
-          python3 ../tool/complexity_gate.py
+          python3 ../tool/complexity_gate.py mobile
 
       # Unit, widget and golden tests. Goldens are rendered on Linux, so on a macOS runner (fonts
       # render differently) they're skipped and only the other tests run. One test file per core:
@@ -323,6 +334,17 @@ jobs:
 
       - name: Type check, lint, format and test
         run: npm run check
+
+      # No function over CCN 15 or 100 lines unless web/complexity_budget.txt lists it, and no
+      # listed one grows (code review of 5 Dec 2026). Takes a few seconds.
+      - name: Complexity budget
+        run: |
+          if command -v pipx >/dev/null; then
+            pipx install lizard==1.26.1 >/dev/null
+          else
+            python3 -m pip install --user --quiet lizard==1.26.1
+          fi
+          python3 ../tool/complexity_gate.py web
 
       - name: Build
         run: |
