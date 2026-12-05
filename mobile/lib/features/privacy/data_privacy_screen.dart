@@ -16,6 +16,7 @@ import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
+import '../settings/structure/setting_anchor.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/error_message.dart';
 import '../../ui/glass_card.dart';
@@ -468,7 +469,10 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
             TokenSpace.s24,
           ).clearSystemBar(context),
           children: [
-            SectionLabel(l10n.privacyConsentsHeading),
+            SettingAnchor(
+              id: 'privacy.consents',
+              child: SectionLabel(l10n.privacyConsentsHeading),
+            ),
             gap,
             ...switch (consents) {
               // The list stays up while it reloads after a change.
@@ -518,7 +522,10 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
                 ),
               ],
             const SizedBox(height: TokenSpace.s24),
-            SectionLabel(l10n.privacyYourDataHeading),
+            SettingAnchor(
+              id: 'privacy.export',
+              child: SectionLabel(l10n.privacyYourDataHeading),
+            ),
             gap,
             GlassCard(
               padding: EdgeInsets.zero,
@@ -540,15 +547,18 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
                   // (FR-ACC-12).
                   if (!ref.watch(demoAccountProvider)) ...[
                     const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(LucideIcons.trash2),
-                      title: Text(l10n.privacyDelete),
-                      subtitle: Text(l10n.privacyDeleteBody),
-                      iconColor: TokenColors.statusError,
-                      textColor: TokenColors.statusError,
-                      onTap: () => showDialog<void>(
-                        context: context,
-                        builder: (_) => const _DeleteAccountDialog(),
+                    SettingAnchor(
+                      id: 'privacy.delete',
+                      child: ListTile(
+                        leading: const Icon(LucideIcons.trash2),
+                        title: Text(l10n.privacyDelete),
+                        subtitle: Text(l10n.privacyDeleteBody),
+                        iconColor: TokenColors.statusError,
+                        textColor: TokenColors.statusError,
+                        onTap: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => const _DeleteAccountDialog(),
+                        ),
                       ),
                     ),
                   ],
@@ -559,7 +569,10 @@ class _DataPrivacyScreenState extends ConsumerState<DataPrivacyScreen> {
             if (ref.watch(testingToolsProvider) &&
                 !ref.watch(demoAccountProvider)) ...[
               const SizedBox(height: TokenSpace.s24),
-              SectionLabel(l10n.testingToolsHeading),
+              SettingAnchor(
+                id: 'help.testingTools',
+                child: SectionLabel(l10n.testingToolsHeading),
+              ),
               gap,
               GlassCard(
                 padding: EdgeInsets.zero,

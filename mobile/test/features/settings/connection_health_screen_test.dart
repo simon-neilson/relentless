@@ -90,7 +90,7 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tapText('Settings');
+    await tester.tapText('Help & advanced');
     await tester.scrollUntilVisible(find.text('Connection health'), 200);
     backend.requests.clear();
     await tester.tapText('Connection health');

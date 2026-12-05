@@ -74,7 +74,7 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Privacy & security'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Your key'));
     await tester.pumpAndSettle();
@@ -91,7 +91,7 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.text('Privacy & security'));
     await tester.pumpAndSettle();
 
     expect(find.text('Your key'), findsNothing);

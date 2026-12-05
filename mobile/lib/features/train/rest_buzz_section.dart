@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../settings/structure/setting_anchor.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
@@ -30,34 +31,40 @@ class RestBuzzSection extends ConsumerWidget {
           padding: EdgeInsets.zero,
           child: Column(
             children: [
-              SwitchListTile(
-                value: settings.vibrate,
-                onChanged: (on) {
-                  if (on) {
-                    ref.read(restAlertsProvider).preview(settings.pattern);
-                  }
-                  controller.setVibrate(on);
-                },
-                secondary: Icon(
-                  settings.vibrate
-                      ? LucideIcons.vibrate
-                      : LucideIcons.vibrateOff,
+              SettingAnchor(
+                id: 'restVibrate',
+                child: SwitchListTile(
+                  value: settings.vibrate,
+                  onChanged: (on) {
+                    if (on) {
+                      ref.read(restAlertsProvider).preview(settings.pattern);
+                    }
+                    controller.setVibrate(on);
+                  },
+                  secondary: Icon(
+                    settings.vibrate
+                        ? LucideIcons.vibrate
+                        : LucideIcons.vibrateOff,
+                  ),
+                  title: Text(l10n.settingsRestVibrate),
+                  subtitle: Text(l10n.settingsRestVibrateBody),
                 ),
-                title: Text(l10n.settingsRestVibrate),
-                subtitle: Text(l10n.settingsRestVibrateBody),
               ),
               if (settings.vibrate) ...[
                 const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(LucideIcons.audioWaveform),
-                  title: Text(l10n.settingsRestBuzz),
-                  trailing: Text(
-                    l10n.restBuzzName(settings.pattern.name),
-                    style: TokenText.bodyS.copyWith(
-                      color: TokenColors.accentLight,
+                SettingAnchor(
+                  id: 'restBuzz',
+                  child: ListTile(
+                    leading: const Icon(LucideIcons.audioWaveform),
+                    title: Text(l10n.settingsRestBuzz),
+                    trailing: Text(
+                      l10n.restBuzzName(settings.pattern.name),
+                      style: TokenText.bodyS.copyWith(
+                        color: TokenColors.accentLight,
+                      ),
                     ),
+                    onTap: () => _choose(context),
                   ),
-                  onTap: () => _choose(context),
                 ),
               ],
             ],

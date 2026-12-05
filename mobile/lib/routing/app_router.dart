@@ -51,7 +51,9 @@ import '../features/settings/sources/app_usage_screens.dart';
 import '../features/settings/sources/connected_sources.dart';
 import '../features/settings/menu_settings_screen.dart';
 import '../features/settings/watch_settings_screen.dart';
-import '../features/settings/settings_screen.dart';
+import '../features/settings/structure/category_screen.dart';
+import '../features/settings/structure/every_setting_screen.dart';
+import '../features/settings/structure/settings_search_screen.dart';
 import '../features/sharing/add_code_screen.dart';
 import '../features/sharing/people_screen.dart';
 import '../features/sharing/person_screen.dart';
@@ -440,9 +442,24 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) =>
             SectionHistoryScreen(sectionId: state.pathParameters['id']!),
       ),
+      // The old Settings screen is now Profile's categories (FR-SET-10).
+      GoRoute(path: AppRoutes.settings, redirect: (_, _) => AppRoutes.profile),
       GoRoute(
-        path: AppRoutes.settings,
-        builder: (_, _) => const SettingsScreen(),
+        path: AppRoutes.settingsCategory(':category'),
+        builder: (_, state) => switch (SettingValueCategory.values
+            .where((c) => c.name == state.pathParameters['category'])
+            .firstOrNull) {
+          final category? => SettingsCategoryScreen(category: category),
+          null => const ProfileScreen(),
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.settingsSearch,
+        builder: (_, _) => const SettingsSearchScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.everySetting,
+        builder: (_, _) => const EverySettingScreen(),
       ),
       GoRoute(
         path: AppRoutes.healthConnect,

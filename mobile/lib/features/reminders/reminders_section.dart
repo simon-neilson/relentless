@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/api_problem.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
+import '../settings/structure/setting_anchor.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import 'notification_gateway.dart';
@@ -63,17 +64,20 @@ class RemindersSection extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
               ],
-              SwitchListTile(
-                value: settings.morningEnabled,
-                onChanged: (on) => _switch(
-                  context,
-                  ref,
-                  on,
-                  () => controller.change(morningEnabled: on),
+              SettingAnchor(
+                id: 'reminder.morning',
+                child: SwitchListTile(
+                  value: settings.morningEnabled,
+                  onChanged: (on) => _switch(
+                    context,
+                    ref,
+                    on,
+                    () => controller.change(morningEnabled: on),
+                  ),
+                  secondary: const Icon(LucideIcons.sunrise),
+                  title: Text(l10n.reminderMorning),
+                  subtitle: Text(l10n.reminderMorningBody),
                 ),
-                secondary: const Icon(LucideIcons.sunrise),
-                title: Text(l10n.reminderMorning),
-                subtitle: Text(l10n.reminderMorningBody),
               ),
               if (settings.morningEnabled)
                 _TimeTile(
@@ -86,17 +90,20 @@ class RemindersSection extends ConsumerWidget {
                   ),
                 ),
               const Divider(height: 1),
-              SwitchListTile(
-                value: settings.eveningEnabled,
-                onChanged: (on) => _switch(
-                  context,
-                  ref,
-                  on,
-                  () => controller.change(eveningEnabled: on),
+              SettingAnchor(
+                id: 'reminder.evening',
+                child: SwitchListTile(
+                  value: settings.eveningEnabled,
+                  onChanged: (on) => _switch(
+                    context,
+                    ref,
+                    on,
+                    () => controller.change(eveningEnabled: on),
+                  ),
+                  secondary: const Icon(LucideIcons.moon),
+                  title: Text(l10n.reminderEvening),
+                  subtitle: Text(l10n.reminderEveningBody),
                 ),
-                secondary: const Icon(LucideIcons.moon),
-                title: Text(l10n.reminderEvening),
-                subtitle: Text(l10n.reminderEveningBody),
               ),
               if (settings.eveningEnabled)
                 _TimeTile(
@@ -109,17 +116,20 @@ class RemindersSection extends ConsumerWidget {
                   ),
                 ),
               const Divider(height: 1),
-              SwitchListTile(
-                value: settings.measurementsEnabled,
-                onChanged: (on) => _switch(
-                  context,
-                  ref,
-                  on,
-                  () => controller.change(measurementsEnabled: on),
+              SettingAnchor(
+                id: 'reminder.measurements',
+                child: SwitchListTile(
+                  value: settings.measurementsEnabled,
+                  onChanged: (on) => _switch(
+                    context,
+                    ref,
+                    on,
+                    () => controller.change(measurementsEnabled: on),
+                  ),
+                  secondary: const Icon(LucideIcons.ruler),
+                  title: Text(l10n.reminderMeasurements),
+                  subtitle: Text(l10n.reminderMeasurementsBody),
                 ),
-                secondary: const Icon(LucideIcons.ruler),
-                title: Text(l10n.reminderMeasurements),
-                subtitle: Text(l10n.reminderMeasurementsBody),
               ),
               if (settings.measurementsEnabled)
                 _TimeTile(
@@ -132,17 +142,20 @@ class RemindersSection extends ConsumerWidget {
                   ),
                 ),
               const Divider(height: 1),
-              SwitchListTile(
-                value: settings.unloggedEnabled,
-                onChanged: (on) => _switch(
-                  context,
-                  ref,
-                  on,
-                  () => controller.change(unloggedEnabled: on),
+              SettingAnchor(
+                id: 'reminder.unlogged',
+                child: SwitchListTile(
+                  value: settings.unloggedEnabled,
+                  onChanged: (on) => _switch(
+                    context,
+                    ref,
+                    on,
+                    () => controller.change(unloggedEnabled: on),
+                  ),
+                  secondary: const Icon(LucideIcons.calendarX),
+                  title: Text(l10n.reminderUnlogged),
+                  subtitle: Text(l10n.reminderUnloggedBody),
                 ),
-                secondary: const Icon(LucideIcons.calendarX),
-                title: Text(l10n.reminderUnlogged),
-                subtitle: Text(l10n.reminderUnloggedBody),
               ),
               if (settings.unloggedEnabled)
                 _TimeTile(
@@ -155,15 +168,18 @@ class RemindersSection extends ConsumerWidget {
                   ),
                 ),
               const Divider(height: 1),
-              SwitchListTile(
-                value: settings.lockScreenDetails,
-                onChanged: (on) => _save(
-                  context,
-                  () => controller.change(lockScreenDetails: on),
+              SettingAnchor(
+                id: 'reminder.lockScreen',
+                child: SwitchListTile(
+                  value: settings.lockScreenDetails,
+                  onChanged: (on) => _save(
+                    context,
+                    () => controller.change(lockScreenDetails: on),
+                  ),
+                  secondary: const Icon(LucideIcons.eye),
+                  title: Text(l10n.reminderLockScreenDetails),
+                  subtitle: Text(l10n.reminderLockScreenDetailsBody),
                 ),
-                secondary: const Icon(LucideIcons.eye),
-                title: Text(l10n.reminderLockScreenDetails),
-                subtitle: Text(l10n.reminderLockScreenDetailsBody),
               ),
               if (late) ...[
                 const Divider(height: 1),
@@ -183,7 +199,10 @@ class RemindersSection extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: TokenSpace.s24),
-        SectionLabel(l10n.reminderOwnTitle),
+        SettingAnchor(
+          id: 'reminders.own',
+          child: SectionLabel(l10n.reminderOwnTitle),
+        ),
         const SizedBox(height: TokenSpace.s8),
         GlassCard(
           padding: EdgeInsets.zero,
@@ -247,7 +266,10 @@ class RemindersSection extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: TokenSpace.s24),
-        SectionLabel(l10n.reminderQuietTitle),
+        SettingAnchor(
+          id: 'reminders.quiet',
+          child: SectionLabel(l10n.reminderQuietTitle),
+        ),
         const SizedBox(height: TokenSpace.s8),
         GlassCard(
           padding: EdgeInsets.zero,

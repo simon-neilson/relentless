@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart' show Scrollable;
 import 'package:relentless/core/clock.dart';
 import 'package:relentless/features/money/money_data.dart';
 import 'package:relentless/features/money/money_screen.dart';
-import 'package:relentless/features/settings/settings_screen.dart';
+import 'package:relentless/features/settings/structure/category_screen.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -131,8 +131,10 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.settle();
-    await tester.tapText('Settings');
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    // Money is a category of its own, while the server offers it.
+    if (!money) return backend;
+    await tester.tapText('Money');
+    expect(find.byType(SettingsCategoryScreen), findsOneWidget);
     return backend;
   }
 
@@ -147,6 +149,7 @@ void main() {
     tester,
   ) async {
     await openSettings(tester, money: false);
+    expect(find.text('Money'), findsNothing);
     expect(find.text('Track money'), findsNothing);
   });
 

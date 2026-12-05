@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/coaching/ask_screen.dart';
 import 'package:relentless/features/log/log_screen.dart';
-import 'package:relentless/features/settings/settings_screen.dart';
+import 'package:relentless/features/profile/profile_screen.dart';
 
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
@@ -743,7 +743,7 @@ void main() {
       log.onMessage = (_, _) => [FakeLogBackend.navigate('settings')];
       await tester.say('open settings');
 
-      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.byType(ProfileScreen), findsOneWidget);
     });
 
     testWidgets('a screen the app hasn\'t got is ignored', (tester) async {

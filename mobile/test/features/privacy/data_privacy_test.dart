@@ -34,6 +34,8 @@ void main() {
     }
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Privacy & security'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Data & privacy'));
     await tester.pumpAndSettle();
     expect(find.byType(DataPrivacyScreen), findsOneWidget);
