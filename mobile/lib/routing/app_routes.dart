@@ -265,6 +265,9 @@ abstract final class AppRoutes {
   /// The phones and browsers signed in to the account (FR-WEB-04).
   static const signedInDevices = '/settings/devices';
 
+  /// Settings → Sign-in methods (FR-IOS-02).
+  static const signInMethods = '/settings/sign-in-methods';
+
   /// The M2 Health Connect probe (SPEC §4.14).
   static const healthConnectProbe = '/health-connect-probe';
 
@@ -300,6 +303,7 @@ abstract final class AppRoutes {
     calendarFeeds,
     ownAi,
     signedInDevices,
+    signInMethods,
     yourKey,
     bodyPhotos,
     logImports,

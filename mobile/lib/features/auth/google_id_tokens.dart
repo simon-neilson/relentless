@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -6,7 +7,16 @@ import 'package:google_sign_in/google_sign_in.dart';
 /// isn't set up for this build.
 const googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
-/// Gets Google ID tokens from Android's Credential Manager (FR-ACC-01). Tests
+/// The iPhone app's own OAuth client ID (FR-IOS-02), set at build time from
+/// the repo variable `GOOGLE_OAUTH_IOS_CLIENT_ID`. Google on iPhone needs it
+/// beside the web one; ID tokens are still asked for the web client, so the
+/// API's check is unchanged. Empty means Google isn't set up on this iPhone
+/// build. Its reversed form is the URL scheme in Info.plist
+/// (`GOOGLE_REVERSED_CLIENT_ID`, mobile/README.md "The iPhone app").
+const googleIosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
+
+/// Gets Google ID tokens from Android's Credential Manager, or Google's
+/// sign-in sheet on iPhone (FR-ACC-01, FR-IOS-02). Tests
 /// override [googleIdTokensProvider] with a fake.
 abstract interface class GoogleIdTokens {
   /// Whether this build can sign in with Google at all.
@@ -37,22 +47,29 @@ enum GoogleSignInFailure implements Exception {
 }
 
 final googleIdTokensProvider = Provider<GoogleIdTokens>(
-  (_) => PluginGoogleIdTokens(googleServerClientId),
+  (_) => PluginGoogleIdTokens(
+    googleServerClientId,
+    defaultTargetPlatform == TargetPlatform.iOS ? googleIosClientId : null,
+  ),
 );
 
 /// [GoogleIdTokens] through the google_sign_in plugin, which uses Credential
 /// Manager on Android.
 class PluginGoogleIdTokens implements GoogleIdTokens {
-  PluginGoogleIdTokens(this._serverClientId);
+  PluginGoogleIdTokens(this._serverClientId, [this._iosClientId]);
 
   final String _serverClientId;
+
+  /// The iPhone's own client ID; null on Android, which doesn't need one.
+  final String? _iosClientId;
   Future<void>? _initialized;
 
   @override
-  bool get available => _serverClientId.isNotEmpty;
+  bool get available =>
+      _serverClientId.isNotEmpty && (_iosClientId?.isNotEmpty ?? true);
 
   Future<void> _initialize() => _initialized ??= GoogleSignIn.instance
-      .initialize(serverClientId: _serverClientId);
+      .initialize(clientId: _iosClientId, serverClientId: _serverClientId);
 
   @override
   Future<String> idToken() async {

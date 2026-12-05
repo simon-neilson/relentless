@@ -15,6 +15,7 @@ import '../setup/setup_step.dart';
 import '../shell/goals_layout.dart';
 import '../train/effort.dart';
 import '../train/watch_link.dart';
+import 'apple_sign_in.dart';
 import 'browser_sign_in.dart';
 import 'demo_account.dart';
 import 'google_id_tokens.dart';
@@ -76,7 +77,8 @@ class SessionController extends Notifier<SessionStatus> {
     await _begin(response);
   }
 
-  /// Signs in with Microsoft, or with Apple, through the browser (D59). As
+  /// Signs in with Microsoft, or with Apple, through the browser (D59); on an
+  /// iPhone, Apple is through Apple's own sheet instead (FR-IOS-02). As
   /// with Google, [inviteCode] makes an account for an identity with none;
   /// without it that is refused with status 403. Throws
   /// [BrowserSignInFailure] or [ApiProblem].
@@ -86,6 +88,14 @@ class SessionController extends Notifier<SessionStatus> {
     String? inviteCode,
     String? preferredName,
   }) async {
+    if (provider == BrowserProvider.apple &&
+        appleOnThisPhone(await _providers())) {
+      return _signInWithAppleSheet(
+        timezone: timezone,
+        inviteCode: inviteCode,
+        preferredName: preferredName,
+      );
+    }
     final ticket = await ref.read(browserSignInProvider).ticket(provider);
     final response = await _call(
       () => _api.auth.postAuthBrowserSignIn(
@@ -99,6 +109,40 @@ class SessionController extends Notifier<SessionStatus> {
       ),
     );
     await _begin(response);
+  }
+
+  /// Sign in with Apple through Apple's own sheet, on iPhone (FR-IOS-02).
+  /// Apple gives the person's name only the first time; it's offered as the
+  /// preferred name when none was typed (FR-ACC-04), and not kept otherwise.
+  Future<void> _signInWithAppleSheet({
+    required String timezone,
+    String? inviteCode,
+    String? preferredName,
+  }) async {
+    final apple = await ref.read(appleSignInProvider).credential();
+    final name = preferredName ?? apple.givenName?.trim();
+    final response = await _call(
+      () => _api.auth.postAuthApple(
+        body: AppleSignInRequest(
+          identityToken: apple.identityToken,
+          authorizationCode: apple.authorizationCode,
+          nonce: apple.nonce,
+          inviteCode: inviteCode,
+          timezone: timezone,
+          preferredName: name == null || name.isEmpty ? null : name,
+        ),
+      ),
+    );
+    await _begin(response);
+  }
+
+  /// The ways in the server offers, as last fetched.
+  Future<SignInProviders?> _providers() async {
+    try {
+      return await ref.read(signInProvidersProvider.future);
+    } on Object {
+      return null;
+    }
   }
 
   /// Opens a demo profile's shared account, with no password (FR-ACC-12).

@@ -458,6 +458,15 @@ final settingPlaces = <SettingPlace>[
     hidden: (r) => !r.sharingOffered,
   ),
   SettingPlace(
+    'signInMethods',
+    _privacy,
+    LucideIcons.keyRound,
+    (l) => l.signInMethodsTitle,
+    (l) => l.settingsAlsoSignInMethods,
+    description: (l) => l.signInMethodsSubtitle,
+    hidden: _demo,
+  ),
+  SettingPlace(
     'signedInDevices',
     _privacy,
     LucideIcons.monitorSmartphone,
