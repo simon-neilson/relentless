@@ -424,8 +424,8 @@ void main() {
     });
     goals[1]['status'] = 'COVERED';
     goals[2]['status'] = 'PARTIAL';
-    goals[5]['status'] = 'SKIPPED';
-    goals[6]['status'] = 'NOT_RELEVANT';
+    goals[4]['status'] = 'SKIPPED';
+    goals[5]['status'] = 'NOT_RELEVANT';
     await tester.pumpApp(backend: backend);
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));

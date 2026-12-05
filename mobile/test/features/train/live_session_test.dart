@@ -23,10 +23,13 @@ import '../coaching/coach_fixtures.dart';
 
 void main() {
   Future<(FakeBackend, FakeRestAlerts)> openLiveSession(
-    WidgetTester tester,
-  ) async {
+    WidgetTester tester, {
+    bool reports = false,
+  }) async {
     tester.usePhoneScreen();
     final backend = FakeBackend()..serveTraining();
+    // Train loads the block grid as it opens.
+    if (reports) backend.serveReports();
     final alerts = FakeRestAlerts();
     await tester.pumpApp(
       backend: backend,
@@ -403,8 +406,7 @@ void main() {
   testWidgets('any session of the block can be started (FR-TRN-07)', (
     tester,
   ) async {
-    final (backend, _) = await openLiveSession(tester);
-    backend.serveReports();
+    final (backend, _) = await openLiveSession(tester, reports: true);
     await tester.tap(find.byKey(const ValueKey('trainChooseSession')));
     await tester.settle();
     expect(find.text('Which session?'), findsOneWidget);

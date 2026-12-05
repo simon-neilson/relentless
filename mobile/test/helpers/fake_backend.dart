@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import 'fake_stats.dart';
+import 'recorded.dart';
 
 /// Stands in for the API: answers requests from canned handlers, in-process,
 /// and records what was sent. Handlers are keyed like `POST /api/v1/auth/login`.
@@ -23,63 +24,51 @@ class FakeBackend implements HttpClientAdapter {
     this.appleAvailable = false,
     this.appleLinked = false,
   }) {
-    consents = [
-      for (final kind in ['TERMS', 'PRIVACY', 'HEALTH_DATA', 'AI_PROCESSING'])
-        {
-          'kind': kind,
-          'currentVersion': 1,
-          'grantedVersion': consentsComplete ? 1 : null,
-          'grantedAt': consentsComplete ? '2026-11-01T02:00:00Z' : null,
-          'withdrawnAt': null,
-          'current': consentsComplete,
-        },
-    ];
+    // A made-up account as the real API answers it (recorded.dart).
+    final account = Recorded('account');
+    consents =
+        (account.response(
+                  consentsComplete
+                      ? 'POST /api/v1/me/consents'
+                      : 'GET /api/v1/me/consents',
+                )['consents']!
+                as List)
+            .cast<Map<String, Object?>>();
+    final recordedSettings =
+        (account.response('GET /api/v1/settings')['settings']! as List)
+            .cast<Map<String, Object?>>();
+    _recordedSettings = {
+      for (final setting in recordedSettings)
+        setting['key']! as String: setting,
+    };
     _settings = {
+      for (final setting in recordedSettings)
+        setting['key']! as String: setting['value'],
       'appLock.enabled': lockEnabled,
       'appLock.timeoutMinutes': lockTimeoutMinutes,
-      // The defaults in the backend's settings/defaults.yml.
-      'reminders.morning.enabled': true,
-      'reminders.morning.minuteOfDay': 420,
-      'reminders.evening.enabled': true,
-      'reminders.evening.minuteOfDay': 1230,
-      'reminders.measurements.enabled': true,
-      'reminders.measurements.minuteOfDay': 435,
-      'reminders.unlogged.enabled': true,
-      'reminders.unlogged.minuteOfDay': 720,
-      'gaps.promptWindowDays': 14,
-      'reminders.lockScreenDetails': false,
       ...settings,
     };
-    profile = {
-      'id': '0b0f4e9c-1c5e-4c62-9d0e-3f1f8f0f6a11',
-      'email': 'someone@example.test',
-      'preferredName': 'Sam',
-      'timezone': 'Australia/Sydney',
-      'units': 'METRIC',
-      'weekStart': 'MONDAY',
-      'dob': profileComplete ? '1990-06-15' : null,
-      'sex': profileComplete ? 'FEMALE' : null,
-      'heightCm': profileComplete ? 170.5 : null,
-      'createdAt': '2026-11-01T00:00:00Z',
-    };
-    sections = [
-      for (final (index, (type, title, covers)) in _defaultSections.indexed)
-        {
-          'id': '5e0c7a10-0000-4000-8000-${'$index'.padLeft(12, '0')}',
-          'type': type,
-          'title': title,
-          'covers': covers,
-          'bodyMd': '',
-          'status': 'DRAFT',
-          'validFrom': null,
-          'validTo': null,
-          'taskScope': ['briefing', 'weekly_review', 'ask'],
-          'version': 1,
-          'updatedAt': '2026-11-29T01:00:00Z',
-          'sensitive': type == 'health_medical',
-          'custom': false,
-        },
-    ];
+    profile = account.response('PATCH /api/v1/me');
+    if (!profileComplete) {
+      profile.addAll({'dob': null, 'sex': null, 'heightCm': null});
+    }
+    _layout = account.response(
+      'GET /api/v1/today/layout',
+      nth: logsFood ? 1 : 0,
+    );
+    final context = Recorded('context');
+    sections =
+        (context.response('GET /api/v1/context/sections')['sections']! as List)
+            .cast<Map<String, Object?>>();
+    for (final coverage
+        in (context.response('GET /api/v1/context/coverage')['sections']!
+                as List)
+            .cast<Map<String, Object?>>()) {
+      final id = coverage['sectionId']! as String;
+      checklists[id] = (coverage['items']! as List)
+          .cast<Map<String, Object?>>();
+      _reviewIntervalDays[id] = coverage['reviewIntervalDays'] as int?;
+    }
     sections.forEach(_serveSection);
     _serveReminders();
     handlers.addAll({
@@ -108,7 +97,7 @@ class FakeBackend implements HttpClientAdapter {
           'validTo': null,
           'taskScope': <String>[],
           'version': 1,
-          'updatedAt': '2026-11-29T02:00:00Z',
+          'updatedAt': _now,
           'sensitive': false,
           'custom': true,
         };
@@ -203,34 +192,9 @@ class FakeBackend implements HttpClientAdapter {
       // Today's layout as the server resolves it: every card in its default
       // place, the food cards following whether the user logs food
       // (FR-TRD-12).
-      'GET /api/v1/today/layout': (_) => json(200, {
-        'cards': [
-          for (final key in [
-            'recap',
-            'budget',
-            'coach',
-            'energy',
-            'macros',
-            'metrics',
-            'session',
-            'timeline',
-          ])
-            {
-              'key': key,
-              'shown':
-                  !{'budget', 'energy', 'macros'}.contains(key) || logsFood,
-              if ({'budget', 'energy', 'macros'}.contains(key)) 'auto': true,
-            },
-        ],
-        'metrics': [
-          'measurement.weight',
-          'measurement.waist',
-          'activity.steps',
-          'sleep.duration',
-          'heart.resting',
-        ],
-        'foodInUse': logsFood,
-      }),
+      // Today's layout as the server resolves it for a new account, with the
+      // food cards shown once food is logged (FR-TRD-12).
+      'GET /api/v1/today/layout': (_) => json(200, _layout),
       'GET /api/v1/goals': (request) => json(200, {
         'date': request.options.queryParameters['date'],
         'goals': goals,
@@ -406,47 +370,8 @@ class FakeBackend implements HttpClientAdapter {
   /// The engine's figures: made-up data in the design canvas's layout (FakeStats).
   final stats = FakeStats();
 
-  /// The default section types (SPEC FR-CTX-02): type, title, what it covers.
-  static const _defaultSections = [
-    ('profile', 'Profile', 'Age, build, background, lifestyle, work pattern'),
-    (
-      'goals_phases',
-      'Goals & phases',
-      'Targets, dates, priorities, why they matter, phase definitions',
-    ),
-    (
-      'health_medical',
-      'Health & medical',
-      'Conditions, medications and timing, clearances, injuries, warning signs',
-    ),
-    (
-      'training',
-      'Training',
-      'Program philosophy and structure, progression and deload rules',
-    ),
-    (
-      'nutrition',
-      'Nutrition',
-      'Targets, preferred foods, foods to limit, rules of thumb',
-    ),
-    (
-      'lifestyle_social',
-      'Lifestyle & social',
-      'Alcohol approach, social eating, sleep, stress',
-    ),
-    ('events', 'Events', 'Travel, illness, holidays, with dates'),
-    (
-      'coach_persona',
-      'Coach persona',
-      'Voice, tone, directness, what to avoid',
-    ),
-    (
-      'logging_style',
-      'Logging style',
-      'How much to ask, what to assume, estimation rules',
-    ),
-    ('reports', 'Reports', 'What each briefing and review contains'),
-  ];
+  /// What the server's clock reads in the recordings (recorded.dart).
+  static const _now = '2026-11-29T01:00:00Z';
 
   static const goodPassword = 'correct-horse-battery';
   static const goodInviteCode = 'GOOD-CODE';
@@ -626,6 +551,12 @@ class FakeBackend implements HttpClientAdapter {
       '${day.day.toString().padLeft(2, '0')}';
   late Map<String, Object?> _settings;
 
+  /// Each setting as the API answers it for a new account, by key.
+  late Map<String, Map<String, Object?>> _recordedSettings;
+
+  /// Today's layout (`GET /api/v1/today/layout`).
+  late Map<String, Object?> _layout;
+
   /// The menu of session categories (FR-TRN-46): the starter category, as
   /// for someone who has had sessions in it lately.
   Map<String, Object?> menu = {
@@ -798,70 +729,6 @@ class FakeBackend implements HttpClientAdapter {
     };
   }
 
-  /// Starter checklists by section type (SPEC Appendix A): key, label,
-  /// importance. Goals & phases has its whole list; the others their first
-  /// items, which is plenty for tests.
-  static const _checklists = {
-    'profile': [
-      ('age_sex_height', 'Age, sex, height', 'CORE'),
-      ('current_weight', "Current weight, and how it's measured", 'CORE'),
-      ('training_history', 'Training history', 'USEFUL'),
-    ],
-    'goals_phases': [
-      ('primary_goal', 'Primary goal, and why it matters', 'CORE'),
-      (
-        'measurable_targets',
-        'Measurable targets (body and performance)',
-        'CORE',
-      ),
-      ('target_dates', 'Target dates', 'CORE'),
-      ('success_definition', 'What success looks like', 'CORE'),
-      ('phases', 'Phases, and what each prioritises', 'USEFUL'),
-      ('secondary_goals', 'Secondary goals', 'USEFUL'),
-      (
-        'non_negotiables',
-        "Non-negotiables: things you won't give up",
-        'USEFUL',
-      ),
-    ],
-    'health_medical': [
-      ('conditions', 'Diagnosed conditions', 'CORE'),
-      ('medications', 'Medications (name, dose, timing)', 'CORE'),
-    ],
-    'training': [
-      ('program_structure', 'Program structure', 'CORE'),
-      ('equipment', 'Equipment and gym access', 'USEFUL'),
-    ],
-    'nutrition': [
-      ('energy_approach', 'Energy approach', 'CORE'),
-      ('protein_target', 'Protein target', 'CORE'),
-    ],
-    'lifestyle_social': [
-      ('alcohol', 'Approach to alcohol', 'CORE'),
-      ('sleep_targets', 'Sleep targets', 'USEFUL'),
-    ],
-    'events': [
-      (
-        'events_dates',
-        'Upcoming or recent travel, illness or holidays, with dates',
-        'CORE',
-      ),
-      ('event_treatment', 'How each one should be treated', 'CORE'),
-    ],
-    'coach_persona': [
-      ('voice_tone', 'Voice and tone', 'CORE'),
-      ('directness', 'Directness', 'CORE'),
-    ],
-    'logging_style': [
-      ('clarifying_questions', 'How many clarifying questions', 'CORE'),
-      ('default_assumptions', 'Default assumptions', 'CORE'),
-    ],
-    'reports': [
-      ('daily_briefing', 'Daily briefing: contents and order', 'CORE'),
-      ('format_length', 'Format and length', 'USEFUL'),
-    ],
-  };
-
   /// Each section's checklist items by section id, as the coverage endpoint
   /// returns them: the defaults of its type, then any the user added. Tests
   /// can set a `status` or `note` directly.
@@ -870,25 +737,17 @@ class FakeBackend implements HttpClientAdapter {
   /// Ids of the sections that are due for review (FR-CTX-07).
   final staleSections = <String>{};
 
+  /// How many checklist items the user has added, for their keys: random on
+  /// the server, numbered in recordings.
+  int _ownItems = 0;
+
+  /// The review interval of each section's checklist, as recorded.
+  final _reviewIntervalDays = <String, int?>{};
+
+  /// A section's checklist: its type's defaults as recorded, then any the
+  /// user added. A section a test adds starts with none.
   List<Map<String, Object?>> _checklistOf(Map<String, Object?> section) =>
-      checklists.putIfAbsent(
-        section['id']! as String,
-        () => [
-          for (final (key, label, importance)
-              in _checklists[section['type']] ??
-                  const <(String, String, String)>[])
-            {
-              'key': key,
-              'label': label,
-              'hint': 'What to find out about ${label.toLowerCase()}.',
-              'importance': importance,
-              'reviewIntervalDays': null,
-              'status': 'NOT_COVERED',
-              'note': '',
-              'custom': false,
-            },
-        ],
-      );
+      checklists.putIfAbsent(section['id']! as String, () => []);
 
   /// A section's coverage, worked out as the backend does: core items weigh
   /// 2, useful 1, a partial item earns half, not relevant ones are left out.
@@ -909,7 +768,9 @@ class FakeBackend implements HttpClientAdapter {
       'coreCovered': core.where((item) => item['status'] == 'COVERED').length,
       'coreTotal': core.length,
       'stale': staleSections.contains(section['id']),
-      'reviewIntervalDays': 90,
+      'reviewIntervalDays': _reviewIntervalDays.containsKey(section['id'])
+          ? _reviewIntervalDays[section['id']]
+          : 90,
       'sectionUpdatedAt': section['updatedAt'],
       'items': items,
     };
@@ -986,7 +847,7 @@ class FakeBackend implements HttpClientAdapter {
         (request) {
           final body = request.body! as Map<String, Object?>;
           final item = <String, Object?>{
-            'key': 'own_${_checklistOf(section).length}',
+            'key': 'own_${'${++_ownItems}'.padLeft(12, '0')}',
             'label': (body['label']! as String).trim(),
             'hint': ((body['hint'] as String?) ?? '').trim(),
             'importance': body['importance'],
@@ -1045,7 +906,7 @@ class FakeBackend implements HttpClientAdapter {
         'validTo': validity['to'],
       },
       'version': (section['version']! as int) + 1,
-      'updatedAt': '2026-11-29T03:00:00Z',
+      'updatedAt': _now,
     });
     _versionsOf(section).add(_snapshot(section));
     return json(200, section);
@@ -1077,7 +938,7 @@ class FakeBackend implements HttpClientAdapter {
       'title': earlier['title'],
       'bodyMd': earlier['bodyMd'],
       'version': (section['version']! as int) + 1,
-      'updatedAt': '2026-11-29T04:00:00Z',
+      'updatedAt': _now,
     });
     _versionsOf(section).add(_snapshot(section));
     return json(200, section);
@@ -1120,7 +981,12 @@ class FakeBackend implements HttpClientAdapter {
     'version': 1,
     'settings': [
       for (final key in {..._settings.keys, ...settingMeta.keys})
-        {...?settingMeta[key], 'key': key, 'value': _settings[key]},
+        {
+          ...?_recordedSettings[key],
+          ...?settingMeta[key],
+          'key': key,
+          'value': _settings[key],
+        },
     ],
   };
 
