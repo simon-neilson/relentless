@@ -26,7 +26,7 @@ import { Sparkline } from '../../ui/Sparkline';
 import { StatusChip, type Tone } from '../../ui/StatusChip';
 import { CoachMarkdown } from '../coach/CoachMarkdown';
 import { digest } from '../coach/markdown';
-import { energyBudget, levelInWords, type EnergyBudget } from './budget';
+import { energyBudget, isUnplannedSurplus, levelInWords, type EnergyBudget } from './budget';
 import { dayKeys } from './data';
 import { MetricFlag } from '../metrics/MetricFlag';
 import { isShown, looksWrong, noSourceLine, type MetricStateView } from '../metrics/states';
@@ -58,9 +58,26 @@ export const GOAL_STATUS: Record<string, string> = {
  */
 export function goalStatusWord(goal: GoalProgress): string {
   if (goal.source?.hold === 'WAITING_FOR_DATA') return 'Waiting for data';
-  const word = GOAL_STATUS[goal.status ?? ''] ?? MISSING;
+  const toGo = goalToGo(goal);
+  const word = toGo ? `${toGo} to go` : (GOAL_STATUS[goal.status ?? ''] ?? MISSING);
   // Judged on the day's deficit while weigh-ins are too few (FR-GOAL-04, D75).
   return goal.onDeficit ? `${word} on today’s deficit` : word;
+}
+
+/** Counts said without their unit in "1 to go"; any other measure keeps it: "41 g to go". */
+const COUNTS = new Set(['sessions', 'times', 'days', 'workouts']);
+
+/**
+ * How much a goal still needs while its day, week or month is open ("1", "41 g"), or null when it
+ * isn't To go or nothing is left. As the phone's goalToGo.
+ */
+export function goalToGo(goal: Pick<GoalProgress, 'status' | 'target' | 'value' | 'unit'>): string | null {
+  if (goal.status !== 'TO_GO' || goal.target == null) return null;
+  const left = goal.target - (goal.value ?? 0);
+  const unit = goal.unit ?? '';
+  const amount = goalAmount(left, unit);
+  if (left <= 0 || amount === '0') return null;
+  return !unit || COUNTS.has(unit) ? amount : `${amount} ${unit}`;
 }
 
 /** Why a goal is held by its metric's source, in a line: waiting for data or paused by itself. */
@@ -509,6 +526,7 @@ export function EnergyCard({ day, share, holding }: EnergyProps) {
           value={whole(balance == null ? null : Math.abs(balance))}
           caption={caption}
           label={label}
+          surplus={isUnplannedSurplus(day, balance, holding)}
         />
         <dl className={styles.statLines}>
           <StatLine label="Eaten" value={whole(intake)} />

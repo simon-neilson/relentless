@@ -184,11 +184,15 @@ String goalStatusLabel(
   GoalProgressStatus? status, {
   GoalProgressSource? source,
   bool onDeficit = false,
+  String? toGo,
 }) => source?.hold == GoalProgressSourceHold.waitingForData
     ? l10n.goalStatusWaiting
     : onDeficit
-    ? l10n.goalStatusOnDeficit(goalStatusLabel(l10n, status))
+    ? l10n.goalStatusOnDeficit(goalStatusLabel(l10n, status, toGo: toGo))
     : switch (status) {
+        GoalProgressStatus.toGo when toGo != null => l10n.goalStatusAmountToGo(
+          toGo,
+        ),
         GoalProgressStatus.done => l10n.goalStatusDone,
         GoalProgressStatus.onTrack => l10n.goalStatusOnTrack,
         GoalProgressStatus.behind => l10n.goalStatusBehind,
@@ -198,6 +202,32 @@ String goalStatusLabel(
         GoalProgressStatus.paused => l10n.goalStatusPaused,
         GoalProgressStatus.noData || null => l10n.goalStatusNoData,
       };
+
+/// A goal's status in words, as [goalStatusLabel], with how much is left
+/// while its day or week is open: "1 to go", "41 g to go".
+String goalProgressLabel(AppLocalizations l10n, GoalProgress goal) =>
+    goalStatusLabel(
+      l10n,
+      goal.status,
+      source: goal.source,
+      onDeficit: goal.onDeficit ?? false,
+      toGo: goalToGo(goal),
+    );
+
+/// How much a goal still needs while its period is open, in words: a count
+/// of sessions, times, days or workouts on its own ("1"), any other measure
+/// with its unit ("41 g"). Null when the goal isn't [GoalProgressStatus.toGo]
+/// or nothing is left.
+String? goalToGo(GoalProgress goal) {
+  final target = goal.target?.toDouble();
+  if (goal.status != GoalProgressStatus.toGo || target == null) return null;
+  final left = target - (goal.value?.toDouble() ?? 0);
+  final unit = goal.unit ?? '';
+  final amount = goalAmount(left, unit);
+  if (left <= 0 || amount == '0') return null;
+  const counts = {'sessions', 'times', 'days', 'workouts'};
+  return unit.isEmpty || counts.contains(unit) ? amount : '$amount $unit';
+}
 
 /// A goal's figure: whole numbers for counts and grams, one decimal place
 /// for kg, cm and the rest.
@@ -451,12 +481,7 @@ class _GoalRowState extends ConsumerState<GoalRow> {
   }
 
   String _statusLabel(AppLocalizations l10n, GoalProgress goal) =>
-      goalStatusLabel(
-        l10n,
-        goal.status,
-        source: goal.source,
-        onDeficit: goal.onDeficit ?? false,
-      );
+      goalProgressLabel(l10n, goal);
 
   /// The row's name, figure, bar and status, which a tap opens.
   Widget _summary(AppLocalizations l10n, GoalProgress goal, String figure) {

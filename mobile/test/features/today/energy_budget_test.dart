@@ -7,6 +7,7 @@ import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/today/budget_card.dart';
 import 'package:relentless/features/today/energy_budget.dart';
 import 'package:relentless/features/today/holding_steady.dart';
+import 'package:relentless/features/today/today_energy_card.dart';
 import 'package:relentless/l10n/app_localizations.dart';
 import 'package:relentless/theme/tokens.g.dart';
 
@@ -168,6 +169,19 @@ void main() {
         isTrue,
       );
       expect(holdsWeight([weightGoal(comparator: 'AT_MOST')]), isFalse);
+    });
+
+    test('the ring is red only for a surplus nobody aimed for', () {
+      final cut = day(budget: deficitBudget);
+      expect(isUnplannedSurplus(cut, 400, holding: false), isTrue);
+      expect(isUnplannedSurplus(cut, -400, holding: false), isFalse);
+      expect(isUnplannedSurplus(cut, 400, holding: true), isFalse);
+      expect(
+        isUnplannedSurplus(day(targets: const []), 400, holding: false),
+        isTrue,
+      );
+      final gain = day(budget: sent(targetDeficit: -300, eaten: 3000));
+      expect(isUnplannedSurplus(gain, 400, holding: false), isFalse);
     });
 
     test('says how far over or under level, never a deficit', () {

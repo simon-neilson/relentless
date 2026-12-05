@@ -5768,6 +5768,15 @@
   "@goalStatusToGo": {
     "description": "Goal status: the day or week is still open, not reached yet."
   },
+  "goalStatusAmountToGo": "{amount} to go",
+  "@goalStatusAmountToGo": {
+    "description": "Goal status while the day or week is still open: how much is left, such as \"1 to go\" or \"41 g to go\".",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "goalStatusTooEarly": "Too early",
   "@goalStatusTooEarly": {
     "description": "Goal status: not enough time or data yet to judge."
