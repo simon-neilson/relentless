@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, data } from '../../api/client';
-import type { SyncStatus, TodayLayout, TypeStatus } from '../../api/types';
+import type { TodayLayout } from '../../api/types';
 import { goalsIn, tilesIn, useBodyUnit } from '../settings/bodyUnits';
 
 /** The phone's default card order and tiles (TodayLayouts.DEFAULT_ORDER, defaultTodayMetrics). */
@@ -107,55 +107,4 @@ export function useTiles(date: string, metrics: string[]) {
     select: (tiles) => tilesIn(tiles, body),
     enabled: metrics.length > 0,
   });
-}
-
-/**
- * The phone sync type a tile's figure comes from (SPEC §4.14): sleep and heart rate are only ever
- * synced from the phone's health app, so an empty tile can say why from where syncing stands.
- */
-export function syncTypeOf(metric: string | undefined): string | null {
-  if (!metric) return null;
-  if (metric.startsWith('sleep.')) return 'sleep';
-  if (metric === 'heart.resting') return 'restingHeartRate';
-  if (metric.startsWith('heart.')) return 'heartRate';
-  return null;
-}
-
-/** Where phone syncing stands, for the tiles that come only from it. */
-export function useSyncStatus(enabled: boolean) {
-  return useQuery({
-    queryKey: ['sync', 'status'],
-    queryFn: async () => data(await api.GET('/api/v1/sync/status')),
-    staleTime: 5 * 60_000,
-    enabled,
-  });
-}
-
-/**
- * Why a tile synced from the phone has no figure, in a few words, or null when syncing is fine and
- * there's just none for the day yet.
- */
-export function emptyTileReason(type: string | null, status: SyncStatus | undefined): string | null {
-  if (!type || !status) return null;
-  const app = status.hub === 'APPLE_HEALTH' ? 'Apple Health' : 'Health Connect';
-  if (!status.lastSyncedAt) return 'Your phone hasn’t synced yet';
-  const found: TypeStatus | undefined = status.types?.find((t) => t.key === type);
-  if (!found) return null;
-  switch (found.health) {
-    case 'OFF':
-      return 'Off in the phone app’s sync settings';
-    case 'WAITING':
-    case 'NO_DATA':
-      return `None in ${app} on your phone yet`;
-    case 'ERROR':
-      return `Your phone couldn’t read it from ${app}`;
-    case 'STALE':
-      return found.lastArrivedAt ? `Last from your phone ${shortDay(found.lastArrivedAt)}` : null;
-    default:
-      return null;
-  }
-}
-
-function shortDay(instant: string): string {
-  return new Date(instant).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
 }
