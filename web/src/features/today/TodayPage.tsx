@@ -141,6 +141,8 @@ export default function TodayPage() {
                     loading={tiles.isPending}
                     states={states.data?.byMetric}
                     hub={states.data?.hub}
+                    date={date}
+                    isToday={isToday}
                   />
                 ) : null;
               default:

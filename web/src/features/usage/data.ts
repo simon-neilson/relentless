@@ -17,10 +17,6 @@ export function monthKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
-export function lastMonthKey(now: Date = new Date()): string {
-  return monthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-}
-
 /** AI use for a period: a yyyy-MM month, {@link ALL_TIME}, or null for this month (FR-AI-05). */
 export function useUsage(period: string | null) {
   return useQuery({

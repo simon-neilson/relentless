@@ -11,7 +11,7 @@ async function fetchTrend(metric: string, window: string): Promise<TrendResponse
 }
 
 /** Each metric's daily values and trend over a window. */
-export function useTrends(metrics: string[], window: string | null) {
+export function useTrends(metrics: string[], window: string | null, staleTime?: number) {
   const body = useBodyUnit();
   return useQueries({
     queries: metrics.map((metric) => ({
@@ -20,6 +20,7 @@ export function useTrends(metrics: string[], window: string | null) {
       // Weights in the body-weight unit (FR-MEAS-02).
       select: (trend: TrendResponse) => trendIn(trend, body),
       enabled: window != null,
+      ...(staleTime != null && { staleTime }),
       placeholderData: (previous: TrendResponse | undefined) => previous,
     })),
   });

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { GoalProgress, TodayLine } from '../../api/types';
 import { resetEntrances } from '../../lib/motion';
@@ -12,7 +13,9 @@ import { goalsLineParts, goalsLineText } from './goalsLine';
 function wrap(children: ReactNode) {
   return (
     <QueryClientProvider client={new QueryClient()}>
-      <PanelProvider>{children}</PanelProvider>
+      <MemoryRouter>
+        <PanelProvider>{children}</PanelProvider>
+      </MemoryRouter>
     </QueryClientProvider>
   );
 }
@@ -67,6 +70,9 @@ describe('goal hero', () => {
 
   it('counts goals on track over the rows', () => {
     render(wrap(<GoalsCard goals={goals} date="2026-12-03" line={line} />));
+    for (const g of goals.filter((x) => x.name)) {
+      expect(screen.getByRole('link', { name: g.name })).toHaveAttribute('href', `/goals/${g.id}`);
+    }
     expect(screen.getByRole('img', { name: '2 of 4 goals on track' })).toBeInTheDocument();
     expect(screen.getByText('goals on track today')).toBeInTheDocument();
     expect(screen.getByTestId('goals-line')).toHaveTextContent(goalsLineText(line)!);

@@ -18,6 +18,8 @@ import { session } from '../auth/session';
 import { forgetGoogleChoice } from '../auth/google';
 import { Wordmark } from '../ui/Wordmark';
 import { AREAS } from './areas';
+import { useMenuChoice } from './menuChoices';
+import { useMoneySettings } from '../features/money/data';
 import { usePanel } from './panel';
 import { useAccess } from '../features/admin/data';
 import { useManager } from '../features/sharing/data';
@@ -79,8 +81,12 @@ export function Shell() {
   const demo = useIsDemo();
   // A manager here only for the people they look after has People and Settings (FR-SHR-01).
   const managerOnly = manager.data?.managerOnly === true;
+  const importsShown = useMenuChoice('imports');
+  const moneyOn = useMoneySettings().data?.enabled === true;
+  const wanted = (a: (typeof AREAS)[number]) =>
+    a.optional == null || (a.optional === 'imports' ? importsShown : moneyOn);
   const personal = AREAS.filter(
-    (a) => a.personal && !(demo && a.notInDemo) && (!managerOnly || a.path === '/you/settings'),
+    (a) => a.personal && wanted(a) && !(demo && a.notInDemo) && (!managerOnly || a.path === '/you/settings'),
   );
   // Your session categories go after Log (FR-TRN-46), or after Goals in the Goals layout. The sidebar
   // has room for them all; the rail and the compact menu follow the phone's rule, with More for the rest.

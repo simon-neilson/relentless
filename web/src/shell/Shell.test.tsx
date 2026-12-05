@@ -1,10 +1,11 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { splitMenu, usesBlocks, type SessionCategoryView } from '../features/train/sessionMenu';
 import { signedInApi, testClient, type FakeApi } from '../test/fakeApi';
+import { setMenuChoice } from './menuChoices';
 import { PanelProvider, usePanel } from './panel';
 import { Shell } from './Shell';
 
@@ -152,6 +153,21 @@ describe('pages in the sidebar, details beside them (FR-WEB-07, D77)', () => {
     expect(within(nav).getByRole('link', { name: 'Coach' })).toHaveAttribute('href', '/coach');
     expect(within(nav).getByRole('link', { name: 'About you' })).toHaveAttribute('href', '/you/coach');
     expect(within(nav).queryByRole('link', { name: 'Your coach' })).toBeNull();
+  });
+
+  it('lists Imports once it’s chosen in Settings, and Money once it’s on (FR-MON-01)', async () => {
+    let nav = await renderShell([], '/', { 'GET /api/v1/money/settings': () => ({ enabled: false }) });
+    await within(nav).findByRole('link', { name: 'Log' });
+    expect(within(nav).queryByRole('link', { name: 'Imports' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Money' })).toBeNull();
+    server?.restore();
+    cleanup();
+
+    setMenuChoice('imports', true);
+    nav = await renderShell([], '/', { 'GET /api/v1/money/settings': () => ({ enabled: true }) });
+    expect(await within(nav).findByRole('link', { name: 'Money' })).toHaveAttribute('href', '/you/money');
+    expect(within(nav).getByRole('link', { name: 'Imports' })).toHaveAttribute('href', '/you/imports');
+    setMenuChoice('imports', false);
   });
 
   it('has no panel until something is picked, and closes it with Esc', async () => {

@@ -260,6 +260,39 @@ describe('Your metrics and where they come from (FR-MET-03, FR-MET-04, FR-MET-06
     expect(screen.queryByRole('button', { name: /Steps .* Why\?/ })).not.toBeInTheDocument();
   });
 
+  it('says the figures are the day’s, and shows each tile’s line and which way it’s going', async () => {
+    const series = Array.from({ length: 30 }, (_, i) => ({
+      date: `2026-11-${String(i + 1).padStart(2, '0')}`,
+      value: 6000 + i * 100,
+    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = new URL((input as Request).url);
+        const body =
+          url.pathname === '/api/v1/trends'
+            ? { metric: url.searchParams.get('metric'), series, latest: 8900, slopePerWeek: 700 }
+            : {};
+        return Promise.resolve(
+          new Response(JSON.stringify(body), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }),
+    );
+    render(
+      wrap(
+        <MetricsCard tiles={tiles.slice(0, 1)} loading={false} states={states} date="2026-11-30" isToday />,
+      ),
+    );
+    expect(screen.getByRole('heading', { name: 'Your metrics today' })).toBeInTheDocument();
+    expect(screen.getByText(/line and direction over the last 30 days/)).toBeInTheDocument();
+    expect(screen.getByText('7-day avg 8,105')).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'Steps, last 30 days' })).toBeInTheDocument();
+    expect(screen.getByText('rising')).toBeInTheDocument();
+  });
+
   it('says so when none of the chosen metrics are coming in', () => {
     render(wrap(<MetricsCard tiles={tiles.slice(2, 4)} loading={false} states={states} />));
     expect(screen.getByText(/None of these metrics are coming in/)).toBeInTheDocument();
@@ -287,8 +320,10 @@ describe('Your metrics and where they come from (FR-MET-03, FR-MET-04, FR-MET-06
     expect(within(popover).getByText(/If nothing comes by 12 Dec/)).toBeInTheDocument();
 
     await userEvent.click(within(popover).getByRole('button', { name: 'Ignore until it’s back' }));
-    await waitFor(() => expect(fetch).toHaveBeenCalled());
-    const request = fetch.mock.calls[0]![0] as Request;
+    // Other reads (the body-weight unit) may go first: find the ignore.
+    const ignore = () => fetch.mock.calls.map((c) => c[0] as Request).find((r) => r.method === 'POST');
+    await waitFor(() => expect(ignore()).toBeDefined());
+    const request = ignore()!;
     expect(request.method).toBe('POST');
     expect(new URL(request.url).pathname).toBe('/api/v1/metrics/ignored');
     expect(await request.json()).toEqual({ metric: 'sleep.duration' });

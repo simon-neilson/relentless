@@ -1,16 +1,28 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowRight, Check, CircleAlert, CircleCheck, Flame, Sparkles, TriangleAlert } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  CircleAlert,
+  CircleCheck,
+  Flame,
+  MoveRight,
+  Sparkles,
+  TrendingDown,
+  TrendingUp,
+  TriangleAlert,
+} from 'lucide-react';
 import { api } from '../../api/client';
 import type { DayResponse, DayTile, GoalProgress, TodayBriefing, TodayLine } from '../../api/types';
-import { formatClock } from '../../lib/dates';
+import { addDays, formatClock, isoDate } from '../../lib/dates';
 import { figureOf } from '../../lib/figures';
 import { MISSING, oneDp, whole } from '../../lib/format';
 import { firstTime, useAnimatedFigure } from '../../lib/motion';
 import { Bar } from '../../ui/Bar';
 import { GlassCard } from '../../ui/GlassCard';
 import { GoalRing } from '../../ui/GoalRing';
+import { Sparkline } from '../../ui/Sparkline';
 import { StatusChip, type Tone } from '../../ui/StatusChip';
 import { CoachMarkdown } from '../coach/CoachMarkdown';
 import { digest } from '../coach/markdown';
@@ -19,6 +31,7 @@ import { dayKeys } from './data';
 import { MetricFlag } from '../metrics/MetricFlag';
 import { isShown, looksWrong, noSourceLine, type MetricStateView } from '../metrics/states';
 import { KG_PER_LB } from '../train/units';
+import { useTrends, type TrendResponse } from '../trends/data';
 import { goalsLineParts } from './goalsLine';
 import { milestoneReachedText, milestoneText } from './milestones';
 import { MilestoneTrack } from './MilestoneTrack';
@@ -229,12 +242,30 @@ function GoalRow({ goal, date }: { goal: GoalProgress; date: string }) {
   const streakUnit = goal.cadence === 'WEEKLY' ? 'week' : 'day';
   const milestone = milestoneText(goal);
   const reached = milestoneReachedText(goal, date);
+  const navigate = useNavigate();
+  const page = goal.id ? `/goals/${goal.id}` : null;
   return (
-    <li className={styles.goal}>
+    // The whole row opens the goal's page (FR-GOAL-15); its name is the link for the keyboard, and
+    // a habit's tick button keeps its own click.
+    <li
+      className={`${styles.goal} ${page ? styles.goalOpens : ''}`}
+      onClick={(event) => {
+        if (!page || (event.target as HTMLElement).closest('button, a')) return;
+        void navigate(page);
+      }}
+    >
       <div className={styles.goalTop}>
         <div className={styles.goalText}>
           {reached && <p className={styles.milestoneReached}>{reached}</p>}
-          <p className={styles.goalName}>{goal.name}</p>
+          <p className={styles.goalName}>
+            {page ? (
+              <Link to={page} className={styles.goalLink}>
+                {goal.name}
+              </Link>
+            ) : (
+              goal.name
+            )}
+          </p>
           {goal.summary && goal.summary !== goal.name && <p className="muted">{goal.summary}</p>}
           {milestone && <p className={styles.milestone}>{milestone}</p>}
         </div>
@@ -674,16 +705,52 @@ export const tileFigure = figureOf;
 function tileNote(tile: DayTile): string | null {
   const metric = tile.metric ?? '';
   const measurement = metric.startsWith('measurement.');
-  if (measurement && tile.trend != null) return `trend ${oneDp(tile.trend)}`;
+  if (measurement && tile.trend != null) return `smoothed trend ${oneDp(tile.trend)}`;
   if ((metric === 'workouts.count' || metric === 'runs.count') && tile.average7 != null) {
-    return `${oneDp(tile.average7 * 7)} a week`;
+    return `${oneDp(tile.average7 * 7)} a week, last 7 days`;
   }
   if (metric === 'activity.activeMinutes' && tile.average7 != null)
-    return `${whole(tile.average7 * 7)} a week`;
+    return `${whole(tile.average7 * 7)} a week, last 7 days`;
   if (!measurement && tile.average7 != null)
     return `7-day avg ${tileFigure(metric, tile.average7, tile.unit).value}`;
   return null;
 }
+
+/** How many days a tile's line looks back. */
+export const TILE_LINE_DAYS = 30;
+
+type Direction = 'up' | 'down' | 'flat';
+
+/**
+ * Which way a metric's line has gone over the tile's days: its least-squares slope, called flat when
+ * the whole period moves it less than 1% of its level.
+ */
+export function lineDirection(trend: TrendResponse | undefined): Direction | null {
+  const slope = trend?.slopePerWeek ?? trend?.change ?? null;
+  const level = trend?.latest ?? null;
+  if (slope == null) return null;
+  const overPeriod = trend?.slopePerWeek != null ? (slope * TILE_LINE_DAYS) / 7 : slope;
+  const scale = level == null || level === 0 ? 1 : Math.abs(level);
+  if (Math.abs(overPeriod) < scale * 0.01) return 'flat';
+  return overPeriod > 0 ? 'up' : 'down';
+}
+
+const DIRECTION_WORDS: Record<Direction, string> = { up: 'rising', down: 'falling', flat: 'steady' };
+
+function DirectionMark({ direction }: { direction: Direction }) {
+  const Icon = direction === 'up' ? TrendingUp : direction === 'down' ? TrendingDown : MoveRight;
+  return (
+    <span
+      className={styles.tileDirection}
+      title={`${DIRECTION_WORDS[direction]} over ${TILE_LINE_DAYS} days`}
+    >
+      <Icon aria-hidden />
+      {DIRECTION_WORDS[direction]}
+    </span>
+  );
+}
+
+const readDay = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
 
 /**
  * Your metrics (FR-TRD-09): the day's figure for each chosen metric. A tile with no source, or one
@@ -695,16 +762,31 @@ export function MetricsCard({
   loading,
   states,
   hub = 'Health Connect',
+  date,
+  isToday = true,
 }: {
   tiles: DayTile[];
   loading: boolean;
   states?: Record<string, MetricStateView>;
   hub?: string;
+  /** The day shown. Without it the tiles carry no line. */
+  date?: string;
+  isToday?: boolean;
 }) {
   const shown = tiles.filter((tile) => isShown(states?.[tile.metric ?? '']));
+  const lines = useTileLines(
+    shown.map((tile) => tile.metric ?? ''),
+    date,
+  );
+  const dayWord = isToday || !date ? 'Today' : readDay.format(new Date(`${date}T00:00:00`));
   return (
     <GlassCard className={`${styles.card} ${styles.wide}`} aria-labelledby="metrics-title">
-      <h2 id="metrics-title">Your metrics</h2>
+      <header className={styles.cardHead}>
+        <h2 id="metrics-title">Your metrics {isToday ? 'today' : `on ${dayWord}`}</h2>
+        <span className="muted caption">
+          {dayWord}’s figure · line and direction over the last {TILE_LINE_DAYS} days
+        </span>
+      </header>
       {loading && tiles.length === 0 ? (
         <p className="muted">Loading…</p>
       ) : shown.length === 0 && tiles.length > 0 ? (
@@ -714,14 +796,20 @@ export function MetricsCard({
       ) : (
         <ul className={styles.tiles}>
           {shown.map((tile) => {
-            const figure = tileFigure(tile.metric ?? '', tile.value, tile.unit);
+            const metric = tile.metric ?? '';
+            const figure = tileFigure(metric, tile.value, tile.unit);
             const note = tileNote(tile);
-            const view = states?.[tile.metric ?? ''];
+            const view = states?.[metric];
             // The plausible range is in kg where the tile shows lb.
             const raw = tile.value == null ? null : tile.unit === 'lb' ? tile.value * KG_PER_LB : tile.value;
             const wrong = looksWrong(view, raw);
+            const line = lines[metric];
+            const direction = lineDirection(line);
+            const measurement = metric.startsWith('measurement.');
+            // A reading from before the day says when it was taken.
+            const earlier = measurement && tile.readOn && date && tile.readOn < date ? tile.readOn : null;
             return (
-              <li key={tile.metric} className={styles.tile}>
+              <li key={metric} className={styles.tile}>
                 <p className={`label ${styles.tileLabel}`}>
                   <span>{tile.label}</span>
                   {view && (view.state === 'LATE' || wrong) && (
@@ -736,7 +824,19 @@ export function MetricsCard({
                   {figure.value}
                   {figure.unit && <span className={styles.tileUnit}> {figure.unit}</span>}
                 </p>
-                {note && <p className="muted caption">{note}</p>}
+                {earlier && (
+                  <p className="muted caption">latest, {readDay.format(new Date(`${earlier}T00:00:00`))}</p>
+                )}
+                {line && (
+                  <Sparkline
+                    values={(line.series ?? []).map((p) => (measurement ? (p.trend ?? p.value) : p.value))}
+                    label={`${tile.label}, last ${TILE_LINE_DAYS} days`}
+                  />
+                )}
+                <p className={`muted caption ${styles.tileNote}`}>
+                  {note && <span>{note}</span>}
+                  {direction && <DirectionMark direction={direction} />}
+                </p>
               </li>
             );
           })}
@@ -744,6 +844,22 @@ export function MetricsCard({
       )}
     </GlassCard>
   );
+}
+
+/** Each tile's last days, read once every few minutes (the same reads as Trends). */
+function useTileLines(
+  metrics: string[],
+  date: string | undefined,
+): Record<string, TrendResponse | undefined> {
+  const window = date
+    ? `range:${isoDate(addDays(new Date(`${date}T00:00:00`), -(TILE_LINE_DAYS - 1)))}..${date}`
+    : null;
+  const lines = useTrends(metrics, window, 10 * 60_000);
+  const byMetric: Record<string, TrendResponse | undefined> = {};
+  metrics.forEach((metric, i) => {
+    byMetric[metric] = lines[i]?.data;
+  });
+  return byMetric;
 }
 
 // ---- Things that stay on the phone ----------------------------------------------------------

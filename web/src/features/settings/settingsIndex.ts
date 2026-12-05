@@ -95,6 +95,13 @@ export const WEB_PLACES: Place[] = [
   { anchor: 'details.dob', category: 'details', name: 'Date of birth', also: ['birthday', 'age'] },
   { anchor: 'details.sex', category: 'details', name: 'Sex', also: ['gender', 'female', 'male'] },
   {
+    anchor: 'menu',
+    category: 'training',
+    name: 'In the menu',
+    also: ['sidebar', 'imports', 'money', 'show', 'hide', 'navigation'],
+    description: 'Add Imports or Money to the menu',
+  },
+  {
     anchor: 'ownAi',
     category: 'coach',
     name: 'Your own AI',
