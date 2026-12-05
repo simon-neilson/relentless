@@ -22,8 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Reads one person's shared data for a manager (SPEC FR-SHR-05 to FR-SHR-07). Each read binds the
- * transaction to the person, checks in that same transaction that the share is live and belongs to
- * the manager, and only then reads, through the session types of the shared categories alone.
+ * transaction to the person and the share, checks in that same transaction that the share is live
+ * and belongs to the manager, and only then reads, through the session types of the shared
+ * categories alone. The database holds it to the share too (D74): bound so, row-level security
+ * shows only what the share allows and lets nothing be written but the look.
  */
 @Component
 class PersonReader {
@@ -97,11 +99,12 @@ class PersonReader {
             throw ShareService.problem(
                     HttpStatus.CONFLICT, "Their account is Private, so what they share can't be shown here yet.");
         }
-        rowLevelSecurity.bindUser(seen.personId());
+        rowLevelSecurity.bindShare(seen.personId(), shareId);
         SharingStore.ShareRow share = store.share(shareId)
                 .filter(s -> s.managerId().equals(managerId) && s.live())
                 .orElseThrow(PersonReader::notFound);
         Scope scope = scope(share, name(ref));
+        rowLevelSecurity.shareCoversUntyped(scope.typeIds().contains(null));
         store.recordView(share.id(), page);
         return scope;
     }
@@ -109,7 +112,7 @@ class PersonReader {
     /** One row of People, bound to the person while it reads (FR-SHR-06). Records no look. */
     @Transactional(propagation = Propagation.MANDATORY)
     PeopleApi.PersonSummary summary(UUID managerId, SharingStore.PersonRef ref, @Nullable String label) {
-        rowLevelSecurity.bindUser(ref.personId());
+        rowLevelSecurity.bindShare(ref.personId(), ref.shareId());
         SharingStore.ShareRow share = store.share(ref.shareId())
                 .filter(s -> s.managerId().equals(managerId))
                 .orElseThrow(PersonReader::notFound);
@@ -132,6 +135,7 @@ class PersonReader {
                     false);
         }
         Scope scope = scope(share, name);
+        rowLevelSecurity.shareCoversUntyped(scope.typeIds().contains(null));
         SharedTraining.Week week = training.thisWeek(share.personId());
         var thisWeek = training.sessions(share.personId(), scope.typeIds(), week.start(), week.today());
         var last = training.lastSession(share.personId(), scope.typeIds());

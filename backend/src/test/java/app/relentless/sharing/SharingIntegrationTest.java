@@ -297,11 +297,8 @@ class SharingIntegrationTest extends IntegrationTest {
         assertThat(exercise.get("records").isNull()).isFalse();
 
         var plan = api.get(base + "/plan", manager.accessToken());
-        if (plan.getResponse().getStatus() == HttpStatus.OK.value()) {
-            assertThat(api.body(plan).get("sessions").size()).isGreaterThan(0);
-        } else {
-            assertThat(plan).hasStatus(HttpStatus.NOT_FOUND);
-        }
+        assertThat(plan).hasStatusOk();
+        assertThat(api.body(plan).get("sessions").size()).isGreaterThan(0);
         // Body measurements aren't shared, so there's no Body.
         assertThat(api.get(base + "/body", manager.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
 
