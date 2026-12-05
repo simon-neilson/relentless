@@ -27,7 +27,6 @@ goals.GoalsService 14
 health.ConnectionHealthService 11
 history.ChangesetService 10
 imports.ImportService 12
-logging.EntryService 16
 metrics.MetricStateService 11
 money.BankFeedService 11
 money.MoneyImportService 13
