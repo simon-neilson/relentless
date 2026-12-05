@@ -19,7 +19,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Coach & AI'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Your coach'));
+    await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
     return fake;
   }

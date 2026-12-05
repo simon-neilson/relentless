@@ -1,16 +1,17 @@
 import { expect, signIn, test } from './support';
 
-// Asking the coach streams an answer into the side panel (FR-WEB-06). Claude is simulated here, so
-// the answer is canned and costs nothing (TEST-STRATEGY §4.2).
+// Asking the coach streams an answer into Coach's Ask your coach, a page in the sidebar (FR-WEB-07,
+// D77). Claude is simulated here, so the answer is canned and costs nothing (TEST-STRATEGY §4.2).
 
 test('a question to the coach gets a streamed answer', async ({ page, account }) => {
   await signIn(page, account);
-  const panel = page.getByRole('complementary');
-  // The panel opens on the Log (FR-WEB-07), so the journey picks the Coach tab first.
-  await panel.getByRole('radio', { name: 'Coach' }).click();
-  await panel.getByPlaceholder('Ask your coach…').fill('How am I going this week?');
-  await panel.getByPlaceholder('Ask your coach…').press('Enter');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Coach' }).click();
+  await page.getByRole('link', { name: 'Ask your coach' }).click();
+  const input = page.getByPlaceholder('Ask about your progress, food or training…');
+  await input.fill('How am I going this week?');
+  await input.press('Enter');
 
-  await expect(panel.getByText('How am I going this week?')).toBeVisible();
-  await expect(panel.getByText(/simulated reply/i).first()).toBeVisible({ timeout: 20_000 });
+  const talk = page.getByRole('region', { name: 'Questions and answers' });
+  await expect(talk.getByText('How am I going this week?')).toBeVisible();
+  await expect(talk.getByText(/simulated reply/i).first()).toBeVisible({ timeout: 20_000 });
 });

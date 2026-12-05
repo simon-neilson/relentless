@@ -1,14 +1,16 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, Outlet, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PanelProvider } from '../../shell/panel';
+import { CoachConversationProvider } from '../coach/conversation';
+import { LogChatProvider } from './sharedChat';
 import { signedInApi, testClient, type FakeApi, type Handler } from '../../test/fakeApi';
 import type { AgentEvent } from './data';
-import LogPanel from './LogPanel';
+import LogPage from './LogPage';
 
-// The Log panel against a fake API: the day's chat, a streamed turn, questions, a message with no
+// The Log page against a fake API: the day's chat, a streamed turn, questions, a message with no
 // reply, favourites and photos. Made-up meals.
 
 /** A streamed turn, as the backend sends it. */
@@ -33,31 +35,43 @@ beforeEach(() => {
 });
 afterEach(() => server.restore());
 
-async function open(routes: Record<string, Handler>, path = '/?day=2025-03-03') {
+async function open(routes: Record<string, Handler>, path = '/log?day=2025-03-03') {
   server = await signedInApi({
     'POST /api/v1/conversations': () => view(),
     'GET /api/v1/library/chips': () => ({ meals: [], foods: [], activities: [] }),
+    'GET /api/v1/days/:date': (call) => ({ date: call.params.date, entries: [] }),
     ...routes,
   });
   const router = createMemoryRouter(
     [
-      { path: '/', element: <LogPanel /> },
-      { path: '/trends', element: <p>Trends</p> },
-      { path: '/you/imports/drafts/:id', element: <p>Draft</p> },
+      {
+        element: (
+          <PanelProvider>
+            <CoachConversationProvider>
+              <LogChatProvider>
+                <Outlet />
+              </LogChatProvider>
+            </CoachConversationProvider>
+          </PanelProvider>
+        ),
+        children: [
+          { path: '/log', element: <LogPage /> },
+          { path: '/trends', element: <p>Trends</p> },
+          { path: '/you/imports/drafts/:id', element: <p>Draft</p> },
+        ],
+      },
     ],
     { initialEntries: [path] },
   );
   render(
     <QueryClientProvider client={testClient()}>
-      <PanelProvider>
-        <RouterProvider router={router} />
-      </PanelProvider>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
   return router;
 }
 
-describe('the Log panel', () => {
+describe('the Log page', () => {
   it('shows the day’s chat and undoes what the coach saved', async () => {
     await open({
       'POST /api/v1/conversations': () =>

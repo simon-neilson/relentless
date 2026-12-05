@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type CSSProperties } from 'react';
-
+import { useNavigate } from 'react-router';
 import { ArrowRight, Check, CircleAlert, CircleCheck, Flame, Sparkles, TriangleAlert } from 'lucide-react';
 import { api } from '../../api/client';
 import type { DayResponse, DayTile, GoalProgress, TodayBriefing, TodayLine } from '../../api/types';
@@ -8,7 +8,6 @@ import { formatClock } from '../../lib/dates';
 import { figureOf } from '../../lib/figures';
 import { MISSING, oneDp, whole } from '../../lib/format';
 import { firstTime, useAnimatedFigure } from '../../lib/motion';
-import { usePanel } from '../../shell/panel';
 import { Bar } from '../../ui/Bar';
 import { GlassCard } from '../../ui/GlassCard';
 import { GoalRing } from '../../ui/GoalRing';
@@ -599,10 +598,10 @@ export function MacrosCard({ day }: { day: DayResponse }) {
 
 /**
  * A line from your coach (SPEC §7.4): the briefing's lead line and the parts it covers. Reading it
- * never starts a briefing, so Today costs nothing; the coach panel writes it.
+ * never starts a briefing, so Today costs nothing; opening Coach writes it.
  */
 export function CoachCard({ briefing, failed }: { briefing: TodayBriefing | undefined; failed: boolean }) {
-  const panel = usePanel();
+  const navigate = useNavigate();
   const output = briefing?.briefing;
   const ready = output?.status === 'READY';
   const alert = ready && (output?.alerts?.length ?? 0) > 0;
@@ -613,14 +612,14 @@ export function CoachCard({ briefing, failed }: { briefing: TodayBriefing | unde
     note = failed ? 'Couldn’t check for today’s briefing just now.' : 'Checking for today’s briefing…';
   else if (alert) {
     note = 'Your coach has spotted something worth a look today.';
-    action = 'Read it in the coach panel';
+    action = 'Read it in Coach';
   } else if (ready) {
     if (!headline) note = 'Your coach has written today’s briefing.';
     action = 'Read today’s briefing';
   } else if (briefing.availability !== 'AVAILABLE') {
     note = 'Your coach is paused for now.';
     action = 'See why';
-  } else note = 'Not written yet. Your coach writes it when you open the coach panel.';
+  } else note = 'Not written yet. Your coach writes it when you open Coach.';
 
   return (
     <GlassCard className={styles.card} aria-labelledby="coach-card-title">
@@ -653,7 +652,7 @@ export function CoachCard({ briefing, failed }: { briefing: TodayBriefing | unde
       <button
         type="button"
         className={`${styles.cardLink} ${alert ? styles.alertLink : ''}`}
-        onClick={() => panel.show('coach')}
+        onClick={() => void navigate('/coach')}
       >
         {action} <ArrowRight aria-hidden />
       </button>

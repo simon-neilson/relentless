@@ -6,7 +6,7 @@ interface Props {
   title: string;
   /** Beside the title: a day switcher, a breadcrumb. */
   context?: ReactNode;
-  /** On the right of the top bar, before the coach's input and the panel toggle. */
+  /** On the right of the top bar, before Find or add. */
   actions?: ReactNode;
   children: ReactNode;
 }

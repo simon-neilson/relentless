@@ -6,6 +6,7 @@ import { addDays, isoDate, parseIsoDate, today } from '../../lib/dates';
 import { figureOf, figureText } from '../../lib/figures';
 import { MISSING } from '../../lib/format';
 import { usePanel } from '../../shell/panel';
+import { useAskCoach } from '../coach/conversation';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { Page } from '../../ui/Page';
@@ -40,6 +41,7 @@ export default function GoalPage() {
   const day = isoDate(today());
   const page = useGoalPage(id, day);
   const panel = usePanel();
+  const askCoach = useAskCoach();
   const goal = page.data?.goal;
   const moving = page.data?.moving ?? [];
 
@@ -60,7 +62,7 @@ export default function GoalPage() {
   const side = (
     <>
       <MovingWith figures={moving} />
-      <CoachLine goal={goal} onAsk={() => panel.askCoach(`How is my goal “${goal.name}” going?`)} />
+      <CoachLine goal={goal} onAsk={() => askCoach(`How is my goal “${goal.name}” going?`)} />
     </>
   );
   return (

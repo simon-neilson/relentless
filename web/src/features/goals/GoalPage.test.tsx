@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, Outlet, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PanelProvider } from '../../shell/panel';
+import { CoachConversationProvider } from '../coach/conversation';
 import { signedInApi, testClient, type FakeApi } from '../../test/fakeApi';
 import GoalPage from './GoalPage';
 
@@ -33,9 +34,19 @@ async function renderPage(moving: object[], status = 'ON_TRACK') {
     'GET /api/v1/trends': () => ({ label: 'Weight trend', unit: 'kg', series: [] }),
     'POST /api/v1/goals/goal-a/lifecycle': () => ({ date: '2026-06-15', goals: [] }),
   });
-  const router = createMemoryRouter([{ path: '/goals/:id', element: <GoalPage /> }], {
-    initialEntries: ['/goals/goal-a'],
-  });
+  const router = createMemoryRouter(
+    [
+      {
+        element: (
+          <CoachConversationProvider>
+            <Outlet />
+          </CoachConversationProvider>
+        ),
+        children: [{ path: '/goals/:id', element: <GoalPage /> }],
+      },
+    ],
+    { initialEntries: ['/goals/goal-a'] },
+  );
   render(
     <QueryClientProvider client={testClient()}>
       <PanelProvider>

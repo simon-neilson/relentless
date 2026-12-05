@@ -70,7 +70,7 @@
   "trendsPlaceholder": "Your body and energy chart, with the working behind every figure.",
   "coachPlaceholder": "Your morning briefing, weekly reviews, and anything you want to ask.",
   "profileTitle": "Profile",
-  "profileYourCoach": "Your coach",
+  "profileYourCoach": "About you",
   "profileDataPrivacy": "Data & privacy",
   "somethingOffRow": "Something's off?",
   "somethingOffRowSubtitle": "Tell us what went wrong",
@@ -563,7 +563,7 @@
   "reminderOwnPickHabits": "A habit, ready to tick",
   "reminderOwnPickGoals": "A goal on Today",
   "reminderOwnPickSessions": "A session to start",
-  "reminderOwnPickNone": "Nothing to link yet. Habits and goals come from Your coach, and sessions from your training block.",
+  "reminderOwnPickNone": "Nothing to link yet. Habits and goals come from About you, and sessions from your training block.",
   "reminderOwnSkips": "Not sent on a day it's already done.",
   "reminderOwnSave": "Save",
   "reminderOwnDelete": "Remove reminder",
@@ -2416,7 +2416,7 @@
   "interviewEnough": "That's enough",
   "interviewBack": "Back",
   "interviewPause": "Pause",
-  "interviewPaused": "Paused. Pick it up any time from Your coach.",
+  "interviewPaused": "Paused. Pick it up any time from About you.",
   "interviewDraftNow": "Finish and save now",
   "interviewDiscard": "Throw this interview away",
   "interviewFollowUp": "Follow-up",
@@ -4069,7 +4069,7 @@
   "setupCoachIntro": "Your coach works from what you tell it. Start with your goals: about two minutes, one question at a time, and you can skip anything.",
   "setupCoachGoals": "Your goals",
   "setupCoachGoalsBody": "What you want to change, and by when. Today then shows how each one is going.",
-  "setupCoachAfter": "How you like to be coached and your health can wait until you're ready. Today and Your coach offer them later.",
+  "setupCoachAfter": "How you like to be coached and your health can wait until you're ready. Today and About you offer them later.",
   "setupCoachStart": "Set my goals",
   "setupCoachLater": "I'll do it later",
   "syncTitle": "Health Connect",
@@ -5277,7 +5277,7 @@
   },
   "budgetSetTarget": "Set a target",
   "@budgetSetTarget": {
-    "description": "Budget card with no target: opens Your coach."
+    "description": "Budget card with no target: opens About you."
   },
   "budgetSemanticsLeft": "Calories left: {amount} kcal of a {budget} kcal budget. {status}.",
   "@budgetSemanticsLeft": {
@@ -5680,7 +5680,7 @@
   },
   "goalsSetUp": "Set your goals",
   "@goalsSetUp": {
-    "description": "Button on the empty goals card: opens the Goals section of Your coach."
+    "description": "Button on the empty goals card: opens the Goals section of About you."
   },
   "goalStatusDone": "Done",
   "@goalStatusDone": {
@@ -6234,11 +6234,11 @@
   },
   "goalEdit": "Edit goal",
   "@goalEdit": {
-    "description": "Opens the goal where it was set, in Your coach."
+    "description": "Opens the goal where it was set, in About you."
   },
   "goalsEdit": "Edit your goals",
   "@goalsEdit": {
-    "description": "Tooltip on Your goals' edit button: opens the goals in Your coach."
+    "description": "Tooltip on Your goals' edit button: opens the goals in About you."
   },
   "logAskCoachNotice": "That sounds like a question for your coach. Log records what you eat, drink and do, and your coach answers questions.",
   "logAskCoach": "Ask your coach",
@@ -8442,7 +8442,7 @@
   "@moneyBudgetNeeds": {
     "description": "The budget sheet: something is missing."
   },
-  "moneyBudgetNoGoals": "Your goals section isn't ready yet. Open Your coach once, then try again.",
+  "moneyBudgetNoGoals": "Your goals section isn't ready yet. Open About you once, then try again.",
   "@moneyBudgetNoGoals": {
     "description": "The budget sheet: no goals section to put the budget in."
   },
@@ -9244,7 +9244,7 @@
   "settingsAlsoSex": "gender, male, female",
   "settingsAlsoHeight": "tall, centimetres, feet, inches, cm",
   "settingsAlsoWeekStart": "first day of the week, monday, sunday, calendar",
-  "settingsAlsoYourCoach": "context, about me, coverage, what the coach knows, background",
+  "settingsAlsoYourCoach": "your coach, context, about me, coverage, what the coach knows, background",
   "settingsAlsoOwnAi": "api key, model, provider, bring your own, openai, anthropic",
   "settingsAlsoOwnReminders": "my reminders, custom reminders, alarms, nudges",
   "settingsAlsoQuietHours": "do not disturb, sleep, silence, mute, night",
