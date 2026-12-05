@@ -511,6 +511,57 @@ class SyncIntegrationTest extends IntegrationTest {
         assertThat(entries(user)).isEmpty();
     }
 
+    @Test
+    void theDaysSyncsShareOneChangesetWithOneRevisionPerEntity() {
+        TestUser user = consentedUser();
+        Instant at = now.minus(Duration.ofHours(2));
+        sync(user, batch("measurements", List.of(weight("w-1", "v1", at, 101.4))));
+        sync(user, batch("measurements", List.of(weight("w-1", "v2", at, 101.2))));
+        sync(user, batch("measurements", List.of(weight("w-1", "v3", at, 101.0))));
+
+        List<JsonNode> syncs = syncChangesets(user);
+        assertThat(syncs).hasSize(1);
+        assertThat(count("entity_revision", user)).isEqualTo(1);
+        assertThat(entries(user)).hasSize(1);
+
+        // Undo still takes the whole day's sync back.
+        assertThat(api.post(
+                        "/api/v1/changesets/" + syncs.get(0).get("id").stringValue() + "/undo",
+                        user.accessToken(),
+                        Map.of()))
+                .hasStatusOk();
+        assertThat(entries(user)).isEmpty();
+    }
+
+    @Test
+    void aChangeOfTheirOwnBetweenSyncsStartsANewSyncChangeset() {
+        TestUser user = consentedUser();
+        Instant at = now.minus(Duration.ofHours(2));
+        sync(user, batch("measurements", List.of(weight("w-1", "v1", at, 101.4))));
+        logByHand(
+                user,
+                Map.of(
+                        "kind",
+                        "ACTIVITY",
+                        "occurredOn",
+                        LocalDate.now(SYDNEY).toString(),
+                        "description",
+                        "Walk to the shops",
+                        "activity",
+                        Map.of("type", "walk", "steps", 3_000, "activeKcal", 250)));
+        sync(user, batch("measurements", List.of(weight("w-1", "v2", at, 101.2))));
+
+        assertThat(syncChangesets(user)).hasSize(2);
+    }
+
+    private List<JsonNode> syncChangesets(TestUser user) {
+        return api.body(api.get("/api/v1/history", user.accessToken()))
+                .get("changesets")
+                .valueStream()
+                .filter(c -> c.get("origin").stringValue().equals("SYNC"))
+                .toList();
+    }
+
     // --- Heart rate ---
 
     @Test
@@ -549,7 +600,7 @@ class SyncIntegrationTest extends IntegrationTest {
                                                 72)),
                         "measurements", List.of(measurement("restingHeartRate", "r-1", "v1", earlyToday(), 54))));
 
-        assertThat(count("hr_sample", user)).isEqualTo(1);
+        assertThat(count("hr_sample_day", user)).isEqualTo(1);
         Map<String, Object> day = ownerJdbc().queryForMap("select * from app.hr_daily where user_id = ?", user.id());
         assertThat(((byte[]) day.get("avg_bpm"))[0]).isEqualTo((byte) 1);
         new TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
@@ -563,7 +614,7 @@ class SyncIntegrationTest extends IntegrationTest {
         // Keeping none sweeps out what was kept.
         api.patch("/api/v1/settings", user.accessToken(), Map.of("sync.hrRawRetentionDays", 0));
         sync(user, batch("heartRateSamples", List.of(Map.of("at", now.toString(), "bpm", 80))));
-        assertThat(count("hr_sample", user)).isZero();
+        assertThat(count("hr_sample_day", user)).isZero();
     }
 
     @Test
@@ -799,7 +850,7 @@ class SyncIntegrationTest extends IntegrationTest {
         // Only the reading typed by hand is left.
         assertThat(entries(user)).extracting(e -> e.get("id").stringValue()).containsExactly(typed);
         assertThat(count("sleep_session", user)).isZero();
-        assertThat(count("hr_sample", user)).isZero();
+        assertThat(count("hr_sample_day", user)).isZero();
         assertThat(count("external_ref", user)).isZero();
         assertThat(ownerJdbc()
                         .queryForList("select action from app.audit_event where user_id = ?", String.class, user.id()))

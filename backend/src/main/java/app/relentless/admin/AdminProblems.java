@@ -81,9 +81,18 @@ class AdminProblems {
 
     @Transactional
     public AdminProblemsResponse problems(UUID adminId, @Nullable LocalDate from, @Nullable LocalDate to) {
+        return problems(adminId, from, to, "problems");
+    }
+
+    /**
+     * As {@link #problems(UUID, LocalDate, LocalDate)}, audited as {@code view}: the investigator's
+     * reads are told apart from the owner's own (FR-ADM-19).
+     */
+    @Transactional
+    AdminProblemsResponse problems(UUID adminId, @Nullable LocalDate from, @Nullable LocalDate to, String view) {
         Period period = period(adminId, from, to, AdminAiUsage.DEFAULT_DAYS);
         entityManager.createNativeQuery("select admin_purge_problems()").getSingleResult();
-        audit.record(adminId, AuditActor.ADMIN, AuditAction.ADMIN_VIEWED, "admin_view", "problems");
+        audit.record(adminId, AuditActor.ADMIN, AuditAction.ADMIN_VIEWED, "admin_view", view);
 
         List<Seen> seen = new ArrayList<>();
         for (Object[] r :
@@ -103,7 +112,8 @@ class AdminProblems {
                             (String) r[9],
                             ((Number) r[10]).intValue(),
                             toInstant(r[11]),
-                            toInstant(r[12]))));
+                            toInstant(r[12]),
+                            (Boolean) r[13])));
         }
 
         List<AdminNote> notes = new ArrayList<>();
@@ -126,7 +136,8 @@ class AdminProblems {
                     (String) r[7],
                     words(owner, (byte[]) r[8]),
                     before,
-                    (String) r[9]));
+                    (String) r[9],
+                    (Boolean) r[10]));
         }
 
         List<AdminProblem> problems = seen.stream()
@@ -143,6 +154,12 @@ class AdminProblems {
      */
     @Transactional
     public Optional<byte[]> screenshot(UUID adminId, String ref) {
+        return screenshot(adminId, ref, "problems-screenshot");
+    }
+
+    /** As {@link #screenshot(UUID, String)}, audited as {@code view} (FR-ADM-19). */
+    @Transactional
+    Optional<byte[]> screenshot(UUID adminId, String ref, String view) {
         rowLevelSecurity.bindUser(adminId);
         @SuppressWarnings("unchecked")
         List<Object[]> rows = entityManager
@@ -153,7 +170,7 @@ class AdminProblems {
             return Optional.empty();
         }
         Object[] row = rows.getFirst();
-        audit.record(adminId, AuditActor.ADMIN, AuditAction.ADMIN_VIEWED, "admin_view", "problems-screenshot");
+        audit.record(adminId, AuditActor.ADMIN, AuditAction.ADMIN_VIEWED, "admin_view", view);
         try {
             return Optional.of(reports.openScreenshot((UUID) row[0], (byte[]) row[1]));
         } catch (RuntimeException e) {

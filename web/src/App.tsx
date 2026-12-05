@@ -2,12 +2,16 @@ import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthGate } from './auth/AuthGate';
+import { onSessionEnd } from './auth/session';
 import { ApiError } from './api/client';
 import { Shell } from './shell/Shell';
 import { NotFound } from './shell/NotFound';
 import { ScreenError } from './shell/ScreenError';
 import { PanelProvider } from './shell/panel';
+import { LogChatProvider } from './features/log/sharedChat';
+import { CoachConversationProvider } from './features/coach/conversation';
 import { ShareLink } from './features/sharing/ShareLink';
+import { useManager } from './features/sharing/data';
 
 const TodayPage = lazy(() => import('./features/today/TodayPage'));
 const TrendsPage = lazy(() => import('./features/trends/TrendsPage'));
@@ -16,6 +20,7 @@ const BlockBuilderPage = lazy(() => import('./features/train/BlockBuilderPage'))
 const ContextPage = lazy(() => import('./features/context/ContextPage'));
 const HistoryPage = lazy(() => import('./features/history/HistoryPage'));
 const CoachPage = lazy(() => import('./features/coach/CoachPage'));
+const LogPage = lazy(() => import('./features/log/LogPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 const UsagePage = lazy(() => import('./features/usage/UsagePage'));
 const EstimatesPage = lazy(() => import('./features/trends/EstimatesPage'));
@@ -33,6 +38,13 @@ const MoneyPage = lazy(() => import('./features/money/MoneyPage'));
 const PeoplePage = lazy(() => import('./features/sharing/PeoplePage'));
 const PersonPage = lazy(() => import('./features/sharing/PersonPage'));
 
+/** Today, or People for a manager here only for the people they look after (FR-SHR-01). */
+function Home() {
+  const manager = useManager();
+  if (manager.isPending) return null;
+  return manager.data?.managerOnly ? <Navigate to="/people" replace /> : <TodayPage />;
+}
+
 // Memory only: nothing is persisted to the browser (FR-WEB-11).
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -44,15 +56,23 @@ const queryClient = new QueryClient({
   },
 });
 
+// Nothing one account loaded is kept once its session ends, before anyone else can sign in.
+onSessionEnd(() => queryClient.clear());
+
 // A data router, so an editor can ask before unsaved changes are left behind (useLeaveGuard).
 const router = createBrowserRouter([
   {
     element: (
       <AuthGate>
         <PanelProvider>
-          <Suspense fallback={null}>
-            <Outlet />
-          </Suspense>
+          {/* Log and Ask your coach outlive their pages, so a reply carries on (D77). */}
+          <CoachConversationProvider>
+            <LogChatProvider>
+              <Suspense fallback={null}>
+                <Outlet />
+              </Suspense>
+            </LogChatProvider>
+          </CoachConversationProvider>
         </PanelProvider>
       </AuthGate>
     ),
@@ -64,7 +84,8 @@ const router = createBrowserRouter([
             // A screen that fails shows why inside the shell.
             errorElement: <ScreenError />,
             children: [
-              { index: true, element: <TodayPage /> },
+              { index: true, element: <Home /> },
+              { path: 'log', element: <LogPage /> },
               { path: 'train', element: <TrainPage /> },
               { path: 'train/blocks/new', element: <BlockBuilderPage /> },
               { path: 'train/blocks/:id/edit', element: <BlockBuilderPage /> },

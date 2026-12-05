@@ -9,6 +9,8 @@
 # 2. Headless Chrome renders the SVGs to PNG:
 #      android/app/src/main/res/mipmap-*/ic_launcher.png   legacy launcher icon, 48 dp
 #      ../docs/design/icon/play_store_512.png              Play Store listing icon
+#      ios/Runner/Assets.xcassets/AppIcon.appiconset/      iPhone icon, 1024 px, no alpha
+#      ios/Runner/Assets.xcassets/LaunchImage.imageset/    iPhone launch screen's ring and mark
 #      ../docs/design/icon/preview.png                     the check sheet, from preview.html
 #
 # Needs Chrome or Chromium. Set CHROME to its path if it isn't found. The PNGs are checked in,
@@ -78,5 +80,16 @@ render icon_legacy 144 "$res/mipmap-xxhdpi/ic_launcher.png"
 render icon_legacy 192 "$res/mipmap-xxxhdpi/ic_launcher.png"
 
 render icon 512 "$icons/play_store_512.png"
+
+# iPhone (FR-IOS-08). One 1024 px icon, which Xcode scales for every size. iOS masks it
+# itself, and the App Store refuses an alpha channel, so it's flattened onto bg.base.
+ios=ios/Runner/Assets.xcassets
+render icon 1024 "$work/ios_icon.png"
+dart run tool/flatten_png.dart "$work/ios_icon.png" "$ios/AppIcon.appiconset/Icon-1024.png"
+# The launch screen's ring and mark: the system splash's, at 1x, 2x and 3x of its 288 pt,
+# centred on bg.base, so the Flutter splash takes over without anything moving.
+render icon_splash 288 "$ios/LaunchImage.imageset/LaunchImage.png"
+render icon_splash 576 "$ios/LaunchImage.imageset/LaunchImage@2x.png"
+render icon_splash 864 "$ios/LaunchImage.imageset/LaunchImage@3x.png"
 
 screenshot "file://$icons/preview.html" 1000 760 "$icons/preview.png"

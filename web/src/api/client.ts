@@ -9,6 +9,19 @@ import { CLIENT_ID } from '../lib/client-id';
 import { REPORTS_PATH, reportProblem } from '../problems/reporter';
 
 /**
+ * Reads answered 404 when the person has none or the part is off, which the pages read as "none":
+ * the manager profile (only managers have one), the person's Sharing (404 while sharing is off) and
+ * Money's settings (404 while Money isn't offered).
+ */
+export const NOT_OFFERED = ['/api/v1/me/manager', '/api/v1/me/shares', '/api/v1/money/settings'];
+
+function notOffered(request: Request, status: number): boolean {
+  if (status !== 404 || request.method !== 'GET') return false;
+  const path = new URL(request.url, window.location.href).pathname;
+  return NOT_OFFERED.includes(path);
+}
+
+/**
  * Adds the client header, the access token and, for a Private account, this page's copy of the key
  * (FR-KEY-04). Renews the token once if the server refuses it: a second refusal means the session
  * is over, and the page shows sign-in. A 423 means the account is Private and this page can't
@@ -25,8 +38,15 @@ export async function authFetch(request: Request): Promise<Response> {
     throw error;
   }
   if (response.status === 423) pageKey.locked();
-  // Every failed request is a problem the owner should see, except a session that ended (FR-ADM-15).
-  if (!response.ok && response.status !== 401 && response.status !== 423 && !own) {
+  // Every failed request is a problem the owner should see, except a session that ended, or a
+  // 404 that means "you have none" (FR-ADM-15).
+  if (
+    !response.ok &&
+    response.status !== 401 &&
+    response.status !== 423 &&
+    !notOffered(request, response.status) &&
+    !own
+  ) {
     reportProblem('request', { method: request.method, route: request.url, status: response.status });
   }
   return response;

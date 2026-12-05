@@ -3,6 +3,9 @@ import { UserRound } from 'lucide-react';
 import { session, TooManyDemoSignInsError, type DemoProfile } from './session';
 import styles from './SignInPage.module.css';
 
+/** How long opening a demo takes before the chooser says why it's waiting. */
+export const SLOW_AFTER_MS = 3000;
+
 /**
  * Try a demo (FR-ACC-12): the made-up people anyone can open, one shared account each, with no
  * password. Shown open when the page is the demo link, `/demo`.
@@ -18,6 +21,7 @@ export function DemoChooser({
   const [profiles, setProfiles] = useState<DemoProfile[]>();
   const [error, setError] = useState<string>();
   const [opening, setOpening] = useState<string>();
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -35,6 +39,8 @@ export function DemoChooser({
   async function openProfile(profile: DemoProfile) {
     setOpening(profile.id);
     setError(undefined);
+    // A demo nobody has opened since an update is built on the spot, which can take a minute or two.
+    const timer = window.setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     try {
       await session.signInToDemo(profile.id, sharedComputer);
     } catch (e) {
@@ -44,6 +50,8 @@ export function DemoChooser({
           : "That demo didn't open. Check your connection and try again.",
       );
     } finally {
+      window.clearTimeout(timer);
+      setSlow(false);
       setOpening(undefined);
     }
   }
@@ -84,6 +92,12 @@ export function DemoChooser({
           </li>
         ))}
       </ul>
+      {slow && opening !== undefined && (
+        <p className={`${styles.demoLine} muted`} role="status">
+          Getting {profiles.find((p) => p.id === opening)?.name.split(',')[0] ?? 'this demo'}’s data ready.
+          The first open after an update fills in months of data, so it can take a minute or two.
+        </p>
+      )}
       {error && (
         <p className={styles.error} role="alert">
           {error}

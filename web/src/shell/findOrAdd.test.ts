@@ -32,6 +32,13 @@ describe('Find or add (FR-WEB-15)', () => {
     expect(choicesFor('walked 40 minutes', all).map((c) => c.type)).toEqual(['log', 'ask']);
   });
 
+  it('lists settings found after the rest, before logging and asking', () => {
+    const setting: Destination = { kind: 'Setting', label: 'Gym weights', path: '/you/settings?c=details' };
+    const choices = choicesFor('pounds', [], 6, [setting]);
+    expect(choices.map((c) => c.type)).toEqual(['go', 'log', 'ask']);
+    expect(choices[0]).toEqual({ type: 'go', to: setting });
+  });
+
   it('offers nothing for nothing typed', () => {
     expect(choicesFor('   ', all)).toEqual([]);
   });

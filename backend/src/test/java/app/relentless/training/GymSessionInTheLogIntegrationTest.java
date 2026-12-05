@@ -81,7 +81,7 @@ class GymSessionInTheLogIntegrationTest extends IntegrationTest {
                         "select session, exercises, sets from app.workout_session_removed where session_id = ?::uuid",
                         id)
                 .values()) {
-            assertThat(((byte[]) stored)[0]).isEqualTo((byte) 1);
+            assertThat(((byte[]) stored)[0]).isIn((byte) 1, (byte) 2);
         }
 
         assertThat(api.post("/api/v1/entries/" + entry + "/restore", f.user.accessToken(), null))
@@ -162,7 +162,7 @@ class GymSessionInTheLogIntegrationTest extends IntegrationTest {
         all.addAll(library.values());
         all.addAll(records);
         for (Object stored : all) {
-            assertThat(((byte[]) stored)[0]).isEqualTo((byte) 1);
+            assertThat(((byte[]) stored)[0]).isIn((byte) 1, (byte) 2);
         }
         assertThat(workout(f, id).get("name").stringValue())
                 .isEqualTo(done.get("name").stringValue());

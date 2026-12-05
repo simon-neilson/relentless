@@ -16,6 +16,7 @@ class PlannedExercise {
     this.rest,
     this.startLoad,
     this.superset = false,
+    this.restAfter = true,
     this.notes = '',
     this.records = const {SetQuantity.weight, SetQuantity.reps},
     this.targetSeconds,
@@ -38,6 +39,9 @@ class PlannedExercise {
   /// Kept as they were saved, so an edit or a copy doesn't lose them.
   final num? startLoad;
   final bool superset;
+
+  /// "Rest after each set": the default for its sets' Rest tick (FR-TRN-05).
+  bool restAfter;
   final String notes;
 
   /// What the exercise's sets record (FR-TRN-40).
@@ -73,6 +77,7 @@ class PlannedExercise {
     rest: e.restIsDefault == true ? null : e.restSeconds,
     startLoad: e.startLoad,
     superset: e.supersetWithNext ?? false,
+    restAfter: e.restAfter ?? true,
     notes: e.notes ?? '',
     records: libraryRecords(exercise),
     targetSeconds: e.targetSeconds,
@@ -94,6 +99,7 @@ class PlannedExercise {
     rest: rest,
     startLoad: startLoad,
     superset: superset,
+    restAfter: restAfter,
     notes: notes,
     records: libraryRecords(exercise),
     targetSeconds: libraryRecords(exercise).contains(SetQuantity.time)
@@ -119,6 +125,7 @@ class PlannedExercise {
     rest: rest,
     startLoad: startLoad,
     superset: superset,
+    restAfter: restAfter,
     notes: notes,
     records: records,
     targetSeconds: targetSeconds,
@@ -135,6 +142,7 @@ class PlannedExercise {
     'restSeconds': ?rest,
     'startLoad': ?startLoad,
     if (superset) 'supersetWithNext': true,
+    if (!restAfter) 'restAfter': false,
     if (notes.isNotEmpty) 'notes': notes,
     // As saved, or as the plan gave them: a draft doesn't say what its
     // exercises record, and a clinician's plan is kept exactly.

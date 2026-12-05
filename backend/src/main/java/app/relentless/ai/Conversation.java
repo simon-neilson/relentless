@@ -43,6 +43,15 @@ class Conversation extends AbstractEntity {
     /** When the person removed this conversation's last turn, which got no reply. */
     private Instant failureDismissedAt;
 
+    /**
+     * The conversation as the person read it, kept once it's past the retention period; the nightly
+     * sweep then deletes its messages (D68).
+     */
+    @Sealed("conversation.archive")
+    private String archive;
+
+    private Instant archivedAt;
+
     protected Conversation() {}
 
     Conversation(UUID id, UUID userId, String task, LocalDate day, UUID continues) {
@@ -92,5 +101,18 @@ class Conversation extends AbstractEntity {
 
     void setFailureDismissedAt(Instant failureDismissedAt) {
         this.failureDismissedAt = failureDismissedAt;
+    }
+
+    String getArchive() {
+        return archive;
+    }
+
+    Instant getArchivedAt() {
+        return archivedAt;
+    }
+
+    void archive(String transcript, Instant at) {
+        this.archive = transcript;
+        this.archivedAt = at;
     }
 }

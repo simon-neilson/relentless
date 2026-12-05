@@ -84,7 +84,7 @@ class ProposalsIntegrationTest extends IntegrationTest {
         });
         byte[] stored = ownerJdbc()
                 .queryForObject("select body_md from app.context_proposal where user_id = ?", byte[].class, user.id());
-        assertThat(stored[0]).isEqualTo((byte) 1);
+        assertThat(stored[0]).isIn((byte) 1, (byte) 2);
         assertThat(new String(stored, StandardCharsets.ISO_8859_1)).doesNotContain("Phase");
     }
 

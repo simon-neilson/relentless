@@ -20,6 +20,8 @@ class FakeBackend implements HttpClientAdapter {
     this.microsoftAvailable = false,
     this.appleInBrowserAvailable = false,
     this.microsoftLinked = false,
+    this.appleAvailable = false,
+    this.appleLinked = false,
   }) {
     consents = [
       for (final kind in ['TERMS', 'PRIVACY', 'HEALTH_DATA', 'AI_PROCESSING'])
@@ -193,6 +195,11 @@ class FakeBackend implements HttpClientAdapter {
         };
       },
       'GET /api/v1/settings': (_) => json(200, _settingsBody()),
+      // Nothing waiting on an answer until a test adds something (FR-TRD-16).
+      'GET /api/v1/today/checks': (request) => json(200, {
+        'date': request.options.queryParameters['date'],
+        'items': <Object>[],
+      }),
       // Today's layout as the server resolves it: every card in its default
       // place, the food cards following whether the user logs food
       // (FR-TRD-12).
@@ -319,13 +326,13 @@ class FakeBackend implements HttpClientAdapter {
           json(200, {'linked': googleLinked}),
       'GET /api/v1/auth/methods': (_) => json(200, {
         'google': googleLinked,
-        'apple': false,
+        'apple': appleLinked,
         'microsoft': microsoftLinked,
-        'password': !googleLinked && !microsoftLinked,
+        'password': !googleLinked && !microsoftLinked && !appleLinked,
       }),
       'GET /api/v1/auth/providers': (_) => json(200, {
         'google': true,
-        'apple': false,
+        'apple': appleAvailable,
         'appleInBrowser': appleInBrowserAvailable,
         'microsoft': microsoftAvailable,
       }),
@@ -340,6 +347,33 @@ class FakeBackend implements HttpClientAdapter {
           goodInviteCode => json(200, tokens()),
           _ => problem(400, 'The invite code is invalid or has expired.'),
         };
+      },
+      'POST /api/v1/auth/apple': (request) {
+        final body = request.body! as Map;
+        if (body['identityToken'] != 'apple-identity-token' ||
+            body['nonce'] != 'raw-nonce') {
+          return problem(401, "That sign-in didn't work. Try again.");
+        }
+        if (googleAccountKnown) return json(200, tokens());
+        return switch (body['inviteCode']) {
+          null => problem(403, 'Creating an account needs an invite code.'),
+          goodInviteCode => json(200, tokens()),
+          _ => problem(400, 'The invite code is invalid or has expired.'),
+        };
+      },
+      'POST /api/v1/auth/apple/link': (request) {
+        if ((request.body! as Map)['identityToken'] != 'apple-identity-token') {
+          return problem(401, "That sign-in didn't work. Try again.");
+        }
+        appleLinked = true;
+        return ResponseBody.fromString('', 204);
+      },
+      'POST /api/v1/auth/browser/link': (request) {
+        if ((request.body! as Map)['ticket'] != goodBrowserTicket) {
+          return problem(401, "That sign-in didn't work. Try again.");
+        }
+        microsoftLinked = true;
+        return ResponseBody.fromString('', 204);
       },
       'POST /api/v1/auth/google/link': (request) {
         if ((request.body! as Map)['idToken'] != goodGoogleToken) {
@@ -432,6 +466,11 @@ class FakeBackend implements HttpClientAdapter {
 
   /// Whether the signed-in account signs in with Microsoft.
   bool microsoftLinked;
+
+  /// Whether the server has Sign in with Apple set up for the iPhone's own
+  /// sheet, and whether the account is linked to Apple (FR-IOS-02).
+  bool appleAvailable;
+  bool appleLinked;
 
   final handlers = <String, ResponseBody Function(FakeRequest request)>{};
 
@@ -720,11 +759,21 @@ class FakeBackend implements HttpClientAdapter {
   @override
   void close({bool force = false}) {}
 
+  /// The account the next sign-in opens, by id, when a test is about whose
+  /// account it is. Without one, access tokens are plain `access-N`, which
+  /// name no account.
+  String? account;
+
   /// A fresh pair of tokens, different every time.
   Map<String, Object?> tokens({int expiresIn = 900}) {
     _issued++;
+    String part(Map<String, Object?> json) =>
+        base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+    final account = this.account;
     return {
-      'accessToken': 'access-$_issued',
+      'accessToken': account == null
+          ? 'access-$_issued'
+          : '${part({'alg': 'none'})}.${part({'sub': account, 'n': _issued})}.sig',
       'tokenType': 'Bearer',
       'expiresIn': expiresIn,
       'refreshToken': 'refresh-$_issued',
@@ -1045,11 +1094,16 @@ class FakeBackend implements HttpClientAdapter {
     'consents': consents,
   };
 
+  /// Each setting's definition beyond its value (title, category, level,
+  /// type and so on, FR-SET-08 to FR-SET-10), by key. A key here and not in
+  /// the settings is served with a null value.
+  final Map<String, Map<String, Object?>> settingMeta = {};
+
   Map<String, Object?> _settingsBody() => {
     'version': 1,
     'settings': [
-      for (final MapEntry(:key, :value) in _settings.entries)
-        {'key': key, 'value': value},
+      for (final key in {..._settings.keys, ...settingMeta.keys})
+        {...?settingMeta[key], 'key': key, 'value': _settings[key]},
     ],
   };
 

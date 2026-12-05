@@ -225,6 +225,48 @@ void main() {
     expect(find.text('Session discarded'), findsOneWidget);
   });
 
+  testWidgets('Finish offers to discard instead, which still asks first', (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    final backend = serve({});
+    backend.prefixHandlers['DELETE /api/v1/workouts/'] = (_) =>
+        ResponseBody.fromString('', 204);
+    await tester.pumpApp(backend: backend);
+    await tester.skipSplash();
+    await tester.tap(find.text('Made-up category').last);
+    await tester.settle();
+    await tester.tapText('Start Timed thing');
+
+    Future<void> discardFromFinish() async {
+      await tester.tap(find.text('Finish').last);
+      await tester.settle();
+      expect(find.text('Finish this session?'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('trainFinishDiscard')));
+      await tester.settle();
+      expect(find.text('Discard this session?'), findsOneWidget);
+    }
+
+    // Cancel on the second question keeps the session.
+    await discardFromFinish();
+    await tester.tapText('Cancel');
+    expect(find.byType(LiveSessionScreen), findsOneWidget);
+    expect(backend.requests.where((r) => r.key.startsWith('DELETE')), isEmpty);
+    expect(backend.requests.where((r) => r.key.contains('/finish')), isEmpty);
+
+    await discardFromFinish();
+    await tester.tap(find.byKey(const ValueKey('trainConfirmDiscard')));
+    await tester.settle();
+    expect(
+      backend.requests
+          .where((r) => r.key.startsWith('DELETE /api/v1/workouts/'))
+          .length,
+      1,
+    );
+    expect(find.byType(LiveSessionScreen), findsNothing);
+    expect(find.text('Session discarded'), findsOneWidget);
+  });
+
   testWidgets('a finished session can be edited, and deleted with Undo', (
     tester,
   ) async {

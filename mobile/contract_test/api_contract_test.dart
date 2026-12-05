@@ -14,6 +14,8 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
+import 'package:relentless/features/train/training_ids.dart';
+import 'package:relentless/features/train/training_op.dart';
 
 final _baseUrl = Platform.environment['E2E_BASE_URL'];
 const _timezone = 'Australia/Melbourne';
@@ -21,11 +23,12 @@ const _timezone = 'Australia/Melbourne';
 void main() {
   final skip = _baseUrl == null ? 'Set E2E_BASE_URL to run' : null;
 
+  late Dio dio;
   late RelentlessApi api;
   late String yesterday;
 
   setUp(() async {
-    final dio = Dio(BaseOptions(baseUrl: _baseUrl ?? ''));
+    dio = Dio(BaseOptions(baseUrl: _baseUrl ?? ''));
     api = RelentlessApi(dio);
 
     final invite = await dio.post<Map<String, dynamic>>(
@@ -127,6 +130,27 @@ void main() {
     expect(day.steps, 8421);
   }, skip: skip);
 
+  test('each app\'s daily totals go up, and the largest of each counts '
+      '(D74)', () async {
+    await api.deviceSync.postSyncHealthConnect(
+      body: SyncBatchRequest(
+        days: [
+          DeviceDayTotals(
+            date: yesterday,
+            asOf: DateTime.now().toUtc(),
+            apps: const [
+              AppDayTotals(dataOrigin: 'com.example.watch', steps: 9100),
+              AppDayTotals(dataOrigin: 'com.example.phone', steps: 7300),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final day = await api.stats.getStatsDaysByDate(date: yesterday);
+    expect(day.steps, 9100);
+  }, skip: skip);
+
   test('a problem comes back in the shape the app reads', () async {
     try {
       await api.stats.getStatsDaysByDate(date: 'not-a-date');
@@ -136,6 +160,148 @@ void main() {
       final body = error.response?.data as Map<String, dynamic>;
       expect(body['status'], 400);
       expect(body['title'], isA<String>());
+    }
+  }, skip: skip);
+
+  test('every change the phone queues offline replays as the API takes it '
+      '(FR-TRN-15)', () async {
+    // Sent as the phone's outbox sends them, method, path and body as stored.
+    Future<void> replay(TrainingOp op) async {
+      final stored = TrainingOp.fromJson(op.toJson());
+      await dio.request<Object?>(
+        stored.path,
+        data: stored.body,
+        options: Options(method: stored.method),
+      );
+    }
+
+    final exercise = await api.training.postExercises(
+      body: CreateExerciseRequest(
+        name: 'Contract press ${Random.secure().nextInt(1 << 20)}',
+        equipment: CreateExerciseRequestEquipment.barbell,
+        weightRule: CreateExerciseRequestWeightRule.asShown,
+        weightStep: 2.5,
+      ),
+    );
+    final workoutId = TrainingIds.next();
+    final entryId = TrainingIds.next();
+    final setId = TrainingIds.next();
+    final started = DateTime.now().toUtc().subtract(const Duration(hours: 1));
+
+    await replay(
+      TrainingOp.start(
+        StartWorkoutRequest(
+          id: workoutId,
+          name: 'Contract session',
+          startedAt: started,
+        ),
+      ),
+    );
+    await replay(
+      TrainingOp.addExercise(
+        workoutId,
+        AddWorkoutExerciseRequest(id: entryId, exerciseId: exercise.id!),
+      ),
+    );
+    await replay(
+      TrainingOp.updateExercise(
+        workoutId,
+        entryId,
+        const UpdateWorkoutExerciseRequest(plannedSets: 4, warmupSets: 1),
+      ),
+    );
+    await replay(
+      TrainingOp.logSet(
+        workoutId,
+        LogSetRequest(
+          id: setId,
+          workoutExerciseId: entryId,
+          setNo: 1,
+          kind: LogSetRequestKind.working,
+          loadEntered: 60,
+          unit: LogSetRequestUnit.kg,
+          reps: 8,
+          rpe: 8,
+          restSecondsActual: 120,
+          completedAt: started.add(const Duration(minutes: 5)),
+        ),
+      ),
+    );
+    // Sending a set twice logs it once (SPEC §8.9).
+    await replay(
+      TrainingOp.logSet(
+        workoutId,
+        LogSetRequest(
+          id: setId,
+          workoutExerciseId: entryId,
+          setNo: 1,
+          kind: LogSetRequestKind.working,
+          loadEntered: 60,
+          unit: LogSetRequestUnit.kg,
+          reps: 8,
+          completedAt: started.add(const Duration(minutes: 5)),
+        ),
+      ),
+    );
+    await replay(
+      TrainingOp.updateSet(
+        setId,
+        const UpdateSetRequest(
+          kind: UpdateSetRequestKind.working,
+          loadEntered: 62.5,
+          unit: UpdateSetRequestUnit.kg,
+          reps: 7,
+          clearRpe: true,
+          restSecondsActual: 150,
+        ),
+      ),
+    );
+    await replay(TrainingOp.updateSet(setId, const UpdateSetRequest(rpe: 9)));
+    await replay(
+      TrainingOp.updateWorkout(
+        workoutId,
+        const UpdateWorkoutRequest(notes: 'Felt strong'),
+      ),
+    );
+    await replay(
+      TrainingOp.updateLibraryExercise(
+        exercise.id!,
+        const UpdateExerciseRequest(notes: 'Grip wide', barLoad: 20),
+      ),
+    );
+    await replay(
+      TrainingOp.finish(
+        workoutId,
+        FinishWorkoutRequest(endedAt: started.add(const Duration(minutes: 50))),
+      ),
+    );
+
+    final view = await api.training.getWorkoutsById(id: workoutId);
+    expect(view.status?.toJson(), 'FINISHED');
+    expect(view.notes, 'Felt strong');
+    final entry = view.exercises!.single;
+    expect(entry.id, entryId);
+    expect(entry.warmupSets, 1);
+    final set = entry.sets!.firstWhere((s) => s.id == setId);
+    expect(set.done, isTrue);
+    expect(set.loadEntered, 62.5);
+    expect(set.reps, 7);
+    expect(set.rpe, 9);
+    expect(set.restSeconds, 150);
+
+    // A session discarded offline goes when the delete reaches the server.
+    final other = TrainingIds.next();
+    await replay(
+      TrainingOp.start(
+        StartWorkoutRequest(id: other, name: 'Discarded', startedAt: started),
+      ),
+    );
+    await replay(TrainingOp.discard(other));
+    try {
+      await api.training.getWorkoutsById(id: other);
+      fail('A discarded session is still there');
+    } on DioException catch (error) {
+      expect(error.response?.statusCode, 404);
     }
   }, skip: skip);
 }

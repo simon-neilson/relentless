@@ -123,6 +123,16 @@ class FakeLogBackend {
               ..['seeded'] = false;
         return FakeBackend.json(201, type);
       },
+      'GET /api/v1/library/foods/day': (request) {
+        final date = request.options.queryParameters['date'] as String?;
+        return FakeBackend.json(200, {
+          'date': date,
+          'foods': [
+            for (final f in foodsOnDay.values)
+              if (f['on'] == date) {...f}..remove('on'),
+          ],
+        });
+      },
       'GET /api/v1/library/chips': (_) => FakeBackend.json(200, {
         'foods': chipFoods,
         'meals': chipMeals,
@@ -585,14 +595,21 @@ class FakeLogBackend {
   // --- The library ---
 
   /// A food chip, which logs one entry when tapped.
-  void addFoodChip(String name, {num kcal = 100}) {
+  void addFoodChip(
+    String name, {
+    num kcal = 100,
+    String basis = 'PER_SERVING',
+    num? serveSize,
+    String? servingNote,
+  }) {
     final id = _id('f0000000');
     chipFoods.add({
       'id': id,
       'name': name,
       'aliases': <String>[],
-      'basis': 'PER_SERVING',
-      'servingNote': null,
+      'basis': basis,
+      'servingNote': servingNote,
+      'serveSize': serveSize,
       'kcal': kcal,
       'proteinG': null,
       'carbsG': null,
@@ -614,7 +631,70 @@ class FakeLogBackend {
       );
       return _changed([entry], status: 201);
     };
+    // A tap adds a serve to the day's entry of the food, and the day's amount
+    // can be set; both keep one entry a day (D76).
+    ResponseBody setServes(
+      Json body,
+      num? serves, {
+      num? quantity,
+      String? unit,
+    }) {
+      final on = body['occurredOn'] as String? ?? '2026-11-29';
+      final key = '$id@$on';
+      final described = serves == 1 ? name : '${serves ?? '?'} × $name';
+      final existing = foodsOnDay[key];
+      final entry = existing == null
+          ? food(
+              described,
+              kcal: kcal * (serves ?? 1),
+              provenance: 'PRECISE',
+              on: on,
+            )
+          : (entries[existing['entryId']]!
+              ..['description'] = described
+              ..['food'] = {
+                ...(entries[existing['entryId']]!['food'] as Json),
+                'kcal': kcal * (serves ?? 1),
+              });
+      foodsOnDay[key] = {
+        'foodItemId': id,
+        'entryId': entry['id'],
+        'serves': serves,
+        'quantity': quantity ?? serves ?? 1,
+        'unit': unit ?? 'serve',
+        'kcal': kcal * (serves ?? 1),
+        'on': on,
+      };
+      return _changed([entry], status: 200);
+    }
+
+    backend.handlers['POST /api/v1/library/foods/$id/tap'] = (request) {
+      final body = request.body! as Json;
+      final on = body['occurredOn'] as String? ?? '2026-11-29';
+      final now = foodsOnDay['$id@$on']?['serves'] as num? ?? 0;
+      return setServes(body, now + 1);
+    };
+    backend.handlers['PUT /api/v1/library/foods/$id/day'] = (request) {
+      final body = request.body! as Json;
+      final quantity = body['quantity']! as num;
+      final unit = body['unit'] as String?;
+      final measured = unit == 'ml' || unit == 'g';
+      return setServes(
+        body,
+        !measured
+            ? quantity
+            : serveSize == null
+            ? null
+            : quantity / serveSize,
+        quantity: quantity,
+        unit: unit,
+      );
+    };
   }
+
+  /// Each library food's entry on a day, by "id@date", as
+  /// `GET /library/foods/day` returns them.
+  final foodsOnDay = <String, Json>{};
 
   // --- Days ---
 

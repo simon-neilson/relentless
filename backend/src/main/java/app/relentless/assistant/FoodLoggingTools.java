@@ -97,7 +97,10 @@ class FoodLoggingTools {
                                         + " \"flat white, full-cream milk\" or a knownFoods name")),
                         prop("description", string("What it is and how much, as the person would say it")),
                         prop("mealSlot", nullableOneOf("Meal; null to infer from the time", SLOTS)),
-                        prop("quantity", nullableNumber("How much: grams, millilitres or a count")),
+                        prop(
+                                "quantity",
+                                nullableNumber("How much: grams, millilitres or a count; for a library food with a"
+                                        + " serve, a number of serves, with unit \"serve\"")),
                         prop("unit", nullableString("Unit of quantity, such as g, ml, cup, piece")),
                         prop(
                                 "numbersFrom",

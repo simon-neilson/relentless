@@ -1,12 +1,13 @@
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'core/device_store.dart';
+import 'core/secure_storage.dart';
 import 'core/problems/problem_reporter.dart';
+import 'features/auth/account_scope.dart';
 import 'features/reminders/reminders_background.dart';
 import 'features/train/session_notice.dart';
 
@@ -18,14 +19,10 @@ Future<void> main() async {
   final presentError = FlutterError.onError;
   FlutterError.onError = (details) {
     presentError?.call(details);
-    ProblemReporter.report(
-      ProblemKind.crash,
-      error: details.exception,
-      stack: details.stack,
-    );
+    ProblemReporter.reportUncaught(details.exception, details.stack);
   };
   PlatformDispatcher.instance.onError = (error, stack) {
-    ProblemReporter.report(ProblemKind.crash, error: error, stack: stack);
+    ProblemReporter.reportUncaught(error, stack);
     return false;
   };
 
@@ -42,13 +39,17 @@ Future<void> main() async {
 
   // A few small flags, read before the first frame so routing never waits.
   final deviceStore = await openDeviceStore();
+  // A reinstall on iPhone starts signed out (FR-IOS-09).
+  await clearKeychainOnFirstStart(deviceStore);
 
   // Buttons pressed on the session's notification with the app in the
   // background, from the lock screen or a watch (FR-TRN-10).
   listenForNotificationActions();
 
   runApp(
-    ProviderScope(
+    // Built again from nothing whenever a session ends, so nothing of one
+    // account's outlives it (FR-ACC-02).
+    AccountScope(
       overrides: [deviceStoreProvider.overrideWithValue(deviceStore)],
       child: const RelentlessApp(),
     ),

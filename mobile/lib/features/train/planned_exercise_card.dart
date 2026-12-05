@@ -45,11 +45,13 @@ class PlannedExerciseCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: expanded ? const Color(0x1A2E6BFF) : TokenColors.surfaceGlass,
+        color: expanded ? TokenColors.selectedFill : TokenColors.surfaceGlass,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(TokenRadius.tile),
           side: BorderSide(
-            color: expanded ? const Color(0x8C7FB2FF) : TokenColors.borderGlass,
+            color: expanded
+                ? TokenColors.selectedBorder
+                : TokenColors.borderGlass,
           ),
         ),
         child: Padding(
@@ -201,7 +203,25 @@ class PlannedExerciseCard extends StatelessWidget {
                     },
                   ),
                 ),
-                const SizedBox(height: 4),
+                SwitchListTile(
+                  contentPadding: const EdgeInsets.only(left: 8),
+                  dense: true,
+                  title: Text(l10n.trainRestAfterEachSet),
+                  subtitle: Text(
+                    item.superset
+                        ? l10n.trainRestAfterSuperset
+                        : l10n.trainRestAfterHint,
+                    style: muted,
+                  ),
+                  // In a superset only the group's last exercise rests.
+                  value: item.restAfter && !item.superset,
+                  onChanged: item.superset
+                      ? null
+                      : (on) {
+                          item.restAfter = on;
+                          onChanged();
+                        },
+                ),
                 Wrap(
                   spacing: 4,
                   children: [

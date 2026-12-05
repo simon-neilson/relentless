@@ -16,6 +16,7 @@ import 'package:relentless/features/today/today_more_cards.dart';
 import 'package:relentless/features/today/today_screen.dart';
 import 'package:relentless/features/stats/show_working.dart';
 
+import '../../helpers/fake_stats.dart';
 import '../../helpers/app_harness.dart';
 import '../coaching/coach_fixtures.dart' show coachOutput, sse;
 import '../../helpers/fake_backend.dart';
@@ -220,6 +221,7 @@ void main() {
           'unit': 'kcal',
         },
       ];
+      day['budget'] = FakeStats.holdingBudget;
       return FakeBackend.json(200, day);
     };
     await tester.pumpApp(
@@ -261,6 +263,8 @@ void main() {
 
     expect(find.text('190 g of 160 g', findRichText: true), findsOneWidget);
     expect(find.text('114 g'), findsOneWidget);
+    // Carbs has no target of its own, so it shows the budget's default.
+    expect(find.text('of 240 g, default'), findsOneWidget);
     await showSteps(tester);
     expect(find.text('84.4 kg', findRichText: true), findsOneWidget);
     expect(find.text('trend 84.6'), findsOneWidget);
@@ -271,6 +275,8 @@ void main() {
     );
     expect(find.text('Estimated'), findsOneWidget);
     expect(find.text('−455 kcal'), findsOneWidget);
+    // Timed entries sit under By time (FR-TRD-18).
+    expect(find.text('By time'), findsOneWidget);
     await tester.settle();
   });
 

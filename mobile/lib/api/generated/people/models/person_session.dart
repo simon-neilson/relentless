@@ -4,6 +4,7 @@ import 'person_record.dart';
 import 'person_session_exercise.dart';
 import 'person_session_headline.dart';
 import 'person_session_item.dart';
+import 'person_session_weight_unit.dart';
 
 class PersonSession {
   const PersonSession({
@@ -12,6 +13,7 @@ class PersonSession {
     this.percentChange,
     this.records,
     this.session,
+    this.weightUnit,
     this.additionalProperties = const {},
   });
 
@@ -45,6 +47,9 @@ class PersonSession {
     session: json.containsKey("session")
         ? PersonSessionItem.fromJson(json["session"] as Map<String, Object?>)
         : null,
+    weightUnit: json.containsKey("weightUnit")
+        ? PersonSessionWeightUnit.fromJson(json["weightUnit"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -61,12 +66,15 @@ class PersonSession {
 
   final PersonSessionItem? session;
 
+  final PersonSessionWeightUnit? weightUnit;
+
   static const _knownKeys = <String>{
     "exercises",
     "headline",
     "percentChange",
     "records",
     "session",
+    "weightUnit",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -81,5 +89,6 @@ class PersonSession {
     if (this.records != null)
       "records": this.records?.map((item) => item.toJson()).toList(),
     if (this.session != null) "session": this.session?.toJson(),
+    if (this.weightUnit != null) "weightUnit": this.weightUnit?.toJson(),
   };
 }

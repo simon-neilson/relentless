@@ -19,6 +19,7 @@ These scripts set up the budget hosting described in [SPEC §10](../docs/SPEC.md
 | Cloud Run service | `relentless-api`, created and updated by [the deploy workflow](../.github/workflows/deploy.yml) on every merge to `main` |
 | Error alerts | Email channel `Relentless alerts (email)`, policies `relentless-api: error logged` and `relentless-api: 5xx responses` |
 | Backups | Nightly, encrypted, in `gs://relentless-prod-4f56-backups/nightly/` (kept 7 days), and Sunday's in `weekly/` (kept 4 weeks) ([the nightly workflow](../.github/workflows/backup.yml)) |
+| Cold storage | `gs://relentless-prod-4f56-cold` (Autoclass, 7-day soft delete): old sealed values in packs under `v1/<user id>/`, still encrypted with each person's own key, written and read by the Cloud Run service (`COLD_BUCKET`, D68). The app moves values once a day and removes a pack 35 days after nothing points to it, so a restored backup still finds its packs |
 
 ## Adding the Claude API key
 
@@ -129,6 +130,17 @@ infra/staging-bootstrap.sh relentless-prod-4f56
 It creates the `staging` Neon branch schema-only (no data is copied), gives both roles new passwords there, makes an empty `relentless_staging` database that the API's migrations build, stores three staging-only secrets, creates the `relentless-staging` service account that can read only those, and sets the `GCP_STAGING_SA` variable. Nothing secret is printed, and it's safe to run again.
 
 Then run it from GitHub: **Actions → Staging SVT → Run workflow** (on `main`). It deploys the commit's image to staging, runs a short load of synthetic users, reads Cloud Run's own latency and instance figures for the run, waits for staging to scale to zero, then times ten requests from cold (NFR-PERF-03). The results are in the run's summary.
+
+## Merging
+
+Pull requests merge themselves (auto-merge, squash) once the required checks pass: Secret scan, Backend, Mobile, Web and Container image. A check that's skipped because its part of the repo didn't change counts as passing.
+
+**A pull request must be up to date with main to merge** (the "Protect main" ruleset requires the checks to have run on a branch that holds main's latest commit). So two pull requests that each pass on their own can't break main together, as two did on 5 Dec 2026. The repo is owned by a person, not an organisation, so GitHub's merge queue isn't available; instead, the [Up to date](../.github/workflows/up-to-date.yml) workflow runs whenever main moves. For every open pull request with auto-merge on, and every Dependabot one, it merges main into the branch (the "Update branch" button) and starts CI on the result, comparing with that commit of main so only the parts the pull request changes are checked. Its token can't start CI by pushing, so it starts CI by hand.
+
+- Pull requests waiting at the same time merge one after another, each tested again on the main before it. That costs some CI time, which is free on a public repo.
+- A pull request that conflicts with main isn't touched: whoever owns it merges main in and fixes it.
+- After the workflow updates a branch, the session that owns it finds its next push rejected: fetch the branch, merge it, and push again.
+- To run it by hand: **Actions, Up to date, Run workflow** on main.
 
 ## CI runners
 

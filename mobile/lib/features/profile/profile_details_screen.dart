@@ -16,6 +16,7 @@ import '../../ui/form_page.dart';
 import '../../ui/gradient_button.dart';
 import '../../ui/section_label.dart';
 import 'height.dart';
+import '../settings/structure/setting_anchor.dart';
 import '../setup/setup_step.dart';
 import 'profile_setup.dart';
 
@@ -265,16 +266,19 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _name,
-          decoration: InputDecoration(
-            labelText: l10n.fieldPreferredName,
-            errorText: _problem?.fieldErrors['preferredName'],
-            counterText: '',
+        SettingAnchor(
+          id: 'details.name',
+          child: TextField(
+            controller: _name,
+            decoration: InputDecoration(
+              labelText: l10n.fieldPreferredName,
+              errorText: _problem?.fieldErrors['preferredName'],
+              counterText: '',
+            ),
+            maxLength: 50,
+            textCapitalization: TextCapitalization.words,
+            autofillHints: const [AutofillHints.givenName],
           ),
-          maxLength: 50,
-          textCapitalization: TextCapitalization.words,
-          autofillHints: const [AutofillHints.givenName],
         ),
         // Imperial only changes the height field so far, so the choice is
         // offered only to someone who already has it, to switch back
@@ -300,7 +304,10 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           ),
         ],
         gap,
-        SectionLabel(l10n.profileGymWeights),
+        SettingAnchor(
+          id: 'details.gymWeight',
+          child: SectionLabel(l10n.profileGymWeights),
+        ),
         labelGap,
         SegmentedButton<_GymUnit>(
           key: const ValueKey('gymWeightUnit'),
@@ -319,7 +326,10 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           style: TokenText.caption.copyWith(color: TokenColors.textMuted),
         ),
         gap,
-        SectionLabel(l10n.profileBodyWeight),
+        SettingAnchor(
+          id: 'details.bodyWeight',
+          child: SectionLabel(l10n.profileBodyWeight),
+        ),
         labelGap,
         SegmentedButton<_BodyUnit>(
           key: const ValueKey('bodyWeightUnit'),
@@ -338,18 +348,21 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
           style: TokenText.caption.copyWith(color: TokenColors.textMuted),
         ),
         gap,
-        TextField(
-          controller: _dobText,
-          readOnly: true,
-          onTap: _pickDob,
-          decoration: InputDecoration(
-            labelText: l10n.profileDateOfBirth,
-            errorText: _problem?.fieldErrors['dob'],
-            suffixIcon: const Icon(LucideIcons.calendar),
+        SettingAnchor(
+          id: 'details.dob',
+          child: TextField(
+            controller: _dobText,
+            readOnly: true,
+            onTap: _pickDob,
+            decoration: InputDecoration(
+              labelText: l10n.profileDateOfBirth,
+              errorText: _problem?.fieldErrors['dob'],
+              suffixIcon: const Icon(LucideIcons.calendar),
+            ),
           ),
         ),
         gap,
-        SectionLabel(l10n.profileSex),
+        SettingAnchor(id: 'details.sex', child: SectionLabel(l10n.profileSex)),
         labelGap,
         SegmentedButton<_Sex>(
           showSelectedIcon: false,
@@ -372,9 +385,15 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
         ),
         gap,
         if (_metric)
-          _heightField(_cm, l10n.profileHeightCm, decimal: true)
+          SettingAnchor(
+            id: 'details.height',
+            child: _heightField(_cm, l10n.profileHeightCm, decimal: true),
+          )
         else ...[
-          SectionLabel(l10n.profileHeight),
+          SettingAnchor(
+            id: 'details.height',
+            child: SectionLabel(l10n.profileHeight),
+          ),
           labelGap,
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,

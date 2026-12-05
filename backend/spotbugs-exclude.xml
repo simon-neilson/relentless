@@ -123,7 +123,7 @@
       pieces gives the same day.
     -->
     <Match>
-        <Class name="~app\.relentless\.demo\.DemoSeeder.*"/>
+        <Class name="~app\.relentless\.demo\.(DemoSeeder|TrainingPlan).*"/>
         <Bug pattern="PREDICTABLE_RANDOM,DMI_RANDOM_USED_ONLY_ONCE"/>
     </Match>
     <!--

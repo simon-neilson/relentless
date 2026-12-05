@@ -70,7 +70,7 @@
   "trendsPlaceholder": "Your body and energy chart, with the working behind every figure.",
   "coachPlaceholder": "Your morning briefing, weekly reviews, and anything you want to ask.",
   "profileTitle": "Profile",
-  "profileYourCoach": "Your coach",
+  "profileYourCoach": "About you",
   "profileDataPrivacy": "Data & privacy",
   "somethingOffRow": "Something's off?",
   "somethingOffRowSubtitle": "Tell us what went wrong",
@@ -273,6 +273,10 @@
   "profileSkip": "Skip for now",
   "errorOffline": "Couldn't reach Relentless. Check your connection and try again.",
   "errorUnexpected": "Something went wrong. Try again.",
+  "syncChangedElsewhere": "Changed on another device, so that change wasn't saved. This shows what's saved now.",
+  "@syncChangedElsewhere": {
+    "description": "Shown once when a change waiting on the phone clashed with one made on another device first: the phone's change is let go and the saved version is shown."
+  },
   "tryAgain": "Try again",
   "tourSkip": "Skip",
   "tourNext": "Next",
@@ -361,6 +365,15 @@
   "demoIntro": "Made-up people with months of data. Each is one account shared by everyone who opens it, so what you change stays.",
   "demoNone": "There are no demos on this server.",
   "demoUnavailable": "The demos couldn't load. Check your connection and try again.",
+  "demoOpeningSlow": "Getting {name}'s data ready. The first open after an update fills in months of data, so it can take a minute or two.",
+  "@demoOpeningSlow": {
+    "description": "Shown under the demo list when opening one takes more than a few seconds.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "demoBanner": "Demo account. A made-up person, shared by everyone who opens it.",
   "signInNeedsInvite": "Create an account with an invite code",
   "signInUsePassword": "Made your account before Google sign-in? Use your password",
@@ -554,7 +567,7 @@
   "reminderOwnPickHabits": "A habit, ready to tick",
   "reminderOwnPickGoals": "A goal on Today",
   "reminderOwnPickSessions": "A session to start",
-  "reminderOwnPickNone": "Nothing to link yet. Habits and goals come from Your coach, and sessions from your training block.",
+  "reminderOwnPickNone": "Nothing to link yet. Habits and goals come from About you, and sessions from your training block.",
   "reminderOwnSkips": "Not sent on a day it's already done.",
   "reminderOwnSave": "Save",
   "reminderOwnDelete": "Remove reminder",
@@ -1227,20 +1240,23 @@
   "trainWeight": "Weight",
   "trainRestDone": "Rest done",
   "trainRestDoneSemantics": "Rest done. Time for the next set.",
-  "trainRestGo": "Go",
+  "trainRestOver": "Rest over",
+  "trainRestOverSet": "{exercise} · Set {setNo}",
+  "@trainRestOverSet": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "setNo": {
+        "type": "int"
+      }
+    }
+  },
   "trainRestLabel": "Rest",
   "trainRestMinus15": "−15 s",
   "trainRestPlus15": "+15 s",
   "trainRestPlus30": "+30 s",
   "trainRestSkip": "Skip",
-  "trainRestComplete": "{seconds} s complete",
-  "@trainRestComplete": {
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
-  },
   "trainRestSemantics": "Rest timer, {time} left. Tap for more time or to skip.",
   "@trainRestSemantics": {
     "placeholders": {
@@ -1866,6 +1882,9 @@
   "trainRepsTo": "Reps to",
   "trainRest": "Rest",
   "trainRestDefault": "the exercise’s rest",
+  "trainRestAfterEachSet": "Rest after each set",
+  "trainRestAfterHint": "The rest timer runs after each set. Each set’s Rest tick can still change it.",
+  "trainRestAfterSuperset": "In a superset with the next exercise, so it goes straight on to it.",
   "trainReview": "Review",
   "trainSaveExercise": "Save exercise",
   "trainSearchExercises": "Search exercises",
@@ -2401,7 +2420,7 @@
   "interviewEnough": "That's enough",
   "interviewBack": "Back",
   "interviewPause": "Pause",
-  "interviewPaused": "Paused. Pick it up any time from Your coach.",
+  "interviewPaused": "Paused. Pick it up any time from About you.",
   "interviewDraftNow": "Finish and save now",
   "interviewDiscard": "Throw this interview away",
   "interviewFollowUp": "Follow-up",
@@ -2555,6 +2574,24 @@
   "logUndoneLabel": "Undone",
   "logLoggedFavourite": "Logged {name}",
   "@logLoggedFavourite": {"placeholders": {"name": {"type": "String"}}},
+  "logFavouriteToday": "{count} today",
+  "@logFavouriteToday": {"description": "On a food chip in Log: how many serves of it the day's entry holds, so it reads as a total and not an amount waiting to be added (D76).", "placeholders": {"count": {"type": "String"}}},
+  "logFoodAmountGrams": "Grams",
+  "logFoodAmountMillilitres": "Millilitres",
+  "logFoodAmountPieces": "How many",
+  "logFoodAmountServes": "Serves",
+  "logFoodToday": "{name} today",
+  "@logFoodToday": {"description": "Title of a library food's amount for the day (D76)", "placeholders": {"name": {"type": "String"}}},
+  "logFoodServeIs": "1 serve is {serve}",
+  "@logFoodServeIs": {"placeholders": {"serve": {"type": "String"}}},
+  "logFoodDeleteToday": "Delete today's {name}",
+  "@logFoodDeleteToday": {"placeholders": {"name": {"type": "String"}}},
+  "logFoodAmountFewer": "One fewer",
+  "logFoodAmountMore": "One more",
+  "logFoodAmountSave": "Save",
+  "logFoodDeleted": "Deleted {name}",
+  "@logFoodDeleted": {"placeholders": {"name": {"type": "String"}}},
+  "logFoodAmountInServes": "Serves",
   "logEntrySaved": "Entry saved",
   "logEntryDeleted": "Entry deleted",
   "logConflictTitle": "Keep later changes?",
@@ -2815,6 +2852,12 @@
   "@libraryLearned": {"placeholders": {"count": {"type": "int"}}},
   "libraryName": "Name",
   "libraryNumbersPer": "Numbers are per",
+  "libraryServeSize": "One serve",
+  "@libraryServeSize": {"description": "A library food's standard serve, in g or ml (D76)"},
+  "libraryServeSizeHelp": "Its chip asks how many serves",
+  "libraryServeSizeRange": "A serve is from 0.1 to 10,000.",
+  "libraryServe": "serve {amount}",
+  "@libraryServe": {"placeholders": {"amount": {"type": "String"}}},
   "libraryServingNote": "What one serving is (optional)",
   "libraryServingHint": "Like \"1 cup, 250 ml\"",
   "libraryNameAndKcal": "Give it a name and its kcal.",
@@ -3258,6 +3301,15 @@
   "@fibre": {
     "description": "Macro."
   },
+  "ofDefaultTarget": "of {target} g, default",
+  "@ofDefaultTarget": {
+    "description": "After a macro amount, a default target from the day's calorie budget (FR-TRD-17).",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
   "ofTarget": "of {target} g",
   "@ofTarget": {
     "description": "After a macro amount, its derived target.",
@@ -3363,6 +3415,14 @@
   "timeline": "Today's entries",
   "@timeline": {
     "description": "Label over the day's timeline of entries."
+  },
+  "timelineAllDay": "All day",
+  "@timelineAllDay": {
+    "description": "Today's timeline: the group of entries for the whole day, such as the day's steps (FR-TRD-18)."
+  },
+  "timelineByTime": "By time",
+  "@timelineByTime": {
+    "description": "Today's timeline: the group of timed entries, in time order (FR-TRD-18)."
   },
   "timelineEmpty": "Nothing logged yet.",
   "@timelineEmpty": {
@@ -3634,6 +3694,14 @@
   "metricLatestTrend": "Latest trend",
   "@metricLatestTrend": {
     "description": "Metric tile."
+  },
+  "metricLatestSmoothed": "Latest, smoothed",
+  "@metricLatestSmoothed": {
+    "description": "Metric tile and chart caption for a smoothed line through readings, such as the weight trend."
+  },
+  "metricSmoothedExplained": "Smoothed: each point evens out the day-to-day swings in your readings, so the line shows the real direction. Tap Latest, smoothed to see how.",
+  "@metricSmoothedExplained": {
+    "description": "Under a smoothed metric's chart, saying what the line is."
   },
   "metricChange": "Change",
   "@metricChange": {
@@ -3978,6 +4046,7 @@
   "settingsRestVibrateBody": "Also when the phone is locked or the app is in the background",
   "settingsRestBuzz": "Buzz pattern",
   "settingsRestBuzzHint": "Tap one to feel it",
+  "settingsRestBuzzHintIphone": "Tap one to feel it. With your phone locked, iOS plays its own vibration instead.",
   "restBuzzName": "{pattern, select, twin{Double} long{Long} triple{Triple} heartbeat{Heartbeat} rising{Build-up} other{Double}}",
   "@restBuzzName": {
     "description": "A rest timer vibration pattern (FR-TRN-10).",
@@ -4014,11 +4083,17 @@
   "setupCoachIntro": "Your coach works from what you tell it. Start with your goals: about two minutes, one question at a time, and you can skip anything.",
   "setupCoachGoals": "Your goals",
   "setupCoachGoalsBody": "What you want to change, and by when. Today then shows how each one is going.",
-  "setupCoachAfter": "How you like to be coached and your health can wait until you're ready. Today and Your coach offer them later.",
+  "setupCoachAfter": "How you like to be coached and your health can wait until you're ready. Today and About you offer them later.",
   "setupCoachStart": "Set my goals",
   "setupCoachLater": "I'll do it later",
   "syncTitle": "Health Connect",
   "syncIntro": "Relentless reads your watch and phone data from Health Connect, so most activity and vitals need no typing. It only reads, never writes, and you choose the types.",
+  "syncTitleApple": "Apple Health",
+  "syncIntroApple": "Relentless reads your watch and phone data from Apple Health, so most activity and vitals need no typing. It only reads, and you choose the types.",
+  "syncAppleUnavailable": "Apple Health isn't available on this device.",
+  "syncAppleNoDataHelp": "iOS doesn't tell apps which types you allowed. If a type stays at No data yet, check it's switched on in the Health app, under Sharing, Apps, Relentless.",
+  "syncOpenHealthApp": "Open the Health app",
+  "syncDisconnectBodyApple": "Relentless stops reading. Keep what has already come in, or delete it? Readings you typed yourself are always kept. To take back its access too, switch it off in the Health app.",
   "syncWhatAndWhy": "What it reads, and why",
   "syncConnect": "Connect Health Connect",
   "syncConnectDeclined": "Health Connect didn't give access. You can allow it in Health Connect's own settings.",
@@ -4115,6 +4190,9 @@
   "syncWhyFloors": "Floors climbed",
   "syncWhyHeartRate": "Daily heart rate, and heart rate in workouts",
   "syncWhyRestingHeartRate": "Resting heart rate, a sign of fitness and recovery",
+  "syncLabelHrvSdnn": "Heart rate variability (SDNN)",
+  "syncLabelWaist": "Waist",
+  "syncWhyWaist": "Waist measurements, for body shape goals",
   "syncWhyHeartRateVariability": "Heart rate variability, for recovery",
   "syncWhyBloodPressure": "Blood pressure readings",
   "syncWhyOxygenSaturation": "Blood oxygen",
@@ -4699,6 +4777,9 @@
     }
   },
   "healthSyncNeedsHc": "Starts once Health Connect is connected.",
+  "healthSyncNeedsAppleHealth": "Starts once Apple Health is connected.",
+  "healthAppleOk": "Connected. iOS decides when data comes in the background; it always comes in when you open the app.",
+  "healthAppleNotConnected": "Not connected. Connect it to bring in steps, sleep, heart rate and workouts from your iPhone and watch.",
   "healthSyncNever": "Health Connect is connected, but nothing has reached the server yet.",
   "healthSyncLate": "The last sync reached the server {when}. Android may be holding background sync back to save battery.",
   "@healthSyncLate": {
@@ -4778,6 +4859,7 @@
   "bodyPhotoConsentOriginal": "Your original photo is processed in memory on our server and discarded straight away. It's never stored, and never sent to anyone else.",
   "bodyPhotoConsentClaude": "Claude checks the processed photo, never the original, for things that make photos hard to compare, like loose clothing. Your coach can look at processed photos while you allow it in Settings.",
   "bodyPhotoConsentStored": "Processed photos and their figures are encrypted. They're hidden from screenshots and never saved to your phone.",
+  "bodyPhotoConsentStoredIphone": "Processed photos and their figures are encrypted, and never saved to your phone. iPhones don't let apps block screenshots, so these screens are covered in the app switcher and while your screen is recorded or shared, but a screenshot can still be taken.",
   "bodyPhotoConsentTattoos": "Heavily inked tattoos can still show faintly as shading.",
   "bodyPhotoConsentWithdraw": "You can stop at any time from Body photos. That erases every photo for good.",
   "bodyPhotoConsentAgree": "Agree and continue",
@@ -5209,7 +5291,7 @@
   },
   "budgetSetTarget": "Set a target",
   "@budgetSetTarget": {
-    "description": "Budget card with no target: opens Your coach."
+    "description": "Budget card with no target: opens About you."
   },
   "budgetSemanticsLeft": "Calories left: {amount} kcal of a {budget} kcal budget. {status}.",
   "@budgetSemanticsLeft": {
@@ -5516,7 +5598,7 @@
       }
     }
   },
-  "todayLineAboveTarget": "{name}: {amount} {unit} above your target.",
+  "todayLineAboveTarget": "{name}: {amount} {unit} above your target now.",
   "@todayLineAboveTarget": {
     "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
     "placeholders": {
@@ -5531,7 +5613,7 @@
       }
     }
   },
-  "todayLineBelowTarget": "{name}: {amount} {unit} below your target.",
+  "todayLineBelowTarget": "{name}: {amount} {unit} below your target now.",
   "@todayLineBelowTarget": {
     "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",
     "placeholders": {
@@ -5612,11 +5694,20 @@
   },
   "goalsSetUp": "Set your goals",
   "@goalsSetUp": {
-    "description": "Button on the empty goals card: opens the Goals section of Your coach."
+    "description": "Button on the empty goals card: opens the Goals section of About you."
   },
   "goalStatusDone": "Done",
   "@goalStatusDone": {
     "description": "Goal status: reached for the period."
+  },
+  "goalStatusOnDeficit": "{status} on today's deficit",
+  "@goalStatusOnDeficit": {
+    "description": "A weight goal's status judged on the day's calorie deficit while weigh-ins are too few (FR-GOAL-04).",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
   },
   "goalStatusOnTrack": "On track",
   "@goalStatusOnTrack": {
@@ -6026,8 +6117,6 @@
   "editTodayMetricsFull": "The card holds {max}. Remove one to add another.",
   "@editTodayMetricsFull": {"placeholders": {"max": {"type": "int"}}},
   "addMetricTitle": "Add a metric",
-  "addMetricNoRecent": "No recent data",
-  "addMetricNoRecentNote": "Nothing in the last 30 days yet",
   "addMetricNone": "Every metric is already on the card.",
   "metricGroupBody": "Body",
   "metricGroupActivity": "Activity",
@@ -6159,11 +6248,11 @@
   },
   "goalEdit": "Edit goal",
   "@goalEdit": {
-    "description": "Opens the goal where it was set, in Your coach."
+    "description": "Opens the goal where it was set, in About you."
   },
   "goalsEdit": "Edit your goals",
   "@goalsEdit": {
-    "description": "Tooltip on Your goals' edit button: opens the goals in Your coach."
+    "description": "Tooltip on Your goals' edit button: opens the goals in About you."
   },
   "logAskCoachNotice": "That sounds like a question for your coach. Log records what you eat, drink and do, and your coach answers questions.",
   "logAskCoach": "Ask your coach",
@@ -6189,7 +6278,13 @@
   "trainDiscardTitle": "Discard this session?",
   "trainDiscardBody": "It won't be kept: nothing of it goes on your log or your figures. To keep it, finish it instead.",
   "trainDiscard": "Discard",
+  "trainFinishDiscardInstead": "Discard instead",
+  "@trainFinishDiscardInstead": {"description": "In the Finish dialog: ends the session without keeping it, after asking."},
   "trainSessionDiscarded": "Session discarded",
+  "trainSessionGone": "That session is no longer saved, so it's been cleared from here. It was discarded or removed somewhere else.",
+  "@trainSessionGone": {
+    "description": "Shown when the phone opens or finishes a session the server no longer has: it's cleared from the phone and the app goes back to Train."
+  },
   "trainSessionMore": "More for this session",
   "trainTimedHint": "Timed from when you started until you finish.",
   "@trainTimedHint": {"description": "The live screen of a session whose type records no weight (FR-TRN-40): under its running time."},
@@ -6891,6 +6986,17 @@
   "@devicesSignOutOthersTitle": {"placeholders": {"count": {"type": "int"}}},
   "devicesSignOutOthersBody": "They'll need to sign in again. This phone stays signed in.",
   "devicesSignOutConfirm": "Sign them out",
+  "signInMethodsTitle": "Sign-in methods",
+  "signInMethodsSubtitle": "The accounts you sign in with",
+  "signInMethodsIntro": "You can sign in with any account linked here. Link another to sign in with it too. If Apple hides your email, link it here once so it finds this account.",
+  "signInMethodsLinked": "Linked",
+  "signInMethodsNotLinked": "Not linked",
+  "signInMethodsLink": "Link",
+  "signInMethodsGoogle": "Google",
+  "signInMethodsApple": "Apple",
+  "signInMethodsMicrosoft": "Microsoft",
+  "signInMethodsLinkedDone": "{name} is linked. You can sign in with it now.",
+  "@signInMethodsLinkedDone": {"placeholders": {"name": {"type": "String"}}},
   "devicesSignedOut": "{count, plural, =1{Signed out} other{Signed out {count} devices}}",
   "@devicesSignedOut": {"placeholders": {"count": {"type": "int"}}},
   "devicesSignedIn": "Signed in {date}",
@@ -7977,6 +8083,38 @@
   "@toCheckCoach": {"description": "A To check item: an unanswered question in Log.", "placeholders": {"day": {"type": "String", "example": "2 Dec"}}},
   "toCheckAnswer": "Answer",
   "@toCheckAnswer": {"description": "Opens the Log day where the coach asked."},
+  "toCheckGoalNew": "New goal from {section}: {summary}",
+  "@toCheckGoalNew": {"description": "A To check item: a goal suggested from what the person wrote in a section of Your coach (D78).", "placeholders": {"summary": {"type": "String", "example": "Daily protein: at least 180 g a day"}, "section": {"type": "String", "example": "Goals & phases"}}},
+  "toCheckGoalChanged": "Change a goal to {summary}. It was {was}.",
+  "@toCheckGoalChanged": {"description": "A To check item: a change to a goal, suggested from what the person wrote in Your coach (D78).", "placeholders": {"summary": {"type": "String"}, "was": {"type": "String"}}},
+  "toCheckConfirm": "Confirm",
+  "@toCheckConfirm": {"description": "Confirms a suggested goal or change on To check."},
+  "toCheckNoThanks": "No thanks",
+  "@toCheckNoThanks": {"description": "Turns down a suggested goal or change on To check, so it isn't suggested again."},
+  "defaultMacrosTitle": "Daily macro targets",
+  "@defaultMacrosTitle": {"description": "Settings › Your details: the default split for macros without a goal of their own (FR-TRD-17, D78)."},
+  "defaultMacrosRowBody": "Protein {protein}%, fat {fat}%, carbs the rest",
+  "@defaultMacrosRowBody": {"description": "Settings row's subtitle: the default macro split now.", "placeholders": {"protein": {"type": "int"}, "fat": {"type": "int"}}},
+  "defaultMacrosBody": "A macro without a goal of its own fills against a share of the day's calorie budget. A goal of your own always wins, and these are never goals.",
+  "@defaultMacrosBody": {"description": "What the default macro targets do."},
+  "defaultMacrosProtein": "Protein",
+  "@defaultMacrosProtein": {"description": "Default protein share field."},
+  "defaultMacrosFat": "Fat",
+  "@defaultMacrosFat": {"description": "Default fat share field."},
+  "defaultMacrosOfBudget": "% of budget",
+  "@defaultMacrosOfBudget": {"description": "Suffix on a share of the day's calorie budget."},
+  "defaultMacrosCarbs": "Carbs get what's left: {percent}%",
+  "@defaultMacrosCarbs": {"description": "Carbs' share, worked out from protein and fat.", "placeholders": {"percent": {"type": "int"}}},
+  "defaultMacrosFibre": "Fibre",
+  "@defaultMacrosFibre": {"description": "Default fibre field."},
+  "defaultMacrosFibreUnit": "g per 1,000 kcal",
+  "@defaultMacrosFibreUnit": {"description": "Suffix on the default fibre field."},
+  "defaultMacrosOutOfRange": "One of these is outside what it can be.",
+  "@defaultMacrosOutOfRange": {"description": "A default macro value is outside its allowed range."},
+  "defaultMacrosTooMuch": "Protein and fat come to more than the whole budget.",
+  "@defaultMacrosTooMuch": {"description": "Protein and fat shares add up to more than 100%."},
+  "settingsAlsoDefaultMacros": "macros, protein, carbs, fat, fibre, fiber, targets, split, default",
+  "@settingsAlsoDefaultMacros": {"description": "Other words for the default macro targets, for Settings search, comma-separated."},
   "toCheckSeeAll": "See all {count}",
   "@toCheckSeeAll": {"description": "Shows every To check item past the first three.", "placeholders": {"count": {"type": "int"}}},
   "goalChangeReached": "Reached",
@@ -8354,7 +8492,7 @@
   "@moneyBudgetNeeds": {
     "description": "The budget sheet: something is missing."
   },
-  "moneyBudgetNoGoals": "Your goals section isn't ready yet. Open Your coach once, then try again.",
+  "moneyBudgetNoGoals": "Your goals section isn't ready yet. Open About you once, then try again.",
   "@moneyBudgetNoGoals": {
     "description": "The budget sheet: no goals section to put the budget in."
   },
@@ -8782,8 +8920,6 @@
   "peopleSessionVolume": "Session volume",
   "peopleRepsAt": "{reps} reps at {load} kg",
   "@peopleRepsAt": {"placeholders": {"reps": {"type": "int"}, "load": {"type": "String"}}},
-  "peopleKg": "{value} kg",
-  "@peopleKg": {"placeholders": {"value": {"type": "String"}}},
   "peopleRecordHeaviest": "Heaviest",
   "peopleRecordE1rm": "Best estimated one-rep max",
   "peopleRecordReps": "Most reps",
@@ -8965,5 +9101,310 @@
   "sharingScanTitle": "Scan their code",
   "sharingScanHint": "Point the camera at the QR code on their phone.",
   "sharingScanNoCamera": "The camera isn’t available. Allow Relentless to use it in your phone’s settings, or type the code instead.",
-  "peopleQr": "QR code of your code’s link, to be scanned"
+  "peopleQr": "QR code of your code’s link, to be scanned",
+  "peopleLabel": "Your label",
+  "peopleLabelAbout": "Only you see it, such as a time slot or what they’re working on.",
+  "peopleLabelSave": "Save",
+  "peopleLabelSaved": "Label saved",
+  "managerOnlyChoice": "I’m here for the people I look after",
+  "managerOnlyAbout": "Skip your own health setup: accept the Terms and the Privacy notice, then open on People. You can set up for yourself later in Profile.",
+  "managerOnlyYourself": "Use Relentless for yourself",
+  "managerOnlyYourselfAbout": "Set up your own health, goals and devices too. People stays in the bar.",
+  "settingsWatch": "Watch",
+  "settingsWatchSubtitle": "Log sets from your watch",
+  "watchTitle": "Watch",
+  "watchStatusReady": "Connected and up to date",
+  "watchStatusUpdate": "Connected. Put the latest watch app on it: the steps are below.",
+  "watchStatusAway": "Your watch isn’t in reach right now",
+  "watchStatusNotInstalled": "Relentless isn’t on your watch yet",
+  "watchStatusNoWatch": "No watch is connected to this phone",
+  "watchStatusChecking": "Checking your watch…",
+  "watchSettingsLabel": "During sessions",
+  "watchBuzzOnWatch": "Buzz on the watch, not the phone",
+  "watchBuzzOnWatchBody": "When a rest ends, while you’re using the watch",
+  "watchHeartRate": "Heart rate during sessions",
+  "watchHeartRateBody": "Records sessions that burn energy as a workout on the watch, for heart rate and burn",
+  "watchAskEffort": "Ask how hard each set was",
+  "watchAskEffortBody": "On the watch, after each set. Leave it and it closes by itself.",
+  "watchKeepScreenOn": "Keep the screen on between sets",
+  "watchKeepScreenOnBody": "Uses more battery. Off, the screen turns off and a tap brings it back.",
+  "watchInstall": "Put Relentless on your watch",
+  "watchInstallSubtitle": "Steps for a Galaxy Watch or another Wear OS watch",
+  "watchInstallIntro": "The watch app isn’t in the Play Store yet, so it goes on from a computer. You need the computer once, and again for each update.",
+  "watchInstallStep1": "Download the watch app on your computer. Copy the link below and open it there.",
+  "watchInstallStep2": "On the watch, open Settings, then About watch, then Software information. Tap Software version several times, until it says developer mode is on.",
+  "watchInstallStep3": "In Settings, open Developer options. Turn on ADB debugging and Wireless debugging, then tap Pair new device. Keep the address and code it shows.",
+  "watchInstallStep4": "On the computer, with Android’s platform tools, run adb pair with that address and code. Then run adb connect with the address shown under Wireless debugging, and adb install relentless-watch.apk.",
+  "watchInstallStep5": "Open Relentless on the watch. It finds this phone by itself. You can turn Wireless debugging off again.",
+  "watchInstallCopy": "Copy the download link",
+  "watchInstallCopied": "Link copied",
+  "settingNotSet": "Not set",
+  "settingOn": "On",
+  "settingOff": "Off",
+  "settingSheetNotANumber": "Enter a number",
+  "settingSheetNotNumbers": "Enter numbers with commas between them, such as 45, 35, 25",
+  "settingSheetNotSteps": "Enter steps such as 50% × 5, 70% × 3",
+  "settingSheetDefault": "Default: {value}",
+  "@settingSheetDefault": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "settingSheetRange": "From {min} to {max}",
+  "@settingSheetRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "settingSheetReset": "Back to the default",
+  "settingSheetDone": "Done",
+  "settingSheetNumbersHint": "Numbers with commas between them",
+  "settingSheetStepsHint": "Share of the weight × reps, such as 50% × 5, 70% × 3",
+  "settingsCatDetails": "Your details",
+  "settingsCatCoach": "Coach & AI",
+  "settingsCatNotifications": "Notifications",
+  "settingsCatTraining": "Sessions & training",
+  "settingsCatDevices": "Apps & devices",
+  "settingsCatPrivacy": "Privacy & security",
+  "settingsCatMoney": "Money",
+  "settingsCatHelp": "Help & advanced",
+  "settingsSumDetails": "Weights in {units}, weeks start on {day}",
+  "@settingsSumDetails": {
+    "placeholders": {
+      "units": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSumDetailsEmpty": "Your name, units, height and birthday",
+  "settingsSumCoach": "Your coach knows {percent}% of what it needs",
+  "@settingsSumCoach": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSumCoachNone": "Tell your coach about yourself",
+  "settingsSumCoachFull": "Your coach has everything it needs",
+  "settingsSumCoachEmpty": "What your coach knows about you, and your own AI",
+  "settingsSumNotifications": "{count, plural, =0{All notifications are off} =1{1 notification is on} other{{count} notifications are on}}",
+  "@settingsSumNotifications": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSumNotificationsQuiet": "{count, plural, =0{All notifications are off} =1{1 notification is on, with quiet hours} other{{count} notifications are on, with quiet hours}}",
+  "@settingsSumNotificationsQuiet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSumTrainingBuzz": "Rest timer buzzes when your rest is up",
+  "settingsSumTrainingSilent": "Rest timer is silent",
+  "settingsSumDevicesOn": "Health Connect is connected",
+  "settingsSumDevicesOff": "Connect Health Connect and other apps",
+  "settingsSumDevicesDemo": "Your watch and where sessions come from",
+  "settingsSumPrivacyLocked": "App lock is on",
+  "settingsSumPrivacyOpen": "App lock is off",
+  "settingsSumMoneyOn": "Your accounts and budgets",
+  "settingsSumMoneyOff": "Money is turned off",
+  "settingsSumHelpAdvanced": "Advanced tools are on",
+  "settingsSumHelp": "Check the connection, replay the tour or report a problem",
+  "settingsMore": "More",
+  "settingsDetailsRow": "About you",
+  "settingsDetailsRowBody": "Name, units, date of birth, sex and height",
+  "settingsWeekStart": "Week starts on",
+  "settingsWeekStartBody": "Weekly goals, totals and Your week start on this day",
+  "settingsCoachSection": "Coach",
+  "settingsHelpSection": "Help",
+  "settingsEverySetting": "Every setting",
+  "settingsEverySettingBody": "The advanced settings behind the calculations, each with its default",
+  "settingsDataPrivacyBody": "Your consents, and exporting or deleting your data",
+  "settingsCalendarFeedsBody": "Bring in dates from any calendar link",
+  "settingsSharingBody": "Who can see your progress",
+  "settingsEverySettingIntro": "The settings behind the calculations and the coach. Most people never need them. Each one says what it does and can go back to its default.",
+  "settingsSessionKinds": "Your session categories",
+  "settingsSessionKindsBody": "Names, icons and what each one tracks",
+  "settingsTestingToolsBody": "Load and save made-up data sets",
+  "settingsMoneyOpen": "Open Money",
+  "settingsSearch": "Search settings",
+  "settingsSearchNothing": "Nothing in settings matches “{words}”.",
+  "@settingsSearchNothing": {
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSearchTellUs": "Tell us what you looked for",
+  "settingsSearchToldUs": "Looked for in settings: {words}",
+  "@settingsSearchToldUs": {
+    "description": "Fills in Something's off when a settings search finds nothing.",
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSearchUnavailable": "Not available right now",
+  "settingsSearchRecent": "Recent",
+  "settingsSearchTry": "Try",
+  "settingsSearchAlsoCalled": "Also called “{word}”",
+  "@settingsSearchAlsoCalled": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSearchOnPhone": "What you type stays on this phone.",
+  "settingsWhyAdvanced": "Shows with Show advanced tools on",
+  "settingsWhyAppLockOff": "Shows once App lock is on",
+  "settingsWhyWatch": "Shows once the watch link is on",
+  "settingsFixTurnOn": "Turn on",
+  "settingsFixShowMe": "Show me",
+  "settingsDarkMode": "Dark mode",
+  "settingsAnswerDarkMode": "Relentless is always dark, so there's nothing to switch.",
+  "settingsYourName": "Your name",
+  "settingsPlaceSession": "Your session category",
+  "settingsPlaceSource": "Connected source",
+  "settingsPlaceFeed": "Calendar feed",
+  "settingsPlaceReminder": "Your reminder",
+  "settingsPlacePerson": "Shares with you",
+  "settingsAlsoName": "preferred name, what to call me, nickname",
+  "settingsAlsoUnits": "metric, imperial, kilograms, pounds, kg, lb, miles, kilometres",
+  "settingsAlsoGymWeight": "pounds, kilograms, lb, kg, plates, barbell",
+  "settingsAlsoBodyWeight": "pounds, kilograms, lb, kg, stone, weigh-in, scale",
+  "settingsAlsoDob": "birthday, age, born",
+  "settingsAlsoSex": "gender, male, female",
+  "settingsAlsoHeight": "tall, centimetres, feet, inches, cm",
+  "settingsAlsoWeekStart": "first day of the week, monday, sunday, calendar",
+  "settingsAlsoYourCoach": "your coach, context, about me, coverage, what the coach knows, background",
+  "settingsAlsoOwnAi": "api key, model, provider, bring your own, openai, anthropic",
+  "settingsAlsoOwnReminders": "my reminders, custom reminders, alarms, nudges",
+  "settingsAlsoQuietHours": "do not disturb, sleep, silence, mute, night",
+  "settingsAlsoMenu": "bottom bar, tabs, navigation, buttons, categories in the menu",
+  "settingsAlsoGoalsLayout": "layout, home screen, new layout, goals tab",
+  "settingsAlsoRestVibrate": "vibration, buzz, haptics, rest timer, alert",
+  "settingsAlsoRestBuzz": "vibration pattern, buzz, haptics, rest timer",
+  "settingsAlsoSessionKinds": "session types, categories, activities, sports",
+  "settingsAlsoHealthConnect": "google fit, health data, steps, sleep, heart rate, sync, apple health",
+  "settingsAlsoAppleHealth": "health app, healthkit, watch, steps, sleep, heart rate, weight, sync",
+  "settingsAlsoSources": "integrations, connections, apps, import, sync",
+  "settingsAlsoCalendarFeeds": "calendar, ical, ics, school, events, dates",
+  "settingsAlsoWatch": "wear os, smartwatch, wrist",
+  "settingsAlsoAppLock": "fingerprint, face, pin, passcode, biometrics, security, lock",
+  "settingsAlsoLockAfter": "timeout, auto lock, lock delay",
+  "settingsAlsoYourKey": "encryption, private, zero knowledge, recovery",
+  "settingsAlsoSignInMethods": "google, apple, microsoft, link, login, log in, accounts, private relay, hide my email",
+  "settingsAlsoDevices": "sessions, sign out everywhere, logged in, browsers, web",
+  "settingsAlsoDataPrivacy": "privacy, gdpr, data",
+  "settingsAlsoConsents": "agreements, terms, permissions, agreed",
+  "settingsAlsoExport": "download, backup, copy of my data, csv, json",
+  "settingsAlsoDelete": "close account, remove account, erase, cancel",
+  "settingsAlsoSharing": "trainer, coach, manager, physio, share, people",
+  "settingsAlsoMoney": "finance, budget, bank, spending",
+  "settingsAlsoConnectionHealth": "status, offline, server, sync, not working, diagnostics",
+  "settingsAlsoSomethingOff": "bug, problem, report, feedback, help, contact, support",
+  "settingsAlsoSomethingOffTab": "feedback tab, report tab, edge button",
+  "settingsAlsoTour": "tutorial, walkthrough, intro, help, onboarding",
+  "settingsAlsoAdvancedTools": "developer, debug, expert, power user",
+  "settingsAlsoCalculations": "formulas, bmr, tdee, maths, engine",
+  "settingsAlsoUsage": "ai cost, spend, tokens, budget used",
+  "settingsAlsoHcProbe": "health connect test, data types",
+  "settingsAlsoEverySetting": "all settings, advanced settings, engine settings",
+  "settingsAlsoTestingTools": "test data, sample data, made-up data",
+  "settingsAlsoDarkMode": "theme, light mode, night mode, colours",
+  "metricSourceCalculated": "Worked out from {inputs}",
+  "@metricSourceCalculated": {"placeholders": {"inputs": {"type": "String"}}},
+  "metricSourceDeviceOrLogged": "From {who} through {hub}, or logged by you",
+  "@metricSourceDeviceOrLogged": {"placeholders": {"who": {"type": "String"}, "hub": {"type": "String"}}},
+  "metricSourceDevice": "From {who} through {hub}",
+  "@metricSourceDevice": {"placeholders": {"who": {"type": "String"}, "hub": {"type": "String"}}},
+  "metricSourceHubOrLogged": "From {hub}, or logged by you",
+  "@metricSourceHubOrLogged": {"placeholders": {"hub": {"type": "String"}}},
+  "metricSourceHub": "From {hub}",
+  "@metricSourceHub": {"placeholders": {"hub": {"type": "String"}}},
+  "metricSourceLogged": "Logged by you",
+  "metricSourceRecorded": "Recorded in Relentless",
+  "metricLatePhone": "{name} hasn't come in because this phone hasn't synced lately. Open the app with a connection to catch up.",
+  "@metricLatePhone": {"placeholders": {"name": {"type": "String"}}},
+  "metricLateReadFailed": "{hub} wouldn't give us {name} the last time we asked.",
+  "@metricLateReadFailed": {"placeholders": {"name": {"type": "String"}, "hub": {"type": "String"}}},
+  "metricLateNotAllowed": "{hub} no longer lets Relentless read {name}.",
+  "@metricLateNotAllowed": {"placeholders": {"name": {"type": "String"}, "hub": {"type": "String"}}},
+  "metricLateNotLogged": "You haven't logged {name} since {last}.",
+  "@metricLateNotLogged": {"placeholders": {"name": {"type": "String"}, "last": {"type": "String"}}},
+  "metricLateStopped": "Nothing new for {name} since {last}. It last came from {who}.",
+  "@metricLateStopped": {"placeholders": {"name": {"type": "String"}, "last": {"type": "String"}, "who": {"type": "String"}}},
+  "metricLateSince": "Nothing new for {name} since {last}.",
+  "@metricLateSince": {"placeholders": {"name": {"type": "String"}, "last": {"type": "String"}}},
+  "metricLateBadge": "Late or looks wrong. Tap for why.",
+  "metricSeeWhere": "See where it came from",
+  "metricAllowIn": "Allow in {hub}",
+  "@metricAllowIn": {"placeholders": {"hub": {"type": "String"}}},
+  "metricLogIt": "Log it",
+  "metricOpenHub": "Open {hub}",
+  "@metricOpenHub": {"placeholders": {"hub": {"type": "String"}}},
+  "metricLooksWrongTitle": "{name} looks wrong",
+  "@metricLooksWrongTitle": {"placeholders": {"name": {"type": "String"}}},
+  "metricLateTitle": "{name} is late",
+  "@metricLateTitle": {"placeholders": {"name": {"type": "String"}}},
+  "metricLooksWrongLine": "{figure} is outside what {name} can be, so it may be a mistake from a device or app.",
+  "@metricLooksWrongLine": {"placeholders": {"figure": {"type": "String"}, "name": {"type": "String"}}},
+  "metricLateMeans": "Until it's back, its last figure shows with this mark, and goals and the coach treat it as late rather than missed.",
+  "metricLateHiddenOn": "If nothing comes by {day}, it's hidden until it's back. Its history stays in Trends.",
+  "@metricLateHiddenOn": {"placeholders": {"day": {"type": "String"}}},
+  "metricIgnore": "Ignore until it's back",
+  "metricIgnoredLine": "Ignored until it comes back",
+  "metricSwitchedOffLine": "Turned off. Turn on {types} to bring it in.",
+  "@metricSwitchedOffLine": {"placeholders": {"types": {"type": "String"}}},
+  "metricAllowLine": "Allow {types} in {hub} to bring it in.",
+  "@metricAllowLine": {"placeholders": {"types": {"type": "String"}, "hub": {"type": "String"}}},
+  "metricGoneLine": "Nothing since {day}",
+  "@metricGoneLine": {"placeholders": {"day": {"type": "String"}}},
+  "metricInputsLine": "Needs figures that aren't coming in yet",
+  "metricNotInUseLine": "Starts once you use it",
+  "metricNeverDeviceOrLogLine": "Nothing yet. A watch, scales or app needs to share it with {hub}, or you can log it.",
+  "@metricNeverDeviceOrLogLine": {"placeholders": {"hub": {"type": "String"}}},
+  "metricNeverDeviceLine": "Nothing yet. A watch, ring or app that records it needs to share it with {hub}.",
+  "@metricNeverDeviceLine": {"placeholders": {"hub": {"type": "String"}}},
+  "metricNeverLoggedLine": "Nothing yet. Log it to start.",
+  "trendsPastData": "Past data ({count})",
+  "@trendsPastData": {"placeholders": {"count": {"type": "int"}}},
+  "trendsPastDataNote": "Charts for metrics that aren't coming in now",
+  "todayMetricsNoneComingIn": "None of these metrics are coming in. See what's coming in under Health Connect.",
+  "addMetricNeedsSource": "Needs a source",
+  "whatsComingInTitle": "What's coming in",
+  "whatsComingInCount": "{arrived} of {total}",
+  "@whatsComingInCount": {"placeholders": {"arrived": {"type": "int"}, "total": {"type": "int"}}},
+  "whatsComingInHint": "If one isn't coming in, the app that records it, such as your watch's own app, may need to share it with {hub} too.",
+  "@whatsComingInHint": {"placeholders": {"hub": {"type": "String"}}},
+  "whatsComingInNotTracked": "You don't track this",
+  "whatsComingInStopIgnoring": "Stop ignoring",
+  "whatsComingInTrackIt": "Track it",
+  "whatsComingInDontTrack": "I don't track this",
+  "startedKeyMetricsPlain": "Key metrics coming in",
+  "startedKeyMetrics": "Key metrics coming in, {arrived} of {total}",
+  "@startedKeyMetrics": {"placeholders": {"arrived": {"type": "int"}, "total": {"type": "int"}}},
+  "goalStatusWaiting": "Waiting for data",
+  "goalFigureWaiting": "Waiting for data. {how}",
+  "@goalFigureWaiting": {"placeholders": {"how": {"type": "String"}}},
+  "goalFigureSourcePaused": "Paused: {name} stopped coming in. It picks up again by itself when data comes back, and it isn't counted as missed.",
+  "@goalFigureSourcePaused": {"placeholders": {"name": {"type": "String"}}}
 }

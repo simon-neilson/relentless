@@ -1,9 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, Outlet, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PanelProvider } from '../../shell/panel';
+import { CoachConversationProvider } from './conversation';
 import { json, signedInApi, testClient, type FakeApi, type Handler } from '../../test/fakeApi';
 import CoachPage, { periodText, shortDate } from './CoachPage';
 
@@ -44,11 +45,21 @@ async function open(path: string, routes: Record<string, Handler> = {}) {
   });
   const router = createMemoryRouter(
     [
-      { path: '/coach', element: <CoachPage /> },
-      { path: '/coach/ask', element: <CoachPage /> },
-      { path: '/coach/weekly', element: <CoachPage /> },
-      { path: '/coach/suggestions', element: <CoachPage /> },
-      { path: '/coach/:kind/:id', element: <CoachPage /> },
+      {
+        element: (
+          <CoachConversationProvider>
+            <Outlet />
+          </CoachConversationProvider>
+        ),
+        children: [
+          { path: '/coach', element: <CoachPage /> },
+          { path: '/coach/ask', element: <CoachPage /> },
+          { path: '/coach/weekly', element: <CoachPage /> },
+          { path: '/coach/suggestions', element: <CoachPage /> },
+          { path: '/coach/:kind/:id', element: <CoachPage /> },
+          { path: '/trends', element: <p>Trends</p> },
+        ],
+      },
     ],
     { initialEntries: [path] },
   );
@@ -107,33 +118,44 @@ describe('the Coach page', () => {
     expect(query.get('weekStart')).toBe('2025-03-03');
   });
 
-  it('asks a question and opens the answer', async () => {
+  it('talks with the coach in Ask your coach, and keeps the talk when you come back (D77)', async () => {
+    let asked = 0;
     const router = await open('/coach/ask', {
-      'POST /api/v1/coach/questions': () =>
-        stream([
-          ['text', { delta: 'About right.' }],
-          ['done', { id: 'q9', task: 'ask', status: 'READY', bodyMd: 'About right.' }],
-        ]),
-      'GET /api/v1/coach/questions/:id': () => ({
-        id: 'q9',
-        task: 'ask',
-        status: 'READY',
-        question: 'Am I eating enough?',
-        bodyMd: 'About right.',
-      }),
+      'POST /api/v1/coach/questions': () => {
+        asked++;
+        return stream([
+          ['text', { delta: asked === 1 ? 'About right.' : 'Yes, a little.' }],
+          [
+            'done',
+            {
+              id: `q${8 + asked}`,
+              task: 'ask',
+              status: 'READY',
+              bodyMd: asked === 1 ? 'About right.' : 'Yes, a little.',
+            },
+          ],
+        ]);
+      },
     });
     const user = userEvent.setup();
 
-    await user.type(screen.getByRole('textbox', { name: /Ask about your progress/ }), 'Am I eating enough?');
-    await user.click(screen.getByRole('button', { name: 'Ask' }));
+    const input = screen.getByRole('textbox', { name: 'Ask your coach' });
+    await user.type(input, 'Am I eating enough?{Enter}');
+    expect(await screen.findByText('About right.')).toBeInTheDocument();
+    await user.type(input, 'More protein?{Enter}');
+    expect(await screen.findByText('Yes, a little.')).toBeInTheDocument();
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/coach/questions/q9'));
-    expect(server.to('POST /api/v1/coach/questions')[0]!.body).toEqual({
-      question: 'Am I eating enough?',
-      followUpOf: null,
-    });
+    const bodies = server.to('POST /api/v1/coach/questions').map((call) => call.body);
+    expect(bodies).toEqual([
+      { question: 'Am I eating enough?', followUpOf: null },
+      { question: 'More protein?', followUpOf: 'q9' },
+    ]);
+
+    // Away and back: the talk is still there.
+    await act(() => router.navigate('/trends'));
+    await act(() => router.navigate('/coach/ask'));
     expect(await screen.findByText('Am I eating enough?')).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Ask a follow-up' })).toBeInTheDocument();
+    expect(screen.getByText('Yes, a little.')).toBeInTheDocument();
   });
 
   it('says so when a review isn’t there', async () => {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ArrowDown, ArrowUp, Calculator, Info, PersonStanding, X } from 'lucide-react';
 import { addDays, isoDate, parseIsoDate, today } from '../../lib/dates';
@@ -13,6 +13,8 @@ import { catalog, labelOf, MAX_METRICS, SLOTS, workingFigure } from './catalog';
 import { DayWorking } from './DayWorking';
 import { useHistory, useMeasurementTypes, useNormals, useTrends } from './data';
 import { useGoalsLayout } from '../goals/data';
+import { MetricFlag, SourceLine } from '../metrics/MetricFlag';
+import { useMetricStates } from '../metrics/states';
 import { MetricPicker } from './MetricPicker';
 import { PERIODS, previousWindow, readRange, windowOf, writeRange, type Period } from './range';
 import { hasTrend, latestReading, pointsOf, readingsOf, type Series } from './series';
@@ -34,6 +36,11 @@ export default function TrendsPage() {
   const panel = usePanel();
   const types = useMeasurementTypes();
   const all = useMemo(() => catalog(types.data?.types ?? []), [types.data]);
+  // Where each metric comes from and whether it's arriving (SPEC §4.28).
+  const states = useMetricStates(all.slice(0, 80).map((m) => m.metric));
+  const stateOf = (metric: string) => states.data?.byMetric[metric];
+  const hub = states.data?.hub ?? 'Health Connect';
+  const labels = Object.fromEntries(all.map((m) => [m.metric, m.label]));
 
   const metrics = (params.get('metrics')?.split(',').filter(Boolean) ?? DEFAULT_METRICS).slice(
     0,
@@ -187,6 +194,7 @@ export default function TrendsPage() {
                   </svg>
                   <span className={styles.chipLabel}>{s.label}</span>
                   <ChipFigure series={s} latest={trend?.latest ?? null} />
+                  {stateOf(s.metric)?.state === 'LATE' && <MetricFlag view={stateOf(s.metric)!} hub={hub} />}
                   {trends[s.slot]?.isError && <span className="muted">couldn’t load</span>}
                   <button
                     type="button"
@@ -200,7 +208,12 @@ export default function TrendsPage() {
               );
             })}
             <li>
-              <MetricPicker all={all} chosen={metrics} onAdd={(metric) => setMetrics([...metrics, metric])} />
+              <MetricPicker
+                all={all}
+                chosen={metrics}
+                states={states.data?.byMetric}
+                onAdd={(metric) => setMetrics([...metrics, metric])}
+              />
             </li>
           </ul>
           {series.length === 0 ? (
@@ -218,7 +231,15 @@ export default function TrendsPage() {
               }
             />
           )}
-          <Summary series={series} trends={trends.map((t) => t.data)} onExplain={explainTrend} />
+          <Summary
+            series={series}
+            trends={trends.map((t) => t.data)}
+            onExplain={explainTrend}
+            source={(metric) => {
+              const view = stateOf(metric);
+              return view ? <SourceLine view={view} hub={hub} labels={labels} /> : null;
+            }}
+          />
         </GlassCard>
         {series.length > 0 && (
           <TableCard series={series} grain={grain} onGrain={(g) => update((next) => next.set('table', g))} />
@@ -266,14 +287,18 @@ export function earlyRead(trend: import('./data').TrendResponse): string {
   return restarted ? ` · ${restarted.slice(2)}` : '';
 }
 
-function Summary({
+/** Each metric's change in the period, with its working where the server has one (FR-TRD-06). */
+export function Summary({
   series,
   trends,
   onExplain,
+  source,
 }: {
   series: Series[];
   trends: (import('./data').TrendResponse | undefined)[];
   onExplain: (series: Series) => void;
+  /** Where each metric's figures come from (FR-MET-01). */
+  source: (metric: string) => ReactNode;
 }) {
   return (
     <dl className={styles.summary}>
@@ -309,12 +334,17 @@ function Summary({
                   of days){earlyRead(trend)}
                 </span>
               </dd>
-              <dd>
-                <button type="button" className={styles.linkButton} onClick={() => onExplain(s)}>
-                  <Info aria-hidden />
-                  How the trend is worked out
-                </button>
-              </dd>
+              {source(s.metric) && <dd>{source(s.metric)}</dd>}
+              {workingFigure(s.metric) && (
+                // Only figures with their own working get the link: a trend without one (a daily
+                // total such as steps) would open nothing.
+                <dd>
+                  <button type="button" className={styles.linkButton} onClick={() => onExplain(s)}>
+                    <Info aria-hidden />
+                    How the trend is worked out
+                  </button>
+                </dd>
+              )}
             </div>
           );
         }
@@ -326,6 +356,7 @@ function Summary({
               {slope}
               <span className="muted"> · {Math.round((trend.coverage ?? 0) * 100)}% of days have data</span>
             </dd>
+            {source(s.metric) && <dd>{source(s.metric)}</dd>}
           </div>
         );
       })}

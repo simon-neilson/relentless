@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
@@ -7,20 +10,46 @@ import 'package:relentless/features/today/holding_steady.dart';
 import 'package:relentless/l10n/app_localizations.dart';
 import 'package:relentless/theme/tokens.g.dart';
 
-/// Today's calories-left budget (FR-TRD-07), with made-up figures.
+/// Today's calories-left budget (FR-TRD-07), with made-up figures. The server
+/// works the budget out (D74); the phone shows what it sends.
 void main() {
+  const deficitTarget = TargetView(
+    name: 'Daily deficit',
+    metric: 'energy.balance',
+    comparator: 'atMost',
+    value: -500,
+    unit: 'kcal',
+  );
+
+  /// A budget as the server sends it.
+  Map<String, Object?> sent({
+    String basis = 'DEFICIT',
+    num burn = 2800,
+    num targetDeficit = 500,
+    required num eaten,
+    num? budget,
+    num severity = 0,
+    String status = 'ON_TRACK',
+  }) {
+    final b = budget ?? burn - targetDeficit;
+    return {
+      'basis': basis,
+      'burn': burn,
+      'targetDeficit': targetDeficit,
+      'budget': b,
+      'eaten': eaten,
+      'left': b - eaten,
+      'deficit': burn - eaten,
+      'severity': severity,
+      'status': status,
+    };
+  }
+
   DayResponse day({
     num? out = 2800,
     num? eaten = 1500,
-    List<TargetView> targets = const [
-      TargetView(
-        name: 'Daily deficit',
-        metric: 'energy.balance',
-        comparator: 'atMost',
-        value: -500,
-        unit: 'kcal',
-      ),
-    ],
+    List<TargetView> targets = const [deficitTarget],
+    Map<String, Object?>? budget,
   }) => DayResponse.fromJson({
     'date': '2026-06-15',
     'partial': true,
@@ -36,69 +65,56 @@ void main() {
           'unit': t.unit,
         },
     ],
+    'budget': budget,
   });
 
-  group('EnergyBudget', () {
-    test('is the burn less the target deficit, less what was eaten', () {
-      final budget = EnergyBudget.of(day())!;
-      expect(budget.budget, 2300);
-      expect(budget.left, 800);
-      expect(budget.deficit, 1300);
-      expect(budget.status, DayBudgetStatus.onTrack);
-      expect(budget.severity, 0);
-    });
-
-    test('runs from behind to over as the target deficit is eaten into', () {
-      // 200 over a 2,300 budget: 300 of the 500 deficit left.
-      final behind = EnergyBudget.of(day(eaten: 2500))!;
-      expect(behind.status, DayBudgetStatus.behind);
-      expect(behind.severity, closeTo(0.4, 1e-9));
-      // 600 over: the deficit has gone, and then some.
-      final over = EnergyBudget.of(day(eaten: 2900))!;
-      expect(over.status, DayBudgetStatus.over);
-      expect(over.severity, 1);
-      expect(budgetColour(over), TokenColors.statusError);
-      expect(budgetColour(EnergyBudget.of(day())!), TokenColors.statusGood);
-      expect(
-        budgetColour(EnergyBudget.of(day(eaten: 2300.01))!),
-        isNot(TokenColors.statusGood),
-      );
-    });
-
-    test('uses a daily calorie limit when there is no target deficit', () {
-      final budget = EnergyBudget.of(
-        day(
-          targets: const [
-            TargetView(
-              name: 'Daily calories',
-              unit: 'kcal',
-              metric: 'intake.kcal',
-              comparator: 'atMost',
-              value: 2000,
-            ),
-          ],
-        ),
-      )!;
-      expect(budget.basis, BudgetBasis.intakeLimit);
-      expect(budget.budget, 2000);
-      expect(budget.targetDeficit, 800);
-    });
-
-    test('has nothing to go on without a target or an Estimated BMR', () {
-      expect(EnergyBudget.of(day(targets: const [])), isNull);
-      expect(EnergyBudget.of(day(out: null)), isNull);
-      // A floor on the balance (a deficit of at most so much) isn't a target.
-      expect(
-        EnergyBudget.targetDeficitOf(const [
-          TargetView(
-            metric: 'energy.balance',
-            comparator: 'atLeast',
-            value: -750,
-          ),
-        ]),
-        isNull,
-      );
-    });
+  group('EnergyBudget, against the cases the server runs too', () {
+    final cases =
+        (jsonDecode(File('../testdata/calorie_budget.json').readAsStringSync())
+                as Map<String, Object?>)['cases']!
+            as List;
+    for (final c in cases.cast<Map<String, Object?>>()) {
+      test(c['name']! as String, () {
+        final expected = c['budget'] as Map<String, Object?>?;
+        final budget = EnergyBudget.of(
+          DayResponse.fromJson({
+            'date': '2026-06-15',
+            'out': c['out'],
+            'intake': {'kcal': c['eaten']},
+            'budget': expected,
+          }),
+        );
+        if (expected == null) {
+          expect(budget, isNull);
+          return;
+        }
+        expect(budget, isNotNull);
+        expect(budget!.burn, expected['burn']);
+        expect(budget.targetDeficit, expected['targetDeficit']);
+        expect(budget.budget, expected['budget']);
+        expect(budget.eaten, expected['eaten']);
+        expect(budget.left, expected['left']);
+        expect(budget.deficit, expected['deficit']);
+        expect(budget.severity, expected['severity']);
+        expect(budget.basis.name.toUpperCase(), switch (expected['basis']) {
+          'INTAKE_LIMIT' => 'INTAKELIMIT',
+          final other => other,
+        });
+        expect(budget.status, switch (expected['status']) {
+          'ON_TRACK' => DayBudgetStatus.onTrack,
+          'BEHIND' => DayBudgetStatus.behind,
+          _ => DayBudgetStatus.over,
+        });
+        // Green only on track; fully red once the target deficit has gone.
+        expect(
+          budgetColour(budget) == TokenColors.statusGood,
+          budget.status == DayBudgetStatus.onTrack,
+        );
+        if (budget.status == DayBudgetStatus.over) {
+          expect(budgetColour(budget), TokenColors.statusError);
+        }
+      });
+    }
   });
 
   group('Holding steady (NFR-UX-12)', () {
@@ -128,16 +144,19 @@ void main() {
       'start': ?start,
     });
 
+    final zeroBudget = sent(targetDeficit: 0, eaten: 1500);
+    final deficitBudget = sent(eaten: 1500);
+
     test('holds for a target deficit of zero, not for any other', () {
-      expect(isHoldingSteady(day(targets: zero)), isTrue);
-      expect(isHoldingSteady(day()), isFalse);
+      expect(isHoldingSteady(day(targets: zero, budget: zeroBudget)), isTrue);
+      expect(isHoldingSteady(day(budget: deficitBudget)), isFalse);
       expect(isHoldingSteady(day(targets: const [])), isFalse);
     });
 
     test('holds for a weight to hold, unless a target deficit says not', () {
       final hold = [weightGoal()];
       expect(isHoldingSteady(day(targets: const []), goals: hold), isTrue);
-      expect(isHoldingSteady(day(), goals: hold), isFalse);
+      expect(isHoldingSteady(day(budget: deficitBudget), goals: hold), isFalse);
       expect(
         holdsWeight([weightGoal(comparator: 'BETWEEN', targetHigh: 82)]),
         isTrue,
@@ -170,7 +189,7 @@ void main() {
         );
 
     testWidgets('reads as holding steady with the same sums', (tester) async {
-      await pump(tester, day(targets: zero), true);
+      await pump(tester, day(targets: zero, budget: zeroBudget), true);
 
       expect(find.text('1,300'), findsOneWidget);
       expect(find.text('On track'), findsOneWidget);
@@ -183,7 +202,20 @@ void main() {
     });
 
     testWidgets('a little over, and a past day against level', (tester) async {
-      await pump(tester, day(targets: zero, eaten: 2900), false);
+      await pump(
+        tester,
+        day(
+          targets: zero,
+          eaten: 2900,
+          budget: sent(
+            targetDeficit: 0,
+            eaten: 2900,
+            severity: 0.36,
+            status: 'BEHIND',
+          ),
+        ),
+        false,
+      );
 
       expect(find.text('kcal over budget'), findsOneWidget);
       expect(find.text('A little over'), findsOneWidget);
@@ -207,6 +239,14 @@ void main() {
               unit: 'kcal',
             ),
           ],
+          budget: sent(
+            basis: 'INTAKE_LIMIT',
+            targetDeficit: 200,
+            budget: 2600,
+            eaten: 2800,
+            severity: 1,
+            status: 'OVER',
+          ),
         ),
         true,
       );
@@ -227,7 +267,15 @@ void main() {
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: BudgetCard(day: day(eaten: 2500), partial: true)),
+        home: Scaffold(
+          body: BudgetCard(
+            day: day(
+              eaten: 2500,
+              budget: sent(eaten: 2500, severity: 0.4, status: 'BEHIND'),
+            ),
+            partial: true,
+          ),
+        ),
       ),
     );
 

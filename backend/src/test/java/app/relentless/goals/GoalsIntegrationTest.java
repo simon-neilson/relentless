@@ -240,7 +240,7 @@ class GoalsIntegrationTest extends IntegrationTest {
         for (Object stored : ownerJdbc()
                 .queryForMap("select cards, metrics from app.today_layout where user_id = ?", user.id())
                 .values()) {
-            assertThat(((byte[]) stored)[0]).as("encrypted").isEqualTo((byte) 1);
+            assertThat(((byte[]) stored)[0]).as("encrypted").isIn((byte) 1, (byte) 2);
         }
         body = api.body(api.get("/api/v1/today/layout", user.accessToken()));
         JsonNode layout = body.get("cards");

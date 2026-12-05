@@ -3,4 +3,86 @@
     <string name="app_name">Relentless</string>
     <string name="waiting_title">Start on your phone</string>
     <string name="waiting_body">Start a session in Relentless on your phone, and it shows here.</string>
+
+    <string name="set_of">Set %1$d of %2$d</string>
+    <string name="warm_up">Warm-up</string>
+    <string name="last_time">Last %1$s</string>
+    <string name="target">target</string>
+    <string name="reps">reps</string>
+    <string name="done">Done</string>
+    <string name="logged">Logged</string>
+    <string name="save">Save</string>
+    <string name="beat_with">%1$d reps beat last time</string>
+    <string name="beat_already">Past last time already</string>
+    <string name="number_label">number</string>
+    <string name="count_label">count</string>
+
+    <string name="skip">Skip</string>
+    <string name="minus_15">−15</string>
+    <string name="plus_15">+15</string>
+    <string name="rest_pill">Rest</string>
+    <string name="rest_pill_off">No rest</string>
+    <string name="rest_over">Rest over</string>
+    <string name="rest_over_set">%1$s · set %2$d of %3$d</string>
+    <string name="rest_of">of %1$s</string>
+    <string name="up_next">Up next: %1$s</string>
+    <string name="up_next_set">%1$s · set %2$d</string>
+    <string name="all_done">Every set is done</string>
+
+    <string name="sets_done">%1$d of %2$d sets</string>
+    <string name="add_set">Add a set</string>
+    <string name="do_again">Do again</string>
+    <string name="finish">Finish</string>
+    <string name="finish_sets_left">Finish with %1$d sets left?</string>
+    <string name="finished">Finished</string>
+    <string name="discard_session">Discard session</string>
+    <string name="discard_title">Discard this session?</string>
+    <plurals name="discard_body">
+        <item quantity="one">Its %1$d logged set is deleted, on your phone too. This can\'t be undone.</item>
+        <item quantity="other">Its %1$d logged sets are deleted, on your phone too. This can\'t be undone.</item>
+    </plurals>
+    <string name="finished_body">%1$d sets. The review is on your phone.</string>
+
+    <string name="phone_away">Phone away · %1$d on watch</string>
+
+    <string name="ok">OK</string>
+    <string name="close">Close</string>
+    <string name="start_title">Start a session</string>
+    <string name="start_needs_phone">Starting needs your phone nearby</string>
+    <string name="start_failed">Couldn\'t start it from here. Start on your phone.</string>
+    <string name="start_week">%1$s · Week %2$d</string>
+    <string name="start_exercises">%1$d exercises</string>
+    <string name="start_sets">%1$d sets</string>
+    <string name="start_beat">Beat %1$s</string>
+    <string name="choose_another">Choose another</string>
+    <string name="quick_workout">Quick workout</string>
+    <string name="starting">Starting…</string>
+    <string name="starting_slow_title">Waiting for your phone</string>
+    <string name="starting_slow_body">Open Relentless on your phone, and the session starts here.</string>
+    <string name="cancel">Cancel</string>
+    <string name="before_start_title">Before you start</string>
+    <string name="before_start_body">Your watch asks next to read heart rate and activity, for each set\'s heart rate and burn, and to show the session on your watch face.</string>
+    <string name="continue_label">Continue</string>
+    <string name="tile_label">Workout</string>
+    <string name="tile_next">Next</string>
+    <string name="tile_rest">Rest</string>
+    <string name="tile_up_next">Up next</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="minus">−</string>
+    <string name="plus">+</string>
+    <string name="seconds_label">seconds</string>
+    <string name="pad_cancel">✕</string>
+    <string name="pad_now">Now %1$s</string>
+    <string name="effort_question">How hard was it?</string>
+    <string name="effort_rpe">RPE</string>
+    <string name="effort_rir">reps in reserve</string>
+    <string name="effort_tap">Tap to save</string>
+    <string name="heart_rate">♥ %1$d</string>
+    <string name="finished_heart">Average heart rate %1$d</string>
+    <string name="keep_other_title">Keep your other workout?</string>
+    <string name="keep_other_body">Another app is recording a workout. Keep it, and sets here are logged without heart rate.</string>
+    <string name="recording_channel">Sessions</string>
+    <string name="recording_title">Session running</string>
+    <string name="recording_body">Recording heart rate for your sets</string>
 </resources>

@@ -16,6 +16,7 @@ import '../../ui/legend_chip.dart';
 import '../../ui/metric_tile.dart';
 import '../../ui/motion.dart';
 import '../../ui/screen_background.dart';
+import '../stats/metric_states.dart';
 import '../stats/show_working.dart';
 import '../stats/stats_format.dart';
 import '../shell/goals_layout.dart';
@@ -71,6 +72,7 @@ class MetricScreen extends ConsumerWidget {
           ).clearSystemBar(context),
           children: [
             const PeriodPicker(),
+            _MetricSource(metric: metric, labels: known),
             const SizedBox(height: TokenLayout.cardGap),
             ...switch (trend) {
               AsyncData(:final value) => _content(context, ref, l10n, value),
@@ -113,6 +115,7 @@ class MetricScreen extends ConsumerWidget {
     final unit = t.unit;
     final series = t.series ?? const <TrendPoint>[];
     final isMeasurement = metric.startsWith('measurement.');
+    final smoothed = isSmoothed(metric);
     final range = ref.watch(trendRangeProvider);
     final perWeek =
         _counts.contains(metric) ||
@@ -126,12 +129,14 @@ class MetricScreen extends ConsumerWidget {
           )
         : null;
     final lastDate = series.isEmpty ? null : DateTime.parse(series.last.date!);
+    final (:lowest, :highest) = lowestAndHighest(t);
     return [
       _MetricChart(
         key: ValueKey('metricChart-$metric-${range.window}'),
         trend: t,
         metric: metric,
-        bars: !isMeasurement,
+        // Readings and their smoothed line draw as a line, not as bars.
+        bars: !isMeasurement && !smoothed,
         // The chart draws in the first time it's opened for a period.
         reveal: Entrances.firstTime('metric-$metric-${range.window}'),
       ),
@@ -145,14 +150,19 @@ class MetricScreen extends ConsumerWidget {
         childAspectRatio: 1.7,
         children: [
           MetricTile(
-            label: l10n.metricLatestTrend,
+            label: smoothed
+                ? l10n.metricLatestSmoothed
+                : l10n.metricLatestTrend,
             value: StatsFormat.inUnit(t.latest, unit),
             unit: unit,
             note: _confidenceNote(l10n, t.confidence),
-            onTap: isMeasurement && t.latest != null
+            onTap: (isMeasurement || smoothed) && t.latest != null
                 ? () => showWorking(
                     context,
-                    workingFor('$metric.trend', on: lastDate),
+                    workingFor(
+                      smoothed ? metric : '$metric.trend',
+                      on: lastDate,
+                    ),
                   )
                 : null,
           ),
@@ -168,12 +178,12 @@ class MetricScreen extends ConsumerWidget {
           ),
           MetricTile(
             label: l10n.metricLowest,
-            value: StatsFormat.inUnit(t.lowest, unit),
+            value: StatsFormat.inUnit(lowest, unit),
             unit: unit,
           ),
           MetricTile(
             label: l10n.metricHighest,
-            value: StatsFormat.inUnit(t.highest, unit),
+            value: StatsFormat.inUnit(highest, unit),
             unit: unit,
           ),
           if (perWeek != null)
@@ -194,6 +204,23 @@ class MetricScreen extends ConsumerWidget {
       ),
     ];
   }
+}
+
+/// The Lowest and Highest tiles' figures: of the days' own figures, the bars
+/// and dots the chart draws and marks as a new low or high, so the highest
+/// bar is the Highest. With no day's figure in the window, the trend's.
+({double? lowest, double? highest}) lowestAndHighest(TrendResponse t) {
+  final figures = [
+    for (final p in t.series ?? const <TrendPoint>[])
+      if (p.value case final value?) value.toDouble(),
+  ];
+  if (figures.isEmpty) {
+    return (lowest: t.lowest?.toDouble(), highest: t.highest?.toDouble());
+  }
+  return (
+    lowest: figures.reduce((a, b) => a < b ? a : b),
+    highest: figures.reduce((a, b) => a > b ? a : b),
+  );
 }
 
 /// The metric's chart with its headline: the latest trend, or the day
@@ -274,30 +301,14 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                headline,
-                key: const ValueKey('metricHeadline'),
-                style: TokenText.displayL,
-              ),
-              if (unit != null && unit.isNotEmpty) ...[
-                const SizedBox(width: TokenSpace.s4),
-                Text(
-                  unit,
-                  style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-                ),
-              ],
-              const Spacer(),
-              Text(
-                scrubbed == null
-                    ? l10n.metricLatestTrend
-                    : _day.format(scrubbed.date),
-                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
-              ),
-            ],
+          _Headline(
+            figure: headline,
+            unit: unit,
+            caption: scrubbed == null
+                ? (isSmoothed(widget.metric)
+                      ? l10n.metricLatestSmoothed
+                      : l10n.metricLatestTrend)
+                : _day.format(scrubbed.date),
           ),
           const SizedBox(height: TokenSpace.s12),
           // INTEGRATION(stats): the last period as the comparison series
@@ -339,6 +350,14 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
             ),
           ],
           const SizedBox(height: TokenSpace.s8),
+          if (isSmoothed(widget.metric)) ...[
+            Text(
+              l10n.metricSmoothedExplained,
+              key: const ValueKey('metricSmoothedExplained'),
+              style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+            ),
+            const SizedBox(height: TokenSpace.s4),
+          ],
           Text(
             l10n.metricCoverage(
               StatsFormat.percent(t.coverage),
@@ -352,6 +371,54 @@ class _MetricChartState extends ConsumerState<_MetricChart> {
   }
 }
 
+/// The chart's headline: the figure, its unit, and what it is (the latest,
+/// or the day being scrubbed).
+class _Headline extends StatelessWidget {
+  const _Headline({
+    required this.figure,
+    required this.unit,
+    required this.caption,
+  });
+
+  final String figure;
+  final String? unit;
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final unit = this.unit;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(
+          figure,
+          key: const ValueKey('metricHeadline'),
+          style: TokenText.displayL,
+        ),
+        if (unit != null && unit.isNotEmpty) ...[
+          const SizedBox(width: TokenSpace.s4),
+          Text(
+            unit,
+            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
+          ),
+        ],
+        const Spacer(),
+        Text(
+          caption,
+          style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+        ),
+      ],
+    );
+  }
+}
+
+/// Whether [metric] is a smoothed line through readings, such as the weight
+/// trend or a measurement's trend, rather than the readings themselves.
+bool isSmoothed(String metric) =>
+    metric == 'weight.trend' ||
+    (metric.startsWith('measurement.') && metric.endsWith('.trend'));
+
 /// A few words under the latest trend while few readings stand behind it
 /// (FR-COACH-13): used, and said to be early. Nothing once it's firm.
 String? _confidenceNote(AppLocalizations l10n, FigureConfidence? confidence) {
@@ -361,4 +428,59 @@ String? _confidenceNote(AppLocalizations l10n, FigureConfidence? confidence) {
     FigureConfidenceTier.early => l10n.trendEarlyRead(readings),
     _ => null,
   };
+}
+
+/// Where the metric's figures come from (Simon, 5 Dec 2026; FR-MET-01): the
+/// watch, scales or app that sent the newest, your own logging, or the
+/// figures it's worked out from, with the (!) when it's late (FR-MET-04).
+class _MetricSource extends ConsumerWidget {
+  const _MetricSource({required this.metric, required this.labels});
+
+  final String metric;
+  final Map<String, String> labels;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final view = statesOf(ref, [metric])?[metric];
+    if (view == null) return const SizedBox.shrink();
+    final hub = ref.watch(metricHubProvider);
+    final muted = TokenText.caption.copyWith(color: TokenColors.textMuted);
+    final calculated = (view.from ?? const []).isNotEmpty;
+    return Padding(
+      key: const ValueKey('metricSource'),
+      padding: const EdgeInsets.only(top: TokenSpace.s10),
+      child: Row(
+        children: [
+          Icon(
+            calculated
+                ? LucideIcons.calculator
+                : (view.types ?? const []).isNotEmpty
+                ? LucideIcons.watch
+                : LucideIcons.pencil,
+            size: 16,
+            color: TokenColors.textMuted,
+          ),
+          const SizedBox(width: TokenSpace.s8),
+          Expanded(
+            child: Text(
+              view.isLate
+                  ? metricLateLine(l10n, view, hub: hub)
+                  : view.shown
+                  ? metricSourceLine(l10n, view, hub: hub, labels: labels)
+                  : metricNoSourceLine(l10n, view, hub: hub),
+              style: muted,
+            ),
+          ),
+          if (view.isLate) ...[
+            const SizedBox(width: TokenSpace.s8),
+            MetricLateBadge(
+              key: const ValueKey('metricLate'),
+              onTap: () => showMetricStateSheet(context, view, hub: hub),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

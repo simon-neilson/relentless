@@ -1,0 +1,58 @@
+/*
+ * The Log page (WEB.md §4 "Log"): the conversation at reading width, the day's timeline beside it
+ * on a wide screen, and behind a button above it on a narrow one.
+ */
+.layout {
+  display: grid;
+  gap: var(--card-gap);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'toggle'
+    'side'
+    'conversation';
+  align-items: start;
+}
+
+.toggle {
+  grid-area: toggle;
+}
+
+.side {
+  grid-area: side;
+  display: none;
+}
+
+.sideShown {
+  display: block;
+}
+
+.conversation {
+  grid-area: conversation;
+  min-width: 0;
+  max-width: 720px;
+}
+
+@container (min-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    grid-template-areas: 'conversation side';
+  }
+
+  .toggle {
+    display: none;
+  }
+
+  .side {
+    display: block;
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.backToToday {
+  border: 0;
+  background: none;
+  color: var(--color-accent-light);
+  font-weight: 600;
+  cursor: pointer;
+}

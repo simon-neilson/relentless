@@ -57,6 +57,10 @@ public enum AuditAction {
     ADMIN_GRANTED,
     /** The operator took the admin role away (FR-ADM-01). Written by the database command. */
     ADMIN_REVOKED,
+    /** The operator let an account's reports be actioned without asking (FR-ADM-19). Database command. */
+    FEEDBACK_ACTIONER_GRANTED,
+    /** The operator took that away (FR-ADM-19). Written by the database command. */
+    FEEDBACK_ACTIONER_REVOKED,
     /** An admin opened a view of the admin console; the view's name, never its figures (FR-ADM-11). */
     ADMIN_VIEWED,
     /** An admin saved, reset, renamed or deleted a demo profile; its id, never what's in it (FR-ADM-14). */

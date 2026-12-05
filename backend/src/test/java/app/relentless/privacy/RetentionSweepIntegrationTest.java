@@ -69,6 +69,29 @@ class RetentionSweepIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void daysOfHeartRateSamplesGoOnceTheirDayIsOutsideTheSetting() throws IOException {
+        UUID byDefault = user();
+        UUID keepsNone = user();
+        owner.update(
+                "insert into app.setting (id, user_id, key, value) values (?, ?, 'sync.hrRawRetentionDays', '0'::jsonb)",
+                UUID.randomUUID(),
+                keepsNone);
+        dayAged(byDefault, 32);
+        dayAged(byDefault, 29);
+        dayAged(keepsNone, 0);
+
+        sweep();
+
+        assertThat(owner.queryForList(
+                        "select current_date - date from app.hr_sample_day where user_id = ?",
+                        Integer.class,
+                        byDefault))
+                .containsExactly(29);
+        assertThat(owner.queryForList("select date from app.hr_sample_day where user_id = ?", Object.class, keepsNone))
+                .isEmpty();
+    }
+
+    @Test
     void theUsageLedgerIsKeptForTwentyFourMonths() throws IOException {
         UUID user = user();
         UUID expired = ledgerRowAged(user, "25 months");
@@ -223,5 +246,14 @@ class RetentionSweepIntegrationTest extends IntegrationTest {
                 expiresIn,
                 revokedAgo);
         return id;
+    }
+
+    private void dayAged(UUID user, int days) {
+        owner.update(
+                "insert into app.hr_sample_day (user_id, date, samples, first_at, last_at)"
+                        + " values (?, current_date - ?, ?, now(), now())",
+                user,
+                days,
+                WaitingValues.of(60));
     }
 }

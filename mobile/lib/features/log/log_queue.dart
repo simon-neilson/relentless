@@ -36,11 +36,24 @@ class QueuedLog {
     photoCount: json['photoCount'] as int? ?? 0,
     favourite: switch (json['favourite']) {
       {
-        'kind': final String kind,
-        'id': final String id,
-        'name': final String name,
-      } =>
-        Favourite(FavouriteKind.values.byName(kind), id, name),
+            'kind': final String kind,
+            'id': final String id,
+            'name': final String name,
+          } &&
+          final Map<Object?, Object?> fav =>
+        Favourite(
+          FavouriteKind.values.byName(kind),
+          id,
+          name,
+          measure: switch (fav['measure']) {
+            final String measure => FoodMeasure.values.asNameMap()[measure],
+            _ => null,
+          },
+          amount: fav['amount'] as num?,
+          serveSize: fav['serveSize'] as num?,
+          serveNote: fav['serveNote'] as String?,
+          inServes: fav['inServes'] as bool? ?? false,
+        ),
       _ => null,
     },
     screen: (json['screen'] as Map?)?.cast<String, Object?>(),
@@ -77,6 +90,11 @@ class QueuedLog {
         'kind': favourite.kind.name,
         'id': favourite.id,
         'name': favourite.name,
+        'measure': ?favourite.measure?.name,
+        'amount': ?favourite.amount,
+        'serveSize': ?favourite.serveSize,
+        'serveNote': ?favourite.serveNote,
+        if (favourite.inServes) 'inServes': true,
       },
     'screen': ?screen,
   };
@@ -176,6 +194,9 @@ abstract interface class QueuedPhotoStore {
   Future<void> put(String id, List<Uint8List> photos);
   Future<List<Uint8List>> get(String id, int count);
   Future<void> delete(String id);
+
+  /// Forgets every queued photo: another account signed in.
+  Future<void> clear();
 }
 
 final queuedPhotoStoreProvider = Provider<QueuedPhotoStore>(
@@ -216,6 +237,16 @@ class FileQueuedPhotoStore implements QueuedPhotoStore {
       // Left behind; harmless.
     }
   }
+
+  @override
+  Future<void> clear() async {
+    try {
+      final folder = await _folder();
+      if (folder.existsSync()) await folder.delete(recursive: true);
+    } on Object {
+      // Left behind; never sent, as the queue that named them is gone.
+    }
+  }
 }
 
 /// Keeps queued photos in memory, for tests.
@@ -232,4 +263,7 @@ class MemoryQueuedPhotoStore implements QueuedPhotoStore {
 
   @override
   Future<void> delete(String id) async => kept.remove(id);
+
+  @override
+  Future<void> clear() async => kept.clear();
 }

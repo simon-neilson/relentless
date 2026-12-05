@@ -61,6 +61,25 @@ public class CoachStreams implements DisposableBean {
         return emitter;
     }
 
+    /**
+     * Writes an output {@link CoachService#start} recorded, in the background with no one watching.
+     * It's stored as any other, for the app to find.
+     */
+    void runUnwatched(UUID userId, UUID outputId, CoachJob job) {
+        runs.execute(KeyUnlock.carry(() -> {
+            try {
+                coach.run(userId, outputId, job, AgentListener.NONE);
+            } catch (CoachAiException e) {
+                log.info(
+                        "Coach run for {} written ahead didn't finish: {}",
+                        job.task().key(),
+                        e.failure());
+            } catch (RuntimeException e) {
+                log.error("Coach run for {} written ahead failed", job.task().key(), e);
+            }
+        }));
+    }
+
     /** Streams an output that's already written: just its {@code done} event. */
     public SseEmitter finished(CoachApi.CoachOutput output) {
         SseEmitter emitter = new SseEmitter(STREAM_GRACE.toMillis());

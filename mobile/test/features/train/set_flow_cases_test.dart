@@ -61,6 +61,13 @@ void main() {
               in (exercise['sets']! as List).cast<Map<String, Object?>>())
             s['restSeconds'],
         ], c['expect']);
+        if (c['expectOff'] case final off?) {
+          expect([
+            for (final s
+                in (exercise['sets']! as List).cast<Map<String, Object?>>())
+              s['restOff'],
+          ], off);
+        }
       });
     }
   });

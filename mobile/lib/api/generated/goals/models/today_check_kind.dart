@@ -5,7 +5,8 @@ enum TodayCheckKind {
   goalDatePassed("GOAL_DATE_PASSED"),
   milestonePassed("MILESTONE_PASSED"),
   draft("DRAFT"),
-  coachQuestion("COACH_QUESTION");
+  coachQuestion("COACH_QUESTION"),
+  goalToConfirm("GOAL_TO_CONFIRM");
 
   const TodayCheckKind(this.value);
 

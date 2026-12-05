@@ -6,7 +6,6 @@ import static app.relentless.training.TrainingProblems.problem;
 import app.relentless.common.db.RowLevelSecurity;
 import app.relentless.consent.ConsentKind;
 import app.relentless.consent.ConsentService;
-import app.relentless.library.LibraryService;
 import app.relentless.sessions.SessionCatalog;
 import app.relentless.sessions.SessionCatalog.SetRecord;
 import app.relentless.sessions.SessionRecordedTotals;
@@ -54,10 +53,9 @@ public class WorkoutService {
     private final TrainingHistory history;
     private final UserCalendar calendar;
     private final Bodyweights bodyweights;
-    private final WatchSessions watch;
     private final TrainingActivities activities;
     private final RemovedWorkouts removed;
-    private final LibraryService library;
+    private final WorkoutCalories calories;
     private final SettingsService settings;
     private final ConsentService consents;
     private final RowLevelSecurity rowLevelSecurity;
@@ -76,10 +74,9 @@ public class WorkoutService {
             TrainingHistory history,
             UserCalendar calendar,
             Bodyweights bodyweights,
-            WatchSessions watch,
             TrainingActivities activities,
             RemovedWorkouts removed,
-            LibraryService library,
+            WorkoutCalories calories,
             SettingsService settings,
             ConsentService consents,
             RowLevelSecurity rowLevelSecurity,
@@ -96,10 +93,9 @@ public class WorkoutService {
         this.history = history;
         this.calendar = calendar;
         this.bodyweights = bodyweights;
-        this.watch = watch;
         this.activities = activities;
         this.removed = removed;
-        this.library = library;
+        this.calories = calories;
         this.settings = settings;
         this.consents = consents;
         this.rowLevelSecurity = rowLevelSecurity;
@@ -364,6 +360,7 @@ public class WorkoutService {
                         t.getRepMax(),
                         rest,
                         t.isSupersetWithNext());
+                we.setRestAfter(t.isRestAfter());
                 planned.add(we);
             }
             workoutExercises.saveAllAndFlush(planned);
@@ -441,10 +438,10 @@ public class WorkoutService {
                 // Later sessions' previous session and records depend on this one's time, and
                 // its activity entry carries its day and length (FR-TRN-14).
                 refreshFrom(userId, movedFrom);
-                recordCalories(userId, session);
+                calories.record(userId, session);
             } else if (retyped) {
                 refresh(userId, session);
-                recordCalories(userId, session);
+                calories.record(userId, session);
             } else {
                 refresh(userId, session);
             }
@@ -559,7 +556,7 @@ public class WorkoutService {
                 .orElseThrow();
         refreshFrom(userId, from);
         for (WorkoutSession session : added) {
-            recordCalories(userId, session);
+            calories.record(userId, session);
         }
     }
 
@@ -583,7 +580,7 @@ public class WorkoutService {
         session.markKcalStale();
         sessions.saveAndFlush(session);
         refresh(userId, session);
-        recordCalories(userId, session);
+        calories.record(userId, session);
     }
 
     /**
@@ -679,6 +676,11 @@ public class WorkoutService {
                 request.completedAt() == null ? clock.instant() : request.completedAt(),
                 request.restSecondsActual(),
                 request.notes() == null ? "" : request.notes().strip());
+        set.restOff(Boolean.TRUE.equals(request.restOff()));
+        // The watch app's heart rate stays when the set is logged again without it (FR-WATCH-08).
+        if (request.heartRateAvg() != null || request.heartRateMax() != null) {
+            set.heartRate(request.heartRateAvg(), request.heartRateMax());
+        }
         if (request.setNo() > we.getPlannedSets()) {
             we.setPlannedSets(Math.min(12, request.setNo()));
             workoutExercises.save(we);
@@ -943,9 +945,12 @@ public class WorkoutService {
             throw problem(HttpStatus.UNPROCESSABLE_CONTENT, "A session ends after it starts.");
         }
         session.finish(end);
+        if (request != null) {
+            session.setWorn(request.wearKcal(), request.heartRateAvg(), request.heartRateMax());
+        }
         sessions.saveAndFlush(session);
         refresh(userId, session);
-        recordCalories(userId, session);
+        calories.record(userId, session);
         Map<String, BigDecimal> totals = request == null ? null : request.totals();
         if (totals != null && !totals.isEmpty()) {
             recordTotals(userId, session, totals);
@@ -1047,143 +1052,6 @@ public class WorkoutService {
         records.saveAllAndFlush(found);
     }
 
-    private void recordCalories(UUID userId, WorkoutSession session) {
-        recordCalories(userId, session, true);
-    }
-
-    /**
-     * The session's active kcal (FR-TRN-14), as its activity entry for the day: the larger of the
-     * overlapping watch session's and the coach's estimate from the sets. With neither yet, a
-     * stand-in from its length until the coach's estimate arrives ({@link SessionBurns}).
-     *
-     * @param fromWatch false to leave the watch out, when its session was taken off
-     */
-    private void recordCalories(UUID userId, WorkoutSession session, boolean fromWatch) {
-        Optional<Integer> watched = fromWatch
-                ? watch.claim(userId, session.getId(), session.getStartedAt(), session.getEndedAt())
-                : Optional.empty();
-        session.setWatchKcal(watched.orElse(null));
-        applyCalories(userId, session);
-    }
-
-    /**
-     * Counts the larger of the session's watch and coach figures, or else a stand-in from its length.
-     * A session whose type burns no energy counts nothing: its entry has its minutes only (FR-TRN-41).
-     */
-    // INTEGRATION(M12): turning a type's or category's burn on applies its sessions' calories again (slice 5).
-    private void applyCalories(UUID userId, WorkoutSession session) {
-        long minutes =
-                Duration.between(session.getStartedAt(), session.getEndedAt()).toMinutes();
-        if (!energy.burns(userId, session)) {
-            saveCalories(userId, session, minutes, null, null, null);
-            return;
-        }
-        Integer fromWatch = session.getWatchKcal();
-        Integer fromCoach = session.getCoachKcal();
-        if (fromWatch != null || fromCoach != null) {
-            boolean watchWins = fromCoach == null || (fromWatch != null && fromWatch >= fromCoach);
-            if (watchWins) {
-                saveCalories(userId, session, minutes, fromWatch, KcalSource.WATCH, null);
-            } else {
-                saveCalories(userId, session, minutes, fromCoach, KcalSource.COACH, session.getCoachKcalBasis());
-            }
-            if (fromWatch != null) {
-                // The watch's burn teaches a matching library activity its typical burn (FR-ACT-04).
-                library.observeMatching(
-                        userId,
-                        session.getName(),
-                        typeKey(userId, session),
-                        BigDecimal.valueOf(fromWatch),
-                        BigDecimal.valueOf(minutes),
-                        true);
-            }
-            return;
-        }
-        BigDecimal learned = learnedRate(userId, session);
-        KcalSource source = learned == null ? KcalSource.DEFAULT : KcalSource.LEARNED;
-        BigDecimal rate = learned != null
-                ? learned
-                : settings.value(userId, "training.defaultKcalPerMin").decimalValue();
-        saveCalories(userId, session, minutes, SessionCalories.estimate(minutes, rate), source, null);
-    }
-
-    /**
-     * The kcal-per-minute rate the watch has shown for sessions of this name, or null with too few
-     * (SPEC §5.6). Read inside a transaction bound to the user.
-     */
-    BigDecimal learnedRate(UUID userId, WorkoutSession session) {
-        List<SessionCalories.Recorded> recorded =
-                history.finishedBefore(userId, session.getStartedAt(), session.getId()).stream()
-                        .filter(s -> s.getWatchKcal() != null && s.getEndedAt() != null)
-                        .filter(s ->
-                                ExerciseService.normal(s.getName()).equals(ExerciseService.normal(session.getName())))
-                        .map(s -> new SessionCalories.Recorded(
-                                Duration.between(s.getStartedAt(), s.getEndedAt())
-                                        .toMinutes(),
-                                s.getWatchKcal()))
-                        .toList();
-        return SessionCalories.learnedRate(recorded);
-    }
-
-    private void saveCalories(
-            UUID userId, WorkoutSession session, long minutes, Integer kcal, KcalSource source, String basis) {
-        UUID entry = activities
-                .record(
-                        userId,
-                        new TrainingActivities.SessionActivity(
-                                session.getId(),
-                                typeKey(userId, session),
-                                session.getOccurredOn(),
-                                session.getStartedAt(),
-                                (int) minutes,
-                                session.getWeekNo() == null
-                                        ? session.getName()
-                                        : session.getName() + " · Week " + session.getWeekNo(),
-                                kcal,
-                                source,
-                                basis,
-                                distanceKm(session)))
-                .orElse(null);
-        session.setCalories(kcal, source, entry);
-        sessions.saveAndFlush(session);
-    }
-
-    /**
-     * A watch session synced after the workout finished, with the largest full burn any device
-     * measured for it: the larger of that and the coach's counts.
-     */
-    void attachWatch(UUID userId, UUID workoutId, Double kcal) {
-        WorkoutSession session = load(userId, workoutId);
-        if (!session.isFinished() || kcal == null) {
-            return;
-        }
-        session.setWatchKcal((int) Math.round(kcal));
-        applyCalories(userId, session);
-    }
-
-    /** The watch session was deleted or its data removed: back to the coach's figure, or a stand-in. */
-    void detachWatch(UUID userId, UUID workoutId) {
-        sessions.findByIdAndUserId(workoutId, userId)
-                .filter(WorkoutSession::isFinished)
-                .ifPresent(session -> recordCalories(userId, session, false));
-    }
-
-    /**
-     * The coach's estimate for a finished session arrived ({@link SessionBurns}): the larger of it
-     * and the watch's counts. Ignored if the session has gone or isn't finished any more.
-     */
-    @Transactional
-    public void saveCoachBurn(
-            UUID userId, UUID workoutId, int kcal, int totalKcal, String basis, BurnFingerprint made, UUID scaledFrom) {
-        rowLevelSecurity.bindUser(userId);
-        sessions.findByIdAndUserId(workoutId, userId)
-                .filter(WorkoutSession::isFinished)
-                .ifPresent(session -> {
-                    session.setCoachKcal(kcal, totalKcal, basis, made, scaledFrom);
-                    applyCalories(userId, session);
-                });
-    }
-
     /** A finished session's sets changed: its volume and records again, and a fresh burn estimate. */
     private void refreshEdited(UUID userId, WorkoutSession session) {
         session.markKcalStale();
@@ -1198,26 +1066,9 @@ public class WorkoutService {
         return overview.view(userId, session);
     }
 
-    /**
-     * The activity word the session's entry carries: its type's key (FR-TRN-39). A word nothing
-     * means only when the person has no types at all, and then it's no session's word.
-     */
-    private String typeKey(UUID userId, WorkoutSession session) {
-        return energy.type(userId, session).map(SessionRegistry.Type::key).orElse("session");
-    }
-
     /** As many sets as last time (FR-TRN-27); the planned number only for an exercise never done. */
     static int plannedSets(int planned, LearnedDefaults.Learned known) {
         return known == null || known.sets() == null ? planned : Math.max(1, Math.min(12, known.sets()));
-    }
-
-    /** The distance the session's sets recorded, in km, or null if none did (FR-TRN-40). */
-    private BigDecimal distanceKm(WorkoutSession session) {
-        BigDecimal meters = SessionHeadlines.Totals.of(sets.findBySessionIdOrderBySetNoAsc(session.getId()))
-                .meters();
-        return meters.signum() == 0
-                ? null
-                : meters.divide(BigDecimal.valueOf(1000), 3, java.math.RoundingMode.HALF_EVEN);
     }
 
     private WorkoutApi.SuggestionView suggestionFor(UUID userId, WorkoutSession session, UUID weId, int setNo) {

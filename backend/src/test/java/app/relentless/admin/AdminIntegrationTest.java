@@ -135,6 +135,8 @@ class AdminIntegrationTest extends IntegrationTest {
             // A note's screenshot, which the person saw and chose to send, is asked for by a random
             // reference that isn't the note's or the person's id (FR-ADM-16, D67).
             "screenshotRef",
+            // Whether a report may be actioned without the owner's yes (FR-ADM-19): a flag, not who.
+            "actionable",
             // First run (FR-ADM-17): durations and counts.
             "steps",
             "reached",

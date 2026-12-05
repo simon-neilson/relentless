@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type DragEvent, type MouseEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type DragEvent,
+  type MouseEvent,
+} from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ImagePlus, PanelRight } from 'lucide-react';
@@ -76,7 +84,7 @@ export default function BodyPhotosPage() {
   // The analysis of the chosen pair goes in the panel, beside the photos.
   const { showDetails, clearDetails } = panel;
   const pairKey = leftPhoto && rightPhoto && left !== right ? `photos:${left}:${right}` : null;
-  useEffect(() => {
+  const showPair = () => {
     if (!pairKey || !leftPhoto || !rightPhoto) return;
     const [earlier, later] =
       ofPose.indexOf(leftPhoto) <= ofPose.indexOf(rightPhoto)
@@ -87,9 +95,10 @@ export default function BodyPhotosPage() {
       label: `Analysis · ${poseLabel(pose)}, ${shortDay.format(dayOf(earlier.occurredOn)!)} to ${shortDay.format(dayOf(later.occurredOn)!)}`,
       content: <PhotoDetails earlier={earlier} later={later} />,
     });
-    // Only when the pair changes; the details read their own data.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pairKey]);
+  };
+  // Only when the pair changes; the details read their own data.
+  const onPairChange = useEffectEvent(showPair);
+  useEffect(() => onPairChange(), [pairKey]);
   // Leaving takes the analysis out of the panel. The panel's functions change as it does, so the
   // latest is kept in a ref and only leaving calls it.
   const clearRef = useRef(() => {});
@@ -181,7 +190,7 @@ export default function BodyPhotosPage() {
           />
           <span className={styles.spacer} />
           {pairKey && !panel.open && (
-            <Button variant="ghost" icon={<PanelRight aria-hidden />} onClick={() => panel.show('details')}>
+            <Button variant="ghost" icon={<PanelRight aria-hidden />} onClick={showPair}>
               Analysis
             </Button>
           )}

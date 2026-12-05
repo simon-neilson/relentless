@@ -8,6 +8,7 @@ import app.relentless.training.ReportApi;
 import app.relentless.training.SharedTraining;
 import app.relentless.training.TrainingMaths;
 import app.relentless.training.WorkoutApi;
+import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -85,7 +86,8 @@ public class PersonService {
                         .toList(),
                 training.plan(person, scope.typeIds())
                         .map(grid -> block(plan(grid, scope)))
-                        .orElse(null));
+                        .orElse(null),
+                training.gymUnit(person));
     }
 
     @Transactional
@@ -103,7 +105,8 @@ public class PersonService {
                 end,
                 training.sessionList(scope.personId(), scope.typeIds(), start, end, scope.body()).stream()
                         .map(s -> item(s, scope))
-                        .toList());
+                        .toList(),
+                training.gymUnit(scope.personId()));
     }
 
     @Transactional
@@ -142,7 +145,8 @@ public class PersonService {
                     hide ? null : e.volume(),
                     hide ? null : e.previousVolume(),
                     hide,
-                    sets));
+                    sets,
+                    e.weightUnit()));
         }
         boolean volumeLeftOut = leftOut;
         BigDecimal volume = leftOut ? TrainingMaths.kg(kept) : view.volume();
@@ -150,6 +154,7 @@ public class PersonService {
         WorkoutApi.Summary summary = view.summary();
         WorkoutApi.SessionHeadline headline = summary == null ? null : summary.headline();
         String type = typeName(scope, view.sessionTypeId());
+        WeightUnit gym = training.gymUnit(person);
         PersonApi.PersonSessionItem item = new PersonApi.PersonSessionItem(
                 view.id(),
                 view.occurredOn(),
@@ -175,7 +180,10 @@ public class PersonService {
                                 r.atLoad(),
                                 r.previousValue(),
                                 r.achievedAt(),
-                                view.id()))
+                                view.id(),
+                                r.exerciseId() != null && refs.containsKey(r.exerciseId())
+                                        ? refs.get(r.exerciseId()).weightUnit()
+                                        : gym))
                         .toList();
         return new PersonApi.PersonSession(
                 item,
@@ -185,7 +193,8 @@ public class PersonService {
                         : new PersonApi.PersonHeadline(
                                 headline.name(), headline.unit(), headline.value(), headline.previousValue()),
                 exercises,
-                records);
+                records,
+                gym);
     }
 
     @Transactional
@@ -211,7 +220,8 @@ public class PersonService {
                             e.lastDone(),
                             e.lastBest() == null ? null : bestSet(e.lastBest(), hide),
                             hide ? null : e.heaviestLoad(),
-                            hide);
+                            hide,
+                            ref.weightUnit());
                 })
                 .toList());
     }
@@ -257,7 +267,8 @@ public class PersonService {
                                 r.bestVolumeWorkoutId(),
                                 r.bestVolumeOn()),
                 hide ? 0 : report.stallWeeks(),
-                hide);
+                hide,
+                report.weightUnit());
     }
 
     @Transactional
@@ -360,7 +371,9 @@ public class PersonService {
                 s.durationSeconds(),
                 s.distanceMeters(),
                 s.count(),
-                s.value());
+                s.value(),
+                s.enteredAmount(),
+                s.enteredUnit());
     }
 
     private static PersonApi.PersonSet set(ReportApi.HistorySet s, boolean hide) {
@@ -373,7 +386,9 @@ public class PersonService {
                 s.durationSeconds(),
                 s.distanceMeters(),
                 s.count(),
-                s.value());
+                s.value(),
+                s.enteredAmount(),
+                s.enteredUnit());
     }
 
     private static PersonApi.PersonBestSet bestSet(ReportApi.BestSet b, boolean hide) {
@@ -383,7 +398,9 @@ public class PersonService {
                 hide ? null : b.loadCounted(),
                 b.reps(),
                 hide ? null : b.e1rm(),
-                b.workoutId());
+                b.workoutId(),
+                b.enteredAmount(),
+                b.enteredUnit());
     }
 
     private static List<PersonApi.PersonRecord> records(
@@ -398,7 +415,8 @@ public class PersonService {
                         r.atLoad(),
                         r.previousValue(),
                         r.achievedAt(),
-                        r.sessionId()))
+                        r.sessionId(),
+                        r.weightUnit()))
                 .toList();
     }
 
@@ -466,7 +484,12 @@ public class PersonService {
                     cells.add(new PersonApi.PersonPlanExerciseCell(
                             c.week(),
                             c.sets().stream()
-                                    .map(set -> new PersonApi.PersonPlanSet(set.loadEntered(), set.reps(), set.kind()))
+                                    .map(set -> new PersonApi.PersonPlanSet(
+                                            set.loadEntered(),
+                                            set.reps(),
+                                            set.kind(),
+                                            set.enteredAmount(),
+                                            set.enteredUnit()))
                                     .toList(),
                             hide ? null : c.volume(),
                             hide ? null : c.previousVolume(),
@@ -537,7 +560,8 @@ public class PersonService {
                 TrainingMaths.kg(blockVolume),
                 done,
                 sessions.size() * grid.weeks(),
-                leftOutAny);
+                leftOutAny,
+                training.gymUnit(scope.personId()));
     }
 
     /** Where the block is: the week of the next session still to do. */

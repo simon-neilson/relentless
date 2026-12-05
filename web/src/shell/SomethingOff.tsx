@@ -16,15 +16,18 @@ import own from './SomethingOff.module.css';
  */
 export function SomethingOffDialog({
   screenshot,
+  initialWords = '',
   onClose,
 }: {
   /** The picture being taken as the dialog opened; null for none. */
   screenshot?: Promise<Blob | null> | null;
+  /** Words to start the note with, such as what a settings search looked for (FR-SET-08). */
+  initialWords?: string;
   onClose: (sent: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
-  const [words, setWords] = useState('');
+  const [words, setWords] = useState(initialWords);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [screen] = useState(() => routeText(window.location.pathname));
@@ -150,6 +153,23 @@ export function SomethingOffDialog({
       </div>
     </dialog>
   );
+}
+
+/** How long "Sent" shows in place of Something's off? before the button comes back for the next note. */
+export const SENT_THANKS_MS = 4000;
+
+/**
+ * Whether to show the thanks for a note just sent. It goes back to false on its own after a few
+ * seconds, so the button reads Something's off? again and it's clear another note can be sent.
+ */
+export function useSentThanks(ms = SENT_THANKS_MS) {
+  const [thanks, setThanks] = useState(false);
+  useEffect(() => {
+    if (!thanks) return;
+    const timer = setTimeout(() => setThanks(false), ms);
+    return () => clearTimeout(timer);
+  }, [thanks, ms]);
+  return [thanks, setThanks] as const;
 }
 
 function noteForm(picture: Blob, screen: string, words: string): FormData {

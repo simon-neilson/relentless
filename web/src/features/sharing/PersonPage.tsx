@@ -1,15 +1,29 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, NavLink, useParams } from 'react-router';
 import { Bar } from '../../ui/Bar';
+import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { Page } from '../../ui/Page';
 import { Segmented } from '../../ui/Segmented';
 import { addDays, formatDay, isoDate, parseIsoDate } from '../../lib/dates';
 import { change, oneDp } from '../../lib/format';
-import { load, longDay, minutesBetween, percent, setFigures, shortDay, volume } from '../train/format';
+import {
+  load,
+  loadText,
+  longDay,
+  minutesBetween,
+  percent,
+  setFigures,
+  shortDay,
+  typedSet,
+  volume,
+  volumeText,
+} from '../train/format';
+import { unitOf, volumeIn, type WeightUnit } from '../train/units';
 import {
   defaultRange,
   sharingProblem,
+  useLabelPerson,
   usePeople,
   usePersonBody,
   usePersonExercise,
@@ -59,6 +73,7 @@ export default function PersonPage() {
           <Link className={styles.link} to="/people">
             People
           </Link>
+          {person?.label && ` · ${person.label}`}
           {shares.length > 0 && ` · Shares ${shares.join(', ')}`}
           {since && ` · since ${since}`}
         </span>
@@ -76,6 +91,7 @@ export default function PersonPage() {
           </NavLink>
         ))}
       </nav>
+      {person && !person.endedAt && <PersonLabel shareId={shareId} label={person.label ?? ''} />}
       {tab === '' && <Overview shareId={shareId} />}
       {tab === 'sessions' &&
         (itemId ? <SessionDetail shareId={shareId} sessionId={itemId} /> : <Sessions shareId={shareId} />)}
@@ -84,6 +100,56 @@ export default function PersonPage() {
       {tab === 'plan' && <Plan shareId={shareId} />}
       {tab === 'body' && <Body shareId={shareId} />}
     </Page>
+  );
+}
+
+/** The manager's own label for the person (FR-SHR-06), which only they see. */
+function PersonLabel({ shareId, label }: { shareId: string; label: string }) {
+  const save = useLabelPerson();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(label);
+  if (!editing) {
+    return (
+      <div className={styles.row}>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setText(label);
+            setEditing(true);
+          }}
+        >
+          {label ? 'Change your label' : 'Add a label'}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <form
+      className={styles.row}
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        save.mutate({ shareId, label: text.trim() }, { onSuccess: () => setEditing(false) });
+      }}
+    >
+      <label className={settings.field}>
+        <span className="label">Your label</span>
+        <input
+          className={settings.input}
+          value={text}
+          maxLength={60}
+          autoFocus
+          placeholder="Only you see it"
+          onChange={(e) => setText(e.target.value)}
+        />
+      </label>
+      <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
+        Cancel
+      </Button>
+      <Button type="submit" disabled={save.isPending}>
+        Save
+      </Button>
+      {save.isError && <p className={settings.problem}>{sharingProblem(save.error)}</p>}
+    </form>
   );
 }
 
@@ -160,11 +226,7 @@ function Overview({ shareId }: { shareId: string }) {
                   {r.exerciseName ?? 'Session volume'}
                   <span className="muted"> · {recordKind(r.kind)}</span>
                 </span>
-                <span>
-                  {r.kind === 'MOST_REPS_AT_LOAD'
-                    ? `${r.value} reps at ${load(r.atLoad)} kg`
-                    : `${load(r.value)} kg`}
-                </span>
+                <span>{recordFigure(r.kind, r.value, r.atLoad, unitOf(r.weightUnit))}</span>
               </li>
             ))}
           </ul>
@@ -172,6 +234,24 @@ function Overview({ shareId }: { shareId: string }) {
       </GlassCard>
     </div>
   );
+}
+
+/** A record in the unit the person lifts in (FR-TRN-49): "143.5 lb", "8 reps at 135 lb". */
+function recordFigure(
+  kind: string | undefined,
+  value: number | null | undefined,
+  atLoad: number | null | undefined,
+  unit: WeightUnit,
+): string {
+  switch (kind) {
+    case 'MOST_REPS_AT_LOAD':
+      return `${value} reps at ${loadText(atLoad, unit)}`;
+    case 'HEAVIEST_LOAD':
+    case 'BEST_E1RM':
+      return loadText(value, unit);
+    default:
+      return volumeText(value, unit);
+  }
 }
 
 function recordKind(kind: string | undefined): string {
@@ -241,6 +321,7 @@ function Sessions({ shareId }: { shareId: string }) {
   const sessions = usePersonSessions(shareId, from, to);
   const list = sessions.data?.sessions ?? [];
   const total = list.reduce((sum, s) => sum + (s.volume ?? 0), 0);
+  const unit = unitOf(sessions.data?.weightUnit);
   const leftOut = list.some((s) => s.bodyweightLeftOut);
   return (
     <GlassCard className={styles.card} aria-labelledby="sessions-title">
@@ -271,7 +352,7 @@ function Sessions({ shareId }: { shareId: string }) {
       </div>
       {sessions.isError && <Problem error={sessions.error} />}
       <p className="caption muted">
-        {list.length} {list.length === 1 ? 'session' : 'sessions'} · {volume(total)} kg
+        {list.length} {list.length === 1 ? 'session' : 'sessions'} · {volumeText(total, unit)}
         {leftOut && ` ${LEFT_OUT}`}
       </p>
       {list.length > 0 && (
@@ -287,7 +368,7 @@ function Sessions({ shareId }: { shareId: string }) {
                   Minutes
                 </th>
                 <th scope="col" className={styles.number}>
-                  Volume
+                  Volume ({unit === 'LB' ? 'lb' : 'kg'})
                 </th>
                 <th scope="col" className={styles.number}>
                   Change
@@ -296,7 +377,7 @@ function Sessions({ shareId }: { shareId: string }) {
             </thead>
             <tbody>
               {list.map((s) => (
-                <SessionRow key={s.id} shareId={shareId} session={s} />
+                <SessionRow key={s.id} shareId={shareId} session={s} unit={unit} />
               ))}
             </tbody>
           </table>
@@ -306,7 +387,15 @@ function Sessions({ shareId }: { shareId: string }) {
   );
 }
 
-function SessionRow({ shareId, session }: { shareId: string; session: PersonSessionItem }) {
+function SessionRow({
+  shareId,
+  session,
+  unit,
+}: {
+  shareId: string;
+  session: PersonSessionItem;
+  unit: WeightUnit;
+}) {
   const minutes = minutesBetween(session.startedAt, session.endedAt);
   const changeBy =
     session.volume != null && session.previousVolume
@@ -324,7 +413,7 @@ function SessionRow({ shareId, session }: { shareId: string; session: PersonSess
       <td className="muted">{session.weekNo ?? ''}</td>
       <td className={styles.number}>{minutes ?? '–'}</td>
       <td className={styles.number}>
-        {volume(session.volume)}
+        {volume(volumeIn(session.volume, unit))}
         {session.bodyweightLeftOut && <span className={styles.note}> *</span>}
       </td>
       <td className={styles.number}>{percent(changeBy)}</td>
@@ -350,7 +439,8 @@ function SessionDetail({ shareId, sessionId }: { shareId: string; sessionId: str
           {minutes != null && ` · ${minutes} min`}
         </p>
         <p>
-          {volume(s.volume)} kg <span className="muted">{percent(d.percentChange)}</span>
+          {volumeText(s.volume, unitOf(d.weightUnit))}{' '}
+          <span className="muted">{percent(d.percentChange)}</span>
         </p>
         {s.bodyweightLeftOut && <p className={styles.note}>Volume {LEFT_OUT}.</p>}
         {d.headline && (
@@ -376,12 +466,14 @@ function SessionDetail({ shareId, sessionId }: { shareId: string; sessionId: str
                   {set.setNo}
                   {set.kind && set.kind !== 'WORKING' ? ` · ${set.kind.toLowerCase()}` : ''}
                 </span>
-                <span>{setFigures(e.measures, set, e.unit)}</span>
+                <span>{setFigures(e.measures, set, e.unit, unitOf(e.weightUnit))}</span>
               </li>
             ))}
           </ol>
           <p className="caption muted">
-            {e.bodyweightLeftOut ? `Volume left out: it counts bodyweight` : `${volume(e.volume)} kg`}
+            {e.bodyweightLeftOut
+              ? `Volume left out: it counts bodyweight`
+              : volumeText(e.volume, unitOf(e.weightUnit))}
           </p>
         </GlassCard>
       ))}
@@ -425,8 +517,12 @@ function Exercises({ shareId }: { shareId: string }) {
                   </td>
                   <td className={styles.number}>{e.sessions}</td>
                   <td>{shortDay(e.lastDone)}</td>
-                  <td>{e.lastBest ? `${load(e.lastBest.loadEntered)} × ${e.lastBest.reps}` : '–'}</td>
-                  <td className={styles.number}>{e.bodyweightLeftOut ? '–' : load(e.heaviestLoad)}</td>
+                  <td>{e.lastBest ? typedSet(e.lastBest) : '–'}</td>
+                  <td className={styles.number}>
+                    {e.bodyweightLeftOut || e.heaviestLoad == null
+                      ? '–'
+                      : loadText(e.heaviestLoad, unitOf(e.weightUnit))}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -443,6 +539,7 @@ function ExerciseDetail({ shareId, exerciseId }: { shareId: string; exerciseId: 
   const e = exercise.data;
   if (!e) return null;
   const r = e.records;
+  const unit = unitOf(e.weightUnit);
   const history = [...(e.history ?? [])].reverse();
   return (
     <div className={styles.grid}>
@@ -454,15 +551,15 @@ function ExerciseDetail({ shareId, exerciseId }: { shareId: string; exerciseId: 
           <ul className={styles.list}>
             <li>
               <span className="muted">Heaviest</span>
-              <span>{load(r.heaviestLoad)} kg</span>
+              <span>{loadText(r.heaviestLoad, unit)}</span>
             </li>
             <li>
               <span className="muted">Best estimated one-rep max</span>
-              <span>{load(r.bestE1rm)} kg</span>
+              <span>{loadText(r.bestE1rm, unit)}</span>
             </li>
             <li>
               <span className="muted">Best volume</span>
-              <span>{volume(r.bestVolume)} kg</span>
+              <span>{volumeText(r.bestVolume, unit)}</span>
             </li>
           </ul>
         ) : null}
@@ -481,7 +578,9 @@ function ExerciseDetail({ shareId, exerciseId }: { shareId: string; exerciseId: 
                 </Link>
                 <span className="muted"> · {h.sessionName}</span>
               </span>
-              <span>{(h.sets ?? []).map((s: PersonSet) => setFigures(e.measures, s)).join(', ')}</span>
+              <span>
+                {(h.sets ?? []).map((s: PersonSet) => setFigures(e.measures, s, null, unit)).join(', ')}
+              </span>
             </li>
           ))}
         </ul>
@@ -499,11 +598,12 @@ function Plan({ shareId }: { shareId: string }) {
   const p = plan.data;
   if (!p) return <p className="muted">No block of shared sessions is running.</p>;
   const weeks = Array.from({ length: p.weeks ?? 0 }, (_, i) => i + 1);
+  const unit = unitOf(p.weightUnit);
   return (
     <GlassCard className={styles.card} aria-labelledby="plan-title">
       <h2 id="plan-title">{p.name}</h2>
       <p className="caption muted">
-        {p.sessionsDone} of {p.sessionsPlanned} sessions done · {volume(p.blockVolume)} kg
+        {p.sessionsDone} of {p.sessionsPlanned} sessions done · {volumeText(p.blockVolume, unit)}
         {p.bodyweightLeftOut && ` ${LEFT_OUT}`}
       </p>
       <div className={styles.scroll}>
@@ -528,7 +628,7 @@ function Plan({ shareId }: { shareId: string }) {
                     <td key={w} className={styles.number}>
                       {cell?.status === 'DONE' && cell.sessionId ? (
                         <Link className={styles.link} to={`/people/${shareId}/sessions/${cell.sessionId}`}>
-                          {volume(cell.volume)}
+                          {volume(volumeIn(cell.volume, unit))}
                         </Link>
                       ) : cell?.status === 'LIVE' ? (
                         'Under way'
@@ -544,7 +644,7 @@ function Plan({ shareId }: { shareId: string }) {
               <th scope="row">Week total</th>
               {(p.weekTotals ?? []).map((w) => (
                 <td key={w.week} className={styles.number}>
-                  {volume(w.volume)}{' '}
+                  {volume(volumeIn(w.volume, unit))}{' '}
                   <span className="muted">{w.percentChange == null ? '' : percent(w.percentChange)}</span>
                 </td>
               ))}

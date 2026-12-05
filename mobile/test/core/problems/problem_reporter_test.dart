@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/core/problems/problem_reporter.dart';
@@ -71,6 +72,30 @@ void main() {
       expect(problems.first.message, isNot(contains('eggs')));
       expect(sent.single.build, '0.1.0+1 abc1234');
     });
+
+    test(
+      'an uncaught failed request is not a second report, as a crash',
+      () async {
+        ProblemReporter.current = reporter;
+        addTearDown(() => ProblemReporter.current = null);
+
+        ProblemReporter.reportUncaught(
+          DioException.connectionError(
+            requestOptions: RequestOptions(path: '/api/v1/trends/with-data'),
+            reason: 'Software caused connection abort',
+          ),
+          StackTrace.current,
+        );
+        ProblemReporter.reportUncaught(
+          StateError('broken'),
+          StackTrace.current,
+        );
+
+        expect(reporter.waiting, hasLength(1));
+        expect(reporter.waiting.single.kind, ProblemReportItemKind.crash);
+        expect(reporter.waiting.single.message, contains('StateError'));
+      },
+    );
 
     test('waits while signed out, and keeps what it could not send', () async {
       signedIn = false;

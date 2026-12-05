@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:relentless/features/auth/sign_in_screen.dart';
 import 'package:relentless/features/coach/section_editor_screen.dart';
 import 'package:relentless/features/coach/section_screen.dart';
+import 'package:relentless/features/profile/profile_screen.dart';
 import 'package:relentless/ui/error_message.dart';
 
 import '../../helpers/app_harness.dart';
@@ -22,7 +23,9 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Your coach'));
+    await tester.tap(find.text('Coach & AI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About you'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(title));
     await tester.pumpAndSettle();
@@ -215,7 +218,7 @@ void main() {
       backend.sections[1].addAll({'version': 4, 'bodyMd': 'Saved elsewhere.'});
       await tester.tap(find.byTooltip('Back'));
       await tester.settle();
-      await tester.tap(find.text('Your coach'));
+      await tester.tap(find.text('About you'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Goals & phases'));
       await tester.pumpAndSettle();
@@ -236,15 +239,12 @@ void main() {
       await tester.enterText(body(), 'Half a thought');
       await tester.tap(find.byTooltip('Back'));
       await tester.settle();
+      // Back through the section, Your coach and Coach & AI to Profile.
       for (var i = 0; i < 3; i++) {
         await tester.tap(find.byTooltip('Back'));
         await tester.settle();
       }
-
-      await tester.tap(find.bySemanticsLabel('Profile'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Settings'));
-      await tester.pumpAndSettle();
+      expect(find.byType(ProfileScreen), findsOneWidget);
       await tester.tapText('Sign out');
       await tester.settle();
 

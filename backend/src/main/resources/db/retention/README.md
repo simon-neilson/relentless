@@ -33,7 +33,7 @@ To see what the rules would delete without deleting anything: `GCP_PROJECT_ID=re
 | Export files | 7 days | Bucket lifecycle rule |
 | Deleted account | Gone from backups within 30 days | Follows from the 30-day backup rule |
 | Raw heart-rate samples | 30 days (a setting) | `020_hr_sample.sql`, so samples go even when a user stops syncing |
-| Conversations | 12 months, then summarised and deleted (a setting) | Not yet. The summary needs Claude, so the backend has to write it before a rule can delete the messages (see `docs/history/integration-pass.md`, Deferred) |
+| Conversations | 12 months (a setting), then kept as the person read them, without the working behind them | The app archives a conversation's lines on the person's next request that can unlock their key (`ai/ConversationArchive`, D68), then `090_conversation_message.sql` deletes its messages |
 | Block interviews | As conversations: 12 months untouched (a setting) | `050_block_interview.sql`. The blocks built from them stay |
 | Usage ledger | 24 months | `030_usage_ledger.sql` |
 | Usage counts | 24 months | `060_usage_day.sql` |

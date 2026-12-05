@@ -51,7 +51,7 @@ class ProfileIntegrationTest extends IntegrationTest {
         for (Object stored : ownerJdbc()
                 .queryForMap("select dob, sex, height_cm from app.app_user where id = ?", user.id())
                 .values()) {
-            assertThat(((byte[]) stored)[0]).as("encrypted").isEqualTo((byte) 1);
+            assertThat(((byte[]) stored)[0]).as("encrypted").isIn((byte) 1, (byte) 2);
             assertThat(new String((byte[]) stored, java.nio.charset.StandardCharsets.ISO_8859_1))
                     .doesNotContain("1980", "MALE", "178");
         }

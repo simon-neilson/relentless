@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:relentless/api/generated/relentless_api.dart';
 import 'package:relentless/features/health_connect/health_connect_gateway.dart';
 import 'package:relentless/features/health_connect/sync/hc_records.dart';
 import 'package:relentless/features/health_connect/sync/health_sync.dart';
@@ -167,54 +168,53 @@ void main() {
 
     final days = backend.all((b) => b.days);
     final todays = days.firstWhere((d) => d.date == '2026-11-29');
-    expect(todays.steps, 4500);
-    expect(todays.stepsByHour![8], 3000);
-    expect(todays.stepsByHour![9], 1500);
-    expect(todays.stepsByHour!.reduce((a, b) => a + b), 4500);
-    expect(todays.totalKcal, 1200.0);
-    expect(todays.dataOrigins, [samsung]);
+    final samsungs = appOf(todays, samsung);
+    expect(samsungs.steps, 4500);
+    expect(samsungs.stepsByHour![8], 3000);
+    expect(samsungs.stepsByHour![9], 1500);
+    expect(samsungs.stepsByHour!.reduce((a, b) => a + b), 4500);
+    expect(samsungs.totalKcal, isNull);
+    // Calories that Health Connect doesn't say the app of go as an app of
+    // their own.
+    expect(appOf(todays, null).totalKcal, 1200.0);
+    expect(todays.steps, isNull);
     expect(todays.asOf, now.toUtc());
     final yesterdays = days.firstWhere((d) => d.date == '2026-11-28');
-    expect(yesterdays.steps, 9000);
+    expect(appOf(yesterdays, null).steps, 9000);
     expect(yesterdays.asOf, today.toUtc());
     // The history back to the setting was read, but only days with data sent.
     expect(days, hasLength(2));
   });
 
-  test(
-    'steps from two apps: the one that counted most wins each day',
-    () async {
-      const phone = 'android';
-      source.byApp[SyncType.steps] = [
-        // Today the watch counted more; yesterday the phone did.
-        HcTotal(today.add(const Duration(hours: 8)), 3000, origins: [samsung]),
-        HcTotal(today.add(const Duration(hours: 9)), 2000, origins: [samsung]),
-        HcTotal(today.add(const Duration(hours: 8)), 2500, origins: [phone]),
-        HcTotal(today.add(const Duration(hours: 12)), 1000, origins: [phone]),
-        HcTotal(
-          yesterday.add(const Duration(hours: 18)),
-          4000,
-          origins: [samsung],
-        ),
-        HcTotal(
-          yesterday.add(const Duration(hours: 10)),
-          6000,
-          origins: [phone],
-        ),
-      ];
+  test('steps from two apps go as each counted them, for the server to choose '
+      '(D74)', () async {
+    const phone = 'android';
+    source.byApp[SyncType.steps] = [
+      // Today the watch counted more; yesterday the phone did.
+      HcTotal(today.add(const Duration(hours: 8)), 3000, origins: [samsung]),
+      HcTotal(today.add(const Duration(hours: 9)), 2000, origins: [samsung]),
+      HcTotal(today.add(const Duration(hours: 8)), 2500, origins: [phone]),
+      HcTotal(today.add(const Duration(hours: 12)), 1000, origins: [phone]),
+      HcTotal(
+        yesterday.add(const Duration(hours: 18)),
+        4000,
+        origins: [samsung],
+      ),
+      HcTotal(yesterday.add(const Duration(hours: 10)), 6000, origins: [phone]),
+    ];
 
-      await engine().run();
+    await engine().run();
 
-      final days = backend.all((b) => b.days);
-      final todays = days.firstWhere((d) => d.date == '2026-11-29');
-      expect(todays.steps, 5000);
-      expect(todays.stepsByHour![12], 0);
-      expect(todays.dataOrigins, [samsung]);
-      final yesterdays = days.firstWhere((d) => d.date == '2026-11-28');
-      expect(yesterdays.steps, 6000);
-      expect(yesterdays.dataOrigins, [phone]);
-    },
-  );
+    final days = backend.all((b) => b.days);
+    final todays = days.firstWhere((d) => d.date == '2026-11-29');
+    expect(appOf(todays, samsung).steps, 5000);
+    expect(appOf(todays, samsung).stepsByHour![12], 0);
+    expect(appOf(todays, phone).steps, 3500);
+    expect(appOf(todays, phone).stepsByHour![12], 1000);
+    final yesterdays = days.firstWhere((d) => d.date == '2026-11-28');
+    expect(appOf(yesterdays, samsung).steps, 4000);
+    expect(appOf(yesterdays, phone).steps, 6000);
+  });
 
   test(
     'refreshing today reads only today\'s totals and sends no tokens',
@@ -242,13 +242,14 @@ void main() {
       expect(run.timings, isNotEmpty);
       final sent = backend.sent.single;
       expect(sent.days!.single.date, '2026-11-29');
-      expect(sent.days!.single.steps, 3000);
+      expect(sent.days!.single.apps!.single.steps, 3000);
       expect(sent.types, isNull);
       expect(source.reads, isEmpty);
     },
   );
 
-  test('the same reading from two apps: the larger value wins', () async {
+  test('readings from two apps go as each recorded them, for the server to '
+      'settle (D74)', () async {
     const phone = 'android';
     source.readings.addAll([
       weight('w-watch', today.add(const Duration(hours: 7)), 81.0),
@@ -259,40 +260,41 @@ void main() {
         value: 81.4,
         origin: phone,
       ),
-      // Hours apart, so a different reading: both kept.
       weight('w-evening', today.add(const Duration(hours: 13)), 80.6),
     ]);
 
     await engine().run();
 
     expect(backend.all((b) => b.measurements).map((m) => m.externalId), [
+      'w-watch',
       'w-phone',
       'w-evening',
     ]);
   });
 
-  test('overlapping sleep from two apps: the longer wins', () {
-    final night = HcSleep(
-      id: 'a',
-      start: yesterday.add(const Duration(hours: 22)),
-      end: today.add(const Duration(hours: 6)),
-      origin: samsung,
-    );
-    final longer = HcSleep(
-      id: 'b',
-      start: yesterday.add(const Duration(hours: 21, minutes: 30)),
-      end: today.add(const Duration(hours: 6, minutes: 30)),
-      origin: 'android',
-    );
+  test('overlapping sleep from two apps goes as each recorded it, for the '
+      'server to settle (D74)', () async {
+    source.sleep.addAll([
+      HcSleep(
+        id: 'a',
+        start: yesterday.add(const Duration(hours: 22)),
+        end: today.add(const Duration(hours: 6)),
+        origin: samsung,
+      ),
+      HcSleep(
+        id: 'b',
+        start: yesterday.add(const Duration(hours: 21, minutes: 30)),
+        end: today.add(const Duration(hours: 6, minutes: 30)),
+        origin: 'android',
+      ),
+    ]);
 
-    final kept = HealthSync.longerSessionsWin(
-      [night, longer],
-      (s) => s.start,
-      (s) => s.end,
-      (s) => s.origin,
-    );
+    await engine().run();
 
-    expect(kept.map((s) => s.id), ['b']);
+    expect(
+      backend.all((b) => b.sleep).map((s) => s.externalId),
+      unorderedEquals(['a', 'b']),
+    );
   });
 
   test(
@@ -318,7 +320,7 @@ void main() {
 
       expect(run.outcome, SyncOutcome.done);
       expect(backend.all((b) => b.days).single.date, '2026-05-13');
-      expect(backend.all((b) => b.days).single.steps, 2387);
+      expect(backend.all((b) => b.days).single.apps!.single.steps, 2387);
       // A new token for steps; other types still read only their changes.
       expect(
         backend.sent.last.types!
@@ -538,3 +540,8 @@ void main() {
     });
   });
 }
+
+/// One app's totals in a day that was sent: null for the app Health Connect
+/// didn't name.
+AppDayTotals appOf(DeviceDayTotals day, String? app) =>
+    day.apps!.singleWhere((a) => a.dataOrigin == app);

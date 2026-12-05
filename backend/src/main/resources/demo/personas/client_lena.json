@@ -1,0 +1,919 @@
+{
+  "key": "client_lena",
+  "name": "Lena, 30",
+  "summary": "Squat, bench and deadlift four mornings a week, nine weeks from her first meet. Every meal logged, plenty of sleep.",
+  "position": 6,
+  "seed": 6606,
+  "historyDays": 91,
+  "profile": {
+    "preferredName": "Lena",
+    "ageYears": 30,
+    "sex": "FEMALE",
+    "heightCm": 165,
+    "units": "METRIC",
+    "weekStart": "MONDAY"
+  },
+  "sections": [
+    {
+      "type": "profile",
+      "bodyMd": "Made-up demo person. Primary school teacher. Trains at 6:30 am before school four days a week. Her first powerlifting meet is in about nine weeks."
+    },
+    {
+      "type": "goals_phases",
+      "bodyMd": "Phase: meet prep, heavier and fewer reps each block, holding her weight class.\n\n- Squat estimated 1RM of 120 kg by the meet, in about nine weeks.\n- Bench estimated 1RM of 72.5 kg in six weeks.\n- Deadlift estimated 1RM of 140 kg.\n- Hold 60 to 62.5 kg.\n- 130 g of protein and 8 hours of sleep a day.\n- Mobility every day.\n\nWhy: to total well at her first meet without cutting weight.",
+      "targets": [
+        {
+          "name": "Squat 120 kg",
+          "metric": "training.e1rm.squat",
+          "comparator": "AT_LEAST",
+          "value": 120,
+          "unit": "kg",
+          "cadence": "BY_DATE",
+          "rationale": "Marco's opener plan works back from it.",
+          "origin": "USER",
+          "validTo": "+60d"
+        },
+        {
+          "name": "Bench 72.5 kg",
+          "metric": "training.e1rm.bench_press",
+          "comparator": "AT_LEAST",
+          "value": 72.5,
+          "unit": "kg",
+          "cadence": "BY_DATE",
+          "rationale": "A small, steady climb.",
+          "origin": "USER",
+          "validTo": "+42d"
+        },
+        {
+          "name": "Deadlift 140 kg",
+          "metric": "training.e1rm.deadlift",
+          "comparator": "AT_LEAST",
+          "value": 140,
+          "unit": "kg",
+          "cadence": "ONGOING",
+          "rationale": "Her strongest lift.",
+          "origin": "USER"
+        },
+        {
+          "name": "Hold 60 to 62.5 kg",
+          "metric": "measurement.weight",
+          "comparator": "BETWEEN",
+          "value": 60,
+          "unit": "kg",
+          "cadence": "ONGOING",
+          "rationale": "Stays in her class without a cut.",
+          "origin": "USER",
+          "valueHigh": 62.5
+        },
+        {
+          "name": "Train 4 times a week",
+          "metric": "sessions.workout.count",
+          "comparator": "AT_LEAST",
+          "value": 4,
+          "unit": "sessions",
+          "cadence": "WEEKLY",
+          "rationale": "Squat, bench, deadlift, volume.",
+          "origin": "USER"
+        },
+        {
+          "name": "Protein 130 g a day",
+          "metric": "intake.protein",
+          "comparator": "AT_LEAST",
+          "value": 130,
+          "unit": "g",
+          "cadence": "DAILY",
+          "rationale": "About 2 g per kilo.",
+          "origin": "COACH"
+        },
+        {
+          "name": "Sleep 8 hours",
+          "metric": "sleep.duration",
+          "comparator": "AT_LEAST",
+          "value": 8,
+          "unit": "h",
+          "cadence": "DAILY",
+          "rationale": "Recovery for heavy weeks.",
+          "origin": "USER"
+        },
+        {
+          "name": "Mobility every day",
+          "metric": "habit.mobility",
+          "comparator": "AT_LEAST",
+          "value": 1,
+          "unit": "days",
+          "cadence": "DAILY",
+          "rationale": "Hips and upper back.",
+          "origin": "USER"
+        },
+        {
+          "name": "Run 10 km a week",
+          "metric": "sessions.workout.run.distance_km",
+          "comparator": "AT_LEAST",
+          "value": 10,
+          "unit": "km",
+          "cadence": "WEEKLY",
+          "rationale": "Dropped for meet prep.",
+          "origin": "USER"
+        }
+      ]
+    },
+    {
+      "type": "health_medical",
+      "bodyMd": "Made-up for the demo. No conditions. Iron was low last year; takes a supplement and has a blood test in a month. Mild knee soreness after heavy squats, settles in a day."
+    },
+    {
+      "type": "training",
+      "bodyMd": "Squat, bench, deadlift and a volume day, Monday, Tuesday, Thursday and Saturday from 6:30 am, about 85 minutes. Heavy triples and doubles on the main lifts, a lighter week every fourth. Overhead press on volume day has stalled; it's an accessory, so that's fine."
+    },
+    {
+      "type": "nutrition",
+      "bodyMd": "About 2,200 kcal, 130 g of protein. Eats before training and again after. Logs every meal."
+    },
+    {
+      "type": "lifestyle_social",
+      "bodyMd": "Rarely drinks during prep. Rides to school on Wednesdays. Long walks on Sunday."
+    },
+    {
+      "type": "events",
+      "bodyMd": "- -44d to -42d: a stomach bug, no training.\n- First powerlifting meet in about nine weeks."
+    },
+    {
+      "type": "coach_persona",
+      "bodyMd": "Technical and calm. Talk in estimated 1RMs and RPE. Flag anything that looks like overreaching."
+    },
+    {
+      "type": "logging_style",
+      "bodyMd": "Logs every set and every meal. Ask when a portion is unclear."
+    },
+    {
+      "type": "reports",
+      "bodyMd": "Daily briefing: sleep, protein and today's top set. Weekly review on Saturday: the three lifts and weight class."
+    }
+  ],
+  "device": {
+    "origin": "app.relentless.demo.watch",
+    "model": "Demo watch",
+    "steps": {
+      "start": 9000,
+      "end": 9400,
+      "noise": 1600
+    },
+    "weekendFactor": 1.0,
+    "sleepHours": {
+      "start": 7.8,
+      "end": 8.0,
+      "noise": 0.4
+    },
+    "bedtime": "21:30",
+    "restingHeartRate": {
+      "start": 57,
+      "end": 55,
+      "noise": 1.2
+    },
+    "weight": {
+      "kg": {
+        "start": 61.8,
+        "end": 61.3,
+        "noise": 0.35
+      },
+      "perWeek": 6,
+      "fromScale": true,
+      "time": "05:30"
+    },
+    "heartRate": {
+      "start": 69,
+      "end": 67,
+      "noise": 2
+    },
+    "floors": {
+      "start": 7,
+      "end": 8,
+      "noise": 3
+    },
+    "alsoCounting": [
+      "app.relentless.demo.phone"
+    ],
+    "readings": [
+      {
+        "type": "heartRateVariability",
+        "value": {
+          "start": 64,
+          "end": 70,
+          "noise": 5
+        },
+        "perWeek": 6.5,
+        "times": [
+          "03:30"
+        ]
+      },
+      {
+        "type": "oxygenSaturation",
+        "value": {
+          "start": 98,
+          "end": 98,
+          "noise": 0.5
+        },
+        "perWeek": 6,
+        "times": [
+          "04:00"
+        ]
+      },
+      {
+        "type": "respiratoryRate",
+        "value": {
+          "start": 14,
+          "end": 13.8,
+          "noise": 0.5
+        },
+        "perWeek": 6.5,
+        "times": [
+          "04:10"
+        ]
+      },
+      {
+        "type": "bodyTemperature",
+        "value": {
+          "start": 36.6,
+          "end": 36.6,
+          "noise": 0.15
+        },
+        "perWeek": 6.5,
+        "times": [
+          "04:20"
+        ]
+      },
+      {
+        "type": "vo2Max",
+        "value": {
+          "start": 41,
+          "end": 42,
+          "noise": 0.4
+        },
+        "perWeek": 1,
+        "times": [
+          "08:30"
+        ]
+      },
+      {
+        "type": "bodyFat",
+        "value": {
+          "start": 22.0,
+          "end": 21.2,
+          "noise": 0.3
+        },
+        "perWeek": 6,
+        "times": [
+          "05:31"
+        ],
+        "model": "Smart scale"
+      },
+      {
+        "type": "leanMass",
+        "value": {
+          "start": 48.2,
+          "end": 48.3,
+          "noise": 0.3
+        },
+        "perWeek": 6,
+        "times": [
+          "05:31"
+        ],
+        "model": "Smart scale"
+      },
+      {
+        "type": "basalMetabolicRate",
+        "value": {
+          "start": 1390,
+          "end": 1395,
+          "noise": 10
+        },
+        "perWeek": 6,
+        "times": [
+          "05:31"
+        ],
+        "model": "Smart scale"
+      },
+      {
+        "type": "hydration",
+        "value": {
+          "start": 2.0,
+          "end": 2.6,
+          "noise": 0.3
+        },
+        "perWeek": 6,
+        "times": [
+          "20:00"
+        ],
+        "model": "Water tracker"
+      }
+    ]
+  },
+  "readings": [
+    {
+      "typeKey": "waist",
+      "value": {
+        "start": 69.0,
+        "end": 68.2,
+        "noise": 0.3
+      },
+      "everyDays": 14,
+      "time": "05:35"
+    },
+    {
+      "typeKey": "hip",
+      "value": {
+        "start": 96,
+        "end": 96.5,
+        "noise": 0.4
+      },
+      "everyDays": 28,
+      "time": "05:36"
+    },
+    {
+      "typeKey": "thigh",
+      "value": {
+        "start": 56,
+        "end": 56.8,
+        "noise": 0.3
+      },
+      "everyDays": 28,
+      "time": "05:37"
+    },
+    {
+      "typeKey": "arm",
+      "value": {
+        "start": 28.5,
+        "end": 29.0,
+        "noise": 0.2
+      },
+      "everyDays": 28,
+      "time": "05:38"
+    }
+  ],
+  "food": {
+    "daysLogged": 0.96,
+    "times": {
+      "breakfast": "05:45",
+      "lunch": "12:30",
+      "dinner": "18:30",
+      "snacks": [
+        "08:30",
+        "15:30"
+      ]
+    },
+    "breakfast": [
+      {
+        "name": "Toast with honey and a coffee",
+        "kcal": 320,
+        "proteinG": 10,
+        "carbsG": 58,
+        "fatG": 6
+      },
+      {
+        "name": "Banana and a yoghurt",
+        "kcal": 260,
+        "proteinG": 12,
+        "carbsG": 44,
+        "fatG": 4
+      }
+    ],
+    "lunch": [
+      {
+        "name": "Chicken wrap and fruit",
+        "kcal": 560,
+        "proteinG": 40,
+        "carbsG": 62,
+        "fatG": 14
+      },
+      {
+        "name": "Lentil and feta salad with tuna",
+        "kcal": 540,
+        "proteinG": 42,
+        "carbsG": 44,
+        "fatG": 20
+      }
+    ],
+    "dinner": [
+      {
+        "name": "Salmon, rice and greens",
+        "kcal": 640,
+        "proteinG": 44,
+        "carbsG": 66,
+        "fatG": 20
+      },
+      {
+        "name": "Lean beef and veg pasta",
+        "kcal": 680,
+        "proteinG": 46,
+        "carbsG": 82,
+        "fatG": 16
+      },
+      {
+        "name": "Chicken traybake",
+        "kcal": 600,
+        "proteinG": 48,
+        "carbsG": 50,
+        "fatG": 20
+      }
+    ],
+    "snacks": [
+      {
+        "name": "Protein oats",
+        "kcal": 420,
+        "proteinG": 35,
+        "carbsG": 55,
+        "fatG": 8
+      },
+      {
+        "name": "Protein shake",
+        "kcal": 160,
+        "proteinG": 30,
+        "carbsG": 6,
+        "fatG": 2
+      },
+      {
+        "name": "Cottage cheese and crackers",
+        "kcal": 240,
+        "proteinG": 20,
+        "carbsG": 24,
+        "fatG": 6
+      }
+    ],
+    "snacksPerDay": {
+      "min": 1,
+      "max": 2
+    }
+  },
+  "activities": [
+    {
+      "word": "cycle",
+      "title": "Ride to school",
+      "fromWatch": true,
+      "exerciseType": "BIKING",
+      "days": [
+        "WEDNESDAY"
+      ],
+      "chance": 0.6,
+      "time": "07:30",
+      "minutes": {
+        "min": 30,
+        "max": 40
+      },
+      "distanceKm": {
+        "min": 10,
+        "max": 14
+      },
+      "activeKcal": {
+        "min": 180,
+        "max": 260
+      }
+    },
+    {
+      "word": "walk",
+      "title": "Sunday walk",
+      "fromWatch": true,
+      "exerciseType": "WALKING",
+      "days": [
+        "SUNDAY"
+      ],
+      "chance": 0.6,
+      "time": "10:00",
+      "minutes": {
+        "min": 60,
+        "max": 90
+      },
+      "distanceKm": {
+        "min": 5,
+        "max": 7.5
+      },
+      "activeKcal": {
+        "min": 200,
+        "max": 320
+      }
+    }
+  ],
+  "training": {
+    "startTime": "06:30",
+    "sessionMinutes": 85,
+    "missChance": 0.05,
+    "deloadEvery": 4,
+    "watch": true,
+    "increment": 2.5,
+    "blocks": [
+      {
+        "name": "Off-season volume",
+        "weeks": 6,
+        "days": [
+          "MONDAY",
+          "TUESDAY",
+          "THURSDAY",
+          "SATURDAY"
+        ],
+        "sessions": [
+          {
+            "name": "Squat day",
+            "exercises": [
+              {
+                "catalogKey": "squat",
+                "name": "Squat",
+                "sets": 5,
+                "repMin": 3,
+                "repMax": 5,
+                "start": 90,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "romanian_deadlift",
+                "name": "Romanian Deadlift",
+                "sets": 3,
+                "repMin": 6,
+                "repMax": 8,
+                "start": 70,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "leg_press",
+                "name": "Leg Press",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 140,
+                "step": 5
+              },
+              {
+                "catalogKey": "cable_crunch",
+                "name": "Cable Crunch",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 30,
+                "step": 1.25
+              }
+            ]
+          },
+          {
+            "name": "Bench day",
+            "exercises": [
+              {
+                "catalogKey": "bench_press",
+                "name": "Bench Press",
+                "sets": 5,
+                "repMin": 3,
+                "repMax": 5,
+                "start": 57.5,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "close_grip_bench_press",
+                "name": "Close-Grip Bench Press",
+                "sets": 3,
+                "repMin": 6,
+                "repMax": 8,
+                "start": 47.5,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "dumbbell_row",
+                "name": "One-Arm Dumbbell Row",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 26,
+                "step": 1
+              },
+              {
+                "catalogKey": "tricep_pushdown",
+                "name": "Tricep Pushdown",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 25,
+                "step": 1.25
+              }
+            ]
+          },
+          {
+            "name": "Deadlift day",
+            "exercises": [
+              {
+                "catalogKey": "deadlift",
+                "name": "Deadlift",
+                "sets": 5,
+                "repMin": 2,
+                "repMax": 4,
+                "start": 115,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "front_squat",
+                "name": "Front Squat",
+                "sets": 3,
+                "repMin": 5,
+                "repMax": 6,
+                "start": 60,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "hip_thrust",
+                "name": "Hip Thrust",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 100,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "seated_leg_curl",
+                "name": "Seated Leg Curl",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 35,
+                "step": 1.25
+              }
+            ]
+          },
+          {
+            "name": "Volume day",
+            "exercises": [
+              {
+                "catalogKey": "goblet_squat",
+                "name": "Goblet Squat",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 24,
+                "step": 1
+              },
+              {
+                "catalogKey": "incline_bench_press",
+                "name": "Incline Bench Press",
+                "sets": 4,
+                "repMin": 6,
+                "repMax": 8,
+                "start": 45,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "lat_pulldown",
+                "name": "Lat Pulldown",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 45,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "overhead_press",
+                "name": "Overhead Press",
+                "sets": 3,
+                "repMin": 6,
+                "repMax": 8,
+                "start": 35,
+                "step": 0.5
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Meet prep",
+        "weeks": 12,
+        "days": [
+          "MONDAY",
+          "TUESDAY",
+          "THURSDAY",
+          "SATURDAY"
+        ],
+        "sessions": [
+          {
+            "name": "Squat day",
+            "exercises": [
+              {
+                "catalogKey": "squat",
+                "name": "Squat",
+                "sets": 5,
+                "repMin": 3,
+                "repMax": 5,
+                "start": 102.5,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "romanian_deadlift",
+                "name": "Romanian Deadlift",
+                "sets": 3,
+                "repMin": 6,
+                "repMax": 8,
+                "start": 82.5,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "leg_press",
+                "name": "Leg Press",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 165.0,
+                "step": 5
+              },
+              {
+                "catalogKey": "cable_crunch",
+                "name": "Cable Crunch",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 36.25,
+                "step": 1.25
+              }
+            ]
+          },
+          {
+            "name": "Bench day",
+            "exercises": [
+              {
+                "catalogKey": "bench_press",
+                "name": "Bench Press",
+                "sets": 5,
+                "repMin": 3,
+                "repMax": 5,
+                "start": 63.75,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "close_grip_bench_press",
+                "name": "Close-Grip Bench Press",
+                "sets": 3,
+                "repMin": 6,
+                "repMax": 8,
+                "start": 53.75,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "dumbbell_row",
+                "name": "One-Arm Dumbbell Row",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 31.0,
+                "step": 1
+              },
+              {
+                "catalogKey": "tricep_pushdown",
+                "name": "Tricep Pushdown",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 31.25,
+                "step": 1.25
+              }
+            ]
+          },
+          {
+            "name": "Deadlift day",
+            "exercises": [
+              {
+                "catalogKey": "deadlift",
+                "name": "Deadlift",
+                "sets": 5,
+                "repMin": 2,
+                "repMax": 4,
+                "start": 127.5,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "front_squat",
+                "name": "Front Squat",
+                "sets": 3,
+                "repMin": 5,
+                "repMax": 6,
+                "start": 72.5,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "hip_thrust",
+                "name": "Hip Thrust",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 112.5,
+                "step": 2.5
+              },
+              {
+                "catalogKey": "seated_leg_curl",
+                "name": "Seated Leg Curl",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 41.25,
+                "step": 1.25
+              }
+            ]
+          },
+          {
+            "name": "Volume day",
+            "exercises": [
+              {
+                "catalogKey": "goblet_squat",
+                "name": "Goblet Squat",
+                "sets": 3,
+                "repMin": 10,
+                "repMax": 12,
+                "start": 29.0,
+                "step": 1
+              },
+              {
+                "catalogKey": "incline_bench_press",
+                "name": "Incline Bench Press",
+                "sets": 4,
+                "repMin": 6,
+                "repMax": 8,
+                "start": 51.25,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "lat_pulldown",
+                "name": "Lat Pulldown",
+                "sets": 3,
+                "repMin": 8,
+                "repMax": 10,
+                "start": 51.25,
+                "step": 1.25
+              },
+              {
+                "catalogKey": "overhead_press",
+                "name": "Overhead Press",
+                "sets": 3,
+                "repMin": 6,
+                "repMax": 8,
+                "start": 37.5,
+                "step": 0
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "milestones": [
+    "Squat 120 kg"
+  ],
+  "habits": [
+    {
+      "goal": "Mobility every day",
+      "chance": 0.75
+    }
+  ],
+  "goalActions": [
+    {
+      "goal": "Run 10 km a week",
+      "action": "RETIRE"
+    }
+  ],
+  "breaks": [
+    {
+      "from": -44,
+      "days": 3,
+      "stepsFactor": 0.4
+    }
+  ],
+  "reminders": [
+    {
+      "name": "Lay out gym clothes",
+      "days": [
+        "SUNDAY",
+        "MONDAY",
+        "WEDNESDAY",
+        "FRIDAY"
+      ],
+      "time": "20:30"
+    },
+    {
+      "name": "Mobility",
+      "days": [
+        "MONDAY",
+        "TUESDAY",
+        "WEDNESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "SATURDAY",
+        "SUNDAY"
+      ],
+      "time": "19:30"
+    }
+  ],
+  "quietHours": [
+    {
+      "days": [
+        "MONDAY",
+        "TUESDAY",
+        "WEDNESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "SATURDAY",
+        "SUNDAY"
+      ],
+      "start": "21:00",
+      "end": "05:15"
+    }
+  ]
+}

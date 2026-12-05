@@ -11,7 +11,9 @@ test('a signed-in visit reaches every area, and signing out ends it', async ({ p
   const nav = page.getByRole('navigation', { name: 'Main' });
   for (const [link, heading] of [
     ['Trends', 'Trends'],
-    ['Your coach', 'Your coach'],
+    ['Log', 'Log'],
+    ['Coach', 'Coach'],
+    ['About you', 'About you'],
     ['History', 'History'],
     ['Settings', 'Settings'],
     ['Today', /\w{3} \d{1,2} \w{3}/],

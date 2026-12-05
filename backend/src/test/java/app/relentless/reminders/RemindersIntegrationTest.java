@@ -61,7 +61,7 @@ class RemindersIntegrationTest extends IntegrationTest {
         // Its name is encrypted with the person's key; when it's due isn't (SPEC FR-KEY-01).
         byte[] name =
                 ownerJdbc().queryForObject("select name from app.custom_reminder where id = ?::uuid", byte[].class, id);
-        assertThat(name[0]).isEqualTo((byte) 1);
+        assertThat(name[0]).isIn((byte) 1, (byte) 2);
         assertThat(new String(name, java.nio.charset.StandardCharsets.ISO_8859_1))
                 .doesNotContain("Eye");
 

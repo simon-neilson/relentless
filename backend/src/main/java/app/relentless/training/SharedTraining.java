@@ -1,5 +1,6 @@
 package app.relentless.training;
 
+import app.relentless.user.WeightUnit;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -44,6 +45,7 @@ public class SharedTraining {
     private final WorkoutOverview overview;
     private final ReportService reports;
     private final BlockService blocks;
+    private final GymUnits gymUnits;
 
     SharedTraining(
             WorkoutSessionRepository sessions,
@@ -54,7 +56,8 @@ public class SharedTraining {
             ExerciseLookup lookup,
             WorkoutOverview overview,
             ReportService reports,
-            BlockService blocks) {
+            BlockService blocks,
+            GymUnits gymUnits) {
         this.sessions = sessions;
         this.records = records;
         this.calendar = calendar;
@@ -64,6 +67,13 @@ public class SharedTraining {
         this.overview = overview;
         this.reports = reports;
         this.blocks = blocks;
+        this.gymUnits = gymUnits;
+    }
+
+    /** The unit the person's gym weights are in, unless an exercise has its own (FR-TRN-49). */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public WeightUnit gymUnit(UUID personId) {
+        return gymUnits.gymDefault(personId);
     }
 
     /**
@@ -93,6 +103,7 @@ public class SharedTraining {
      * @param exerciseId null for a session's volume
      * @param bodyweight the figure counts bodyweight: an exercise that counts it, or a session's
      *     volume with such sets
+     * @param weightUnit the unit to show it in: its exercise's, else the gym default (FR-TRN-49)
      */
     public record SharedRecord(
             RecordKind kind,
@@ -103,7 +114,8 @@ public class SharedTraining {
             @Nullable BigDecimal previousValue,
             Instant achievedAt,
             UUID sessionId,
-            boolean bodyweight) {}
+            boolean bodyweight,
+            WeightUnit weightUnit) {}
 
     /** One finished session, as a manager may see it in a list. */
     public record SharedSessionLine(
@@ -239,13 +251,14 @@ public class SharedTraining {
         if (exerciseIds.isEmpty()) {
             return Map.of();
         }
+        WeightUnit gym = gymUnits.gymDefault(personId);
         return exercises.findByUserIdAndIdIn(personId, Set.copyOf(exerciseIds)).stream()
                 .collect(Collectors.toMap(
-                        Exercise::getId, e -> new ExerciseRef(e.getId(), e.getName(), e.getWeightRule())));
+                        Exercise::getId, e -> new ExerciseRef(e.getId(), e.getName(), e.getWeightRule(), e.unit(gym))));
     }
 
-    /** An exercise's name, and whether its load counts bodyweight. */
-    public record ExerciseRef(UUID id, String name, WeightRule weightRule) {
+    /** An exercise's name, whether its load counts bodyweight, and the unit its weights are in. */
+    public record ExerciseRef(UUID id, String name, WeightRule weightRule, WeightUnit weightUnit) {
 
         public boolean countsBodyweight() {
             return weightRule.needsBodyweight();
@@ -315,6 +328,7 @@ public class SharedTraining {
                         .collect(Collectors.toSet()));
         Set<UUID> withBodyweight = sessionsWithBodyweight(
                 found.stream().map(PersonalRecord::getSessionId).collect(Collectors.toSet()));
+        WeightUnit gym = gymUnits.gymDefault(personId);
         return found.stream()
                 .sorted((a, b) -> b.getAchievedAt().compareTo(a.getAchievedAt()))
                 .limit(limit)
@@ -331,7 +345,8 @@ public class SharedTraining {
                             r.getPreviousValue(),
                             r.getAchievedAt(),
                             r.getSessionId(),
-                            bodyweight);
+                            bodyweight,
+                            ref == null ? gym : ref.weightUnit());
                 })
                 .toList();
     }

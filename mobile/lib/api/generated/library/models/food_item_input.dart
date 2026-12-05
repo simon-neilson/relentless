@@ -15,6 +15,7 @@ class FoodItemInput {
     required this.name,
     this.proteinG,
     this.provenance,
+    this.serveSize,
     this.servingNote,
     this.sugarG,
     this.additionalProperties = const {},
@@ -43,6 +44,7 @@ class FoodItemInput {
               ? null
               : FoodItemInputProvenance.fromJson(json["provenance"])
         : null,
+    serveSize: json.containsKey("serveSize") ? json["serveSize"] as num? : null,
     servingNote: json.containsKey("servingNote")
         ? json["servingNote"] as String?
         : null,
@@ -73,6 +75,8 @@ class FoodItemInput {
 
   final FoodItemInputProvenance? provenance;
 
+  final num? serveSize;
+
   final String? servingNote;
 
   final num? sugarG;
@@ -88,6 +92,7 @@ class FoodItemInput {
     "name",
     "proteinG",
     "provenance",
+    "serveSize",
     "servingNote",
     "sugarG",
   };
@@ -108,6 +113,7 @@ class FoodItemInput {
     "name": this.name,
     if (this.proteinG != null) "proteinG": this.proteinG,
     if (this.provenance != null) "provenance": this.provenance?.toJson(),
+    if (this.serveSize != null) "serveSize": this.serveSize,
     if (this.servingNote != null) "servingNote": this.servingNote,
     if (this.sugarG != null) "sugarG": this.sugarG,
   };

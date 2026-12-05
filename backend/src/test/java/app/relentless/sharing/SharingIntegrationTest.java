@@ -297,11 +297,8 @@ class SharingIntegrationTest extends IntegrationTest {
         assertThat(exercise.get("records").isNull()).isFalse();
 
         var plan = api.get(base + "/plan", manager.accessToken());
-        if (plan.getResponse().getStatus() == HttpStatus.OK.value()) {
-            assertThat(api.body(plan).get("sessions").size()).isGreaterThan(0);
-        } else {
-            assertThat(plan).hasStatus(HttpStatus.NOT_FOUND);
-        }
+        assertThat(plan).hasStatusOk();
+        assertThat(api.body(plan).get("sessions").size()).isGreaterThan(0);
         // Body measurements aren't shared, so there's no Body.
         assertThat(api.get(base + "/body", manager.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
 
@@ -331,6 +328,101 @@ class SharingIntegrationTest extends IntegrationTest {
                         .get("sessions")
                         .size())
                 .isZero();
+    }
+
+    @Test
+    void aManagerOnlyAccountAndTheirOwnLabelsForPeople() {
+        TestUser manager = manager("Alex Rivera");
+        assertThat(api.body(api.get("/api/v1/me/manager", manager.accessToken()))
+                        .get("managerOnly")
+                        .booleanValue())
+                .isFalse();
+        // "I'm here for the people I look after", then "Use Relentless for yourself" (FR-SHR-01).
+        JsonNode only =
+                api.body(api.put("/api/v1/me/manager/only", manager.accessToken(), Map.of("managerOnly", true)));
+        assertThat(only.get("managerOnly").booleanValue()).isTrue();
+        assertThat(api.body(api.put("/api/v1/me/manager/only", manager.accessToken(), Map.of("managerOnly", false)))
+                        .get("managerOnly")
+                        .booleanValue())
+                .isFalse();
+        TestUser someone = api.registerUser();
+        assertThat(api.put("/api/v1/me/manager/only", someone.accessToken(), Map.of("managerOnly", true)))
+                .hasStatus(HttpStatus.NOT_FOUND);
+
+        String code = code(manager);
+        TrainedPerson person = TrainedPerson.withPushAt(api, Instant.now().minus(Duration.ofHours(2)));
+        String shareId = api.body(api.post(
+                        "/api/v1/me/shares",
+                        person.user.accessToken(),
+                        Map.of("code", code, "categoryIds", List.of(askedCategory(person.user, code)), "body", false)))
+                .get("id")
+                .stringValue();
+        String path = "/api/v1/people/" + shareId;
+        assertThat(api.patch(path, manager.accessToken(), Map.of("label", "  Tuesday 6am  ")))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        JsonNode listed = api.body(api.get("/api/v1/people", manager.accessToken()))
+                .get("people")
+                .get(0);
+        assertThat(listed.get("label").stringValue()).isEqualTo("Tuesday 6am");
+        // Kept encrypted with the manager's key, and never shown to the person.
+        assertThat(ownerJdbc().queryForObject("select label from app.share where id = ?::uuid", String.class, shareId))
+                .doesNotContain("Tuesday");
+        assertThat(api.body(api.get("/api/v1/me/shares", person.user.accessToken()))
+                        .toString())
+                .doesNotContain("Tuesday");
+        // Only the person's manager can label them, and blank clears it.
+        assertThat(api.patch(path, someone.accessToken(), Map.of("label", "x"))).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(api.patch(path, manager.accessToken(), Map.of("label", " "))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(api.body(api.get("/api/v1/people", manager.accessToken()))
+                        .get("people")
+                        .get(0)
+                        .get("label")
+                        .isNull())
+                .isTrue();
+    }
+
+    @Test
+    void aManagerSeesPoundsWhereThePersonLogsPounds() {
+        TestUser manager = manager("Alex Rivera");
+        String code = code(manager);
+        TrainedPerson person = TrainedPerson.withPushAt(api, Instant.now().minus(Duration.ofHours(2)));
+        String shareId = api.body(api.post(
+                        "/api/v1/me/shares",
+                        person.user.accessToken(),
+                        Map.of("code", code, "categoryIds", List.of(askedCategory(person.user, code)), "body", false)))
+                .get("id")
+                .stringValue();
+        String base = "/api/v1/people/" + shareId;
+        assertThat(api.body(api.get(base + "/overview", manager.accessToken()))
+                        .get("weightUnit")
+                        .stringValue())
+                .isEqualTo("KG");
+
+        assertThat(api.patch("/api/v1/me", person.user.accessToken(), Map.of("gymWeightUnit", "LB")))
+                .hasStatusOk();
+        // Figures in the person's unit; the sets they typed in kg stay in kg (FR-TRN-49).
+        assertThat(api.body(api.get(base + "/overview", manager.accessToken()))
+                        .get("weightUnit")
+                        .stringValue())
+                .isEqualTo("LB");
+        assertThat(api.body(api.get(base + "/sessions", manager.accessToken()))
+                        .get("weightUnit")
+                        .stringValue())
+                .isEqualTo("LB");
+        JsonNode exercise = api.body(api.get(base + "/sessions/" + person.sessionId, manager.accessToken()))
+                .get("exercises")
+                .get(0);
+        assertThat(exercise.get("weightUnit").stringValue()).isEqualTo("LB");
+        JsonNode set = exercise.get("sets").get(0);
+        assertThat(set.get("enteredUnit").stringValue()).isEqualTo("KG");
+        assertThat(set.get("enteredAmount").decimalValue())
+                .isEqualByComparingTo(set.get("loadEntered").decimalValue());
+        assertThat(api.body(api.get(base + "/exercises", manager.accessToken()))
+                        .get("exercises")
+                        .get(0)
+                        .get("weightUnit")
+                        .stringValue())
+                .isEqualTo("LB");
     }
 
     @Test
@@ -562,7 +654,11 @@ class SharingIntegrationTest extends IntegrationTest {
             "change",
             "series",
             "date",
-            "trend");
+            "trend",
+            // Pounds where the person logs pounds (FR-TRN-49): the unit, and each weight as typed.
+            "weightUnit",
+            "enteredAmount",
+            "enteredUnit");
 
     @Test
     void everyManagerSchemaHoldsOnlyAllowedFields() {

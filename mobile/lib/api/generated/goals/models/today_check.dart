@@ -3,6 +3,8 @@
 import 'today_check_actions_item.dart';
 import 'today_check_goal.dart';
 import 'today_check_kind.dart';
+import 'today_check_replaces.dart';
+import 'today_check_target.dart';
 
 class TodayCheck {
   const TodayCheck({
@@ -12,7 +14,9 @@ class TodayCheck {
     this.goal,
     this.key,
     this.kind,
+    this.replaces,
     this.since,
+    this.target,
     this.title,
     this.additionalProperties = const {},
   });
@@ -34,7 +38,21 @@ class TodayCheck {
     kind: json.containsKey("kind")
         ? TodayCheckKind.fromJson(json["kind"])
         : null,
+    replaces: json.containsKey("replaces")
+        ? json["replaces"] == null
+              ? null
+              : TodayCheckReplaces.fromJson(
+                  json["replaces"] as Map<String, Object?>,
+                )
+        : null,
     since: json.containsKey("since") ? json["since"] as String : null,
+    target: json.containsKey("target")
+        ? json["target"] == null
+              ? null
+              : TodayCheckTarget.fromJson(
+                  json["target"] as Map<String, Object?>,
+                )
+        : null,
     title: json.containsKey("title") ? json["title"] as String? : null,
     additionalProperties: {
       for (final entry in json.entries)
@@ -54,7 +72,11 @@ class TodayCheck {
 
   final TodayCheckKind? kind;
 
+  final TodayCheckReplaces? replaces;
+
   final String? since;
+
+  final TodayCheckTarget? target;
 
   final String? title;
 
@@ -65,7 +87,9 @@ class TodayCheck {
     "goal",
     "key",
     "kind",
+    "replaces",
     "since",
+    "target",
     "title",
   };
 
@@ -81,7 +105,9 @@ class TodayCheck {
     if (this.goal != null) "goal": this.goal?.toJson(),
     if (this.key != null) "key": this.key,
     if (this.kind != null) "kind": this.kind?.toJson(),
+    if (this.replaces != null) "replaces": this.replaces?.toJson(),
     if (this.since != null) "since": this.since,
+    if (this.target != null) "target": this.target?.toJson(),
     if (this.title != null) "title": this.title,
   };
 }

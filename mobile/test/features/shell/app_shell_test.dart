@@ -46,7 +46,8 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
     expect(find.byType(ProfileScreen), findsOneWidget);
-    expect(find.text('Your coach'), findsOneWidget);
+    expect(find.text('Search settings'), findsOneWidget);
+    expect(find.text('Coach & AI'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();

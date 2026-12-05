@@ -144,7 +144,7 @@ class EntriesIntegrationTest extends IntegrationTest {
                         byte[].class,
                         user.id());
         assertThat(revisions).isNotEmpty().allSatisfy(after -> {
-            assertThat(after[0]).isEqualTo((byte) 1);
+            assertThat(after[0]).isIn((byte) 1, (byte) 2);
             assertThat(new String(after, java.nio.charset.StandardCharsets.ISO_8859_1))
                     .doesNotContain("128");
         });
@@ -331,7 +331,7 @@ class EntriesIntegrationTest extends IntegrationTest {
                         byte[].class,
                         user.id(),
                         key);
-        assertThat(label[0]).isEqualTo((byte) 1);
+        assertThat(label[0]).isIn((byte) 1, (byte) 2);
 
         assertThat(log(user, measurement(key, 41.5, null))).hasStatus(HttpStatus.CREATED);
     }

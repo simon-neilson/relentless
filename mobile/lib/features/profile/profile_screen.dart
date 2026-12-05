@@ -1,96 +1,43 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
 import '../../ui/bottom_insets.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/screen_background.dart';
-import '../auth/demo_account.dart';
+import '../auth/session.dart';
 import '../coach/coverage.dart';
+import '../health_connect/sync/health_sync_controller.dart';
+import '../lock/app_lock_settings.dart';
 import '../money/money_data.dart';
-import '../problems/something_off_sheet.dart';
-import '../problems/something_off_tab.dart';
-import '../settings/advanced_tools.dart';
+import '../reminders/own_reminders.dart';
+import '../reminders/reminder_settings.dart';
+import '../settings/structure/category_screen.dart';
+import '../settings/structure/settings_places.dart';
+import '../sharing/manager_only.dart';
+import '../train/rest_buzz.dart';
+import 'profile_setup.dart';
 
-/// Profile, opened from the avatar (SPEC §7.3): your details, your coach,
-/// settings, data and privacy, and usage. Some are placeholders until their
-/// milestones. Your coach shows how much of your context is covered
-/// (FR-INT-05).
+/// Profile and Settings in one level, opened from the avatar (SPEC §7.3,
+/// FR-SET-10): your name, Search settings, at most eight categories, each
+/// saying in one line what's set, then Sign out. It fits one screen.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    // Shown once it loads; Profile stays usable without it.
-    final overall = ref.watch(overallCoverageProvider).value;
-    // Usage and the probe are the owner's tools (app review, recommendation
-    // 6): shown only with Settings → Advanced → Show advanced tools.
-    final advanced = ref.watch(advancedToolsProvider);
-    final demo = ref.watch(demoAccountProvider);
-    // Each row opens its screen, or says which milestone builds it.
-    final rows =
-        <(IconData, String, {String? route, String? milestone, int? coverage})>[
-          (
-            LucideIcons.userRound,
-            l10n.profileYourDetails,
-            route: AppRoutes.profileDetails,
-            milestone: null,
-            coverage: null,
-          ),
-          (
-            LucideIcons.sparkles,
-            l10n.profileYourCoach,
-            route: AppRoutes.yourCoach,
-            milestone: null,
-            coverage: overall,
-          ),
-          if (ref.watch(moneyOnProvider))
-            (
-              LucideIcons.wallet,
-              l10n.moneyTitle,
-              route: AppRoutes.money,
-              milestone: null,
-              coverage: null,
-            ),
-          (
-            LucideIcons.settings,
-            l10n.profileSettingsTitle,
-            route: AppRoutes.settings,
-            milestone: null,
-            coverage: null,
-          ),
-          (
-            LucideIcons.shieldCheck,
-            l10n.profileDataPrivacy,
-            route: AppRoutes.dataPrivacy,
-            milestone: null,
-            coverage: null,
-          ),
-          if (advanced) ...[
-            (
-              LucideIcons.chartColumn,
-              l10n.profileUsage,
-              route: AppRoutes.usage,
-              milestone: null,
-              coverage: null,
-            ),
-            if (!demo)
-              (
-                LucideIcons.heartPulse,
-                l10n.profileHealthConnectProbe,
-                route: AppRoutes.healthConnectProbe,
-                milestone: null,
-                coverage: null,
-              ),
-          ],
-        ];
+    final reach = SettingsReach.watch(ref);
+    final name = ref.watch(profileProvider).value?.preferredName;
+    final categories = [
+      for (final category in settingsCategories)
+        if (category.shownFor(reach)) category,
+    ];
     return ScreenBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -100,88 +47,184 @@ class ProfileScreen extends ConsumerWidget {
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onPressed: context.pop,
           ),
-          title: Text(l10n.profileTitle),
+          title: Text(name == null || name.isEmpty ? l10n.profileTitle : name),
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(
             TokenLayout.screenPaddingX,
-            TokenSpace.s8,
+            TokenSpace.s4,
             TokenLayout.screenPaddingX,
             TokenSpace.s24,
           ).clearSystemBar(context),
           children: [
+            const SettingsSearchField(),
+            const SizedBox(height: TokenSpace.s12),
             GlassCard(
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
-                  for (final (
-                        index,
-                        (icon, title, :route, :milestone, :coverage),
-                      )
-                      in rows.indexed) ...[
+                  for (final (index, category) in categories.indexed) ...[
                     if (index > 0) const Divider(height: 1),
                     ListTile(
-                      enabled: route != null,
-                      onTap: route == null
-                          ? null
-                          : () async {
-                              await context.push(route);
-                              // Coverage may have changed in Your coach.
-                              ref.invalidate(overallCoverageProvider);
-                            },
-                      leading: Icon(icon),
-                      title: Text(title),
-                      subtitle: switch ((milestone, coverage)) {
-                        (final milestone?, _) => Text(l10n.comingIn(milestone)),
-                        (null, final coverage?) => Padding(
-                          padding: const EdgeInsets.only(top: TokenSpace.s4),
-                          child: Row(
-                            children: [
-                              SizedBox(width: 56, child: CoverageBar(coverage)),
-                              const SizedBox(width: TokenSpace.s8),
-                              Flexible(
-                                child: Text(l10n.profileCoverage(coverage)),
-                              ),
-                            ],
-                          ),
-                        ),
-                        _ => null,
+                      key: ValueKey('category.${category.id.name}'),
+                      dense: true,
+                      leading: Icon(category.icon),
+                      title: Text(category.title(l10n), style: TokenText.body),
+                      subtitle: Text(
+                        _summary(context, ref, category.id, reach),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: const Icon(LucideIcons.chevronRight),
+                      onTap: () async {
+                        await context.push(category.route());
+                        // Coverage may have changed in Your coach.
+                        ref.invalidate(overallCoverageProvider);
                       },
-                      trailing: route == null
-                          ? null
-                          : const Icon(LucideIcons.chevronRight),
                     ),
                   ],
                 ],
               ),
             ),
-            const SizedBox(height: TokenSpace.s16),
-            // Here as well as the tab on every screen, which can be turned
-            // off (FR-ADM-16).
+            if (ref.watch(managerOnlyProvider)) ...[
+              const SizedBox(height: TokenSpace.s12),
+              GlassCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(LucideIcons.userPlus),
+                  title: Text(l10n.managerOnlyYourself, style: TokenText.body),
+                  subtitle: Text(l10n.managerOnlyYourselfAbout),
+                  trailing: const Icon(LucideIcons.chevronRight),
+                  // The consents and setup they skipped come next (FR-SHR-01).
+                  onTap: () =>
+                      ref.read(managerOnlyProvider.notifier).set(false),
+                ),
+              ),
+            ],
+            const SizedBox(height: TokenSpace.s12),
             GlassCard(
               padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(LucideIcons.messageSquareWarning),
-                    title: Text(l10n.somethingOffRow),
-                    subtitle: Text(l10n.somethingOffRowSubtitle),
-                    onTap: () => showSomethingOff(context),
-                  ),
-                  SwitchListTile(
-                    title: Text(l10n.somethingOffTabSetting),
-                    subtitle: Text(l10n.somethingOffTabSettingSubtitle),
-                    value: ref.watch(somethingOffTabShownProvider),
-                    onChanged: (shown) => unawaited(
-                      ref
-                          .read(somethingOffTabShownProvider.notifier)
-                          .set(shown),
-                    ),
-                  ),
-                ],
+              child: ListTile(
+                dense: true,
+                leading: const Icon(LucideIcons.logOut),
+                title: Text(l10n.signOut, style: TokenText.body),
+                onTap: () => ref.read(sessionProvider.notifier).signOut(),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// What's set in a category, in one line (FR-SET-10).
+  String _summary(
+    BuildContext context,
+    WidgetRef ref,
+    SettingValueCategory category,
+    SettingsReach reach,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    switch (category) {
+      case SettingValueCategory.details:
+        final profile = ref.watch(profileProvider).value;
+        final weekStart = UpdateProfileRequestWeekStart.values
+            .where((d) => d.value == profile?.weekStart?.value)
+            .firstOrNull;
+        if (profile == null || weekStart == null) {
+          return l10n.settingsSumDetailsEmpty;
+        }
+        final unit = profile.gymWeightUnit == ProfileResponseGymWeightUnit.lb
+            ? l10n.trainLb
+            : l10n.trainKg;
+        return l10n.settingsSumDetails(
+          unit,
+          weekdayName(Localizations.localeOf(context).toString(), weekStart),
+        );
+      case SettingValueCategory.coach:
+        return switch (ref.watch(overallCoverageProvider).value) {
+          0 => l10n.settingsSumCoachNone,
+          final percent? when percent >= 100 => l10n.settingsSumCoachFull,
+          final percent? => l10n.settingsSumCoach(percent),
+          null => l10n.settingsSumCoachEmpty,
+        };
+      case SettingValueCategory.notifications:
+        final coach = ref.watch(reminderSettingsProvider);
+        final own = ref.watch(ownRemindersProvider);
+        final on =
+            [
+              coach.morningEnabled,
+              coach.eveningEnabled,
+              coach.measurementsEnabled,
+              coach.unloggedEnabled,
+            ].where((on) => on).length +
+            own.reminders.length;
+        return own.quietHours.isEmpty
+            ? l10n.settingsSumNotifications(on)
+            : l10n.settingsSumNotificationsQuiet(on);
+      case SettingValueCategory.training:
+        return ref.watch(restBuzzProvider).vibrate
+            ? l10n.settingsSumTrainingBuzz
+            : l10n.settingsSumTrainingSilent;
+      case SettingValueCategory.devices:
+        if (reach.demo) return l10n.settingsSumDevicesDemo;
+        return ref.watch(healthSyncProvider).connected
+            ? l10n.settingsSumDevicesOn
+            : l10n.settingsSumDevicesOff;
+      case SettingValueCategory.privacy:
+        return ref.watch(appLockSettingsProvider).enabled
+            ? l10n.settingsSumPrivacyLocked
+            : l10n.settingsSumPrivacyOpen;
+      case SettingValueCategory.money:
+        return ref.watch(moneyOnProvider)
+            ? l10n.settingsSumMoneyOn
+            : l10n.settingsSumMoneyOff;
+      case SettingValueCategory.help:
+        return reach.advanced
+            ? l10n.settingsSumHelpAdvanced
+            : l10n.settingsSumHelp;
+    }
+  }
+}
+
+/// The search field at the top of Profile (FR-SET-08). Tapping it opens the
+/// full-screen search with the keyboard up.
+class SettingsSearchField extends StatelessWidget {
+  const SettingsSearchField({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Semantics(
+      button: true,
+      label: l10n.settingsSearch,
+      excludeSemantics: true,
+      child: GlassCard(
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          key: const ValueKey('settingsSearchField'),
+          borderRadius: BorderRadius.circular(TokenRadius.card),
+          onTap: () => context.push(AppRoutes.settingsSearch),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: TokenSpace.s16,
+              vertical: TokenSpace.s12,
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  LucideIcons.search,
+                  size: 20,
+                  color: TokenColors.textMuted,
+                ),
+                const SizedBox(width: TokenSpace.s12),
+                Text(
+                  l10n.settingsSearch,
+                  style: TokenText.body.copyWith(color: TokenColors.textMuted),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

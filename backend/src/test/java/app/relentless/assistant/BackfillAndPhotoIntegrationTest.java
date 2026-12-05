@@ -149,7 +149,7 @@ class BackfillAndPhotoIntegrationTest extends IntegrationTest {
                         conversation);
         assertThat(sealed)
                 .isNotEmpty()
-                .allSatisfy(content -> assertThat(content[0]).isEqualTo((byte) 1));
+                .allSatisfy(content -> assertThat(content[0]).isIn((byte) 1, (byte) 2));
         String stored = new TransactionTemplate(transactionManager).execute(tx -> {
             rowLevelSecurity.bindUser(user.id());
             StringBuilder all = new StringBuilder();

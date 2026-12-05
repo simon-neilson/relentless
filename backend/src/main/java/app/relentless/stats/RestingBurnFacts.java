@@ -221,42 +221,7 @@ final class RestingBurnFacts {
         static Days of(Snapshot snapshot, BmrPoint b, EngineParams p, LocalDate day) {
             boolean actuals = b.weightSource() == WeightSource.WEIGH_INS;
             NavigableMap<LocalDate, Reading> measured = EnergyModel.measured(snapshot.readings(SnapshotLoader.WEIGHT));
-            Map<LocalDate, BmrDayKind> kinds = new HashMap<>();
-            List<BmrDay> squares = new ArrayList<>();
-            int loggedAtTheTime = 0;
-            if (actuals && b.periodFrom() != null) {
-                for (LocalDate d = b.periodFrom(); d.isBefore(b.periodTo()); d = d.plusDays(1)) {
-                    LocalDate date = d;
-                    DayInput input = snapshot.inputs().get(d);
-                    boolean logged = input != null && input.evidenceWeight(p) > 0;
-                    boolean onTheLine = b.segments().stream().anyMatch(segment -> segment.covers(date));
-                    loggedAtTheTime += logged ? 1 : 0;
-                    BmrDayKind kind = !onTheLine
-                            ? BmrDayKind.LEFT_OUT
-                            : logged
-                                    ? BmrDayKind.LOGGED
-                                    : input != null && input.intakeComplete()
-                                            ? BmrDayKind.FILLED_LATER
-                                            : BmrDayKind.NOT_LOGGED;
-                    kinds.put(d, kind);
-                    squares.add(new BmrDay(d, kind));
-                }
-            } else if (!actuals) {
-                for (LocalDate d = b.windowFrom(); !d.isAfter(day); d = d.plusDays(1)) {
-                    DayInput input = snapshot.inputs().get(d);
-                    DayStatus status = snapshot.status(d);
-                    boolean counts = input != null && input.weight(p) > 0;
-                    loggedAtTheTime += counts && status != DayStatus.RECONSTRUCTED ? 1 : 0;
-                    BmrDayKind kind = status == DayStatus.RECONSTRUCTED
-                            ? BmrDayKind.FILLED_LATER
-                            : counts
-                                    ? BmrDayKind.LOGGED
-                                    : status == DayStatus.OPEN ? BmrDayKind.OPEN : BmrDayKind.NOT_LOGGED;
-                    kinds.put(d, kind);
-                    squares.add(new BmrDay(d, kind));
-                }
-            }
-
+            Squares squares = actuals ? Squares.onTheLine(snapshot, b, p) : Squares.inTheWindow(snapshot, b, p, day);
             LocalDate first =
                     b.periodFrom() != null && b.periodFrom().isBefore(b.windowFrom()) ? b.periodFrom() : b.windowFrom();
             while (first.isBefore(day) && nothingOn(snapshot, first)) {
@@ -266,67 +231,169 @@ final class RestingBurnFacts {
             Set<LocalDate> filled = new TreeSet<>();
             for (LocalDate d = first; !d.isAfter(day); d = d.plusDays(1)) {
                 DayInput input = snapshot.inputs().get(d);
-                DayResult dayResult = snapshot.timeline().on(d);
                 if (input != null && input.intakeComplete() && input.evidenceWeight(p) <= 0) {
                     filled.add(d);
                 }
-                double w;
-                if (input == null) {
-                    w = 0;
-                } else if (actuals) {
-                    w = b.observed() != null && kinds.get(d) == BmrDayKind.LOGGED ? input.evidenceWeight(p) : 0;
-                } else {
-                    w = input.weight(p);
-                }
-                inputs.add(new InputDay(
-                        d,
-                        snapshot.status(d),
-                        null,
-                        input == null ? null : RestingBurnWords.r(input.intake()),
-                        input == null ? null : RestingBurnWords.r(input.activeKcal(p)),
-                        dayResult == null ? null : dayResult.weighIn(),
-                        dayResult == null ? null : RestingBurnWords.r(dayResult.trendWeight()),
-                        RestingBurnWords.r(w),
-                        w > 0,
-                        actuals
-                                ? said(kinds.get(d), input, p, b.observed() != null)
-                                : input == null
-                                        ? "nothing logged"
-                                        : input.intake() == null
-                                                ? "no food logged"
-                                                : Explainer.source(input.dayMix())));
+                inputs.add(inputDay(snapshot, b, p, d, actuals ? squares.kinds().get(d) : null, actuals));
             }
             LocalDate lastWeighIn = measured.floorKey(day);
             boolean profileComplete = hasProfile(snapshot.profile());
-            if (actuals) {
-                EvidenceBmr.WeighIns read = EvidenceBmr.weighIns(measured, day, p);
-                Map<LocalDate, Place> places = new HashMap<>();
-                EvidenceBmr.placed(measured, snapshot.inputs(), day, p)
-                        .forEach(placed -> places.put(placed.reading().date(), placed.place()));
-                boolean line = !b.segments().isEmpty();
-                List<BmrWeighIn> on = new ArrayList<>();
-                List<BmrWeighIn> off = new ArrayList<>();
-                for (Reading reading : read.used()) {
-                    (line && places.get(reading.date()) != Place.ON_LINE ? off : on).add(point(reading));
+            return actuals
+                    ? fromWeighIns(measured, snapshot, b, p, day, squares, inputs, filled, lastWeighIn, profileComplete)
+                    : fromTrend(snapshot, first, day, squares, inputs, filled, lastWeighIn, profileComplete);
+        }
+
+        /**
+         * The squares, one a day, under the sum, what each day counted as, and how many were logged
+         * at the time.
+         */
+        private record Squares(Map<LocalDate, BmrDayKind> kinds, List<BmrDay> squares, int loggedAtTheTime) {
+
+            /** From weigh-ins: the days the line is read across, and whether each is on it. */
+            static Squares onTheLine(Snapshot snapshot, BmrPoint b, EngineParams p) {
+                Map<LocalDate, BmrDayKind> kinds = new HashMap<>();
+                List<BmrDay> squares = new ArrayList<>();
+                int loggedAtTheTime = 0;
+                if (b.periodFrom() == null) {
+                    return new Squares(kinds, squares, 0);
                 }
-                return new Days(
-                        inputs,
-                        squares,
-                        filled,
-                        loggedAtTheTime,
-                        read.used(),
-                        places,
-                        on,
-                        off,
-                        points(read.slips()),
-                        read.strays().stream()
-                                .map(stray -> new StrayWeighIn(point(stray.reading()), stray.off()))
-                                .toList(),
-                        lastWeighIn,
-                        profileComplete);
+                for (LocalDate d = b.periodFrom(); d.isBefore(b.periodTo()); d = d.plusDays(1)) {
+                    LocalDate date = d;
+                    DayInput input = snapshot.inputs().get(d);
+                    boolean logged = input != null && input.evidenceWeight(p) > 0;
+                    boolean onTheLine = b.segments().stream().anyMatch(segment -> segment.covers(date));
+                    loggedAtTheTime += logged ? 1 : 0;
+                    BmrDayKind kind;
+                    if (!onTheLine) {
+                        kind = BmrDayKind.LEFT_OUT;
+                    } else if (logged) {
+                        kind = BmrDayKind.LOGGED;
+                    } else {
+                        kind = input != null && input.intakeComplete()
+                                ? BmrDayKind.FILLED_LATER
+                                : BmrDayKind.NOT_LOGGED;
+                    }
+                    kinds.put(d, kind);
+                    squares.add(new BmrDay(d, kind));
+                }
+                return new Squares(kinds, squares, loggedAtTheTime);
             }
-            // Every weigh-in over the days the weight trend's change is read across, which start a
-            // day before the days it looks back over.
+
+            /** From the weight trend: every day the figure looks back over. */
+            static Squares inTheWindow(Snapshot snapshot, BmrPoint b, EngineParams p, LocalDate day) {
+                Map<LocalDate, BmrDayKind> kinds = new HashMap<>();
+                List<BmrDay> squares = new ArrayList<>();
+                int loggedAtTheTime = 0;
+                for (LocalDate d = b.windowFrom(); !d.isAfter(day); d = d.plusDays(1)) {
+                    DayInput input = snapshot.inputs().get(d);
+                    DayStatus status = snapshot.status(d);
+                    boolean counts = input != null && input.weight(p) > 0;
+                    loggedAtTheTime += counts && status != DayStatus.RECONSTRUCTED ? 1 : 0;
+                    BmrDayKind kind;
+                    if (status == DayStatus.RECONSTRUCTED) {
+                        kind = BmrDayKind.FILLED_LATER;
+                    } else if (counts) {
+                        kind = BmrDayKind.LOGGED;
+                    } else {
+                        kind = status == DayStatus.OPEN ? BmrDayKind.OPEN : BmrDayKind.NOT_LOGGED;
+                    }
+                    kinds.put(d, kind);
+                    squares.add(new BmrDay(d, kind));
+                }
+                return new Squares(kinds, squares, loggedAtTheTime);
+            }
+        }
+
+        /**
+         * One row in the list of days: what was eaten and burned, the weight, and what the day
+         * counts for.
+         *
+         * @param kind what the day counted as on the line, from weigh-ins; null otherwise
+         */
+        private static InputDay inputDay(
+                Snapshot snapshot, BmrPoint b, EngineParams p, LocalDate d, BmrDayKind kind, boolean actuals) {
+            DayInput input = snapshot.inputs().get(d);
+            DayResult dayResult = snapshot.timeline().on(d);
+            double w;
+            if (input == null) {
+                w = 0;
+            } else if (actuals) {
+                w = b.observed() != null && kind == BmrDayKind.LOGGED ? input.evidenceWeight(p) : 0;
+            } else {
+                w = input.weight(p);
+            }
+            return new InputDay(
+                    d,
+                    snapshot.status(d),
+                    null,
+                    input == null ? null : RestingBurnWords.r(input.intake()),
+                    input == null ? null : RestingBurnWords.r(input.activeKcal(p)),
+                    dayResult == null ? null : dayResult.weighIn(),
+                    dayResult == null ? null : RestingBurnWords.r(dayResult.trendWeight()),
+                    RestingBurnWords.r(w),
+                    w > 0,
+                    actuals ? said(kind, input, p, b.observed() != null) : saidOfTrendDay(input));
+        }
+
+        private static String saidOfTrendDay(DayInput input) {
+            if (input == null) {
+                return "nothing logged";
+            }
+            return input.intake() == null ? "no food logged" : Explainer.source(input.dayMix());
+        }
+
+        /** The days, for a figure read from weigh-ins: which were used, which sit on the line, and which were left out. */
+        private static Days fromWeighIns(
+                NavigableMap<LocalDate, Reading> measured,
+                Snapshot snapshot,
+                BmrPoint b,
+                EngineParams p,
+                LocalDate day,
+                Squares squares,
+                List<InputDay> inputs,
+                Set<LocalDate> filled,
+                LocalDate lastWeighIn,
+                boolean profileComplete) {
+            EvidenceBmr.WeighIns read = EvidenceBmr.weighIns(measured, day, p);
+            Map<LocalDate, Place> places = new HashMap<>();
+            EvidenceBmr.placed(measured, snapshot.inputs(), day, p)
+                    .forEach(placed -> places.put(placed.reading().date(), placed.place()));
+            boolean line = !b.segments().isEmpty();
+            List<BmrWeighIn> on = new ArrayList<>();
+            List<BmrWeighIn> off = new ArrayList<>();
+            for (Reading reading : read.used()) {
+                (line && places.get(reading.date()) != Place.ON_LINE ? off : on).add(point(reading));
+            }
+            return new Days(
+                    inputs,
+                    squares.squares(),
+                    filled,
+                    squares.loggedAtTheTime(),
+                    read.used(),
+                    places,
+                    on,
+                    off,
+                    points(read.slips()),
+                    read.strays().stream()
+                            .map(stray -> new StrayWeighIn(point(stray.reading()), stray.off()))
+                            .toList(),
+                    lastWeighIn,
+                    profileComplete);
+        }
+
+        /**
+         * The days, for a figure read from the weight trend: every weigh-in over the days the trend's
+         * change is read across, which start a day before the days it looks back over.
+         */
+        private static Days fromTrend(
+                Snapshot snapshot,
+                LocalDate first,
+                LocalDate day,
+                Squares squares,
+                List<InputDay> inputs,
+                Set<LocalDate> filled,
+                LocalDate lastWeighIn,
+                boolean profileComplete) {
             List<BmrWeighIn> behindTheChange = new ArrayList<>();
             for (LocalDate d = first; !d.isAfter(day); d = d.plusDays(1)) {
                 DayResult result = snapshot.timeline().on(d);
@@ -336,9 +403,9 @@ final class RestingBurnFacts {
             }
             return new Days(
                     inputs,
-                    squares,
+                    squares.squares(),
                     filled,
-                    loggedAtTheTime,
+                    squares.loggedAtTheTime(),
                     List.of(),
                     Map.of(),
                     behindTheChange,

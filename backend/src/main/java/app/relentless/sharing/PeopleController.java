@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -56,6 +57,16 @@ class PeopleController {
     SharingApi.ManagerProfileResponse acceptTerms(
             CurrentUser user, @Valid @RequestBody SharingApi.ManagerTermsRequest request) {
         return people.acceptTerms(user.id(), request.version());
+    }
+
+    @PutMapping("/api/v1/me/manager/only")
+    @Operation(
+            operationId = "setManagerOnly",
+            summary = "Use Relentless only for the people you look after, or for yourself too",
+            description = "true skips your own health consents and setup and opens on People (FR-SHR-01).")
+    SharingApi.ManagerProfileResponse managerOnly(
+            CurrentUser user, @Valid @RequestBody SharingApi.ManagerOnlyRequest request) {
+        return people.setManagerOnly(user.id(), request.managerOnly());
     }
 
     @GetMapping("/api/v1/people")
@@ -150,6 +161,16 @@ class PeopleController {
     PersonApi.PersonBody body(
             CurrentUser user, @PathVariable UUID shareId, @RequestParam(required = false) Integer days) {
         return person.body(user.id(), shareId, days);
+    }
+
+    @PatchMapping("/api/v1/people/{shareId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "labelPerson",
+            summary = "Your own label for someone",
+            description = "Only you see it; blank clears it. 404 unless they share with you now.")
+    void label(CurrentUser user, @PathVariable UUID shareId, @Valid @RequestBody PeopleApi.PersonLabelRequest request) {
+        people.label(user.id(), shareId, request.label());
     }
 
     @DeleteMapping("/api/v1/people/{shareId}")

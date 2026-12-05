@@ -47,6 +47,7 @@ class SetFlowCasesTest {
         for (c in SharedCases.load("rests.json")) {
             val exercise = Rests.cascade(c.getValue("exercise").decode<Exercise>())
             assertEquals(c.name, c.getValue("expect").decode<List<Int>>(), exercise.sets.map { it.restSeconds })
+            c["expectOff"]?.let { assertEquals(c.name, it.decode<List<Boolean>>(), exercise.sets.map { s -> s.restOff }) }
         }
     }
 

@@ -17,7 +17,8 @@ import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { Page } from '../../ui/Page';
 import { diffLines, oneColumn, type Piece } from '../context/diff';
-import { Briefing, Output, RunView } from './CoachPanel';
+import { Briefing, Output, RunView } from './CoachViews';
+import { AskConversation } from './conversation';
 import { coachKeys, useOutput, useProposals, useQuestions, useReviews, type OutputKind } from './data';
 import { coachStream } from './stream';
 import { useCoachRun } from './useCoachRun';
@@ -151,7 +152,7 @@ export default function CoachPage() {
               <Briefing />
             </GlassCard>
           )}
-          {view.kind === 'ask' && <AskView />}
+          {view.kind === 'ask' && <AskConversation />}
           {view.kind === 'weekly' && <WeeklyView />}
           {view.kind === 'suggestions' && <SuggestionsView />}
           {view.kind === 'output' && <OutputView key={view.id} of={view.of} id={view.id} />}
@@ -295,7 +296,7 @@ function titleOf(output: CoachOutput): string {
   }
 }
 
-/** Ask the coach anything (FR-COACH-05), or carry on from an answer. The answer opens once written. */
+/** Carry on from an earlier answer (FR-COACH-05). The answer opens once written. */
 function AskView({ followUpOf }: { followUpOf?: string }) {
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -463,7 +464,7 @@ function Suggestion({ edit }: { edit: ContextEdit }) {
       {stale && (
         <p className="muted caption">
           This section has changed since your coach suggested this. Reject it, or make the change yourself in
-          Your coach.
+          About you.
         </p>
       )}
       {problem && (

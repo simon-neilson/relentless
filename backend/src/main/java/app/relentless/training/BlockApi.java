@@ -72,6 +72,7 @@ public final class BlockApi {
      * @param supersetWithNext done back to back with the next exercise
      * @param weightStep in {@code weightUnit}
      * @param weightUnit the exercise's unit for weights (FR-TRN-49)
+     * @param restAfter "Rest after each set": the default for its sets' Rest tick (FR-TRN-05)
      */
     public record TemplateExerciseItem(
             UUID id,
@@ -91,7 +92,8 @@ public final class BlockApi {
             @Schema(nullable = true) Integer targetSeconds,
             @Schema(nullable = true) BigDecimal targetMeters,
             @Schema(nullable = true) Integer targetCount,
-            WeightUnit weightUnit) {}
+            WeightUnit weightUnit,
+            boolean restAfter) {}
 
     /**
      * A whole block, as the builder saves it. On an edit, sessions and exercises that carry the id
@@ -136,6 +138,7 @@ public final class BlockApi {
      * @param sets 1 to 6 for an exercise of weight and reps (D19), up to 30 otherwise (FR-TRN-40)
      * @param targetSeconds what each set aims for, where the exercise records a time; likewise
      *     targetMeters for a distance and targetCount for a count
+     * @param restAfter "Rest after each set" (FR-TRN-05); left out, on
      */
     public record TemplateExerciseInput(
             UUID id,
@@ -152,7 +155,8 @@ public final class BlockApi {
             @Size(max = 300) String notes,
             @Min(1) @Max(86400) Integer targetSeconds,
             @DecimalMin("0.1") @DecimalMax("1000000") BigDecimal targetMeters,
-            @Min(1) @Max(100000) Integer targetCount) {}
+            @Min(1) @Max(100000) Integer targetCount,
+            Boolean restAfter) {}
 
     /** A copy of a block to start the next one (FR-TRN-06). Leave the name out to reuse it. */
     public record CopyBlockRequest(@Size(max = 60) String name, LocalDate startDate) {}

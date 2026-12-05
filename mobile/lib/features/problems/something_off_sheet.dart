@@ -24,27 +24,36 @@ import 'problem_providers.dart';
 ///
 /// A [screenshot] of the screen they were on goes too, if they keep it: the
 /// form shows it, opens it full size, and lets them take it out.
-Future<void> showSomethingOff(BuildContext context, {Uint8List? screenshot}) {
+Future<void> showSomethingOff(
+  BuildContext context, {
+  Uint8List? screenshot,
+  String? initialText,
+}) {
   return showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: TokenColors.bgBase,
-    builder: (_) => SomethingOffSheet(screenshot: screenshot),
+    builder: (_) =>
+        SomethingOffSheet(screenshot: screenshot, initialText: initialText),
   );
 }
 
 class SomethingOffSheet extends ConsumerStatefulWidget {
-  const SomethingOffSheet({super.key, this.screenshot});
+  const SomethingOffSheet({super.key, this.screenshot, this.initialText});
 
   /// A PNG of the screen they were on, or null when there's none.
   final Uint8List? screenshot;
+
+  /// Words to start the note with, such as what a settings search looked
+  /// for (FR-SET-08). The person can change them before sending.
+  final String? initialText;
 
   @override
   ConsumerState<SomethingOffSheet> createState() => _SomethingOffSheetState();
 }
 
 class _SomethingOffSheetState extends ConsumerState<SomethingOffSheet> {
-  final _words = TextEditingController();
+  late final _words = TextEditingController(text: widget.initialText);
   bool _sending = false;
   String? _error;
 

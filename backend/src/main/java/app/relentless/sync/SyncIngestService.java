@@ -18,7 +18,6 @@ import app.relentless.sync.seams.DeviceEntryWriter;
 import app.relentless.sync.seams.DeviceExercise;
 import app.relentless.sync.seams.DeviceMeasurement;
 import app.relentless.sync.seams.DeviceProvenance;
-import app.relentless.sync.seams.EntryChanges;
 import app.relentless.sync.seams.EntryKind;
 import app.relentless.sync.seams.EntryReader;
 import app.relentless.sync.seams.EstimatedBmr;
@@ -36,7 +35,6 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,13 +64,16 @@ import tools.jackson.databind.json.JsonMapper;
  *       whose version hasn't changed is skipped; a changed one updates what it became in place,
  *       keeping its id, so overrides that point at it survive (FR-HIST-04); a deleted one deletes it.
  *       Daily totals have no record id, so their key is the type and date.
- *   <li><b>Steps and other daily totals</b> are worked out on the phone: each day, the app with the
- *       largest total wins; apps are never added up (FR-DEV-06).
+ *   <li><b>Steps and other daily totals</b>: each day, for each type, the app with the largest
+ *       total wins; apps are never added up ({@link LargestApps}, FR-DEV-06, D74).
  *   <li><b>Active calories</b> are total minus basal where no app shares them ({@link ActiveEnergy}).
  *   <li><b>Exercise</b> that overlaps a workout logged in the app attaches to it ({@link
  *       OverlapRules#sameSession}).
+ *   <li><b>Sessions</b>, workouts and sleep: of other apps' that overlap, the longer counts, across
+ *       syncs and hubs ({@link SessionContest}, D74).
  *   <li><b>Measurements</b> that match one logged by hand merge with it ({@link
- *       OverlapRules#sameReading}).
+ *       OverlapRules#sameReading}). Of other apps' readings of a type within half an hour, the
+ *       latest counts, across syncs and hubs ({@link ReadingContest}, D74).
  * </ul>
  *
  * <p>A batch is one transaction. Its entry changes go to the logging feature together at the end, as
@@ -98,6 +99,8 @@ public class SyncIngestService {
     private final HealthSyncStateRepository states;
     private final DeviceEntryWriter entries;
     private final EntryReader entryReader;
+    private final ReadingContest readingContest;
+    private final SessionContest sessionContest;
     private final ChangesetService changesets;
     private final WorkoutSessions workouts;
     private final EstimatedBmr estimatedBmr;
@@ -121,6 +124,8 @@ public class SyncIngestService {
             HealthSyncStateRepository states,
             DeviceEntryWriter entries,
             EntryReader entryReader,
+            ReadingContest readingContest,
+            SessionContest sessionContest,
             ChangesetService changesets,
             WorkoutSessions workouts,
             EstimatedBmr estimatedBmr,
@@ -142,6 +147,8 @@ public class SyncIngestService {
         this.states = states;
         this.entries = entries;
         this.entryReader = entryReader;
+        this.readingContest = readingContest;
+        this.sessionContest = sessionContest;
         this.changesets = changesets;
         this.workouts = workouts;
         this.estimatedBmr = estimatedBmr;
@@ -175,6 +182,8 @@ public class SyncIngestService {
         request.heartRateDaysOrEmpty().forEach(day -> heartRateDay(batch, day));
         heartRateSamples(batch, request.heartRateSamplesOrEmpty());
         request.deletionsOrEmpty().forEach(deletion -> delete(batch, deletion.externalId()));
+        settleReadings(batch);
+        settleSessions(batch);
         batch.flush();
         report(batch, request.typesOrEmpty());
 
@@ -223,43 +232,49 @@ public class SyncIngestService {
                 new DeviceProvenance(record.dataOrigin(), record.device()));
         ExternalRef ref = existing.orElseGet(
                 () -> new ExternalRef(batch.userId, batch.hub.id(), type.key(), record.externalId()));
-        Consumer<UUID> point = id -> {
+        @Nullable RefLink before = existing.map(ExternalRef::getLink).orElse(null);
+        if (before == RefLink.OWN) {
+            // It counted: weighed again against the other apps' readings around it.
+            batch.readings.enter(ref, before, reading, record.version());
+            return;
+        }
+        // New, merged before or outranked: merge (again) if a reading logged by hand matches.
+        UUID mergedBefore = before == RefLink.MERGED ? ref.getEntityId() : null;
+        Optional<LoggedMeasurement> match = mergeCandidate(batch, type, reading, mergedBefore);
+        if (match.isPresent()) {
+            batch.mergedInto.add(match.get().id());
             ref.point(
                     MEASUREMENT,
-                    id,
-                    batch.links.get(ref),
+                    match.get().id(),
+                    RefLink.MERGED,
                     record.version(),
                     record.at(),
                     record.at(),
                     record.dataOrigin(),
                     record.device());
             refs.save(ref);
-        };
-
-        if (existing.isPresent() && ref.getLink() == RefLink.OWN) {
-            batch.update(ref.getEntityId(), reading);
-            batch.links.put(ref, RefLink.OWN);
-            point.accept(ref.getEntityId());
-            batch.updated++;
-            return;
-        }
-        // New, or merged before: merge (again) if a reading logged by hand matches.
-        UUID mergedBefore = existing.map(ExternalRef::getEntityId).orElse(null);
-        Optional<LoggedMeasurement> match = mergeCandidate(batch, type, reading, mergedBefore);
-        if (match.isPresent()) {
-            batch.mergedInto.add(match.get().id());
-            batch.links.put(ref, RefLink.MERGED);
-            point.accept(match.get().id());
+            if (before == RefLink.OUTRANKED) {
+                // Where it was weighed against other apps' readings, it's gone.
+                batch.readings.vacate(ref.getRecordType(), record.at());
+            }
             batch.merged++;
             return;
         }
-        batch.links.put(ref, RefLink.OWN);
-        batch.create(reading, point);
-        if (existing.isPresent()) {
-            batch.updated++;
-        } else {
-            batch.created++;
+        batch.readings.enter(ref, before, reading, record.version());
+    }
+
+    /**
+     * Settles which of several apps' readings count (FR-DEV-06, D74), across this sync and the ones
+     * before: what the readings that came in, changed or went did to those around them.
+     */
+    private void settleReadings(Batch batch) {
+        if (batch.readings.isEmpty()) {
+            return;
         }
+        ReadingContest.Outcome outcome = readingContest.settle(batch.userId, batch.readings, batch.pending);
+        batch.created += outcome.created;
+        batch.updated += outcome.updated;
+        batch.merged += outcome.outranked;
     }
 
     /**
@@ -275,8 +290,7 @@ public class SyncIngestService {
         if (tolerance == null) {
             return Optional.empty();
         }
-        Duration window = Duration.ofMinutes(
-                settings.value(batch.userId, "sync.measurementMergeMinutes").asInt());
+        Duration window = batch.mergeWindow();
         List<LoggedMeasurement> candidates = entryReader
                 .loggedMeasurements(
                         batch.userId,
@@ -315,7 +329,9 @@ public class SyncIngestService {
 
     // --- Daily totals ---
 
-    private void day(Batch batch, DeviceDayTotals totals) {
+    private void day(Batch batch, DeviceDayTotals sent) {
+        // From each app's totals, the largest of each type (D74); a phone from before chose already.
+        DeviceDayTotals totals = LargestApps.choose(sent);
         if (OwnRecords.allOwn(totals.dataOrigins())) {
             batch.skipped++; // Relentless wrote it: never read back (FR-DEV-13).
             return;
@@ -509,6 +525,63 @@ public class SyncIngestService {
             batch.unchanged++;
             return;
         }
+        ExternalRef ref = existing.orElseGet(
+                () -> new ExternalRef(batch.userId, batch.hub.id(), type.key(), record.externalId()));
+        @Nullable RefLink before = existing.map(ExternalRef::getLink).orElse(null);
+        if (before == RefLink.ATTACHED) {
+            DeviceExercise exercise = deviceExercise(batch, ref, record);
+            workouts.attach(batch.userId, ref.getEntityId(), largest(batch, ref.getEntityId(), ref, exercise));
+            pointExercise(ref, WORKOUT, ref.getEntityId(), RefLink.ATTACHED, record, json(record));
+            batch.updated++;
+            return;
+        }
+        if (attach(batch, ref, before, record)) {
+            batch.attached++;
+            return;
+        }
+        // Weighed against other apps' sessions around it, which may be longer (D74).
+        batch.sessions.enter(
+                SessionContest.Kind.EXERCISE,
+                ref,
+                before,
+                new SessionContest.Span(record.startAt(), record.endAt()),
+                record.dataOrigin(),
+                record.device(),
+                record.version(),
+                json(record));
+    }
+
+    /**
+     * Attaches a device session to a workout logged in the app that it overlaps: the watch's figures
+     * go on the workout instead of a second activity.
+     *
+     * @return whether there was one
+     */
+    private boolean attach(Batch batch, ExternalRef ref, @Nullable RefLink before, ExerciseRecord record) {
+        // A workout that finishes after its watch session synced takes the session over then
+        // (WatchWorkoutLinks.claim), since the record comes again only if it changes.
+        Optional<LoggedWorkout> workout = workouts.overlapping(batch.userId, record.startAt(), record.endAt()).stream()
+                .filter(w -> OverlapRules.sameSession(w.startedAt(), w.endedAt(), record.startAt(), record.endAt()))
+                .findFirst();
+        if (workout.isEmpty()) {
+            return false;
+        }
+        DeviceExercise exercise = deviceExercise(batch, ref, record);
+        if (before == RefLink.OWN) {
+            batch.delete(EntryKind.ACTIVITY, ref.getEntityId());
+            // Sessions it beat may count again.
+            batch.sessions.vacate(
+                    SessionContest.Kind.EXERCISE,
+                    new SessionContest.Span(ref.getRecordStartAt(), ref.getRecordEndAt()));
+        }
+        workouts.attach(
+                batch.userId, workout.get().id(), largest(batch, workout.get().id(), ref, exercise));
+        pointExercise(ref, WORKOUT, workout.get().id(), RefLink.ATTACHED, record, json(record));
+        return true;
+    }
+
+    /** The session's figures, with active kcal worked out where the device gave none. */
+    private DeviceExercise deviceExercise(Batch batch, ExternalRef ref, ExerciseRecord record) {
         Duration length = Duration.between(record.startAt(), record.endAt());
         OptionalDouble bmrRecord = latestBmr(batch, record.startAt());
         ActiveEnergy.Result active = ActiveEnergy.work(
@@ -533,55 +606,47 @@ public class SyncIngestService {
                 record.avgHeartRate(),
                 record.maxHeartRate(),
                 new DeviceProvenance(record.dataOrigin(), record.device()));
-
-        ExternalRef ref = existing.orElseGet(
-                () -> new ExternalRef(batch.userId, batch.hub.id(), type.key(), record.externalId()));
         ref.setActiveKcal(exercise.activeKcal());
         ref.setTotalKcal(exercise.totalKcal());
-        if (existing.isPresent() && ref.getLink() == RefLink.ATTACHED) {
-            workouts.attach(batch.userId, ref.getEntityId(), largest(batch, ref.getEntityId(), ref, exercise));
-            pointExercise(ref, WORKOUT, ref.getEntityId(), RefLink.ATTACHED, record);
-            batch.updated++;
+        return exercise;
+    }
+
+    /** A device session that counts, as settled ({@link Sessions#write}): its own activity entry. */
+    private void writeExercise(
+            Batch batch, ExternalRef ref, @Nullable RefLink before, String held, Consumer<UUID> then) {
+        ExerciseRecord record = json.readValue(held, ExerciseRecord.class);
+        if (attach(batch, ref, before, record)) {
+            // A workout logged since takes it, as it would have when it came in.
+            then.accept(ref.getEntityId());
             return;
         }
-        // A workout that finishes after its watch session synced takes the session over then
-        // (WatchWorkoutLinks.claim), since the record comes again only if it changes.
-        Optional<LoggedWorkout> workout = workouts.overlapping(batch.userId, record.startAt(), record.endAt()).stream()
-                .filter(w -> OverlapRules.sameSession(w.startedAt(), w.endedAt(), record.startAt(), record.endAt()))
-                .findFirst();
-        if (workout.isPresent()) {
-            // A workout logged in the app: the watch's figures go on it instead of a second activity.
-            if (existing.isPresent()) {
-                batch.delete(EntryKind.ACTIVITY, ref.getEntityId());
-            }
-            workouts.attach(
-                    batch.userId,
-                    workout.get().id(),
-                    largest(batch, workout.get().id(), ref, exercise));
-            pointExercise(ref, WORKOUT, workout.get().id(), RefLink.ATTACHED, record);
-            batch.attached++;
-        } else if (existing.isPresent()) {
+        DeviceExercise exercise = deviceExercise(batch, ref, record);
+        if (before == RefLink.OWN) {
             batch.update(ref.getEntityId(), exercise);
-            pointExercise(ref, ACTIVITY_ENTRY, ref.getEntityId(), RefLink.OWN, record);
-            batch.updated++;
-        } else {
-            batch.create(exercise, id -> pointExercise(ref, ACTIVITY_ENTRY, id, RefLink.OWN, record));
-            batch.created++;
-            // The watch's burn teaches a matching library activity its typical burn (FR-ACT-04).
-            Double activeKcal = exercise.activeKcal();
-            if (activeKcal != null) {
-                library.observeMatching(
-                        batch.userId,
-                        LoggedEntries.exerciseName(exercise),
-                        LoggedEntries.activityType(exercise.exerciseType()),
-                        BigDecimal.valueOf(activeKcal),
-                        BigDecimal.valueOf(exercise.durationMinutes()),
-                        true);
-            }
+            pointExercise(ref, ACTIVITY_ENTRY, ref.getEntityId(), RefLink.OWN, record, held);
+            then.accept(ref.getEntityId());
+            return;
+        }
+        batch.pending.create(hubOf(ref), exercise, id -> {
+            pointExercise(ref, ACTIVITY_ENTRY, id, RefLink.OWN, record, held);
+            then.accept(id);
+        });
+        // The watch's burn teaches a matching library activity its typical burn (FR-ACT-04).
+        Double activeKcal = exercise.activeKcal();
+        if (before == null && activeKcal != null) {
+            library.observeMatching(
+                    batch.userId,
+                    LoggedEntries.exerciseName(exercise),
+                    LoggedEntries.activityType(exercise.exerciseType()),
+                    BigDecimal.valueOf(activeKcal),
+                    BigDecimal.valueOf(exercise.durationMinutes()),
+                    true);
         }
     }
 
-    private void pointExercise(ExternalRef ref, String entityType, UUID entityId, RefLink link, ExerciseRecord record) {
+    private void pointExercise(
+            ExternalRef ref, String entityType, UUID entityId, RefLink link, ExerciseRecord record, String held) {
+        ref.setHeldRecord(held);
         ref.point(
                 entityType,
                 entityId,
@@ -612,13 +677,31 @@ public class SyncIngestService {
             batch.unchanged++;
             return;
         }
+        ExternalRef ref = existing.orElseGet(
+                () -> new ExternalRef(batch.userId, batch.hub.id(), type.key(), record.externalId()));
+        // Weighed against other apps' nights around it, which may be longer (D74).
+        batch.sessions.enter(
+                SessionContest.Kind.SLEEP,
+                ref,
+                existing.map(ExternalRef::getLink).orElse(null),
+                new SessionContest.Span(record.startAt(), record.endAt()),
+                record.dataOrigin(),
+                record.device(),
+                record.version(),
+                json(record));
+    }
+
+    /** A night's sleep that counts, as settled ({@link Sessions#write}): its own sleep session. */
+    private void writeSleep(Batch batch, ExternalRef ref, @Nullable RefLink before, String held, Consumer<UUID> then) {
+        SleepRecord record = json.readValue(held, SleepRecord.class);
         Optional<SleepSession> stored =
-                existing.flatMap(ref -> sleeps.findByIdAndUserId(ref.getEntityId(), batch.userId));
-        JsonNode before = stored.map(sleepRevisions::state).orElse(null);
-        SleepSession session = stored.orElseGet(() -> existing.isPresent()
+                before == RefLink.OWN ? sleeps.findByIdAndUserId(ref.getEntityId(), batch.userId) : Optional.empty();
+        JsonNode beforeState = stored.map(sleepRevisions::state).orElse(null);
+        Hub hub = hubOf(ref);
+        SleepSession session = stored.orElseGet(() -> before == RefLink.OWN
                 // Undone since: the record coming back brings the session back under its old id.
-                ? new SleepSession(existing.get().getEntityId(), batch.userId, batch.hub.id(), record.externalId())
-                : new SleepSession(batch.userId, batch.hub.id(), record.externalId()));
+                ? new SleepSession(ref.getEntityId(), batch.userId, hub.id(), record.externalId())
+                : new SleepSession(batch.userId, hub.id(), record.externalId()));
         List<SyncApi.SleepStage> stages = record.stages() == null
                 ? List.of()
                 : record.stages().stream()
@@ -636,15 +719,9 @@ public class SyncIngestService {
                 batch.sleepChangeset(),
                 SleepRevisionStore.ENTITY_TYPE,
                 session.getId(),
-                before,
+                beforeState,
                 sleepRevisions.state(session));
-        if (existing.isPresent()) {
-            batch.updated++;
-        } else {
-            batch.created++;
-        }
-        ExternalRef ref = existing.orElseGet(
-                () -> new ExternalRef(batch.userId, batch.hub.id(), type.key(), record.externalId()));
+        ref.setHeldRecord(held);
         ref.point(
                 SleepRevisionStore.ENTITY_TYPE,
                 session.getId(),
@@ -655,6 +732,128 @@ public class SyncIngestService {
                 record.dataOrigin(),
                 record.device());
         refs.save(ref);
+        then.accept(session.getId());
+    }
+
+    /** Removes a night's sleep session, recorded so it can be undone. */
+    private void removeSleep(Batch batch, UUID sessionId) {
+        sleeps.findByIdAndUserId(sessionId, batch.userId).ifPresent(session -> {
+            changesets.record(
+                    batch.sleepChangeset(),
+                    SleepRevisionStore.ENTITY_TYPE,
+                    session.getId(),
+                    sleepRevisions.state(session),
+                    null);
+            sleeps.delete(session);
+        });
+    }
+
+    /** A night stored before records were held, as its record would have been. */
+    private Optional<String> rebuiltSleep(UUID userId, ExternalRef ref) {
+        return sleeps.findByIdAndUserId(ref.getEntityId(), userId).map(session -> {
+            List<SyncApi.SleepStage> stages = List.of(json.readValue(session.getStages(), SyncApi.SleepStage[].class));
+            return json(new SleepRecord(
+                    ref.getExternalId(),
+                    ref.getVersion(),
+                    session.getStartAt(),
+                    session.getEndAt(),
+                    stages,
+                    ref.getDataOrigin(),
+                    ref.getDevice()));
+        });
+    }
+
+    // --- Sessions from several apps ---
+
+    /**
+     * Settles which of several apps' sessions count (FR-DEV-06, D74), across this sync and the ones
+     * before: what the sessions that came in, changed or went did to those around them.
+     */
+    private void settleSessions(Batch batch) {
+        if (batch.sessions.isEmpty()) {
+            return;
+        }
+        SessionContest.Outcome outcome = sessionContest.settle(batch.userId, batch.sessions, new Sessions(batch));
+        batch.created += outcome.created;
+        batch.updated += outcome.updated;
+        batch.merged += outcome.outranked;
+    }
+
+    /**
+     * After a hub's data is deleted: the other hub's sessions that lost to its sessions count again.
+     * Called inside the disconnect's transaction, bound to the user.
+     */
+    void settleSessionsAfterDisconnect(UUID userId, Hub hub, List<ExternalRef> gone) {
+        Batch batch = new Batch(userId, hub, ZoneId.of(profiles.get(userId).timezone()), Set.of(), clock.instant());
+        for (ExternalRef ref : gone) {
+            SessionContest.Kind kind = sessionKind(ref);
+            if (kind != null && (ref.getLink() == RefLink.OWN || ref.getLink() == RefLink.OUTRANKED)) {
+                batch.sessions.vacate(kind, new SessionContest.Span(ref.getRecordStartAt(), ref.getRecordEndAt()));
+            }
+        }
+        settleSessions(batch);
+        batch.flush();
+    }
+
+    /** The kind of session a record is, or null if it isn't one. */
+    private static SessionContest.@Nullable Kind sessionKind(ExternalRef ref) {
+        for (SessionContest.Kind kind : SessionContest.Kind.values()) {
+            if (kind.recordType.equals(ref.getRecordType()) && kind.entityType.equals(ref.getEntityType())) {
+                return kind;
+            }
+        }
+        return null;
+    }
+
+    /** What sessions become, for {@link SessionContest}. */
+    private final class Sessions implements SessionContest.Sessions {
+        private final Batch batch;
+
+        Sessions(Batch batch) {
+            this.batch = batch;
+        }
+
+        @Override
+        public void write(
+                SessionContest.Kind kind,
+                ExternalRef ref,
+                @Nullable RefLink before,
+                String record,
+                Consumer<UUID> then) {
+            switch (kind) {
+                case EXERCISE -> writeExercise(batch, ref, before, record, then);
+                case SLEEP -> writeSleep(batch, ref, before, record, then);
+            }
+        }
+
+        @Override
+        public void remove(SessionContest.Kind kind, ExternalRef ref) {
+            switch (kind) {
+                case EXERCISE -> batch.delete(EntryKind.ACTIVITY, ref.getEntityId());
+                case SLEEP -> removeSleep(batch, ref.getEntityId());
+            }
+        }
+
+        @Override
+        public boolean takesPart(SessionContest.Kind kind, ExternalRef ref, boolean arriving) {
+            return switch (kind) {
+                case EXERCISE -> entryReader.deviceEntryLive(batch.userId, ref.getEntityId());
+                // An undone night comes back when its record does.
+                case SLEEP ->
+                    arriving
+                            || sleeps.findByIdAndUserId(ref.getEntityId(), batch.userId)
+                                    .isPresent();
+            };
+        }
+
+        @Override
+        public Optional<String> rebuild(SessionContest.Kind kind, ExternalRef ref) {
+            return switch (kind) {
+                // Its figures are on its entry only in part, so it keeps counting as it is.
+                case EXERCISE -> Optional.empty();
+                case SLEEP -> rebuiltSleep(batch.userId, ref);
+            };
+        }
     }
 
     // --- Heart rate ---
@@ -705,7 +904,11 @@ public class SyncIngestService {
         if (!kept.isEmpty()) {
             heartRateSamples.upsert(batch.userId, kept);
         }
-        heartRateSamples.deleteBefore(batch.userId, retentionDays > 0 ? keepFrom : batch.now.plusSeconds(1));
+        if (retentionDays > 0) {
+            heartRateSamples.deleteBefore(batch.userId, keepFrom);
+        } else {
+            heartRateSamples.deleteAll(batch.userId);
+        }
     }
 
     // --- Deletions ---
@@ -719,28 +922,34 @@ public class SyncIngestService {
         switch (ref.getLink()) {
             // A measurement logged by hand that the reading merged with stays: it was the user's own.
             case MERGED -> {}
+            // It counted nowhere, but one it beat may count now.
+            case OUTRANKED -> vacate(batch, ref);
             case ATTACHED -> workouts.detach(batch.userId, ref.getEntityId(), ref.getExternalId());
             case OWN -> {
                 switch (ref.getEntityType()) {
                     case ACTIVITY_ENTRY -> batch.delete(EntryKind.ACTIVITY, ref.getEntityId());
                     case MEASUREMENT -> batch.delete(EntryKind.MEASUREMENT, ref.getEntityId());
-                    case SleepRevisionStore.ENTITY_TYPE ->
-                        sleeps.findByIdAndUserId(ref.getEntityId(), batch.userId)
-                                .ifPresent(session -> {
-                                    changesets.record(
-                                            batch.sleepChangeset(),
-                                            SleepRevisionStore.ENTITY_TYPE,
-                                            session.getId(),
-                                            sleepRevisions.state(session),
-                                            null);
-                                    sleeps.delete(session);
-                                });
+                    case SleepRevisionStore.ENTITY_TYPE -> removeSleep(batch, ref.getEntityId());
                     default -> throw new IllegalStateException("Unknown entity type " + ref.getEntityType());
                 }
+                // One it beat counts again.
+                vacate(batch, ref);
             }
         }
         refs.delete(ref);
         batch.deleted++;
+    }
+
+    /** A record that took part in a contest went, so the ones around it are weighed again. */
+    private static void vacate(Batch batch, ExternalRef ref) {
+        if (MEASUREMENT.equals(ref.getEntityType())) {
+            batch.readings.vacate(ref.getRecordType(), ref.getRecordStartAt());
+            return;
+        }
+        SessionContest.Kind kind = sessionKind(ref);
+        if (kind != null) {
+            batch.sessions.vacate(kind, new SessionContest.Span(ref.getRecordStartAt(), ref.getRecordEndAt()));
+        }
     }
 
     // --- Where each type got to ---
@@ -769,6 +978,14 @@ public class SyncIngestService {
         return refs.findByUserIdAndSourceAndExternalId(batch.userId, batch.hub.id(), externalId);
     }
 
+    private String json(Object record) {
+        return json.writeValueAsString(record);
+    }
+
+    private static Hub hubOf(ExternalRef ref) {
+        return Hub.ofId(ref.getSource()).orElseThrow(() -> new IllegalStateException("Not a hub: " + ref.getSource()));
+    }
+
     private static void requireOrder(Instant start, Instant end) {
         if (!end.isAfter(start)) {
             throw problem(HttpStatus.BAD_REQUEST, "A record ends before it starts.");
@@ -790,12 +1007,11 @@ public class SyncIngestService {
         final Instant now;
         final List<BmrReading> bmrReadings = new ArrayList<>();
         final Set<UUID> mergedInto = new HashSet<>();
-        final Map<ExternalRef, RefLink> links = new IdentityHashMap<>();
-        private final List<EntryChanges.Create> creates = new ArrayList<>();
-        private final Map<String, Consumer<UUID>> afterCreate = new LinkedHashMap<>();
-        private final List<EntryChanges.Update> updates = new ArrayList<>();
-        private final List<EntryChanges.Delete> deletes = new ArrayList<>();
+        final ReadingContest.Round readings = new ReadingContest.Round();
+        final SessionContest.Round sessions = new SessionContest.Round();
+        final PendingEntries pending = new PendingEntries();
         private @Nullable Changeset sleepChangeset;
+        private @Nullable Duration mergeWindow;
         int created;
         int updated;
         int unchanged;
@@ -812,6 +1028,15 @@ public class SyncIngestService {
             this.now = now;
         }
 
+        /** How close in time a reading must be to one logged by hand to be the same reading. */
+        Duration mergeWindow() {
+            if (mergeWindow == null) {
+                mergeWindow = Duration.ofMinutes(
+                        settings.value(userId, "sync.measurementMergeMinutes").asInt());
+            }
+            return mergeWindow;
+        }
+
         /** The type, if it's switched on and stored this way. */
         @Nullable
         DataType enabled(String key, StoredAs storedAs) {
@@ -822,26 +1047,19 @@ public class SyncIngestService {
 
         /** Creates an entry when the batch is written, then hands its id on. */
         void create(DeviceEntry entry, Consumer<UUID> then) {
-            String key = Integer.toString(creates.size());
-            creates.add(new EntryChanges.Create(key, entry));
-            afterCreate.put(key, then);
+            pending.create(hub, entry, then);
         }
 
         void update(UUID entryId, DeviceEntry entry) {
-            updates.add(new EntryChanges.Update(entryId, entry));
+            pending.update(entryId, entry);
         }
 
         void delete(EntryKind kind, UUID entryId) {
-            deletes.add(new EntryChanges.Delete(kind, entryId));
+            pending.delete(kind, entryId);
         }
 
         void flush() {
-            EntryChanges changes = new EntryChanges(creates, updates, deletes);
-            if (changes.isEmpty()) {
-                return;
-            }
-            Map<String, UUID> ids = entries.apply(userId, changes, hub);
-            afterCreate.forEach((key, then) -> then.accept(Objects.requireNonNull(ids.get(key))));
+            pending.apply(entries, userId, hub);
         }
 
         Changeset sleepChangeset() {

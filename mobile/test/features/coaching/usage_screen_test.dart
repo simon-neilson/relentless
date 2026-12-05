@@ -62,6 +62,8 @@ void main() {
     await tester.skipSplash();
     await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Help & advanced'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Usage'));
     await tester.pumpAndSettle();
     expect(find.byType(UsageScreen), findsOneWidget);

@@ -1,6 +1,6 @@
 # iPhone support: design
 
-- Status: agreed, 2 December 2026 (D32 to D34, SPEC §14). There's no test iPhone yet, so only the server slices (2 and 3) and the unsigned CI build (part of 1) can go ahead; the rest waits for one. On 3 December the owner also held the app slices until the Android visual lift is done. Built: slice 2's server side (`/auth/apple`, linking, revoking on deletion) and slice 3 (Apple Health as a hub on the server).
+- Status: agreed, 2 December 2026 (D32 to D34, SPEC §14). There's no test iPhone yet, so only the server slices (2 and 3) and the unsigned CI build (part of 1) can go ahead; the rest waits for one. On 3 December the owner also held the app slices until the Android visual lift is done. Built: slice 2's server side (`/auth/apple`, linking, revoking on deletion) and slice 3 (Apple Health as a hub on the server). On 5 December the owner asked for the app slices to be built too, before there's an iPhone, with what can't be tested switched off behind `ios.preview`: slice 1 (the shell) and slice 2's app side (Apple's sheet on iPhone, Google's iOS client, Settings → Sign-in methods) are built. So is slice 5, the rest of the platform (§5). So is slice 4, Apple Health on the phone (§3, §4), reached only with `ios.preview` on; readings from several apps are settled on the server (D74). Still to check on a real iPhone: reminders at local time after a time zone change, and HEIC picks keeping the date taken.
 - Spec: §4.20 (FR-IOS-01 to FR-IOS-11), FR-DEV-11, FR-DEV-12, FR-ACC-01, FR-PHOTO-09, §8.2, §8.4, §8.5, §11.3, §11.4, §12, M10 in §13.
 - Shared with the web client: one API. The web client's design adds `X-Relentless-Client` and `/me/sessions` (§8.5); the iPhone app sends `ios/<version>` and lists its sessions there. Neither client has an endpoint of its own except sign-in.
 
@@ -12,7 +12,7 @@ The iPhone app is the same Flutter app in `mobile/`, with an `ios/` folder made 
 
 1. **Logic stays in Dart.** Swift only wraps what Flutter plugins can't reach, and does nothing clever, so the Linux test suite still covers the rules. Sleep grouping, the larger-wins choices and the mapping are Dart.
 2. **One seam per platform difference.** The app already reaches the platform through interfaces that tests fake: `HealthSyncSource`, `BackgroundSyncScheduler`, `RestAlerts`, and the `secure_window` and `vibrate` channels. iOS gets its own implementation of each, picked by a provider on `defaultTargetPlatform`. No `Platform.isIOS` checks inside features.
-3. **Half-built is switched off** (CLAUDE.md). Until M10 ends, the iOS build shows Apple Health and Sign in with Apple only behind the `ios.preview` setting, so a partial iPhone build never reaches anyone by accident. Android is untouched throughout.
+3. **Half-built is switched off** (CLAUDE.md). Until M10 ends, the iOS build shows Apple Health only behind the `ios.preview` account setting (off by default); Sign in with Apple shows only once the server has it set up (`/auth/providers`), so a partial iPhone build never reaches anyone by accident. Android is untouched throughout.
 
 Target: iOS 17 or later, iPhone only (`UIDeviceFamily` 1), bundle ID `app.relentless`. iOS 17 covers every iPhone from the XS on, and gives sleep stages and workout statistics without fallbacks.
 
@@ -52,6 +52,8 @@ Target: iOS 17 or later, iPhone only (`UIDeviceFamily` 1), bundle ID `app.relent
 | `total` | `health` plugin interval total |
 | `revoke` | Not possible on iOS; the screen says to turn it off in the Health app |
 
+As built (5 December 2026): every read goes through the one Swift channel rather than the `health` plugin, so all of them carry the app's bundle ID and the device's model and never a name, and the plugin's iOS mapping isn't a second place where units are decided. `availability` asks the channel whether Apple Health is on the device, and `hourlyByApp` is each app's own hourly totals worked out in Dart from the samples, plus Apple Health's combined total (`HKStatisticsCollectionQuery`) under the origin `com.apple.Health`.
+
 Details that matter:
 
 - **Ids and versions.** A HealthKit sample's UUID is its external id. Samples are never edited in place (an edit is a delete and an add), so the version is the sample's end time.
@@ -59,6 +61,8 @@ Details that matter:
 - **Total calories** are sent as active plus resting energy per source, the same app on both sides, so the larger-wins choice compares like with like.
 - **Sleep.** Samples are grouped per source into sessions with no gap over 30 minutes. A session's external id is the source plus its start minute, and its version a hash of its samples' UUIDs. When samples change, the phone regroups that night and sends its sessions, plus a deletion for any session id that no longer exists (the phone keeps the night's previous ids in `DeviceStore`).
 - **Device names.** `sourceId` (bundle ID) is the app; `HKDevice.model` is the device. `sourceName` and `HKDevice.name` are the names people give their phones, so they're never read, sent or logged.
+- **Deletions.** A deleted HealthKit sample comes back as a UUID only. For readings and workouts that UUID is the external id, so it's sent as a deletion. For daily totals and heart rate its day isn't known; every sync recounts today and yesterday, which covers nearly every edit. For sleep, the last 30 days are regrouped and any session sent before that's gone is deleted (`healthKit.sleep` in the device store keeps the ids and times, nothing else).
+- **Resting burn.** Apple Health has no resting-burn reading, only resting energy in small samples. Each whole day's total is that day's reading (id `basal|<date>`); today waits until it's over.
 - **Units.** Oxygen saturation and body fat arrive as fractions and are sent as percentages; distance in metres; energy in kcal.
 
 ### On the server: hubs
@@ -97,7 +101,7 @@ The API and tables are already neutral about where a record came from, except th
 
 ## 6. CI, signing and TestFlight
 
-A new workflow, `ios.yml`, on GitHub's hosted macOS runner (`macos-15`, pinned). It never uses `CI_RUNS_ON` or a self-hosted runner.
+A new workflow, `ios.yml`, on GitHub's hosted macOS runner (`macos-26`, pinned: the plugins need Xcode 26's iOS SDK). It never uses `CI_RUNS_ON` or a self-hosted runner.
 
 - **Pull requests** (when `mobile/` changes): `flutter build ios --debug --no-codesign`. No secrets. `flutter analyze` and `flutter test` stay on Linux in the Mobile job, which already covers the Dart.
 - **Merge to `main`:** `flutter build ipa` with the build number `github.run_number`, signed by Xcode's cloud-managed signing (`-allowProvisioningUpdates` with the App Store Connect API key), then uploaded to TestFlight by `xcodebuild -exportArchive` with `destination: upload`. No certificate or profile is stored anywhere. The key is written to a temp file and deleted in an `always()` step.

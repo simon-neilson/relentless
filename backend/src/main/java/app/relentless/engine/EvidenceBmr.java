@@ -444,63 +444,24 @@ public final class EvidenceBmr implements BmrMethod {
         Gap gap = gap(used, line, means);
 
         Double implied = line == null ? null : params.bmrKcalPerKg() * line.slope();
-        Double observed = gap == Gap.NONE ? Double.valueOf(means.intake() - means.active() - implied) : null;
 
         // Until a sum has counted, the figure is the starting figure, as it stands that day.
         Double previous = before.learned() || prior == null ? before.estimate() : Double.valueOf(prior.kcal());
-        Double weighInsSd = observed == null ? null : Double.valueOf(params.bmrKcalPerKg() * line.slopeSd());
-        Double daysSd = observed == null
-                ? null
-                : Double.valueOf(daySwing(previous, observed, params) * means.standIn(line.days()));
         // The kilos beyond what fat alone could have changed, priced as the sum prices them.
         FastChange fast = line == null ? null : fastChange(inputs.measured(), day, line.fit(), params);
-        Double fastSd = observed == null ? null : Double.valueOf(params.bmrKcalPerKg() * fast.beyond() / line.days());
-        Double observedSd = observed == null
-                ? null
-                : Double.valueOf(Math.sqrt(square(weighInsSd) + square(daysSd) + square(fastSd)));
-        double start =
-                prior == null ? Double.POSITIVE_INFINITY : square(prior.kcal() * params.bmrStartSpreadPct() / 100);
-        double variance = previous == null
-                ? Double.POSITIVE_INFINITY
-                : Math.min(
-                        start, (before.learned() ? before.variance() : start) + square(params.bmrDriftPerWeek()) / 7);
-
-        double gain = 0;
-        Double estimate = previous;
-        boolean learned = before.learned();
-        boolean held = false;
+        Sum sum = gap == Gap.NONE ? Sum.of(line, means, previous, fast, params) : Sum.NONE;
         int fresh = line == null ? 0 : freshDays(line.fit().segments(), before.period());
-        if (observed != null && previous == null) {
-            // Nothing to weigh it against: the first sum pinned tightly enough stands as the figure.
-            // A looser one waits, since it could be thousands of kcal out, and one at or below zero
-            // never stands: no resting burn is, so the days aren't logged as they were.
-            if (observed > 0 && observedSd <= observed * FIRST_SUM_SHARE) {
-                gain = 1;
-                estimate = observed;
-                variance = square(observedSd);
-                learned = true;
-            }
-        } else if (observed != null) {
-            // A sum counts by the days it adds to the one before's: a day's sum shares all but a
-            // day of its period with yesterday's, and one that adds no day says nothing new.
-            gain = fresh == 0 ? 0 : variance / (variance + square(observedSd) * line.days() / fresh);
-            double away = Math.abs(observed - previous);
-            double usual = Math.sqrt(variance + square(weighInsSd));
-            if (params.bmrHoldToBand() && away > FADE_SDS * usual) {
-                // Further out than the figure's ± and the weigh-ins' usually put it: it counts for
-                // less the further out it is, and past HOLD_SDS it's flagged.
-                gain *= square(FADE_SDS * usual / away);
-                held = away > HOLD_SDS * usual;
-            }
-            estimate = previous + gain * (observed - previous);
-            variance = (1 - gain) * variance;
-            learned = learned || gain > 0;
-        }
+        Step step =
+                Step.take(previous, varianceBefore(previous, before, prior, params), before, sum, line, fresh, params);
+        Double estimate = step.estimate();
+        double variance = step.variance();
+        double gain = step.gain();
+        Double observed = sum.observed();
 
         Double bandLow = prior == null ? null : prior.kcal() * params.bmrBandLow();
         Double bandHigh = prior == null ? null : prior.kcal() * params.bmrBandHigh();
         Double estimateSd = estimate == null ? null : Double.valueOf(Math.sqrt(variance));
-        Confidence confidence = confidence(estimate, estimateSd, learned, prior, params);
+        Confidence confidence = confidence(estimate, estimateSd, step.learned(), prior, params);
         return new BmrPoint(
                 day,
                 windowFrom,
@@ -526,12 +487,12 @@ public final class EvidenceBmr implements BmrMethod {
                 fast,
                 implied,
                 observed,
-                observedSd,
-                weighInsSd,
-                daysSd,
-                fastSd,
+                sum.observedSd(),
+                sum.weighInsSd(),
+                sum.daysSd(),
+                sum.fastSd(),
                 observed,
-                held,
+                step.held(),
                 gap,
                 prior,
                 gain,
@@ -546,6 +507,91 @@ public final class EvidenceBmr implements BmrMethod {
                 bandLow,
                 bandHigh,
                 plausibility(estimate, prior, bandLow, bandHigh));
+    }
+
+    /**
+     * P before the day's sum: yesterday's, widened by a day's drift, and never wider than the
+     * starting figure's own spread. Unbounded with no figure yet.
+     */
+    private static double varianceBefore(Double previous, State before, Prior prior, EngineParams params) {
+        double start =
+                prior == null ? Double.POSITIVE_INFINITY : square(prior.kcal() * params.bmrStartSpreadPct() / 100);
+        if (previous == null) {
+            return Double.POSITIVE_INFINITY;
+        }
+        return Math.min(start, (before.learned() ? before.variance() : start) + square(params.bmrDriftPerWeek()) / 7);
+    }
+
+    /**
+     * The day's sum, eating less activity less what the weight change implies, and how far out it
+     * may be, one standard deviation, from each of its three sources. All null when there's no sum.
+     *
+     * @param weighInsSd from where the weigh-ins put the line
+     * @param daysSd from how much the days' eating and activity swing ({@link #daySwing})
+     * @param fastSd from kilos that changed faster than fat can
+     * @param observedSd the three together
+     */
+    private record Sum(Double observed, Double weighInsSd, Double daysSd, Double fastSd, Double observedSd) {
+        static final Sum NONE = new Sum(null, null, null, null, null);
+
+        /** The sum, for a day whose line runs along logged stretches with eating to set against it. */
+        static Sum of(Line line, Means means, Double previous, FastChange fast, EngineParams params) {
+            double observed = means.intake() - means.active() - params.bmrKcalPerKg() * line.slope();
+            double weighInsSd = params.bmrKcalPerKg() * line.slopeSd();
+            double daysSd = daySwing(previous, observed, params) * means.standIn(line.days());
+            double fastSd = params.bmrKcalPerKg() * fast.beyond() / line.days();
+            return new Sum(
+                    observed,
+                    weighInsSd,
+                    daysSd,
+                    fastSd,
+                    Math.sqrt(square(weighInsSd) + square(daysSd) + square(fastSd)));
+        }
+    }
+
+    /**
+     * What the day's sum does to the figure: the share of the way it moves the figure toward the sum
+     * (K, the gain), and the figure and P after. The figure only ever moves toward the sum, and never
+     * past it.
+     *
+     * @param held the sum was far enough out to be flagged ({@link #HOLD_SDS})
+     * @param learned whether any sum has counted by the end of the day
+     */
+    private record Step(double gain, Double estimate, double variance, boolean learned, boolean held) {
+
+        static Step take(
+                Double previous, double variance, State before, Sum sum, Line line, int fresh, EngineParams params) {
+            Double observed = sum.observed();
+            if (observed == null) {
+                return new Step(0, previous, variance, before.learned(), false);
+            }
+            if (previous == null) {
+                // Nothing to weigh it against: the first sum pinned tightly enough stands as the figure.
+                // A looser one waits, since it could be thousands of kcal out, and one at or below zero
+                // never stands: no resting burn is, so the days aren't logged as they were.
+                return observed > 0 && sum.observedSd() <= observed * FIRST_SUM_SHARE
+                        ? new Step(1, observed, square(sum.observedSd()), true, false)
+                        : new Step(0, null, variance, before.learned(), false);
+            }
+            // A sum counts by the days it adds to the one before's: a day's sum shares all but a
+            // day of its period with yesterday's, and one that adds no day says nothing new.
+            double gain = fresh == 0 ? 0 : variance / (variance + square(sum.observedSd()) * line.days() / fresh);
+            double away = Math.abs(observed - previous);
+            double usual = Math.sqrt(variance + square(sum.weighInsSd()));
+            boolean held = false;
+            if (params.bmrHoldToBand() && away > FADE_SDS * usual) {
+                // Further out than the figure's ± and the weigh-ins' usually put it: it counts for
+                // less the further out it is, and past HOLD_SDS it's flagged.
+                gain *= square(FADE_SDS * usual / away);
+                held = away > HOLD_SDS * usual;
+            }
+            return new Step(
+                    gain,
+                    previous + gain * (observed - previous),
+                    (1 - gain) * variance,
+                    before.learned() || gain > 0,
+                    held);
+        }
     }
 
     /**

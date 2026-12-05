@@ -158,6 +158,7 @@ public class BlockService {
                         e.isSupersetWithNext(),
                         e.getNotes());
                 item.target(e.getDurationSeconds(), e.getDistanceMeters(), e.getCount());
+                item.setRestAfter(e.isRestAfter());
                 session.getExercises().add(item);
             }
             copy.getSessions().add(session);
@@ -355,6 +356,7 @@ public class BlockService {
                         Boolean.TRUE.equals(e.supersetWithNext()),
                         e.notes() == null ? "" : e.notes().strip());
                 item.target(e.targetSeconds(), e.targetMeters(), e.targetCount());
+                item.setRestAfter(!Boolean.FALSE.equals(e.restAfter()));
                 items.add(item);
             }
             session.getExercises().clear();
@@ -418,7 +420,8 @@ public class BlockService {
                 e.getDurationSeconds(),
                 e.getDistanceMeters(),
                 e.getCount(),
-                unit);
+                unit,
+                e.isRestAfter());
     }
 
     private void requireRoom(UUID userId) {

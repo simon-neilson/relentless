@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:relentless/features/auth/browser_sign_in.dart';
+import 'package:relentless/features/auth/demo_sheet.dart';
 import 'package:relentless/features/auth/google_id_tokens.dart';
 import 'package:relentless/features/auth/link_google_screen.dart';
 import 'package:relentless/features/auth/register_screen.dart';
@@ -222,6 +225,34 @@ void main() {
       );
     });
 
+    testWidgets('a demo slow to open says why it is waiting', (tester) async {
+      final backend = FakeBackend();
+      final built = Completer<void>();
+      final served = backend.handlers['POST /api/v1/auth/demo']!;
+      backend.slowHandlers['POST /api/v1/auth/demo'] = (request) async {
+        await built.future;
+        return served(request);
+      };
+      await tester.pumpApp(backend: backend, signedIn: false);
+      await tester.skipSplash();
+
+      await tester.tap(find.text('Try a demo, no sign-in needed'));
+      await tester.settle();
+      await tester.tap(find.text('Made-up person'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('Getting Made-up person'), findsNothing);
+
+      await tester.pump(demoSlowAfter);
+      expect(
+        find.textContaining("Getting Made-up person's data ready"),
+        findsOneWidget,
+      );
+
+      built.complete();
+      await tester.settle();
+      expect(find.byType(SignInScreen), findsNothing);
+    });
+
     testWidgets(
       'a demo never asks to link Google, and hides what it can\'t do',
       (tester) async {
@@ -239,9 +270,11 @@ void main() {
         expect(find.byType(AppShell), findsOneWidget);
 
         final router = GoRouter.of(tester.element(find.byType(AppShell)));
-        router.go(AppRoutes.settings);
+        router.go(AppRoutes.settingsCategory('devices'));
         await tester.settle();
         expect(find.text('Health Connect'), findsNothing);
+        router.go(AppRoutes.settingsCategory('privacy'));
+        await tester.settle();
         expect(find.text('Signed-in devices'), findsNothing);
 
         for (final route in [

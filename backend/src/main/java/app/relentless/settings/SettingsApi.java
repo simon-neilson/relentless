@@ -20,6 +20,11 @@ public final class SettingsApi {
      * value, null included.
      *
      * @param overridden whether the user has changed it from the default
+     * @param title its plain name (FR-SET-08)
+     * @param category where it's listed (FR-SET-10)
+     * @param level everyday, or one of the engine's own parameters
+     * @param also other words people use for it, for search
+     * @param clients the clients it means something on
      */
     public record SettingValue(
             String key,
@@ -36,5 +41,16 @@ public final class SettingsApi {
             @Schema(nullable = true) BigDecimal max,
             List<String> choices,
             boolean nullable,
-            String description) {}
+            String description,
+            String title,
+            SettingCategory category,
+            SettingLevel level,
+            List<String> also,
+            List<SettingClient> clients,
+
+            @Schema(
+                    nullable = true,
+                    description = "The anchor of a client screen's own control for it; null when it's"
+                            + " listed under More on its category's page (FR-SET-09)")
+            String home) {}
 }

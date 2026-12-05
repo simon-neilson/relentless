@@ -1,0 +1,162 @@
+/* Ask your coach on the Coach page: the conversation, with its input pinned at the bottom. */
+.conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: calc(100dvh - 140px);
+}
+
+.conversation > .section {
+  flex: 1;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--gradient-brand);
+  color: var(--color-text-on-gradient);
+}
+
+.badge svg {
+  width: 18px;
+  height: 18px;
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.question {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--color-user-bubble-fill);
+  border: 1px solid var(--color-user-bubble-border);
+  white-space: pre-wrap;
+}
+
+.phase {
+  font-size: var(--type-body-s-size);
+}
+
+.alert {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--color-status-warning);
+  background: color-mix(in srgb, var(--color-status-warning) 10%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.urgent {
+  border-color: var(--color-status-error);
+  background: color-mix(in srgb, var(--color-status-error) 10%, transparent);
+}
+
+.alertTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--color-status-warning);
+}
+
+.urgent .alertTitle {
+  color: var(--color-status-error);
+}
+
+.alertTitle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.advice {
+  font-size: var(--type-body-size);
+}
+
+.careLine {
+  font-weight: 600;
+}
+
+.ask {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  position: sticky;
+  bottom: 16px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 26px;
+  background: var(--color-surface-pill);
+  border: 1px solid var(--color-border-glass);
+  backdrop-filter: blur(var(--blur-glass));
+}
+
+.ask:focus-within {
+  border-color: var(--color-accent-light);
+}
+
+.ask textarea {
+  flex: 1;
+  min-height: 40px;
+  max-height: 160px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+.ask textarea:focus {
+  outline: none;
+}
+
+.send {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  border: 0;
+  background: var(--gradient-brand);
+  color: var(--color-text-on-gradient);
+  cursor: pointer;
+}
+
+.send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.send svg {
+  width: 18px;
+  height: 18px;
+}
