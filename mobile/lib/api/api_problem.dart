@@ -61,6 +61,9 @@ class ApiProblem implements Exception {
   /// Messages for individual request fields, by field name.
   final Map<String, String> fieldErrors;
 
+  /// The server answered that what was asked about isn't there (404).
+  bool get notFound => kind != ApiProblemKind.offline && status == 404;
+
   /// A sentence for the user.
   String message(AppLocalizations l10n) => switch (kind) {
     ApiProblemKind.offline => l10n.errorOffline,

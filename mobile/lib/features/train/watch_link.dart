@@ -5,12 +5,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../api/api_problem.dart';
 import '../../api/api_providers.dart';
 import '../../api/generated/relentless_api.dart';
 import '../../core/device_store.dart';
 import 'effort.dart';
 import 'live_session.dart';
 import 'rest_buzz.dart';
+import 'rest_timer.dart';
+import 'session_notice_controller.dart';
 import '../reminders/reminders.dart';
 import 'block_grid_screen.dart';
 import 'session_kinds_providers.dart';
@@ -255,6 +258,14 @@ class WatchOps {
       // A version this phone doesn't speak is asked again, once it updates.
       if (ack['problem'] != 'unsupported') _keep(id, ack);
       return ack;
+    } on Object catch (error) {
+      // The server turned it down: sending it again would only be turned
+      // down again, so the watch hears why and lets it go. With no
+      // connection the watch keeps it and sends it again (FR-WATCH-09).
+      if (ApiProblem.from(error).kind != ApiProblemKind.refused) rethrow;
+      final ack = _ack(id, problem: 'refused');
+      _keep(id, ack);
+      return ack;
     } finally {
       _inHand.removeWhere((key, _) => key == id);
     }
@@ -282,19 +293,27 @@ class WatchOps {
     }
     if (op['op'] == 'finish') {
       if (op['workoutId'] != workout.id) return _ack(id, problem: 'no-session');
-      await _session.finish(
-        worn: (
-          kcal: _int(op['kcal']),
-          heartRateAvg: _int(op['heartRateAvg']),
-          heartRateMax: _int(op['heartRateMax']),
-        ),
-      );
+      try {
+        await _session.finish(
+          worn: (
+            kcal: _int(op['kcal']),
+            heartRateAvg: _int(op['heartRateAvg']),
+            heartRateMax: _int(op['heartRateMax']),
+          ),
+        );
+      } finally {
+        _ended();
+      }
       return _ack(id);
     }
     if (op['op'] == 'discard') {
       // Asked on the watch first, as on the phone: the session and its sets go.
       if (op['workoutId'] != workout.id) return _ack(id, problem: 'no-session');
-      await _session.discard();
+      try {
+        await _session.discard();
+      } finally {
+        _ended();
+      }
       return _ack(id);
     }
     final exercises = workout.exercises ?? const <ExerciseView>[];
@@ -425,6 +444,14 @@ class WatchOps {
     }
     _ref.invalidate(nextSessionProvider);
     return _ack(id);
+  }
+
+  /// Once the session has ended from the watch, its notification and rest
+  /// on the phone end with it, as when it ends on the phone.
+  void _ended() {
+    if (_state.view != null) return;
+    _ref.read(sessionNoticeProvider).stop();
+    _ref.read(restTimerProvider.notifier).dismiss();
   }
 
   /// The figures [op] gives the open set, each one the watch sent.
