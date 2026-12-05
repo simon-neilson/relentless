@@ -1,9 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 import { EyeOff, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { Entry } from '../../api/types';
 import { formatTime, isoDate, today } from '../../lib/dates';
 import { figureText } from '../../lib/figures';
-import { usePanel } from '../../shell/panel';
 import { Button } from '../../ui/Button';
 import { GlassCard } from '../../ui/GlassCard';
 import { SOURCE_LABEL } from '../entries/entryClass';
@@ -660,7 +660,7 @@ function DeviceFigure({ iso, metric, label }: { iso: string; metric: OverrideMet
 function FoodEntries({ iso }: { iso: string }) {
   const entries = useDayEntries(iso);
   const remove = useDeleteEntry();
-  const panel = usePanel();
+  const navigate = useNavigate();
   const change = useLastChange();
   const food = (entries.data ?? []).filter((e) => e.kind === 'FOOD');
   return (
@@ -693,7 +693,8 @@ function FoodEntries({ iso }: { iso: string }) {
           ))}
         </ul>
       )}
-      <Button icon={<Plus aria-hidden />} onClick={() => panel.ask()}>
+      {/* The Log page for that day, so what's logged goes to it (FR-NLI-04). */}
+      <Button icon={<Plus aria-hidden />} onClick={() => void navigate(`/log?day=${iso}`)}>
         Log food with the coach
       </Button>
       {change.view}

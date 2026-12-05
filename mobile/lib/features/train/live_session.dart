@@ -17,31 +17,10 @@ import 'set_plans.dart';
 import 'session_prompts.dart';
 import 'set_quantities.dart';
 import 'training_ids.dart';
+import 'training_op.dart';
 import 'training_providers.dart';
 import 'weight_rules.dart';
 import 'weight_units.dart';
-
-/// A change to the session still to reach the server: replayed in order.
-/// Every one carries ids made on the phone, so replaying it twice is harmless.
-class TrainingOp {
-  const TrainingOp(this.method, this.path, this.body);
-
-  factory TrainingOp.fromJson(Map<String, Object?> json) => TrainingOp(
-    json['method']! as String,
-    json['path']! as String,
-    json['body'] as Map<String, Object?>?,
-  );
-
-  final String method;
-  final String path;
-  final Map<String, Object?>? body;
-
-  Map<String, Object?> toJson() => {
-    'method': method,
-    'path': path,
-    'body': body,
-  };
-}
 
 /// The session under way, as the live screen shows it.
 class LiveSessionState {
@@ -336,21 +315,26 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         rethrow;
       }
     }
-    final startedAt = ref.read(clockProvider)().toUtc().toIso8601String();
+    final startedAt = ref.read(clockProvider)().toUtc();
     final view = (jsonDecode(jsonEncode(preview)) as Map)
         .cast<String, Object?>();
     view['id'] = id;
-    view['startedAt'] = startedAt;
+    view['startedAt'] = startedAt.toIso8601String();
     view['status'] = 'ACTIVE';
     final exercises = (view['exercises']! as List).cast<Map<String, Object?>>();
     for (var i = 0; i < exercises.length; i++) {
       exercises[i]['id'] = exerciseIds![i];
     }
     _enqueue(
-      TrainingOp('POST', '/api/v1/workouts', {
-        ...request.toJson(),
-        'startedAt': startedAt,
-      }),
+      TrainingOp.start(
+        StartWorkoutRequest(
+          id: request.id,
+          sessionTemplateId: request.sessionTemplateId,
+          weekNo: request.weekNo,
+          exerciseIds: request.exerciseIds,
+          startedAt: startedAt,
+        ),
+      ),
     );
     _show(view, keepPlace: false);
     await TrainingCache.started(store, id);
@@ -416,10 +400,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     copy['exercises'] = exercises;
     copy['setsPlanned'] = (copy['setsPlanned'] as int? ?? 0) + sets;
     _enqueue(
-      TrainingOp('POST', '/api/v1/workouts/${view['id']}/exercises', {
-        'id': entryId,
-        'exerciseId': exerciseId,
-      }),
+      TrainingOp.addExercise(
+        view['id']! as String,
+        AddWorkoutExerciseRequest(id: entryId, exerciseId: exerciseId),
+      ),
     );
     state = _withDraft(
       state.copyWith(view: copy, exerciseIndex: exercises.length - 1),
@@ -642,7 +626,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     }
     if (row == null || row['done'] != true) return;
     row['rpe'] = rpe;
-    _enqueue(TrainingOp('PATCH', '/api/v1/sets/$setId', {'rpe': rpe}));
+    _enqueue(TrainingOp.updateSet(setId, UpdateSetRequest(rpe: rpe)));
     state = state.copyWith(view: copy);
     _cache();
     unawaited(sync());
@@ -666,18 +650,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     row['restSeconds'] = rest;
     // The sets after it follow it (FR-TRN-27).
     OverviewMath.cascadeRests(exercise);
-    final path = '/api/v1/sets/$setId';
-    final outbox = _outbox();
-    // Taps in a row make one change, not one each, unless the last is already
-    // on its way.
-    if (outbox.isNotEmpty &&
-        (_flushing == null || outbox.length > 1) &&
-        outbox.last.method == 'PATCH' &&
-        outbox.last.path == path &&
-        outbox.last.body?.keys.join() == 'restSecondsActual') {
-      _saveOutbox(outbox.sublist(0, outbox.length - 1));
-    }
-    _enqueue(TrainingOp('PATCH', path, {'restSecondsActual': rest}));
+    // Taps in a row make one change, not one each.
+    _replaceOrEnqueue(
+      TrainingOp.updateSet(setId, UpdateSetRequest(restSecondsActual: rest)),
+    );
     var next = state.copyWith(view: copy);
     // The open set's rest follows, unless it was changed by hand.
     if (!next.restTouched) {
@@ -702,16 +678,12 @@ class LiveSessionController extends Notifier<LiveSessionState> {
   void setNotes(String notes) {
     final view = state.view;
     if (view == null || (view['notes'] ?? '') == notes) return;
-    final path = '/api/v1/workouts/${view['id']}';
-    final outbox = _outbox();
-    if (outbox.isNotEmpty &&
-        (_flushing == null || outbox.length > 1) &&
-        outbox.last.method == 'PATCH' &&
-        outbox.last.path == path &&
-        outbox.last.body?.keys.join() == 'notes') {
-      _saveOutbox(outbox.sublist(0, outbox.length - 1));
-    }
-    _enqueue(TrainingOp('PATCH', path, {'notes': notes}));
+    _replaceOrEnqueue(
+      TrainingOp.updateWorkout(
+        view['id']! as String,
+        UpdateWorkoutRequest(notes: notes),
+      ),
+    );
     state = state.copyWith(view: {...view, 'notes': notes});
     _cache();
     unawaited(sync());
@@ -768,21 +740,35 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       at: when,
     );
     _enqueue(
-      TrainingOp('POST', '/api/v1/workouts/${view['id']}/sets', {
-        'id': id,
-        'workoutExerciseId': e.id,
-        'setNo': setNo,
-        'kind': state.draftKind,
-        ...figures,
-        'rpe': ?state.draftRpe,
-        'completedAt': when.toUtc().toIso8601String(),
-        if (restOff) 'restOff': true else 'restSecondsActual': rest,
-        if (known != null &&
-            WeightRule.parse(e.weightRule?.value).needsBodyweight)
-          'bodyweightKg': known,
-        'heartRateAvg': ?heartRateAvg,
-        'heartRateMax': ?heartRateMax,
-      }),
+      TrainingOp.logSet(
+        view['id']! as String,
+        LogSetRequest(
+          id: id,
+          workoutExerciseId: e.id!,
+          setNo: setNo,
+          kind: LogSetRequestKind.fromJson(state.draftKind),
+          loadEntered: figures['loadEntered'] as num?,
+          unit: figures['unit'] == null
+              ? null
+              : LogSetRequestUnit.fromJson(figures['unit']),
+          reps: figures['reps'] as int?,
+          durationSeconds: figures['durationSeconds'] as int?,
+          distanceMeters: figures['distanceMeters'] as num?,
+          count: figures['count'] as int?,
+          value: figures['value'] as num?,
+          rpe: state.draftRpe,
+          completedAt: when.toUtc(),
+          restOff: restOff ? true : null,
+          restSecondsActual: restOff ? null : rest,
+          bodyweightKg:
+              known != null &&
+                  WeightRule.parse(e.weightRule?.value).needsBodyweight
+              ? known
+              : null,
+          heartRateAvg: heartRateAvg,
+          heartRateMax: heartRateMax,
+        ),
+      ),
     );
     // Move on: the next set left here, the other exercise of a superset in
     // turn, else the next exercise with a set left (FR-TRN-08).
@@ -919,7 +905,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         x['exerciseId'] == exerciseId ? {...x, 'notes': text} : x,
     ];
     _enqueue(
-      TrainingOp('PATCH', '/api/v1/exercises/$exerciseId', {'notes': text}),
+      TrainingOp.updateLibraryExercise(
+        exerciseId,
+        UpdateExerciseRequest(notes: text),
+      ),
     );
     state = state.copyWith(view: copy);
     _cache();
@@ -939,7 +928,10 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         x['exerciseId'] == exerciseId ? {...x, 'barLoad': bar} : x,
     ];
     _enqueue(
-      TrainingOp('PATCH', '/api/v1/exercises/$exerciseId', {'barLoad': bar}),
+      TrainingOp.updateLibraryExercise(
+        exerciseId,
+        UpdateExerciseRequest(barLoad: bar),
+      ),
     );
     state = state.copyWith(view: copy);
     _cache();
@@ -982,10 +974,11 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     exercise['warmupSets'] = n;
     OverviewMath.cascadeRests(exercise);
     _enqueue(
-      TrainingOp('PATCH', '/api/v1/workouts/${view['id']}/exercises/$entryId', {
-        'plannedSets': planned,
-        'warmupSets': n,
-      }),
+      TrainingOp.updateExercise(
+        view['id']! as String,
+        entryId,
+        UpdateWorkoutExerciseRequest(plannedSets: planned, warmupSets: n),
+      ),
     );
     var plans = state.plans.shifted(entryId, n);
     for (var i = 0; i < n; i++) {
@@ -1049,12 +1042,24 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       at: row.completedAt ?? ref.read(clockProvider)(),
     );
     _enqueue(
-      TrainingOp('PATCH', '/api/v1/sets/$setId', {
-        'kind': state.draftKind,
-        ...figures,
-        if (state.draftRpe case final rpe?) 'rpe': rpe else 'clearRpe': true,
-        'restSecondsActual': ?rest,
-      }),
+      TrainingOp.updateSet(
+        setId,
+        UpdateSetRequest(
+          kind: UpdateSetRequestKind.fromJson(state.draftKind),
+          loadEntered: figures['loadEntered'] as num?,
+          unit: figures['unit'] == null
+              ? null
+              : UpdateSetRequestUnit.fromJson(figures['unit']),
+          reps: figures['reps'] as int?,
+          durationSeconds: figures['durationSeconds'] as int?,
+          distanceMeters: figures['distanceMeters'] as num?,
+          count: figures['count'] as int?,
+          value: figures['value'] as num?,
+          rpe: state.draftRpe,
+          clearRpe: state.draftRpe == null ? true : null,
+          restSecondsActual: rest,
+        ),
+      ),
     );
     final exercises = WorkoutView.fromJson(updated).exercises ?? const [];
     final index = state.exerciseIndex.clamp(0, exercises.length - 1);
@@ -1146,9 +1151,11 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     OverviewMath.cascadeRests(exercise);
     copy['setsPlanned'] = (copy['setsPlanned'] as int? ?? 0) + 1;
     _enqueue(
-      TrainingOp('PATCH', '/api/v1/workouts/${view['id']}/exercises/${e.id}', {
-        'plannedSets': planned,
-      }),
+      TrainingOp.updateExercise(
+        view['id']! as String,
+        e.id!,
+        UpdateWorkoutExerciseRequest(plannedSets: planned),
+      ),
     );
     state = _withDraft(
       state.copyWith(
@@ -1226,11 +1233,8 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     }
   }
 
-  static final _finishPath = RegExp(r'^/api/v1/workouts/([^/]+)/finish$');
-
   /// The session a queued finish is for.
-  static String? _finishedId(TrainingOp op) =>
-      _finishPath.firstMatch(op.path)?.group(1);
+  static String? _finishedId(TrainingOp op) => op.finishes;
 
   /// Sessions finished offline have reached the server: the phone's copies
   /// go, and the coach estimates their burn (FR-TRN-14).
@@ -1284,13 +1288,16 @@ class LiveSessionController extends Notifier<LiveSessionState> {
       }
       final endedAt = ref.read(clockProvider)();
       _enqueue(
-        TrainingOp('POST', '/api/v1/workouts/$id/finish', {
-          'endedAt': endedAt.toUtc().toIso8601String(),
-          'totals': ?totals,
-          'wearKcal': ?worn?.kcal,
-          'heartRateAvg': ?worn?.heartRateAvg,
-          'heartRateMax': ?worn?.heartRateMax,
-        }),
+        TrainingOp.finish(
+          id,
+          FinishWorkoutRequest(
+            endedAt: endedAt.toUtc(),
+            totals: totals,
+            wearKcal: worn?.kcal,
+            heartRateAvg: worn?.heartRateAvg,
+            heartRateMax: worn?.heartRateMax,
+          ),
+        ),
       );
       final finished = OverviewMath.finish(view, endedAt: endedAt);
       await TrainingCache.keepFinished(ref.read(deviceStoreProvider), finished);
@@ -1330,12 +1337,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     final id = state.view?['id'] as String?;
     if (id == null) return _clear();
     final outbox = _outbox();
-    final neverSent = outbox.any(
-      (op) =>
-          op.method == 'POST' &&
-          op.path == '/api/v1/workouts' &&
-          op.body?['id'] == id,
-    );
+    final neverSent = outbox.any((op) => op.starts && op.body?['id'] == id);
     if (neverSent) {
       _saveOutbox([
         for (final op in outbox)
@@ -1351,7 +1353,7 @@ class LiveSessionController extends Notifier<LiveSessionState> {
         if (ApiProblem.from(error).kind != ApiProblemKind.offline) rethrow;
       }
     }
-    _enqueue(TrainingOp('DELETE', '/api/v1/workouts/$id', null));
+    _enqueue(TrainingOp.discard(id));
     _clearSession();
   }
 
@@ -1505,6 +1507,18 @@ class LiveSessionController extends Notifier<LiveSessionState> {
     return (jsonDecode(raw) as List)
         .map((e) => TrainingOp.fromJson((e as Map).cast<String, Object?>()))
         .toList();
+  }
+
+  /// Queues [op], in place of the last change still waiting if it changes
+  /// the same thing the same way, unless that one is already on its way.
+  void _replaceOrEnqueue(TrainingOp op) {
+    final outbox = _outbox();
+    if (outbox.isNotEmpty &&
+        (_flushing == null || outbox.length > 1) &&
+        outbox.last.sameChangeAs(op)) {
+      _saveOutbox(outbox.sublist(0, outbox.length - 1));
+    }
+    _enqueue(op);
   }
 
   void _enqueue(TrainingOp op) {

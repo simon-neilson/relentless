@@ -40,7 +40,7 @@ const timeFormat = new Intl.DateTimeFormat('en-AU', {
 const day = (iso: string | null | undefined) => (iso ? dayFormat.format(new Date(iso)) : '');
 
 /**
- * Your coach (WEB.md §4, FR-CTX-10): the sections on the left with their coverage, the open section
+ * About you (WEB.md §4, FR-CTX-10, D77; called Your coach before): what your coach knows about you. the sections on the left with their coverage, the open section
  * on the right, read with its checklist beside it, edited with its preview beside the text, and its
  * history as differences between versions, in one column or side by side (D37).
  */
@@ -65,11 +65,12 @@ export default function ContextPage() {
 
   return (
     <Page
-      title="Your coach"
+      title="About you"
       context={
-        coverage.data?.overallPercent != null && (
-          <span className="muted">{coverage.data.overallPercent}% covered overall</span>
-        )
+        <span className="muted">
+          What your coach knows about you
+          {coverage.data?.overallPercent != null && ` · ${coverage.data.overallPercent}% covered overall`}
+        </span>
       }
     >
       <div className={styles.layout}>
