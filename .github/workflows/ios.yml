@@ -32,7 +32,8 @@ jobs:
   build:
     name: iPhone build
     if: ${{ !github.event.pull_request.draft }}
-    runs-on: macos-15
+    # macOS 26 for Xcode 26 and the iOS 26 SDK, which the plugins build against.
+    runs-on: macos-26
     timeout-minutes: 45
     defaults:
       run:

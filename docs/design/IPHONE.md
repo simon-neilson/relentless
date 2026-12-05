@@ -97,7 +97,7 @@ The API and tables are already neutral about where a record came from, except th
 
 ## 6. CI, signing and TestFlight
 
-A new workflow, `ios.yml`, on GitHub's hosted macOS runner (`macos-15`, pinned). It never uses `CI_RUNS_ON` or a self-hosted runner.
+A new workflow, `ios.yml`, on GitHub's hosted macOS runner (`macos-26`, pinned: the plugins need Xcode 26's iOS SDK). It never uses `CI_RUNS_ON` or a self-hosted runner.
 
 - **Pull requests** (when `mobile/` changes): `flutter build ios --debug --no-codesign`. No secrets. `flutter analyze` and `flutter test` stay on Linux in the Mobile job, which already covers the Dart.
 - **Merge to `main`:** `flutter build ipa` with the build number `github.run_number`, signed by Xcode's cloud-managed signing (`-allowProvisioningUpdates` with the App Store Connect API key), then uploaded to TestFlight by `xcodebuild -exportArchive` with `destination: upload`. No certificate or profile is stored anywhere. The key is written to a temp file and deleted in an `always()` step.
