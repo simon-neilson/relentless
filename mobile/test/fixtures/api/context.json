@@ -1,0 +1,1899 @@
+{
+  "about" : "About you for a new account: its sections and checklists, coverage as items are marked and added, and a section saved.",
+  "regenerate" : "tool/record_api_fixtures.sh",
+  "exchanges" : [ {
+    "method" : "GET",
+    "path" : "/api/v1/me/consents",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "complete" : false,
+      "consents" : [ {
+        "kind" : "TERMS",
+        "currentVersion" : 1,
+        "grantedVersion" : null,
+        "grantedAt" : null,
+        "withdrawnAt" : null,
+        "current" : false
+      }, {
+        "kind" : "PRIVACY",
+        "currentVersion" : 1,
+        "grantedVersion" : null,
+        "grantedAt" : null,
+        "withdrawnAt" : null,
+        "current" : false
+      }, {
+        "kind" : "HEALTH_DATA",
+        "currentVersion" : 1,
+        "grantedVersion" : null,
+        "grantedAt" : null,
+        "withdrawnAt" : null,
+        "current" : false
+      }, {
+        "kind" : "AI_PROCESSING",
+        "currentVersion" : 1,
+        "grantedVersion" : null,
+        "grantedAt" : null,
+        "withdrawnAt" : null,
+        "current" : false
+      } ]
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/me/consents",
+    "body" : {
+      "decisions" : [ {
+        "action" : "GRANT",
+        "kind" : "TERMS",
+        "version" : 1
+      }, {
+        "action" : "GRANT",
+        "kind" : "PRIVACY",
+        "version" : 1
+      }, {
+        "action" : "GRANT",
+        "kind" : "HEALTH_DATA",
+        "version" : 1
+      }, {
+        "action" : "GRANT",
+        "kind" : "AI_PROCESSING",
+        "version" : 1
+      } ]
+    },
+    "status" : 200,
+    "response" : {
+      "complete" : true,
+      "consents" : [ {
+        "kind" : "TERMS",
+        "currentVersion" : 1,
+        "grantedVersion" : 1,
+        "grantedAt" : "2026-11-29T01:00:00Z",
+        "withdrawnAt" : null,
+        "current" : true
+      }, {
+        "kind" : "PRIVACY",
+        "currentVersion" : 1,
+        "grantedVersion" : 1,
+        "grantedAt" : "2026-11-29T01:00:00Z",
+        "withdrawnAt" : null,
+        "current" : true
+      }, {
+        "kind" : "HEALTH_DATA",
+        "currentVersion" : 1,
+        "grantedVersion" : 1,
+        "grantedAt" : "2026-11-29T01:00:00Z",
+        "withdrawnAt" : null,
+        "current" : true
+      }, {
+        "kind" : "AI_PROCESSING",
+        "currentVersion" : 1,
+        "grantedVersion" : 1,
+        "grantedAt" : "2026-11-29T01:00:00Z",
+        "withdrawnAt" : null,
+        "current" : true
+      } ]
+    }
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/context/sections",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "sections" : [ {
+        "id" : "00000000-0000-4000-8000-000000000001",
+        "type" : "profile",
+        "title" : "Profile",
+        "covers" : "Age, build, background, lifestyle, work pattern",
+        "bodyMd" : "",
+        "status" : "DRAFT",
+        "validFrom" : null,
+        "validTo" : null,
+        "taskScope" : [ "assistant", "interview", "context_extract", "briefing", "weekly_review", "ask", "working_suggest", "working_ask" ],
+        "version" : 1,
+        "updatedAt" : "2026-11-29T01:00:00Z",
+        "sensitive" : false,
+        "custom" : false
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000002",
+        "type" : "goals_phases",
+        "title" : "Goals & phases",
+        "covers" : "Targets, dates, priorities, why they matter, phase definitions",
+        "bodyMd" : "",
+        "status" : "DRAFT",
+        "validFrom" : null,
+        "validTo" : null,
+        "taskScope" : [ "context_extract", "briefing", "session_review", "weekly_review", "ask", "working_suggest", "working_ask" ],
+        "version" : 1,
+        "updatedAt" : "2026-11-29T01:00:00Z",
+        "sensitive" : false,
+        "custom" : false
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000003",
+        "type" : "health_medical",
+        "title" : "Health & medical",
+        "covers" : "Conditions, medications and timing, clearances, injuries, warning signs",
+        "bodyMd" : "",
+        "status" : "DRAFT",
+        "validFrom" : null,
+        "validTo" : null,
+        "taskScope" : [ "assistant", "context_extract", "briefing", "session_review", "weekly_review", "ask", "working_ask" ],
+        "version" : 1,
+        "updatedAt" : "2026-11-29T01:00:00Z",
+        "sensitive" : true,
+        "custom" : false
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000004",
+        "type" : "training",
+        "title" : "Training",
+        "covers" : "Program philosophy and structure, progression and deload rules, how to analyse sessions",
+        "bodyMd" : "",
+        "status" : "DRAFT",
+        "validFrom" : null,
+        "validTo" : null,
+        "taskScope" : [ "assistant", "context_extract", "briefing", "session_review", "weekly_review", "ask" ],
+        "version" : 1,
+        "updatedAt" : "2026-11-29T01:00:00Z",
+        "sensitive" : false,
+        "custom" : false
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000005",
+        "type" : "nutrition",
+        "title" : "Nutrition",
+        "covers" : "Targets, preferred foods, foods to limit, rules of thumb",
+        "bodyMd" : "",
+        "status" : "DRAFT",
+        "validFrom" : null,
+        "validTo" : null,
+        "taskScope" : [ "assistant", "photo", "backfill", "context_extract", "briefing", "weekly_review", "ask" ],
+        "version" : 1,
+        "updatedAt" : "2026-11-29T01:00:00Z",
+        "sensitive" : false,
+        "custom" : false
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000006",
+        "type" : "lifestyle_social",
+        "title" : "Lifestyle & social",
+        "covers" : "Alcohol approach, social eating, sleep, stress",
+        "bodyMd" : "",
+        "status" : "DRAFT",
+        "validFrom" : null,
+        "validTo" : null,
+        "taskScope" : [ "backfill", "context_extract", "briefing", "weekly_review", "ask" ],
+        "version" : 1,
+        "updatedAt" : "2026-11-29T01:00:00Z",
+        "sensitive" : false,
+        "custom" : false
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000007",
+        "type" : "events",
+        "title" : "Events",
+        "covers" : "Travel, illness, holidays, with dates and how to treat them",
+        "bodyMd" : "",
+        "status" : "DRAFT",
+        "validFrom" : null,
+        "validTo" : null,
+        "taskScope" : [ "assistant", "backfill", "context_extract", "briefing", "weekly_review", "ask" ],
+        "version" : 1,
+        "updatedAt" : "2026-11-29T01:00:00Z",
+        "sensitive" : false,
+        "custom" : false
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000008",
+        "type" : "coach_persona",
+        "title" : "Coach persona",
+        "covers" : "Voice, tone, directness, what to avoid",
+        "bodyMd" : "",
+        "status" : "DRAFT",
+        "validFrom" : null,
+        "validTo" : null,
+        "taskScope" : [ "context_extract", "briefing", "session_review", "weekly_review", "ask" ],
+        "version" : 1,
+        "updatedAt" : "2026-11-29T01:00:00Z",
+        "sensitive" : false,
+        "custom" : false
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000009",
+        "type" : "logging_style",
+        "title" : "Logging style",
+        "covers" : "How much to ask, what to assume, estimation rules",
+        "bodyMd" : "",
+        "status" : "DRAFT",
+        "validFrom" : null,
+        "validTo" : null,
+        "taskScope" : [ "assistant", "photo", "backfill", "context_extract", "ask", "working_suggest" ],
+        "version" : 1,
+        "updatedAt" : "2026-11-29T01:00:00Z",
+        "sensitive" : false,
+        "custom" : false
+      }, {
+        "id" : "00000000-0000-4000-8000-000000000010",
+        "type" : "reports",
+        "title" : "Reports",
+        "covers" : "What the daily briefing, weekly review and session review contain and how they're laid out",
+        "bodyMd" : "",
+        "status" : "DRAFT",
+        "validFrom" : null,
+        "validTo" : null,
+        "taskScope" : [ "context_extract", "briefing", "session_review", "weekly_review", "ask" ],
+        "version" : 1,
+        "updatedAt" : "2026-11-29T01:00:00Z",
+        "sensitive" : false,
+        "custom" : false
+      } ]
+    }
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/context/coverage",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "overallPercent" : 0,
+      "sections" : [ {
+        "sectionId" : "00000000-0000-4000-8000-000000000001",
+        "type" : "profile",
+        "title" : "Profile",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 3,
+        "stale" : false,
+        "reviewIntervalDays" : 365,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "age_sex_height",
+          "label" : "Age, sex, height",
+          "hint" : "Your age, sex and height, which set the starting energy estimates.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "current_weight",
+          "label" : "Current weight, and how it's measured",
+          "hint" : "What you weigh now, and when and how you weigh yourself.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : 90,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "occupation_activity",
+          "label" : "Occupation and daily activity pattern",
+          "hint" : "Your work and how active an ordinary day is.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "training_history",
+          "label" : "Training history",
+          "hint" : "How long you've trained, and what you've done before.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "sleep_pattern",
+          "label" : "Sleep pattern",
+          "hint" : "When you usually sleep, and how well.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "household_constraints",
+          "label" : "Household or eating constraints",
+          "hint" : "Who you eat with, who cooks, and anything at home that shapes meals.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000002",
+        "type" : "goals_phases",
+        "title" : "Goals & phases",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 3,
+        "stale" : false,
+        "reviewIntervalDays" : 90,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "primary_goal",
+          "label" : "Primary goal, and why it matters",
+          "hint" : "The one outcome you most want, and the reason behind it.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "measurable_targets",
+          "label" : "Goals you'll track",
+          "hint" : "Each goal the app can track: what you want to change, the number you're aiming for, and by when or how often, such as a weight by a date, protein each day or sessions each week. Or a habit to tick off.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "success_definition",
+          "label" : "What success looks like",
+          "hint" : "How you'll know you've got there, beyond the numbers.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "phases",
+          "label" : "Phases, and what each prioritises",
+          "hint" : "The stages you plan to go through, and the focus of each.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "secondary_goals",
+          "label" : "Secondary goals",
+          "hint" : "Other things you'd like along the way.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "non_negotiables",
+          "label" : "Non-negotiables: things you won't give up",
+          "hint" : "What stays in your life whatever the plan says.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000003",
+        "type" : "health_medical",
+        "title" : "Health & medical",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 3,
+        "stale" : false,
+        "reviewIntervalDays" : 180,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "conditions",
+          "label" : "Diagnosed conditions",
+          "hint" : "Anything a doctor has diagnosed that affects training or eating.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "medications",
+          "label" : "Medications (name, dose, timing)",
+          "hint" : "What you take, how much and when.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : 90,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "doctor_guidance",
+          "label" : "Guidance or restrictions from your doctor",
+          "hint" : "What your doctor has cleared, limited or asked you to avoid.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "warning_signs",
+          "label" : "Warning signs your doctor has told you to watch for",
+          "hint" : "Only signs specific to you that your doctor has named, beyond the obvious ones.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "injuries",
+          "label" : "Injuries and limitations",
+          "hint" : "Current or old injuries, and what they stop you doing.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "test_results",
+          "label" : "Recent test results",
+          "hint" : "Blood tests, blood pressure or scans worth knowing about.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "family_history",
+          "label" : "Relevant family history",
+          "hint" : "Conditions in your family that bear on your health goals.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "supplements",
+          "label" : "Supplements",
+          "hint" : "What you take, how much and why.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000004",
+        "type" : "training",
+        "title" : "Training",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 5,
+        "stale" : false,
+        "reviewIntervalDays" : 90,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "program_structure",
+          "label" : "Program structure (block length, sessions, split)",
+          "hint" : "How your training is laid out across a week and a block.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "progression_rules",
+          "label" : "Progression rules",
+          "hint" : "When and by how much weights or reps go up.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "deload_rules",
+          "label" : "Deload rules",
+          "hint" : "When you back off, and what a lighter week looks like.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "session_judgement",
+          "label" : "How to judge a session: what counts as progress, and what counts as a stall",
+          "hint" : "What a good session is, and what should raise a flag.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "target_frequency",
+          "label" : "Target frequency",
+          "hint" : "How many sessions a week you aim for.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "equipment",
+          "label" : "Equipment and gym access",
+          "hint" : "Where you train and what you have to train with.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "exercise_preferences",
+          "label" : "Preferred and avoided exercises",
+          "hint" : "Movements you like, and ones you leave out.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "load_conventions",
+          "label" : "Load conventions (bodyweight base loads, dumbbell pairs)",
+          "hint" : "How you record weights, so the numbers are read the right way.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "recovery_signals",
+          "label" : "Recovery signals to watch",
+          "hint" : "The signs that you're under-recovered.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000005",
+        "type" : "nutrition",
+        "title" : "Nutrition",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 2,
+        "stale" : false,
+        "reviewIntervalDays" : 90,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "energy_approach",
+          "label" : "Energy approach (deficit, maintenance or surplus, and how big)",
+          "hint" : "Whether you're eating under, at or over what you burn, and by how much.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "protein_target",
+          "label" : "Protein target",
+          "hint" : "How much protein you aim for each day.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "other_macros",
+          "label" : "Other macro targets",
+          "hint" : "Any targets for carbohydrate, fat or fibre.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "preferred_foods",
+          "label" : "Preferred foods",
+          "hint" : "What you like eating and eat often.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "foods_to_limit",
+          "label" : "Foods to limit",
+          "hint" : "What you're trying to have less of.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "meal_timing",
+          "label" : "Meal timing",
+          "hint" : "When you usually eat, including around training.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "cooking_portions",
+          "label" : "Cooking habits and typical portions",
+          "hint" : "How you cook, and what a normal serving is for you.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "allergies",
+          "label" : "Allergies and intolerances",
+          "hint" : "Foods you can't have or that don't agree with you.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000006",
+        "type" : "lifestyle_social",
+        "title" : "Lifestyle & social",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 2,
+        "stale" : false,
+        "reviewIntervalDays" : 180,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "alcohol",
+          "label" : "Approach to alcohol",
+          "hint" : "How much you drink, when, and how it should be counted.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "social_eating",
+          "label" : "Approach to social eating",
+          "hint" : "How to handle meals out and occasions with other people.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "sleep_targets",
+          "label" : "Sleep targets",
+          "hint" : "How much sleep you aim for.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "stress",
+          "label" : "Stress factors",
+          "hint" : "What weighs on you, and how it shows up.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "work_travel",
+          "label" : "Work and travel rhythm",
+          "hint" : "Busy seasons, shifts and regular trips.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000007",
+        "type" : "events",
+        "title" : "Events",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 2,
+        "stale" : false,
+        "reviewIntervalDays" : 30,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "events_dates",
+          "label" : "Upcoming or recent travel, illness or holidays, with dates",
+          "hint" : "What's coming up or just happened, and when.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "event_treatment",
+          "label" : "How each one should be treated",
+          "hint" : "For each one, whether to pause targets, relax them or carry on as normal. Not relevant when there are none.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000008",
+        "type" : "coach_persona",
+        "title" : "Coach persona",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 3,
+        "stale" : false,
+        "reviewIntervalDays" : null,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "voice_tone",
+          "label" : "Voice and tone",
+          "hint" : "How you'd like your coach to sound.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "directness",
+          "label" : "Directness",
+          "hint" : "How blunt your coach should be.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "praise_challenge",
+          "label" : "What to praise, and what to challenge",
+          "hint" : "What deserves a pat on the back, and what should be called out.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "avoid_phrases",
+          "label" : "Phrases or habits to avoid",
+          "hint" : "Words or ways of talking that put you off.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "preferred_length",
+          "label" : "Preferred length",
+          "hint" : "How long answers and summaries should be.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000009",
+        "type" : "logging_style",
+        "title" : "Logging style",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 3,
+        "stale" : false,
+        "reviewIntervalDays" : null,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "clarifying_questions",
+          "label" : "How many clarifying questions are acceptable",
+          "hint" : "How much your coach may ask before logging something.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "default_assumptions",
+          "label" : "Default assumptions (cooking fat, portion sizes)",
+          "hint" : "What to assume when you don't say.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "activity_burn",
+          "label" : "How to estimate activity burn",
+          "hint" : "Where the calories burned in activity should come from.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "ask_or_assume",
+          "label" : "When to ask and when to assume",
+          "hint" : "The cases worth a question, and the ones that aren't.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "missing_days",
+          "label" : "How to treat days with no information",
+          "hint" : "What to do about a day you didn't log.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000010",
+        "type" : "reports",
+        "title" : "Reports",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 3,
+        "stale" : false,
+        "reviewIntervalDays" : null,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "daily_briefing",
+          "label" : "Daily briefing: contents and order",
+          "hint" : "What the morning briefing shows, and in what order.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "weekly_review",
+          "label" : "Weekly review: contents",
+          "hint" : "What the weekly review covers.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "session_review",
+          "label" : "Session review: contents",
+          "hint" : "What you want to see after a training session.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "time_windows",
+          "label" : "Which time windows to report (e.g. 7 days, 30 days, all time)",
+          "hint" : "The periods your numbers are summed up over.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "format_length",
+          "label" : "Format and length",
+          "hint" : "Tables or prose, short or detailed.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      } ]
+    }
+  }, {
+    "method" : "PUT",
+    "path" : "/api/v1/context/coverage/00000000-0000-4000-8000-000000000007/items/events_dates",
+    "body" : {
+      "note" : "A trip in March.",
+      "status" : "PARTIAL"
+    },
+    "status" : 200,
+    "response" : {
+      "sectionId" : "00000000-0000-4000-8000-000000000007",
+      "type" : "events",
+      "title" : "Events",
+      "sectionStatus" : "DRAFT",
+      "percent" : 25,
+      "coreCovered" : 0,
+      "coreTotal" : 2,
+      "stale" : false,
+      "reviewIntervalDays" : 30,
+      "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+      "items" : [ {
+        "key" : "events_dates",
+        "label" : "Upcoming or recent travel, illness or holidays, with dates",
+        "hint" : "What's coming up or just happened, and when.",
+        "importance" : "CORE",
+        "reviewIntervalDays" : null,
+        "status" : "PARTIAL",
+        "note" : "A trip in March.",
+        "custom" : false
+      }, {
+        "key" : "event_treatment",
+        "label" : "How each one should be treated",
+        "hint" : "For each one, whether to pause targets, relax them or carry on as normal. Not relevant when there are none.",
+        "importance" : "CORE",
+        "reviewIntervalDays" : null,
+        "status" : "NOT_COVERED",
+        "note" : "",
+        "custom" : false
+      } ]
+    }
+  }, {
+    "method" : "PUT",
+    "path" : "/api/v1/context/coverage/00000000-0000-4000-8000-000000000007/items/events_dates",
+    "body" : {
+      "note" : "  A trip in March.  ",
+      "status" : "COVERED"
+    },
+    "status" : 200,
+    "response" : {
+      "sectionId" : "00000000-0000-4000-8000-000000000007",
+      "type" : "events",
+      "title" : "Events",
+      "sectionStatus" : "DRAFT",
+      "percent" : 50,
+      "coreCovered" : 1,
+      "coreTotal" : 2,
+      "stale" : false,
+      "reviewIntervalDays" : 30,
+      "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+      "items" : [ {
+        "key" : "events_dates",
+        "label" : "Upcoming or recent travel, illness or holidays, with dates",
+        "hint" : "What's coming up or just happened, and when.",
+        "importance" : "CORE",
+        "reviewIntervalDays" : null,
+        "status" : "COVERED",
+        "note" : "A trip in March.",
+        "custom" : false
+      }, {
+        "key" : "event_treatment",
+        "label" : "How each one should be treated",
+        "hint" : "For each one, whether to pause targets, relax them or carry on as normal. Not relevant when there are none.",
+        "importance" : "CORE",
+        "reviewIntervalDays" : null,
+        "status" : "NOT_COVERED",
+        "note" : "",
+        "custom" : false
+      } ]
+    }
+  }, {
+    "method" : "PUT",
+    "path" : "/api/v1/context/coverage/00000000-0000-4000-8000-000000000007/items/event_treatment",
+    "body" : {
+      "status" : "NOT_RELEVANT"
+    },
+    "status" : 200,
+    "response" : {
+      "sectionId" : "00000000-0000-4000-8000-000000000007",
+      "type" : "events",
+      "title" : "Events",
+      "sectionStatus" : "DRAFT",
+      "percent" : 100,
+      "coreCovered" : 1,
+      "coreTotal" : 1,
+      "stale" : false,
+      "reviewIntervalDays" : 30,
+      "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+      "items" : [ {
+        "key" : "events_dates",
+        "label" : "Upcoming or recent travel, illness or holidays, with dates",
+        "hint" : "What's coming up or just happened, and when.",
+        "importance" : "CORE",
+        "reviewIntervalDays" : null,
+        "status" : "COVERED",
+        "note" : "A trip in March.",
+        "custom" : false
+      }, {
+        "key" : "event_treatment",
+        "label" : "How each one should be treated",
+        "hint" : "For each one, whether to pause targets, relax them or carry on as normal. Not relevant when there are none.",
+        "importance" : "CORE",
+        "reviewIntervalDays" : null,
+        "status" : "NOT_RELEVANT",
+        "note" : "",
+        "custom" : false
+      } ]
+    }
+  }, {
+    "method" : "PUT",
+    "path" : "/api/v1/context/coverage/00000000-0000-4000-8000-000000000007/items/events_dates",
+    "body" : {
+      "note" : "Cleared with the status",
+      "status" : "NOT_COVERED"
+    },
+    "status" : 200,
+    "response" : {
+      "sectionId" : "00000000-0000-4000-8000-000000000007",
+      "type" : "events",
+      "title" : "Events",
+      "sectionStatus" : "DRAFT",
+      "percent" : 0,
+      "coreCovered" : 0,
+      "coreTotal" : 1,
+      "stale" : false,
+      "reviewIntervalDays" : 30,
+      "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+      "items" : [ {
+        "key" : "events_dates",
+        "label" : "Upcoming or recent travel, illness or holidays, with dates",
+        "hint" : "What's coming up or just happened, and when.",
+        "importance" : "CORE",
+        "reviewIntervalDays" : null,
+        "status" : "NOT_COVERED",
+        "note" : "",
+        "custom" : false
+      }, {
+        "key" : "event_treatment",
+        "label" : "How each one should be treated",
+        "hint" : "For each one, whether to pause targets, relax them or carry on as normal. Not relevant when there are none.",
+        "importance" : "CORE",
+        "reviewIntervalDays" : null,
+        "status" : "NOT_RELEVANT",
+        "note" : "",
+        "custom" : false
+      } ]
+    }
+  }, {
+    "method" : "POST",
+    "path" : "/api/v1/context/coverage/00000000-0000-4000-8000-000000000007/items",
+    "body" : {
+      "hint" : "",
+      "importance" : "USEFUL",
+      "label" : "  School holidays "
+    },
+    "status" : 201,
+    "response" : {
+      "sectionId" : "00000000-0000-4000-8000-000000000007",
+      "type" : "events",
+      "title" : "Events",
+      "sectionStatus" : "DRAFT",
+      "percent" : 0,
+      "coreCovered" : 0,
+      "coreTotal" : 1,
+      "stale" : false,
+      "reviewIntervalDays" : 30,
+      "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+      "items" : [ {
+        "key" : "events_dates",
+        "label" : "Upcoming or recent travel, illness or holidays, with dates",
+        "hint" : "What's coming up or just happened, and when.",
+        "importance" : "CORE",
+        "reviewIntervalDays" : null,
+        "status" : "NOT_COVERED",
+        "note" : "",
+        "custom" : false
+      }, {
+        "key" : "event_treatment",
+        "label" : "How each one should be treated",
+        "hint" : "For each one, whether to pause targets, relax them or carry on as normal. Not relevant when there are none.",
+        "importance" : "CORE",
+        "reviewIntervalDays" : null,
+        "status" : "NOT_RELEVANT",
+        "note" : "",
+        "custom" : false
+      }, {
+        "key" : "own_000000000001",
+        "label" : "School holidays",
+        "hint" : "",
+        "importance" : "USEFUL",
+        "reviewIntervalDays" : null,
+        "status" : "NOT_COVERED",
+        "note" : "",
+        "custom" : true
+      } ]
+    }
+  }, {
+    "method" : "DELETE",
+    "path" : "/api/v1/context/coverage/00000000-0000-4000-8000-000000000007/items/events_dates",
+    "body" : null,
+    "status" : 409,
+    "response" : {
+      "detail" : "A default item can be marked not relevant, not removed.",
+      "status" : 409,
+      "title" : "Conflict"
+    }
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/context/coverage",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "overallPercent" : 0,
+      "sections" : [ {
+        "sectionId" : "00000000-0000-4000-8000-000000000001",
+        "type" : "profile",
+        "title" : "Profile",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 3,
+        "stale" : false,
+        "reviewIntervalDays" : 365,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "age_sex_height",
+          "label" : "Age, sex, height",
+          "hint" : "Your age, sex and height, which set the starting energy estimates.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "current_weight",
+          "label" : "Current weight, and how it's measured",
+          "hint" : "What you weigh now, and when and how you weigh yourself.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : 90,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "occupation_activity",
+          "label" : "Occupation and daily activity pattern",
+          "hint" : "Your work and how active an ordinary day is.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "training_history",
+          "label" : "Training history",
+          "hint" : "How long you've trained, and what you've done before.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "sleep_pattern",
+          "label" : "Sleep pattern",
+          "hint" : "When you usually sleep, and how well.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "household_constraints",
+          "label" : "Household or eating constraints",
+          "hint" : "Who you eat with, who cooks, and anything at home that shapes meals.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000002",
+        "type" : "goals_phases",
+        "title" : "Goals & phases",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 3,
+        "stale" : false,
+        "reviewIntervalDays" : 90,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "primary_goal",
+          "label" : "Primary goal, and why it matters",
+          "hint" : "The one outcome you most want, and the reason behind it.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "measurable_targets",
+          "label" : "Goals you'll track",
+          "hint" : "Each goal the app can track: what you want to change, the number you're aiming for, and by when or how often, such as a weight by a date, protein each day or sessions each week. Or a habit to tick off.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "success_definition",
+          "label" : "What success looks like",
+          "hint" : "How you'll know you've got there, beyond the numbers.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "phases",
+          "label" : "Phases, and what each prioritises",
+          "hint" : "The stages you plan to go through, and the focus of each.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "secondary_goals",
+          "label" : "Secondary goals",
+          "hint" : "Other things you'd like along the way.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "non_negotiables",
+          "label" : "Non-negotiables: things you won't give up",
+          "hint" : "What stays in your life whatever the plan says.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000003",
+        "type" : "health_medical",
+        "title" : "Health & medical",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 3,
+        "stale" : false,
+        "reviewIntervalDays" : 180,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "conditions",
+          "label" : "Diagnosed conditions",
+          "hint" : "Anything a doctor has diagnosed that affects training or eating.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "medications",
+          "label" : "Medications (name, dose, timing)",
+          "hint" : "What you take, how much and when.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : 90,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "doctor_guidance",
+          "label" : "Guidance or restrictions from your doctor",
+          "hint" : "What your doctor has cleared, limited or asked you to avoid.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "warning_signs",
+          "label" : "Warning signs your doctor has told you to watch for",
+          "hint" : "Only signs specific to you that your doctor has named, beyond the obvious ones.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "injuries",
+          "label" : "Injuries and limitations",
+          "hint" : "Current or old injuries, and what they stop you doing.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "test_results",
+          "label" : "Recent test results",
+          "hint" : "Blood tests, blood pressure or scans worth knowing about.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "family_history",
+          "label" : "Relevant family history",
+          "hint" : "Conditions in your family that bear on your health goals.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "supplements",
+          "label" : "Supplements",
+          "hint" : "What you take, how much and why.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000004",
+        "type" : "training",
+        "title" : "Training",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 5,
+        "stale" : false,
+        "reviewIntervalDays" : 90,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "program_structure",
+          "label" : "Program structure (block length, sessions, split)",
+          "hint" : "How your training is laid out across a week and a block.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "progression_rules",
+          "label" : "Progression rules",
+          "hint" : "When and by how much weights or reps go up.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "deload_rules",
+          "label" : "Deload rules",
+          "hint" : "When you back off, and what a lighter week looks like.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "session_judgement",
+          "label" : "How to judge a session: what counts as progress, and what counts as a stall",
+          "hint" : "What a good session is, and what should raise a flag.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "target_frequency",
+          "label" : "Target frequency",
+          "hint" : "How many sessions a week you aim for.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "equipment",
+          "label" : "Equipment and gym access",
+          "hint" : "Where you train and what you have to train with.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "exercise_preferences",
+          "label" : "Preferred and avoided exercises",
+          "hint" : "Movements you like, and ones you leave out.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "load_conventions",
+          "label" : "Load conventions (bodyweight base loads, dumbbell pairs)",
+          "hint" : "How you record weights, so the numbers are read the right way.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "recovery_signals",
+          "label" : "Recovery signals to watch",
+          "hint" : "The signs that you're under-recovered.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000005",
+        "type" : "nutrition",
+        "title" : "Nutrition",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 2,
+        "stale" : false,
+        "reviewIntervalDays" : 90,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "energy_approach",
+          "label" : "Energy approach (deficit, maintenance or surplus, and how big)",
+          "hint" : "Whether you're eating under, at or over what you burn, and by how much.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "protein_target",
+          "label" : "Protein target",
+          "hint" : "How much protein you aim for each day.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "other_macros",
+          "label" : "Other macro targets",
+          "hint" : "Any targets for carbohydrate, fat or fibre.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "preferred_foods",
+          "label" : "Preferred foods",
+          "hint" : "What you like eating and eat often.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "foods_to_limit",
+          "label" : "Foods to limit",
+          "hint" : "What you're trying to have less of.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "meal_timing",
+          "label" : "Meal timing",
+          "hint" : "When you usually eat, including around training.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "cooking_portions",
+          "label" : "Cooking habits and typical portions",
+          "hint" : "How you cook, and what a normal serving is for you.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "allergies",
+          "label" : "Allergies and intolerances",
+          "hint" : "Foods you can't have or that don't agree with you.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000006",
+        "type" : "lifestyle_social",
+        "title" : "Lifestyle & social",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 2,
+        "stale" : false,
+        "reviewIntervalDays" : 180,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "alcohol",
+          "label" : "Approach to alcohol",
+          "hint" : "How much you drink, when, and how it should be counted.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "social_eating",
+          "label" : "Approach to social eating",
+          "hint" : "How to handle meals out and occasions with other people.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "sleep_targets",
+          "label" : "Sleep targets",
+          "hint" : "How much sleep you aim for.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "stress",
+          "label" : "Stress factors",
+          "hint" : "What weighs on you, and how it shows up.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "work_travel",
+          "label" : "Work and travel rhythm",
+          "hint" : "Busy seasons, shifts and regular trips.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000007",
+        "type" : "events",
+        "title" : "Events",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 1,
+        "stale" : false,
+        "reviewIntervalDays" : 30,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "events_dates",
+          "label" : "Upcoming or recent travel, illness or holidays, with dates",
+          "hint" : "What's coming up or just happened, and when.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "event_treatment",
+          "label" : "How each one should be treated",
+          "hint" : "For each one, whether to pause targets, relax them or carry on as normal. Not relevant when there are none.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_RELEVANT",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "own_000000000001",
+          "label" : "School holidays",
+          "hint" : "",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : true
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000008",
+        "type" : "coach_persona",
+        "title" : "Coach persona",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 3,
+        "stale" : false,
+        "reviewIntervalDays" : null,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "voice_tone",
+          "label" : "Voice and tone",
+          "hint" : "How you'd like your coach to sound.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "directness",
+          "label" : "Directness",
+          "hint" : "How blunt your coach should be.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "praise_challenge",
+          "label" : "What to praise, and what to challenge",
+          "hint" : "What deserves a pat on the back, and what should be called out.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "avoid_phrases",
+          "label" : "Phrases or habits to avoid",
+          "hint" : "Words or ways of talking that put you off.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "preferred_length",
+          "label" : "Preferred length",
+          "hint" : "How long answers and summaries should be.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000009",
+        "type" : "logging_style",
+        "title" : "Logging style",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 3,
+        "stale" : false,
+        "reviewIntervalDays" : null,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "clarifying_questions",
+          "label" : "How many clarifying questions are acceptable",
+          "hint" : "How much your coach may ask before logging something.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "default_assumptions",
+          "label" : "Default assumptions (cooking fat, portion sizes)",
+          "hint" : "What to assume when you don't say.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "activity_burn",
+          "label" : "How to estimate activity burn",
+          "hint" : "Where the calories burned in activity should come from.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "ask_or_assume",
+          "label" : "When to ask and when to assume",
+          "hint" : "The cases worth a question, and the ones that aren't.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "missing_days",
+          "label" : "How to treat days with no information",
+          "hint" : "What to do about a day you didn't log.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      }, {
+        "sectionId" : "00000000-0000-4000-8000-000000000010",
+        "type" : "reports",
+        "title" : "Reports",
+        "sectionStatus" : "DRAFT",
+        "percent" : 0,
+        "coreCovered" : 0,
+        "coreTotal" : 3,
+        "stale" : false,
+        "reviewIntervalDays" : null,
+        "sectionUpdatedAt" : "2026-11-29T01:00:00Z",
+        "items" : [ {
+          "key" : "daily_briefing",
+          "label" : "Daily briefing: contents and order",
+          "hint" : "What the morning briefing shows, and in what order.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "weekly_review",
+          "label" : "Weekly review: contents",
+          "hint" : "What the weekly review covers.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "session_review",
+          "label" : "Session review: contents",
+          "hint" : "What you want to see after a training session.",
+          "importance" : "CORE",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "time_windows",
+          "label" : "Which time windows to report (e.g. 7 days, 30 days, all time)",
+          "hint" : "The periods your numbers are summed up over.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        }, {
+          "key" : "format_length",
+          "label" : "Format and length",
+          "hint" : "Tables or prose, short or detailed.",
+          "importance" : "USEFUL",
+          "reviewIntervalDays" : null,
+          "status" : "NOT_COVERED",
+          "note" : "",
+          "custom" : false
+        } ]
+      } ]
+    }
+  }, {
+    "method" : "PATCH",
+    "path" : "/api/v1/context/sections/00000000-0000-4000-8000-000000000001",
+    "body" : {
+      "expectedVersion" : 1,
+      "status" : "ACTIVE"
+    },
+    "status" : 400,
+    "response" : {
+      "detail" : "Write something before making the section active.",
+      "status" : 400,
+      "title" : "Bad Request"
+    }
+  }, {
+    "method" : "PATCH",
+    "path" : "/api/v1/context/sections/00000000-0000-4000-8000-000000000001",
+    "body" : {
+      "bodyMd" : "Made-up notes.",
+      "expectedVersion" : 2
+    },
+    "status" : 409,
+    "response" : {
+      "detail" : "This section has changed since you opened it. Load it again.",
+      "status" : 409,
+      "title" : "Conflict",
+      "currentVersion" : 1
+    }
+  }, {
+    "method" : "PATCH",
+    "path" : "/api/v1/context/sections/00000000-0000-4000-8000-000000000001",
+    "body" : {
+      "bodyMd" : "Made-up notes about work and sleep.",
+      "expectedVersion" : 1
+    },
+    "status" : 200,
+    "response" : {
+      "id" : "00000000-0000-4000-8000-000000000001",
+      "type" : "profile",
+      "title" : "Profile",
+      "covers" : "Age, build, background, lifestyle, work pattern",
+      "bodyMd" : "Made-up notes about work and sleep.",
+      "status" : "DRAFT",
+      "validFrom" : null,
+      "validTo" : null,
+      "taskScope" : [ "assistant", "interview", "context_extract", "briefing", "weekly_review", "ask", "working_suggest", "working_ask" ],
+      "version" : 2,
+      "updatedAt" : "2026-11-29T01:00:00Z",
+      "sensitive" : false,
+      "custom" : false
+    }
+  }, {
+    "method" : "PATCH",
+    "path" : "/api/v1/context/sections/00000000-0000-4000-8000-000000000001",
+    "body" : {
+      "expectedVersion" : 2,
+      "status" : "ACTIVE"
+    },
+    "status" : 200,
+    "response" : {
+      "id" : "00000000-0000-4000-8000-000000000001",
+      "type" : "profile",
+      "title" : "Profile",
+      "covers" : "Age, build, background, lifestyle, work pattern",
+      "bodyMd" : "Made-up notes about work and sleep.",
+      "status" : "ACTIVE",
+      "validFrom" : null,
+      "validTo" : null,
+      "taskScope" : [ "assistant", "interview", "context_extract", "briefing", "weekly_review", "ask", "working_suggest", "working_ask" ],
+      "version" : 3,
+      "updatedAt" : "2026-11-29T01:00:00Z",
+      "sensitive" : false,
+      "custom" : false
+    }
+  }, {
+    "method" : "GET",
+    "path" : "/api/v1/context/sections/00000000-0000-4000-8000-000000000001/versions",
+    "body" : null,
+    "status" : 200,
+    "response" : {
+      "versions" : [ {
+        "version" : 3,
+        "title" : "Profile",
+        "bodyMd" : "Made-up notes about work and sleep.",
+        "status" : "ACTIVE",
+        "validFrom" : null,
+        "validTo" : null,
+        "taskScope" : [ "assistant", "interview", "context_extract", "briefing", "weekly_review", "ask", "working_suggest", "working_ask" ],
+        "changedBy" : "USER",
+        "changedAt" : "2026-11-29T01:00:00Z"
+      }, {
+        "version" : 2,
+        "title" : "Profile",
+        "bodyMd" : "Made-up notes about work and sleep.",
+        "status" : "DRAFT",
+        "validFrom" : null,
+        "validTo" : null,
+        "taskScope" : [ "assistant", "interview", "context_extract", "briefing", "weekly_review", "ask", "working_suggest", "working_ask" ],
+        "changedBy" : "USER",
+        "changedAt" : "2026-11-29T01:00:00Z"
+      }, {
+        "version" : 1,
+        "title" : "Profile",
+        "bodyMd" : "",
+        "status" : "DRAFT",
+        "validFrom" : null,
+        "validTo" : null,
+        "taskScope" : [ "assistant", "interview", "context_extract", "briefing", "weekly_review", "ask", "working_suggest", "working_ask" ],
+        "changedBy" : "USER",
+        "changedAt" : "2026-11-29T01:00:00Z"
+      } ]
+    }
+  } ]
+}

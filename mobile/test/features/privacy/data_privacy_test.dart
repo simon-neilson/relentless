@@ -70,7 +70,7 @@ void main() {
       ]) {
         expect(find.text(title), findsOneWidget);
       }
-      expect(find.text('Version 1 · agreed 1 Nov 2026'), findsNWidgets(4));
+      expect(find.text('Version 1 · agreed 29 Nov 2026'), findsNWidgets(4));
       // Only health data and AI processing can be withdrawn.
       expect(button('Withdraw'), findsNWidgets(2));
     });
@@ -116,7 +116,8 @@ void main() {
       expect(decisions(backend.sentTo(_postConsents).single), [
         {'action': 'GRANT', 'kind': 'AI_PROCESSING', 'version': 1},
       ]);
-      expect(find.text('Version 1 · agreed 29 Nov 2026'), findsOneWidget);
+      expect(find.text('Withdrawn 20 Nov 2026'), findsNothing);
+      expect(find.text('Version 1 · agreed 29 Nov 2026'), findsNWidgets(4));
     });
 
     testWidgets('someone who withdrew AI processing still opens at Today', (
