@@ -15,6 +15,9 @@ interface SetEntryRepository extends JpaRepository<SetEntry, UUID> {
 
     List<SetEntry> findBySessionIdInOrderBySetNoAsc(Collection<UUID> sessionIds);
 
+    /** One exercise's sets in some sessions: far less to read than every set of every session. */
+    List<SetEntry> findBySessionIdInAndExerciseId(Collection<UUID> sessionIds, UUID exerciseId);
+
     List<SetEntry> findByUserId(UUID userId);
 
     List<SetEntry> findByUserIdAndExerciseId(UUID userId, UUID exerciseId);

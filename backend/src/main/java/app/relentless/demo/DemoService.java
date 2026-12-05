@@ -16,6 +16,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -60,6 +61,13 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 public class DemoService implements DisposableBean {
+
+    /**
+     * How long a demo account's simulated sources count as up to date. Filling one in reads its
+     * recent history back from the database (about a megabyte), so it's done at most this often
+     * while it's in use, rather than on every request.
+     */
+    public static final Duration FRESH_FOR = Duration.ofMinutes(30);
 
     private static final Logger log = LoggerFactory.getLogger(DemoService.class);
 
@@ -255,7 +263,11 @@ public class DemoService implements DisposableBean {
                     if (person != null) {
                         share(person.userId(), live, sharer);
                     }
-                    catchUpLater(p.id(), zone);
+                    // Filling one in reads its recent history back from the database, so one
+                    // filled in lately is left as it is.
+                    if (person == null || !fresh(person)) {
+                        catchUpLater(p.id(), zone);
+                    }
                 });
             }
             rowLevelSecurity.bindUser(live);
@@ -368,7 +380,10 @@ public class DemoService implements DisposableBean {
                 .stream()
                 .findFirst()
                 .ifPresent(profile -> {
-                    topUp(profile);
+                    if (!topUp(profile)) {
+                        // Filled in lately, and its people with it.
+                        return;
+                    }
                     // A demo manager looks at their people's days: theirs are filled in too, so
                     // People shows what they did up to now, and anyone not yet built is (FR-SHR-13).
                     boolean manager = personas.get(profile.persona())
@@ -383,13 +398,18 @@ public class DemoService implements DisposableBean {
                 });
     }
 
-    /** Fills in a profile's live account up to now, unless it's days behind and has to be moved. */
-    private void topUp(DemoProfile profile) {
+    /**
+     * Fills in a profile's live account up to now, unless it was filled in lately or it's days behind
+     * and has to be moved. Says whether it did.
+     */
+    private boolean topUp(DemoProfile profile) {
         Account live = profile.live();
         String zone = profile.timezone();
-        if (live != null && zone != null && daysBehind(live, ZoneId.of(zone)) < 2) {
+        if (live != null && zone != null && !fresh(live) && daysBehind(live, ZoneId.of(zone)) < 2) {
             keepCurrent(profile);
+            return true;
         }
+        return false;
     }
 
     /**
@@ -571,6 +591,11 @@ public class DemoService implements DisposableBean {
         entityManager.flush();
         entityManager.clear();
         return new Account(moved.userId(), now.isAfter(moved.fedUntil()) ? now : moved.fedUntil(), moved.origin());
+    }
+
+    /** Whether an account was filled in within {@link #FRESH_FOR}, so filling it in again can wait. */
+    private boolean fresh(Account account) {
+        return account.fedUntil().isAfter(clock.instant().minus(FRESH_FOR));
     }
 
     private long daysBehind(Account account, ZoneId zone) {

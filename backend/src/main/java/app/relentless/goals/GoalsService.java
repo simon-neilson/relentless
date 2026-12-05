@@ -28,6 +28,7 @@ import app.relentless.stats.source.DerivedTargets;
 import app.relentless.stats.source.Target;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -105,6 +106,17 @@ public class GoalsService {
     public GoalsResponse progress(UUID userId, LocalDate date) {
         rowLevelSecurity.bindUser(userId);
         return progressBound(userId, date);
+    }
+
+    /**
+     * The ids of the goals that apply on the date, by name, in the user's order: what {@link
+     * #progressBound} lists, without reading the history to work out how each is going.
+     */
+    public Map<String, UUID> idsByNameBound(UUID userId, LocalDate date) {
+        Map<String, UUID> byName = new LinkedHashMap<>();
+        targets.goalsBound(userId, date)
+                .forEach(g -> byName.put(g.target().name(), g.target().id()));
+        return byName;
     }
 
     /** As {@link #progress}, for callers already inside a transaction bound to the user. */

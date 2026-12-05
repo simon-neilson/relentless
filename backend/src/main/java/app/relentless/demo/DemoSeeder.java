@@ -522,9 +522,7 @@ class DemoSeeder {
 
     private Map<String, UUID> goalIds(UUID userId, LocalDate today) {
         rowLevelSecurity.bindUser(userId);
-        Map<String, UUID> byName = new LinkedHashMap<>();
-        goals.progressBound(userId, today).goals().forEach(g -> byName.put(g.name(), g.id()));
-        return byName;
+        return goals.idsByNameBound(userId, today);
     }
 
     /**

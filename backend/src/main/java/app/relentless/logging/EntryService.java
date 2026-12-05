@@ -373,6 +373,69 @@ public class EntryService {
     }
 
     /**
+     * What a day's status needs from its food and activity (SPEC §5.1): whether anything was logged,
+     * and whether every food entry was reconstructed afterwards.
+     */
+    public record DayLog(boolean logged, boolean reconstructedOnly) {}
+
+    /**
+     * Each day in a range with live food or activity, as counts read in the database rather than the
+     * entries themselves, for callers bound to the user. Days with neither are left out.
+     */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public Map<LocalDate, DayLog> dayLogsBound(UUID userId, LocalDate from, LocalDate to) {
+        Map<LocalDate, DayLog> logs = new HashMap<>();
+        for (Object[] row : foods.countsByDay(userId, from, to, Provenance.RECONSTRUCTED)) {
+            long count = ((Number) row[1]).longValue();
+            long reconstructed = row[2] == null ? 0 : ((Number) row[2]).longValue();
+            logs.put((LocalDate) row[0], new DayLog(count > 0, count > 0 && reconstructed == count));
+        }
+        for (LocalDate day : activities.daysWithEntries(userId, from, to)) {
+            logs.putIfAbsent(day, new DayLog(true, false));
+        }
+        return logs;
+    }
+
+    /** An activity's day, source, steps and active calories: what effective figures are made of. */
+    public record ActivityFigures(
+            UUID id, LocalDate occurredOn, EntrySource source, Integer steps, BigDecimal activeKcal) {}
+
+    /** {@link ActivityFigures} for each live activity in a range, for callers bound to the user. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public List<ActivityFigures> activityFiguresBound(UUID userId, LocalDate from, LocalDate to) {
+        return activities.figuresInRange(userId, from, to).stream()
+                .map(row -> new ActivityFigures(
+                        (UUID) row[0], (LocalDate) row[1], (EntrySource) row[2], (Integer) row[3], (BigDecimal) row[4]))
+                .toList();
+    }
+
+    /**
+     * The live measurements of one type dated in a range, in time order, for callers bound to the
+     * user. As {@link #entriesBound} with only that type, but it reads only that type's rows: a watch
+     * can send other measurements by the thousand, and every row read is paid for in database
+     * transfer.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<Entry> measurementsBound(UUID userId, String typeKey, LocalDate from, LocalDate to) {
+        Optional<MeasurementType> type = typeRepository.findByUserIdAndKey(userId, typeKey);
+        if (type.isEmpty()) {
+            return List.of();
+        }
+        Context context = context(userId);
+        boolean[] sensitiveRead = new boolean[1];
+        List<Entry> entries = measurements.findOfTypeInRange(userId, type.get().getId(), from, to).stream()
+                .map(e -> view(context, stored(e), sensitiveRead))
+                .sorted(Comparator.comparing(Entry::occurredOn)
+                        .thenComparing(Entry::time, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Entry::createdAt))
+                .toList();
+        if (sensitiveRead[0]) {
+            audit.record(userId, AuditActor.USER, AuditAction.SENSITIVE_MEASUREMENT_READ, "measurement", null);
+        }
+        return entries;
+    }
+
+    /**
      * The day the user started using the app: when they first recorded an entry, of any kind and
      * deleted or not, on the day clock (SPEC §5.1). It goes by when the entry was made, not the day
      * it's for, so back-dated entries never move it earlier. Empty until they've recorded one. Gap

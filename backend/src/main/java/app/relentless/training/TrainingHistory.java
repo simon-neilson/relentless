@@ -122,6 +122,17 @@ class TrainingHistory {
         return result;
     }
 
+    /** One exercise's sets in each of these sessions, by session. */
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    Map<UUID, List<SetEntry>> setsOfExercise(List<WorkoutSession> of, UUID exerciseId) {
+        Set<UUID> ids = of.stream().map(WorkoutSession::getId).collect(Collectors.toSet());
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return sets.findBySessionIdInAndExerciseId(ids, exerciseId).stream()
+                .collect(Collectors.groupingBy(SetEntry::getSessionId));
+    }
+
     /** Every finished session before {@code before} that did any of these exercises, with its sets. */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     List<SetEntry> priorSets(UUID userId, Set<UUID> exerciseIds, Instant before, UUID exclude) {
