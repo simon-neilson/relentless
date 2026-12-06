@@ -124,6 +124,7 @@ void showSetUndo(
   messenger.showSnackBar(
     SnackBar(
       content: Text(changed.message),
+      persist: false,
       action: SnackBarAction(
         label: l10n.logUndo,
         onPressed: () async {
