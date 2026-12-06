@@ -33,28 +33,29 @@ void main() {
 
       expect(find.byType(TourScreen), findsOneWidget);
       expect(find.text('Welcome to Relentless'), findsOneWidget);
-      expect(find.bySemanticsLabel('Step 1 of 8'), findsOneWidget);
+      expect(find.bySemanticsLabel('Step 1 of 10'), findsOneWidget);
 
-      // Devices and goals first, then the depth (D50).
+      // Goals, how they're going and devices first, then the depth (D81).
       for (final (i, title) in [
-        'Your devices do the rest',
-        'Goals from your own numbers',
+        'Start with what you want',
         'Are you getting there?',
-        'Numbers you can trust',
-        'Add more when you want',
-        // Relentless interviews you to gather what it needs.
-        'A coach built around you',
+        'Your devices do the rest',
+        'Every set, without the fuss',
+        'Log from your wrist',
+        'Food, if you want it',
+        'A coach that knows your numbers',
+        'Your week, as a story',
         'Your data stays yours',
       ].indexed) {
         await tester.tap(find.text('Next'));
         await tester.settle();
         expect(find.text(title), findsOneWidget);
-        expect(find.bySemanticsLabel('Step ${i + 2} of 8'), findsOneWidget);
+        expect(find.bySemanticsLabel('Step ${i + 2} of 10'), findsOneWidget);
       }
 
       await tester.tap(find.text('Back'));
       await tester.settle();
-      expect(find.text('A coach built around you'), findsOneWidget);
+      expect(find.text('Your week, as a story'), findsOneWidget);
     });
 
     testWidgets('ends with Get started and a sign-in link', (tester) async {
@@ -62,12 +63,31 @@ void main() {
       await tester.skipSplash();
 
       // Every step is on now.
-      for (var i = 0; i < 7; i++) {
+      for (var i = 0; i < 9; i++) {
         await tester.tap(find.text('Next'));
         await tester.settle();
       }
       expect(find.text('Get started'), findsOneWidget);
       expect(find.text('I already have an account'), findsOneWidget);
+      expect(find.text('Try a demo first'), findsOneWidget);
+    });
+
+    testWidgets('Try a demo first opens the demo profiles at sign-in', (
+      tester,
+    ) async {
+      await tester.pumpApp(tourSeen: false, signedIn: false);
+      await tester.skipSplash();
+      for (var i = 0; i < 9; i++) {
+        await tester.tap(find.text('Next'));
+        await tester.settle();
+      }
+
+      await tester.tap(find.text('Try a demo first'));
+      await tester.settle();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(find.byType(TourScreen), findsNothing);
+      expect(find.text('Made-up person'), findsOneWidget);
     });
 
     testWidgets(
@@ -75,7 +95,7 @@ void main() {
       (tester) async {
         await tester.pumpApp(tourSeen: false, signedIn: false);
         await tester.skipSplash();
-        for (var i = 0; i < 7; i++) {
+        for (var i = 0; i < 9; i++) {
           await tester.tap(find.text('Next'));
           await tester.settle();
         }

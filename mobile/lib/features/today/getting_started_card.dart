@@ -14,6 +14,7 @@ import '../auth/demo_account.dart';
 import '../coach/context_sections.dart';
 import '../health_connect/sync/health_sync_controller.dart';
 import '../log/day_data.dart';
+import '../setup/lifts_in_menu.dart';
 import '../setup/setup_coach_screen.dart';
 import '../stats/metric_states.dart';
 import '../stats/whats_coming_in.dart';
@@ -45,6 +46,20 @@ class GettingStarted extends Notifier<bool> {
       ref.read(deviceStoreProvider).getBool(DeviceKeys.gettingStartedLogged) ??
       false;
 
+  /// Whether Bring in your past workouts has been opened since the card
+  /// started: with nothing to bring in, seeing it is enough (D81).
+  bool get importOpened =>
+      ref.read(deviceStoreProvider).getBool(DeviceKeys.gettingStartedImport) ??
+      false;
+
+  Future<void> openedImport() async {
+    if (!state || importOpened) return;
+    await ref
+        .read(deviceStoreProvider)
+        .setBool(DeviceKeys.gettingStartedImport, true);
+    ref.notifyListeners();
+  }
+
   /// Onboarding's last steps began: the card shows until it's done.
   Future<void> begin() async {
     await ref
@@ -66,6 +81,7 @@ class GettingStarted extends Notifier<bool> {
     final store = ref.read(deviceStoreProvider);
     await store.remove(DeviceKeys.gettingStarted);
     await store.remove(DeviceKeys.gettingStartedLogged);
+    await store.remove(DeviceKeys.gettingStartedImport);
     state = false;
   }
 }
@@ -78,9 +94,11 @@ typedef GettingStartedStep = ({
   String route,
 });
 
-/// The steps, in order: devices, goals, coaching style, and a first log
-/// only while food is part of how the person uses the app ([foodInUse],
-/// FR-ACC-11, FR-TRD-12). Nobody is asked to log food to finish setting up.
+/// The steps, in order: devices, goals, bringing in past workouts only
+/// while something in the menu records sets of weight and reps ([lifts],
+/// D81), coaching style, and a first log only while food is part of how
+/// the person uses the app ([foodInUse], FR-ACC-11, FR-TRD-12). Nobody is
+/// asked to log food to finish setting up.
 /// Devices only on a phone with a health hub ([devices]): an iPhone has none
 /// yet.
 List<GettingStartedStep> gettingStartedSteps(
@@ -89,6 +107,8 @@ List<GettingStartedStep> gettingStartedSteps(
   bool devices = true,
   required List<Section> sections,
   required bool logged,
+  bool lifts = false,
+  bool importOpened = false,
   bool foodInUse = false,
   ({int arrived, int total})? keyMetrics,
 }) {
@@ -123,6 +143,13 @@ List<GettingStartedStep> gettingStartedSteps(
       done: started(goals),
       route: interview(goals),
     ),
+    if (lifts)
+      (
+        icon: LucideIcons.fileUp,
+        title: l10n.startedImport,
+        done: importOpened,
+        route: AppRoutes.trainImport,
+      ),
     (
       icon: LucideIcons.messageCircle,
       title: l10n.startedStyle,
@@ -163,6 +190,8 @@ class GettingStartedCard extends ConsumerWidget {
       keyMetrics: keyStates == null ? null : keyMetricsCount(keyStates),
       sections: sections,
       logged: ref.read(gettingStartedProvider.notifier).logged,
+      lifts: ref.watch(liftsInMenuProvider),
+      importOpened: ref.read(gettingStartedProvider.notifier).importOpened,
       foodInUse: ref.watch(todayLayoutProvider).value?.foodInUse ?? false,
     );
     final done = steps.where((s) => s.done).length;

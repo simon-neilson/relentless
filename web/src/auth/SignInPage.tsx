@@ -89,6 +89,7 @@ export function SignInPage({
 
   return (
     <main className={styles.page}>
+      {reason === undefined && <WhatItIs />}
       <div className={styles.panel}>
         <Wordmark size={22} />
         <h1 className={styles.title}>{heading.title}</h1>
@@ -141,6 +142,39 @@ export function SignInPage({
     </main>
   );
 }
+
+/** What Relentless is, beside sign-in on wide windows, and never on the lock's screen (FR-WEB-02, D81). */
+function WhatItIs() {
+  return (
+    <section className={styles.promise} aria-labelledby="promise-title">
+      <h2 id="promise-title" className={styles.promiseTitle}>
+        Make your data mean something.
+      </h2>
+      <p className="muted">
+        Tell it what you want. Every day it shows whether you&apos;re getting there, from the data you already
+        collect.
+      </p>
+      <ul className={styles.points}>
+        {POINTS.map(([title, line]) => (
+          <li key={title}>
+            <strong>{title}</strong>
+            <span className="muted">{line}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const POINTS: readonly (readonly [string, string])[] = [
+  ['Goals at the centre', "Each one starts from your own numbers and shows how it's going."],
+  ['Your devices do the rest', 'Steps, workouts, sleep and weigh-ins, from your watch, phone or scale.'],
+  [
+    'Every set and every meal, if you want',
+    'Plan, review and change your training and food on a big screen.',
+  ],
+  ['A coach that knows your numbers', 'Plans, a morning briefing and a recap of your week.'],
+];
 
 /** The demo link, `/demo`, opens the chooser straight away. */
 function isDemoLink(): boolean {

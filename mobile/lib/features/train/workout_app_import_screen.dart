@@ -17,6 +17,7 @@ import '../../ui/screen_background.dart';
 import '../../ui/section_label.dart';
 import '../../ui/segmented.dart';
 import '../log/day_data.dart';
+import '../today/getting_started_card.dart';
 import 'workout_app_import.dart';
 
 /// Train → Sessions → Import from another app (FR-TRN-50): choose a CSV
@@ -42,6 +43,13 @@ class _WorkoutAppImportScreenState
   String? _error;
   int? _burnsLeft;
   bool _left = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Opening it finishes Getting started's step (D81).
+    Future.microtask(ref.read(gettingStartedProvider.notifier).openedImport);
+  }
 
   @override
   void dispose() {

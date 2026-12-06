@@ -13,10 +13,13 @@ import '../../helpers/fake_backend.dart';
 
 void main() {
   /// Signs in someone new and skips the Quick profile.
-  Future<FakeBackend> pastQuickProfile(WidgetTester tester) async {
+  Future<FakeBackend> pastQuickProfile(
+    WidgetTester tester, {
+    FakeBackend? backend,
+  }) async {
     tester.usePhoneScreen();
-    final backend = FakeBackend(profileComplete: false)
-      ..menu = {'categories': <Object?>[], 'arranged': false};
+    backend ??= FakeBackend(profileComplete: false);
+    backend.menu = {'categories': <Object?>[], 'arranged': false};
     await tester.pumpApp(backend: backend, profileComplete: false);
     await tester.skipSplash();
     await tester.tapText('Skip for now');
@@ -95,6 +98,48 @@ void main() {
         {'categoryId': 'cat-workout', 'mainTypeId': 'type-strength'},
       ]);
       expect(find.byType(HealthConnectScreen), findsOneWidget);
+    });
+
+    testWidgets('What do you do? offers only the starters marked for setup, '
+        'and any of your own (D81)', (tester) async {
+      final backend = FakeBackend(profileComplete: false);
+      final starter = FakeBackend.starterSessionCatalog();
+      Map<String, Object?> category(String id, String name, bool? setup) => {
+        'id': id,
+        'key': id,
+        'name': name,
+        'icon': 'book',
+        'burnsEnergy': false,
+        'exercise': false,
+        'archived': false,
+        'metrics': <Object?>[],
+        'setup': setup,
+        'types': [
+          {
+            'id': '$id-type',
+            'key': '$id-type',
+            'name': '$name type',
+            'icon': 'book',
+            'setRecords': <Object?>[],
+            'archived': false,
+            'metrics': <Object?>[],
+          },
+        ],
+      };
+      backend.handlers['GET /api/v1/session-categories'] = (_) =>
+          FakeBackend.json(200, {
+            ...starter,
+            'categories': [
+              ...(starter['categories']! as List),
+              category('later', 'Offered later', false),
+              category('own', 'Their own', null),
+            ],
+          });
+      await pastQuickProfile(tester, backend: backend);
+
+      expect(find.text('Strength'), findsOneWidget);
+      expect(find.text('Offered later type'), findsNothing);
+      expect(find.text('Their own type'), findsOneWidget);
     });
 
     testWidgets('devices, then Build your coach, then Getting started', (

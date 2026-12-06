@@ -528,7 +528,7 @@ void main() {
     tester.usePhoneScreen();
     await tester.pumpApp(tourSeen: false, signedIn: false);
     await tester.skipSplash();
-    for (var i = 0; i < 7; i++) {
+    for (var i = 0; i < 9; i++) {
       await tester.tap(find.text('Next'));
       await tester.settle();
     }
@@ -539,24 +539,16 @@ void main() {
     );
   });
 
-  testWidgets('welcome tour, the interview step', skip: skipGoldens, (
-    tester,
-  ) async {
-    tester.usePhoneScreen();
-    await tester.pumpApp(tourSeen: false, signedIn: false);
-    await tester.skipSplash();
-    for (var i = 0; i < 6; i++) {
-      await tester.tap(find.text('Next'));
-      await tester.settle();
-    }
-
-    await expectLater(
-      find.byType(RelentlessApp),
-      matchesGoldenFile('images/tour_interview.png'),
-    );
-  });
-
-  for (final (steps, name) in [(2, 'tour_goals'), (3, 'tour_getting_there')]) {
+  for (final (steps, name) in [
+    (1, 'tour_goals'),
+    (2, 'tour_getting_there'),
+    (3, 'tour_devices'),
+    (4, 'tour_sets'),
+    (5, 'tour_watch'),
+    (6, 'tour_food'),
+    (7, 'tour_coach'),
+    (8, 'tour_week'),
+  ]) {
     testWidgets('welcome tour, $name', skip: skipGoldens, (tester) async {
       tester.usePhoneScreen();
       // Reduced motion, so the step shows its finished picture.

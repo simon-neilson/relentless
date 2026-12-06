@@ -13,6 +13,8 @@
 #   panel          a screen its page shows above its sessions: money, the Money screen (FR-MON-13)
 #   needs          a part of the app the person turns on first: money. The category is copied when
 #                  they turn it on (FR-MON-01), and not before
+#   setup          whether setup's What do you do? offers it (FR-TRN-46, D81). The rest are added
+#                  from Settings → Menu. Changing it needs no new version: nothing is copied
 
 version: 3
 
@@ -26,6 +28,7 @@ categories:
     coachBrief: Coach this as training.
     prompts: []
     clinicianPlans: false
+    setup: true
 
   - key: learning
     name: Learning

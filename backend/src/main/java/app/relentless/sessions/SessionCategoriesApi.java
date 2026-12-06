@@ -25,11 +25,14 @@ public final class SessionCategoriesApi {
      * @param olderMetrics older metric names kept for the same figures, such as a goal saved before
      *     categories existed
      * @param attendanceMetric the metric attendance shows by default (FR-TRN-29)
+     * @param setupNeeds the parts of the app, such as money, that setup's What do you do? offers to
+     *     turn on (FR-TRN-46, D81)
      */
     public record SessionCategoriesResponse(
             List<SessionCategoryView> categories,
             List<SessionMetricAlias> olderMetrics,
-            @Schema(nullable = true) String attendanceMetric) {}
+            @Schema(nullable = true) String attendanceMetric,
+            @Schema(nullable = true) @Nullable List<String> setupNeeds) {}
 
     /**
      * @param key never changes; it names the category's metrics
@@ -40,6 +43,8 @@ public final class SessionCategoriesApi {
      * @param panel a screen its page shows above its sessions, such as money (FR-MON-13); none if
      *     null
      * @param metrics its count, minutes and days
+     * @param setup whether setup's What do you do? offers it (FR-TRN-46, D81); null for a category of
+     *     the person's own, which it always shows
      */
     public record SessionCategoryView(
             @Schema(nullable = true) UUID id,
@@ -55,7 +60,8 @@ public final class SessionCategoriesApi {
             @Schema(nullable = true) @Nullable String panel,
             boolean archived,
             List<SessionMetricView> metrics,
-            List<SessionTypeView> types) {}
+            List<SessionTypeView> types,
+            @Schema(nullable = true) @Nullable Boolean setup) {}
 
     /**
      * @param icon its own icon, or its category's

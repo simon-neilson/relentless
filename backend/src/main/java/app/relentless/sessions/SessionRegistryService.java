@@ -359,7 +359,8 @@ public class SessionRegistryService {
                     c.panel(),
                     c.archived(),
                     byOwner.getOrDefault("c:" + c.key(), List.of()),
-                    types));
+                    types,
+                    catalog.offeredAtSetup(c.key())));
         }
         List<SessionMetricAlias> older = new ArrayList<>();
         for (SessionCatalog.MetricName m : registry.olderNames()) {
@@ -368,7 +369,7 @@ public class SessionRegistryService {
                             older.add(new SessionMetricAlias(m.name(), m.metric(), found.label(), found.unit())));
         }
         return new SessionCategoriesResponse(
-                categories, older, registry.attendance().orElse(null));
+                categories, older, registry.attendance().orElse(null), catalog.setupNeeds());
     }
 
     private static List<SessionCategoryPrompt> prompts(List<Prompt> prompts) {

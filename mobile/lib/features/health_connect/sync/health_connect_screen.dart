@@ -22,6 +22,7 @@ import 'device_override_sheet.dart';
 import 'health_sync.dart';
 import 'health_sync_controller.dart';
 import '../../setup/setup_step.dart';
+import '../../setup/setup_watch_card.dart';
 import 'health_sync_source.dart';
 import 'healthkit_channel.dart';
 import 'session_writes.dart';
@@ -96,6 +97,7 @@ class HealthConnectScreen extends ConsumerWidget {
               const SizedBox(height: TokenSpace.s20),
               ..._body(context, ref, l10n, availability, status, sync, apple),
               if (onboarding) ...[
+                const SetupWatchCard(),
                 const SizedBox(height: TokenSpace.s16),
                 Center(
                   child: TextButton(

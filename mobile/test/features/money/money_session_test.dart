@@ -53,13 +53,19 @@ void main() {
   };
 
   /// Serves Money, off until it's turned on, when its category arrives.
-  FakeBackend moneyBackend({bool on = false, bool profileComplete = true}) {
+  /// [atSetup]: setup's What do you do? offers Money (D81).
+  FakeBackend moneyBackend({
+    bool on = false,
+    bool profileComplete = true,
+    bool atSetup = true,
+  }) {
     final backend = FakeBackend(profileComplete: profileComplete);
     var enabled = on;
     Map<String, Object?> catalog() {
       final starter = FakeBackend.starterSessionCatalog();
       return {
         ...starter,
+        'setupNeeds': [if (atSetup) 'money'],
         'categories': [
           ...(starter['categories']! as List),
           if (enabled) moneyCategory,
@@ -124,6 +130,24 @@ void main() {
         {'categoryId': 'cat-finance', 'mainTypeId': 'type-money-checkin'},
       ],
     );
+  });
+
+  testWidgets("What do you do? leaves Money out while setup doesn't offer it", (
+    tester,
+  ) async {
+    tester.usePhoneScreen();
+    final backend = moneyBackend(profileComplete: false, atSetup: false)
+      ..menu = {'categories': <Object?>[], 'arranged': false};
+    await tester.pumpApp(
+      backend: backend,
+      profileComplete: false,
+      overrides: [today],
+    );
+    await tester.skipSplash();
+    await tester.tapText('Skip for now');
+
+    expect(find.byType(SetupKindsScreen), findsOneWidget);
+    expect(find.text('Track money'), findsNothing);
   });
 
   testWidgets("the Money category's page shows the month above its sessions", (

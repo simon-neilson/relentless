@@ -297,25 +297,27 @@
     }
   },
   "tourWelcomeTitle": "Welcome to Relentless",
-  "tourWelcomeBody": "Tell it what you want. Every day it shows whether you're getting there, from data you already collect.",
-  "tourDevicesTitle": "Your devices do the rest",
-  "tourDevicesBody": "Connect Health Connect once, and your steps, workouts, sleep, heart rate and weigh-ins arrive on their own from your watch, phone or smart devices, with your history.",
-  "tourGoalsTitle": "Goals from your own numbers",
-  "tourGoalsBody": "Say what you want to change: walk more, sleep longer, lose weight. It shows where you are now, and you choose the target.",
-  "tourGoalSampleWalk": "Walk more",
-  "@tourGoalSampleWalk": {
+  "tourWelcomeBody": "Make your data mean something. Tell it what you want, and every day it shows whether you're getting there, from the data you already collect.",
+  "tourGoalsTitle": "Start with what you want",
+  "tourGoalsBody": "Lose fat, get stronger, train more often. Each goal starts from your own numbers, and you choose the target.",
+  "tourGoalSampleProtein": "Eat more protein",
+  "@tourGoalSampleProtein": {
     "description": "A sample goal's name in the tour's animations."
   },
-  "tourGoalSampleSleep": "Sleep 7 hours or more",
-  "@tourGoalSampleSleep": {
+  "tourGoalSampleTrain": "Train 4 days a week",
+  "@tourGoalSampleTrain": {
     "description": "A second sample goal's name in the tour's animations."
   },
+  "tourGoalSampleProteinDaily": "160 g of protein a day",
+  "@tourGoalSampleProteinDaily": {
+    "description": "A third sample goal's name in the tour's animations."
+  },
   "tourGoalNowLabel": "Where you are now",
-  "tourGoalNowFigure": "{steps} steps a day",
+  "tourGoalNowFigure": "{grams} g a day",
   "@tourGoalNowFigure": {
-    "description": "A sample starting figure in the tour, such as 6,240 steps a day.",
+    "description": "A sample starting figure in the tour, such as 118 g a day.",
     "placeholders": {
-      "steps": {
+      "grams": {
         "type": "String"
       }
     }
@@ -324,20 +326,71 @@
   "tourGoalTargetLabel": "Your target",
   "tourGoalsCardLabel": "Your goals",
   "tourGettingThereTitle": "Are you getting there?",
-  "tourGettingThereBody": "Every day each goal shows how it's going and what would put it right, before you've typed a thing.",
-  "tourNumbersTitle": "Numbers you can trust",
-  "tourNumbersBody": "The app does the maths, not the AI. Trend weight, your pace to each goal and your daily burn come from tested formulas. Tap any number to see how it was worked out.",
-  "tourAddMoreTitle": "Add more when you want",
-  "tourAddMoreBody": "When a goal needs it, log food, a session or a measurement by voice, photo or a tap, for any day. Nothing makes you.",
-  "tourCoachTitle": "A coach built around you",
-  "tourCoachBody": "Tell it how you like to be coached and what matters to you. A weekly review, answers to your questions and a morning briefing, on your terms.",
-  "tourCoachSampleQuestion": "How direct should your coach be?",
-  "tourCoachSampleItem": "How you like to be coached",
-  "tourCoachSampleGentle": "Gentle",
-  "tourCoachSampleBalanced": "Balanced",
-  "tourCoachSampleBlunt": "Blunt",
+  "tourGettingThereBody": "Every day each goal shows how it's going, the next milestone, and what would put it right, before you've typed a thing.",
+  "tourDevicesTitle": "Your devices do the rest",
+  "tourDevicesBody": "Connect once, and your steps, workouts, sleep, heart rate and weigh-ins arrive on their own from your watch, phone or scale, with your history.",
+  "tourDevicesSteps": "Steps",
+  "tourDevicesStepsSample": "8,412 today",
+  "tourDevicesWorkouts": "Workouts",
+  "tourDevicesWorkoutsSample": "3 this week",
+  "tourDevicesSleep": "Sleep",
+  "tourDevicesSleepSample": "7 h 12 min",
+  "tourDevicesHeart": "Resting heart rate",
+  "tourDevicesHeartSample": "56 bpm",
+  "tourDevicesWeight": "Weight",
+  "tourDevicesWeightSample": "85.9 kg",
+  "@tourDevicesWeightSample": {
+    "description": "Sample figures in the tour's devices animation. Made up, never anyone's own."
+  },
+  "tourSetsTitle": "Every set, without the fuss",
+  "tourSetsBody": "Start a workout and last time's weights are ready. Tap to log each set, see the reps to beat, and rest on a timer. Bring your history with you.",
+  "tourSetsExercise": "Bench press",
+  "tourSetsSetOf": "Set 3 of 4",
+  "tourSetsLastTime": "Last time 80 kg × 7 · 8 reps beats it",
+  "tourSetsWeight": "80 kg",
+  "tourSetsReps": "8 reps",
+  "tourSetsDone": "Done · rest 2:00",
+  "tourSetsLogged": "80 × 8",
+  "@tourSetsLogged": {
+    "description": "Sample figures in the tour's live set animation. Made up, never anyone's own."
+  },
+  "tourWatchTitle": "Log from your wrist",
+  "tourWatchBody": "Leave the phone in your bag. Your watch logs each set, and your heart rate and burn count towards the day.",
+  "tourWatchSet": "Bench press · set 3",
+  "tourWatchFigure": "80 kg × 8",
+  "tourWatchHeart": "128 bpm",
+  "tourWatchDone": "Done",
+  "tourFoodTitle": "Food, if you want it",
+  "tourFoodBody": "Say it or snap it, and it works out the calories and protein. Calories left keeps count. Skip it if your goals don't need it.",
+  "tourFoodSaid": "Chicken burrito bowl, no sour cream",
+  "tourFoodEntry": "Burrito bowl",
+  "tourFoodFigures": "640 kcal · 42 g protein",
+  "tourFoodLeft": "1,180 kcal left",
+  "tourFoodLeftFor": "for a 500 kcal deficit",
+  "@tourFoodLeftFor": {
+    "description": "Sample figures in the tour's food animation. Made up, never anyone's own."
+  },
+  "tourCoachTitle": "A coach that knows your numbers",
+  "tourCoachBody": "A short chat builds your training plan. Each morning, the one thing to do. Ask it anything. The maths is tested formulas, never guessed: tap any number to see how.",
+  "tourCoachBriefingLabel": "This morning",
+  "tourCoachBriefing": "Legs today. Squat 5 × 5 at 102.5 kg, up 2.5 kg: last week's sets all moved well.",
+  "tourCoachAsk": "Build me a 4-day plan for the next 8 weeks",
+  "tourCoachQuestion": "How many days can you train most weeks?",
+  "tourWeekTitle": "Your week, as a story",
+  "tourWeekBody": "Every week, a short recap of what moved: what you lifted, how each goal went, and what to try next.",
+  "tourWeekLabel": "Your week",
+  "tourWeekSessions": "4 sessions",
+  "tourWeekSessionsNote": "Your goal hit for the first time in 6 weeks",
+  "tourWeekLift": "+5 kg",
+  "tourWeekLiftNote": "on squat, your best",
+  "tourWeekWeight": "−0.6 kg",
+  "tourWeekWeightNote": "trend weight",
+  "@tourWeekWeightNote": {
+    "description": "Sample figures in the tour's week recap animation. Made up, never anyone's own."
+  },
   "tourPrivacyTitle": "Your data stays yours",
   "tourPrivacyBody": "It's encrypted, never sold or used for ads, and you can export or delete it at any time. Nothing about your health is stored until you agree.",
+  "tourTryDemo": "Try a demo first",
   "fieldEmail": "Email",
   "fieldPassword": "Password",
   "fieldInviteCode": "Invite code",
@@ -4122,6 +4175,7 @@
   "startedStyle": "Choose how you're coached",
   "startedFirstLog": "Log something you ate",
   "startedHide": "Hide this",
+  "startedImport": "Bring in your past workouts",
   "setupDevicesTitle": "Connect your watch and phone",
   "@setupDevicesTitle": {"description": "Onboarding step 6 (SPEC §7.4): the Health Connect screen's title during onboarding."},
   "setupContinue": "Continue",
@@ -4132,6 +4186,9 @@
   "setupCoachAfter": "How you like to be coached and your health can wait until you're ready. Today and About you offer them later.",
   "setupCoachStart": "Set my goals",
   "setupCoachLater": "I'll do it later",
+  "setupWatchTitle": "Log sets from your watch",
+  "setupWatchBody": "Install Relentless on your watch to log each set without your phone.",
+  "setupWatchOpen": "Set up your watch",
   "syncTitle": "Health Connect",
   "syncIntro": "Relentless reads your watch and phone data from Health Connect, so most activity and vitals need no typing. It only reads, never writes, and you choose the types.",
   "syncTitleApple": "Apple Health",

@@ -179,6 +179,11 @@ class _TourScreenState extends ConsumerState<TourScreen> {
               const SizedBox(height: TokenLayout.minTouchTarget),
           ],
         ),
+        if (!widget.replay)
+          TextButton(
+            onPressed: () => _finish(AppRoutes.signInDemo),
+            child: Text(l10n.tourTryDemo),
+          ),
       ],
     );
   }

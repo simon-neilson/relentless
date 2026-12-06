@@ -364,6 +364,19 @@ class SessionRegistryTest {
             "imports/Reconciler.java");
 
     @Test
+    void setupOffersOnlyTheStartersMarkedForItAndAlwaysThePersonsOwn() {
+        SessionCatalog starter = SessionCatalog.starter();
+        for (SessionCatalog.CategorySeed c : starter.categories()) {
+            assertThat(starter.offeredAtSetup(c.key())).as(c.key()).isEqualTo(c.setup());
+            if (c.needs() != null) {
+                assertThat(starter.setupNeeds().contains(c.needs())).as(c.key()).isEqualTo(c.setup());
+            }
+        }
+        assertThat(starter.categories()).anyMatch(SessionCatalog.CategorySeed::setup);
+        assertThat(starter.offeredAtSetup("a_category_of_their_own")).isNull();
+    }
+
+    @Test
     void noCodeNamesAStarterCategoryTypeOrWord() throws IOException {
         Set<String> words = new HashSet<>();
         SessionCatalog.starter().categories().forEach(c -> words.add(c.key()));

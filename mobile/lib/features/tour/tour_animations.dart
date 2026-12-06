@@ -125,7 +125,7 @@ class _GlowPainter extends CustomPainter {
       oldDelegate.intensity != intensity;
 }
 
-/// Step 8: a padlock drawn with the brand gradient, its shackle closing, over
+/// The last step: a padlock drawn with the brand gradient, its shackle closing, over
 /// and over. Still and closed when reduced motion is on.
 class LockAnimation extends StatefulWidget {
   const LockAnimation({super.key});

@@ -128,7 +128,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.signIn,
-        pageBuilder: (_, state) => _fadeIn(state, const SignInScreen()),
+        pageBuilder: (_, state) => _fadeIn(
+          state,
+          // From the tour's Try a demo first (FR-ACC-08).
+          SignInScreen(demo: state.uri.queryParameters['demo'] == '1'),
+        ),
       ),
       GoRoute(
         path: AppRoutes.register,

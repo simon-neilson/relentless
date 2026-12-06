@@ -26,7 +26,7 @@ void _loopUnlessStill(
 double _phase(double t, double from, double to) =>
     TokenMotion.ease.transform(((t - from) / (to - from)).clamp(0.0, 1.0));
 
-/// Step 3, "Goals from your own numbers": a goal's card fills in where you
+/// Step 2, "Start with what you want": a goal's card fills in where you
 /// are now from your history, then a target is chosen (FR-ACC-08,
 /// FR-GOAL-14). Sample figures only, never anyone's own.
 ///
@@ -45,9 +45,9 @@ class _GoalStartAnimationState extends State<GoalStartAnimation>
     duration: const Duration(milliseconds: 4000),
   );
 
-  static const _now = 6240;
-  static const _targets = [7000, 8000, 10000];
-  static const _chosen = 8000;
+  static const _now = 118;
+  static const _targets = [140, 160, 180];
+  static const _chosen = 160;
 
   @override
   void didChangeDependencies() {
@@ -85,7 +85,7 @@ class _GoalStartAnimationState extends State<GoalStartAnimation>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.tourGoalSampleWalk, style: TokenText.title),
+                    Text(l10n.tourGoalSampleProtein, style: TokenText.title),
                     const SizedBox(height: TokenSpace.s12),
                     SectionLabel(l10n.tourGoalNowLabel),
                     const SizedBox(height: TokenSpace.s4),
@@ -132,9 +132,8 @@ class _GoalStartAnimationState extends State<GoalStartAnimation>
   }
 }
 
-/// Step 4, "Are you getting there?": Today's goal rows, the first moving
-/// from Behind to On track as the day's steps come in (FR-ACC-08,
-/// FR-GOAL-05). The app's own rows, fed sample goals, never anyone's own.
+/// Step 3, "Are you getting there?": Today's goal rows, the first moving
+/// from Behind to On track as a session comes in (FR-ACC-08, FR-GOAL-05). The app's own rows, fed sample goals, never anyone's own.
 ///
 /// With reduced motion on, it's the finished picture.
 class GoalProgressAnimation extends StatefulWidget {
@@ -177,7 +176,8 @@ class _GoalProgressAnimationState extends State<GoalProgressAnimation>
               // Behind until 40%, then on track; hold, fade 92–100%.
               final caughtUp = t >= 0.4;
               final fade = 1 - ((t - 0.92) / 0.08).clamp(0.0, 1.0);
-              final walk = GoalProgress(
+              final train = GoalProgress(
+                kind: GoalProgressKind.habit,
                 actions: const [],
                 canBreakDown: false,
                 history: const [],
@@ -186,19 +186,18 @@ class _GoalProgressAnimationState extends State<GoalProgressAnimation>
                 severity: 0,
                 showOnToday: false,
                 streak: 0,
-                name: l10n.tourGoalSampleWalk,
-                metric: 'activity.steps',
-                cadence: GoalProgressCadence.daily,
-                unit: 'steps',
-                target: 8000,
-                value: caughtUp ? 8310 : 5120,
-                progress: caughtUp ? 1 : 0.64,
+                name: l10n.tourGoalSampleTrain,
+                cadence: GoalProgressCadence.weekly,
+                unit: 'days',
+                target: 4,
+                value: caughtUp ? 3 : 2,
+                progress: caughtUp ? 0.75 : 0.5,
                 showsCount: true,
                 status: caughtUp
                     ? GoalProgressStatus.onTrack
                     : GoalProgressStatus.behind,
               );
-              final sleep = GoalProgress(
+              final protein = GoalProgress(
                 actions: const [],
                 canBreakDown: false,
                 history: const [],
@@ -207,13 +206,13 @@ class _GoalProgressAnimationState extends State<GoalProgressAnimation>
                 severity: 0,
                 showOnToday: false,
                 streak: 0,
-                name: l10n.tourGoalSampleSleep,
-                metric: 'sleep.duration',
-                cadence: GoalProgressCadence.weekly,
-                unit: 'days',
-                target: 7,
-                value: 5,
-                progress: 5 / 7,
+                name: l10n.tourGoalSampleProteinDaily,
+                metric: 'intake.protein',
+                cadence: GoalProgressCadence.daily,
+                unit: 'g',
+                target: 160,
+                value: 152,
+                progress: 152 / 160,
                 showsCount: true,
                 status: GoalProgressStatus.onTrack,
               );
@@ -228,15 +227,15 @@ class _GoalProgressAnimationState extends State<GoalProgressAnimation>
                       SectionLabel(l10n.tourGoalsCardLabel),
                       const SizedBox(height: TokenSpace.s4),
                       GoalRow(
-                        key: const ValueKey('tourWalk'),
-                        goal: walk,
+                        key: const ValueKey('tourTrain'),
+                        goal: train,
                         date: '',
                         compact: true,
                       ),
                       const SizedBox(height: TokenSpace.s4),
                       GoalRow(
-                        key: const ValueKey('tourSleep'),
-                        goal: sleep,
+                        key: const ValueKey('tourProtein'),
+                        goal: protein,
                         date: '',
                         compact: true,
                       ),

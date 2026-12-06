@@ -136,7 +136,7 @@ void main() {
       await tester.tapText('Take the tour again');
       expect(find.byType(TourScreen), findsOneWidget);
 
-      for (var i = 0; i < 7; i++) {
+      for (var i = 0; i < 9; i++) {
         await tester.tap(find.text('Next'));
         await tester.settle();
       }
