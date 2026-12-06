@@ -351,6 +351,8 @@ export 'estimates/models/backfill_request.dart';
 export 'goals/goals_client.dart';
 export 'goals/models/feeding_type.dart';
 export 'goals/models/feeding_type_health.dart';
+export 'goals/models/goal_chart_week.dart';
+export 'goals/models/goal_chart_weeks.dart';
 export 'goals/models/goal_lifecycle_request.dart';
 export 'goals/models/goal_lifecycle_request_action.dart';
 export 'goals/models/goal_milestone.dart';

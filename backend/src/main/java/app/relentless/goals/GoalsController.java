@@ -2,6 +2,7 @@ package app.relentless.goals;
 
 import app.relentless.common.web.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -60,12 +61,27 @@ class GoalsController {
             summary = "A goal's page: how it stands on a day, and what's moving with it",
             description = "The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each"
                     + " judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart"
-                    + " is GET /trends on the goal's metric.")
+                    + " is GET /trends on the goal's metric, or GET /goals/{id}/weeks for a weekly goal.")
     GoalsApi.GoalPage page(
             CurrentUser user,
             @PathVariable UUID id,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return goals.page(user.id(), id, date);
+    }
+
+    @GetMapping("/goals/{id}/weeks")
+    @Operation(
+            operationId = "getGoalWeeks",
+            summary = "A weekly goal's figure for each week of a window, for its chart",
+            description = "Each week the window touches, oldest first, on your week-start day, with the week's"
+                    + " figure as the goal judges it and whether it's the week under way (FR-GOAL-16). Empty for a"
+                    + " goal that isn't weekly.")
+    GoalsApi.GoalChartWeeks weeks(
+            CurrentUser user,
+            @PathVariable UUID id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @Parameter(description = "last:30, range:2026-01-01..2026-02-14 or all") @RequestParam String window) {
+        return goals.chartWeeks(user.id(), id, date, window);
     }
 
     @GetMapping("/today/checks")

@@ -16,7 +16,17 @@ import { goalStatusWord, goalTone } from '../today/Cards';
 import { useTrends } from '../trends/data';
 import { pointsOf, type Series } from '../trends/series';
 import { TrendChart } from '../trends/TrendChart';
-import { useGoalLifecycle, useGoalPage, VERDICT, yearEarlier, type MovingFigure, figureMetric } from './data';
+import {
+  useGoalLifecycle,
+  useGoalPage,
+  useGoalWeeks,
+  VERDICT,
+  weekPoints,
+  weeksSpan,
+  yearEarlier,
+  type MovingFigure,
+  figureMetric,
+} from './data';
 import { corridorOf, lands, projectionOf, type Projection } from './projection';
 import styles from './Goals.module.css';
 
@@ -125,36 +135,17 @@ function GoalChart({ goal }: { goal: GoalProgress }) {
   const start = range === 'all' ? null : addDays(end, -(Number(range) - 1));
   const window = start ? `range:${isoDate(start)}..${isoDate(end)}` : 'all';
   const metric = goal.metric!;
-  const [trend] = useTrends([metric], window);
-  const loaded = trend?.data?.window;
-  const from = parseIsoDate(loaded?.from) ?? start ?? addDays(end, -89);
-  const to = parseIsoDate(loaded?.to) ?? end;
-  const earlier = loaded?.from && loaded.to ? yearEarlier(loaded.from, loaded.to) : null;
-  const [before] = useTrends([metric], earlier);
-  const shift = Math.round(
-    (from.getTime() - new Date(from.getFullYear() - 1, from.getMonth(), from.getDate()).getTime()) /
-      86_400_000,
-  );
-  const points = pointsOf(trend?.data);
+  const { series: line, from, to, unit } = useGoalSeries(goal, window, start, end);
+  const points = line.points;
   // The rate shown, carried on to the goal's date when the range reaches it (Simon, 5 Dec 2026).
   const flipped = metric === 'energy.balance';
   const projection = flipped ? null : projectionOf(goal, points, range === 'all' ? null : Number(range));
-  const unit = trend?.data?.unit ?? goal.unit ?? null;
-  const series: Series[] = [
-    {
-      metric,
-      slot: 0,
-      label: trend?.data?.label ?? goal.name ?? metric,
-      unit: trend?.data?.unit ?? goal.unit ?? null,
-      points,
-      previous: earlier ? pointsOf(before?.data, shift) : undefined,
-    },
-  ];
+  const series: Series[] = [line];
   return (
     <GlassCard aria-label="Chart">
       <div className={styles.chartControls}>
         <Segmented label="Range" size="small" segments={RANGES} value={range} onChange={setRange} />
-        <span className="muted">Faint line: the same days a year earlier</span>
+        <span className="muted">Faint line: the same {line.weekBars ? 'weeks' : 'days'} a year earlier</span>
       </div>
       <TrendChart
         series={series}
@@ -176,6 +167,52 @@ function GoalChart({ goal }: { goal: GoalProgress }) {
       {projection && <AtThisRate goal={goal} unit={unit} projection={projection} />}
     </GlassCard>
   );
+}
+
+/**
+ * A goal chart's figures over a window (FR-GOAL-16), with the same span a year earlier: a weekly
+ * goal's weeks as the server counts them, drawn as bars, or the metric's days for any other goal.
+ */
+function useGoalSeries(goal: GoalProgress, window: string, start: Date | null, end: Date) {
+  const metric = goal.metric!;
+  const weekId = goal.cadence === 'WEEKLY' && goal.id ? goal.id : null;
+  const [trend] = useTrends([metric], weekId ? null : window);
+  const weeks = useGoalWeeks(weekId, isoDate(end), window);
+  const points = weekId ? weekPoints(weeks.data) : pointsOf(trend?.data);
+  const loaded = weekId ? weeksSpan(points) : trend?.data?.window;
+  const { from, to, earlier } = spanOf(loaded, start, end);
+  const [before] = useTrends([metric], weekId ? null : earlier);
+  const weeksBefore = useGoalWeeks(weekId, isoDate(end), earlier);
+  const shift = Math.round(
+    (from.getTime() - new Date(from.getFullYear() - 1, from.getMonth(), from.getDate()).getTime()) /
+      86_400_000,
+  );
+  const previous = weekId ? weekPoints(weeksBefore.data, shift) : pointsOf(before?.data, shift);
+  const unit = trend?.data?.unit ?? goal.unit ?? null;
+  const series: Series = {
+    metric,
+    slot: 0,
+    label: seriesLabel(goal, trend?.data?.label, weekId != null),
+    unit,
+    points,
+    previous: earlier ? previous : undefined,
+    weekBars: weekId != null,
+  };
+  return { series, from, to, unit };
+}
+
+/** The days a goal's chart covers, as loaded or as asked, and the same days a year earlier. */
+function spanOf(loaded: { from?: string; to?: string } | undefined, start: Date | null, end: Date) {
+  const from = parseIsoDate(loaded?.from) ?? start ?? addDays(end, -89);
+  const to = parseIsoDate(loaded?.to) ?? end;
+  const earlier = loaded?.from && loaded.to ? yearEarlier(loaded.from, loaded.to) : null;
+  return { from, to, earlier };
+}
+
+/** What a goal's line is called: the trend's label, or the goal's name each week. */
+function seriesLabel(goal: GoalProgress, trendLabel: string | null | undefined, weekly: boolean): string {
+  const name = goal.name ?? goal.metric ?? '';
+  return weekly ? `${name}, each week` : (trendLabel ?? name);
 }
 
 /** The rate shown in words, with where it lands on the goal's date when the chart reaches it. */

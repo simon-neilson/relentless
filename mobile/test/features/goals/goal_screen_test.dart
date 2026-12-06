@@ -64,9 +64,10 @@ void main() {
     WidgetTester tester, {
     List<Map<String, Object?>> figures = const [],
     Map<String, Object?> more = const {},
+    FakeBackend? backend,
   }) async {
     final goal = {...weight, ...more};
-    final backend = FakeBackend()..goals.add(goal);
+    backend = (backend ?? FakeBackend())..goals.add(goal);
     backend.handlers['GET /api/v1/goals/goal-weight/page'] = (request) =>
         FakeBackend.json(200, {
           'date': request.options.queryParameters['date'],
@@ -118,6 +119,43 @@ void main() {
     expect(
       (tester.widget(words) as Text).data,
       startsWith('At your rate over the days shown'),
+    );
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('a weekly goal charts a bar for each week, as the server '
+      'counts it', (tester) async {
+    final asked = <String>[];
+    final backend = FakeBackend();
+    backend.handlers['GET /api/v1/goals/goal-weight/weeks'] = (request) {
+      asked.add(request.options.queryParameters['window'] as String);
+      return FakeBackend.json(200, {
+        'weeks': [
+          {'start': '2026-05-25', 'value': 4, 'underWay': false},
+          {'start': '2026-06-01', 'value': 3, 'underWay': false},
+          {'start': '2026-06-08', 'value': 1, 'underWay': true},
+        ],
+      });
+    };
+    await openPage(
+      tester,
+      more: {
+        'metric': 'workouts.count',
+        'comparator': 'AT_LEAST',
+        'target': 4,
+        'unit': 'sessions',
+        'cadence': 'WEEKLY',
+        'due': null,
+      },
+      backend: backend,
+    );
+
+    expect(find.text('Each week'), findsOneWidget);
+    // The range's weeks, and the same weeks a year earlier.
+    expect(asked, containsAll(['last:91', 'range:2025-05-25..2025-06-08']));
+    expect(
+      find.bySemanticsLabel(RegExp('a bar for each week. This week so far 1')),
+      findsOneWidget,
     );
     await tester.pump(const Duration(seconds: 2));
   });

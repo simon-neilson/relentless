@@ -20,6 +20,7 @@ class ChartPoint {
     this.trend,
     this.newLow = false,
     this.newHigh = false,
+    this.soFar = false,
   });
 
   final DateTime date;
@@ -27,6 +28,10 @@ class ChartPoint {
   final double? trend;
   final bool newLow;
   final bool newHigh;
+
+  /// The period is still under way, so [value] is its figure so far: drawn
+  /// as an outlined bar.
+  final bool soFar;
 
   /// What the chart reads out for the day: the trend where there is one.
   double? get shown => trend ?? value;
@@ -38,10 +43,11 @@ class ChartPoint {
       other.value == value &&
       other.trend == trend &&
       other.newLow == newLow &&
-      other.newHigh == newHigh;
+      other.newHigh == newHigh &&
+      other.soFar == soFar;
 
   @override
-  int get hashCode => Object.hash(date, value, trend, newLow, newHigh);
+  int get hashCode => Object.hash(date, value, trend, newLow, newHigh, soFar);
 }
 
 /// The pace corridor at one day (FR-GOAL-16): where on pace runs, from

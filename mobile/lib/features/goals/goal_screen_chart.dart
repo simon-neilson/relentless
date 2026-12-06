@@ -41,43 +41,75 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
         ),
   ];
 
-  /// The same days a year earlier, where there's data for them.
+  /// A weekly goal's figure for each week, worked out by the server by the
+  /// goal's own rule (FR-GOAL-16). The week under way is its figure so far.
+  static List<ChartPoint> _weeks(GoalChartWeeks w) => [
+    for (final week in w.weeks)
+      if (DateTime.tryParse(week.start ?? '') case final date?)
+        ChartPoint(
+          date: date,
+          value: week.value?.toDouble(),
+          soFar: week.underWay,
+        ),
+  ];
+
+  /// A weekly goal's chart is a bar for each week; any other goal's is its
+  /// metric's days.
+  bool get _weekly =>
+      widget.goal.cadence == GoalProgressCadence.weekly &&
+      widget.goal.id != null;
+
+  AsyncValue<TrendResponse> _trend(String window) =>
+      ref.watch(metricTrendProvider((metric: widget.metric, window: window)));
+
+  /// The chart's points over [window]: weeks or days.
+  AsyncValue<List<ChartPoint>> _series(String window) => _weekly
+      ? ref
+            .watch(
+              goalWeeksProvider((
+                id: widget.goal.id!,
+                date: apiDate(ref.watch(currentDayProvider)),
+                window: window,
+              )),
+            )
+            .whenData(_weeks)
+      : _trend(window).whenData(_points);
+
+  /// The same days (or weeks) a year earlier, where there's data for them.
   List<ChartPoint> _lastYear(List<ChartPoint> points) {
     final window = yearEarlierWindow(
       points.firstOrNull?.date,
       points.lastOrNull?.date,
     );
     if (window == null) return const [];
-    return _points(
-      ref
-          .watch(metricTrendProvider((metric: widget.metric, window: window)))
-          .value,
-    );
+    return _series(window).value ?? const [];
   }
+
+  /// The chart read out: the trend's latest and change, or this week so far.
+  String _semantics(
+    AppLocalizations l10n,
+    TrendResponse? t,
+    List<ChartPoint> points,
+  ) => t == null
+      ? l10n.goalWeeksChartSemantics(
+          widget.goal.name ?? widget.metric,
+          StatsFormat.inUnit(points.lastOrNull?.value, widget.goal.unit),
+        )
+      : l10n.metricChartSemantics(
+          t.label ?? widget.metric,
+          StatsFormat.inUnit(t.latest, t.unit),
+          StatsFormat.change(t.change),
+        );
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final goal = widget.goal;
-    final trend = ref.watch(
-      metricTrendProvider((metric: widget.metric, window: widget.range.window)),
-    );
-    final t = trend.value;
-    if (t == null) {
-      return GlassCard(
-        child: SizedBox(
-          height: 200,
-          child: trend.hasError
-              ? Center(
-                  child: ErrorMessage(
-                    ApiProblem.from(trend.error!).message(l10n),
-                  ),
-                )
-              : const LoadingCentre(),
-        ),
-      );
-    }
-    final points = _points(t);
+    final series = _series(widget.range.window);
+    final points = series.value;
+    if (points == null) return _ChartWaiting(error: series.error);
+    // The metric's trend, for a chart of days; null for a chart of weeks.
+    final t = _weekly ? null : _trend(widget.range.window).value;
     final lastYear = _lastYear(points);
     final hasLastYear = lastYear.any((p) => p.value != null);
     final scrubbed = _scrubbed;
@@ -96,9 +128,7 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
           Row(
             children: [
               Text(
-                scrubbed == null
-                    ? l10n.metricLatestTrend
-                    : '${_day.format(scrubbed.date)} · ${_figure(scrubbed.shown!)}',
+                _headline(l10n, scrubbed, weeks: t == null),
                 key: const ValueKey('goalChartHeadline'),
                 style: TokenText.caption.copyWith(color: TokenColors.textMuted),
               ),
@@ -111,7 +141,7 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
             projection: projection?.line(
               l10n.goalAtThisRateLabel(_figure(projection.toValue)),
             ),
-            bars: !widget.metric.endsWith('.trend'),
+            bars: t == null || !widget.metric.endsWith('.trend'),
             reveal: true,
             format: _figure,
             formatDate: _day.format,
@@ -127,24 +157,59 @@ class _GoalChartCardState extends ConsumerState<_GoalChartCard> {
               today: l10n.chartToday,
               readingAndTrend: l10n.chartReadingAndTrend,
             ),
-            semanticsLabel: l10n.metricChartSemantics(
-              t.label ?? widget.metric,
-              StatsFormat.inUnit(t.latest, t.unit),
-              StatsFormat.change(t.change),
-            ),
+            semanticsLabel: _semantics(l10n, t, points),
             onScrub: (p) => setState(() => _scrubbed = p),
           ),
           if (projection != null)
             _AtThisRate(
               goal: goal,
               projection: projection,
-              unit: t.unit ?? goal.unit ?? '',
+              unit: t?.unit ?? goal.unit ?? '',
               figure: _figure,
             ),
         ],
       ),
     );
   }
+}
+
+/// A goal's chart while its figures load, or why they couldn't.
+class _ChartWaiting extends StatelessWidget {
+  const _ChartWaiting({this.error});
+
+  final Object? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = this.error;
+    return GlassCard(
+      child: SizedBox(
+        height: 200,
+        child: error != null
+            ? Center(
+                child: ErrorMessage(
+                  ApiProblem.from(error).message(AppLocalizations.of(context)),
+                ),
+              )
+            : const LoadingCentre(),
+      ),
+    );
+  }
+}
+
+/// Over a goal's chart: what it shows, or the day or week being scrubbed and
+/// its figure.
+String _headline(
+  AppLocalizations l10n,
+  ChartPoint? scrubbed, {
+  required bool weeks,
+}) {
+  if (scrubbed == null) {
+    return weeks ? l10n.goalChartEachWeek : l10n.metricLatestTrend;
+  }
+  final day = _GoalChartCardState._day.format(scrubbed.date);
+  final figure = _GoalChartCardState._figure(scrubbed.shown!);
+  return weeks ? l10n.goalChartWeekOf(day, figure) : '$day · $figure';
 }
 
 /// Under a goal's chart: the key to its dashed line, and the rate in words,

@@ -2952,7 +2952,7 @@ export interface paths {
         };
         /**
          * A goal's page: how it stands on a day, and what's moving with it
-         * @description The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart is GET /trends on the goal's metric.
+         * @description The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart is GET /trends on the goal's metric, or GET /goals/{id}/weeks for a weekly goal.
          */
         get: operations["getGoalPage"];
         put?: never;
@@ -2976,6 +2976,26 @@ export interface paths {
         post?: never;
         /** Untick a habit goal for a day */
         delete: operations["untickHabit"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{id}/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A weekly goal's figure for each week of a window, for its chart
+         * @description Each week the window touches, oldest first, on your week-start day, with the week's figure as the goal judges it and whether it's the week under way (FR-GOAL-16). Empty for a goal that isn't weekly.
+         */
+        get: operations["getGoalWeeks"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -9033,6 +9053,16 @@ export interface components {
             checked: boolean;
             /** Format: int32 */
             waiting: number;
+        };
+        GoalChartWeek: {
+            /** Format: date */
+            start?: string;
+            underWay: boolean;
+            /** Format: double */
+            value?: number | null;
+        };
+        GoalChartWeeks: {
+            weeks: components["schemas"]["GoalChartWeek"][];
         };
         GoalLifecycleRequest: {
             /** @enum {string} */
@@ -17467,6 +17497,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getGoalWeeks: {
+        parameters: {
+            query: {
+                date: string;
+                /** @description last:30, range:2026-01-01..2026-02-14 or all */
+                window: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalChartWeeks"];
+                };
             };
         };
     };

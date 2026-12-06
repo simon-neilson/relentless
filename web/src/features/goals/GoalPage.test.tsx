@@ -38,6 +38,14 @@ async function renderPage(moving: object[], status = 'ON_TRACK', more: object = 
     }),
     'GET /api/v1/trends': () => ({ label: 'Weight trend', unit: 'kg', series }),
     'POST /api/v1/goals/goal-a/lifecycle': () => ({ date: '2026-06-15', goals: [] }),
+    // Made-up weeks for a weekly goal.
+    'GET /api/v1/goals/goal-a/weeks': () => ({
+      weeks: [
+        { start: isoDate(addDays(today(), -14)), value: 4, underWay: false },
+        { start: isoDate(addDays(today(), -7)), value: 3, underWay: false },
+        { start: isoDate(today()), value: 1, underWay: true },
+      ],
+    }),
   });
   const router = createMemoryRouter(
     [
@@ -100,6 +108,22 @@ describe("a goal's page at desk width (FR-GOAL-16, FR-WEB-14)", () => {
     await renderPage([], 'PAUSED');
 
     expect(await screen.findByRole('button', { name: 'Resume and move the dates back' })).toBeInTheDocument();
+  });
+
+  it('charts a weekly goal as a bar for each week, the week under way outlined', async () => {
+    await renderPage([], 'BEHIND', {
+      metric: 'workouts.count',
+      comparator: 'AT_LEAST',
+      target: 4,
+      unit: 'sessions',
+      cadence: 'WEEKLY',
+      due: null,
+    });
+
+    expect(await screen.findByTestId('week-so-far')).toBeInTheDocument();
+    expect(screen.getAllByTestId('week')).toHaveLength(2);
+    expect(server!.to('GET /api/v1/trends')).toHaveLength(0);
+    expect(screen.getByText('Faint line: the same weeks a year earlier')).toBeInTheDocument();
   });
 
   it('carries the rate shown on to a date the range reaches, and says where it lands', async () => {

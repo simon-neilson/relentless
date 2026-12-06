@@ -581,9 +581,25 @@ public final class GoalsApi {
 
     /**
      * A goal's page (FR-GOAL-16): how it stands on the day, and what's moving with it. Its chart
-     * comes from {@code GET /trends} on the goal's metric.
+     * comes from {@code GET /trends} on the goal's metric, or {@link GoalChartWeeks} for a weekly goal.
      */
     public record GoalPage(LocalDate date, GoalProgress goal, List<MovingFigure> moving) {}
+
+    /**
+     * A weekly goal's chart (FR-GOAL-16): its figure for each week the window touches, oldest first,
+     * worked out by the goal's own rule. Empty for a goal that isn't weekly or can't be measured.
+     */
+    public record GoalChartWeeks(List<GoalChartWeek> weeks) {}
+
+    /**
+     * One week on a weekly goal's chart.
+     *
+     * @param start the week's first day, on the person's week-start day
+     * @param value the week's figure as the goal judges it; null when nothing could be judged
+     * @param underWay the week holds today, so its figure is so far
+     */
+    public record GoalChartWeek(
+            LocalDate start, @Schema(nullable = true) Double value, boolean underWay) {}
 
     /**
      * A retired goal, under Past goals at the end of the Goals tab (FR-GOAL-22).

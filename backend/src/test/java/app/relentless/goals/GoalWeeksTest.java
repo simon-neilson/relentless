@@ -138,6 +138,31 @@ class GoalWeeksTest {
     }
 
     @Test
+    void aWeeklyGoalsChartHasEachWeeksFigureWithTheWeekUnderWayLast() {
+        Spec spec = new Spec(TargetComparator.AT_LEAST, 3, null, TargetCadence.WEEKLY, true, STARTED, null, false);
+        var values = new TreeMap<LocalDate, Double>();
+        values.put(MONDAY, 1.0);
+        values.put(MONDAY.plusDays(3), 2.0);
+        values.put(TODAY, 1.0);
+        // From a Thursday two weeks before the week under test, to a day after today.
+        var weeks = GoalWeeks.chart(prepared(spec, values, false), MONDAY.minusDays(11), TODAY.plusDays(9));
+        assertThat(weeks)
+                .extracting(GoalsApi.GoalChartWeek::start)
+                .containsExactly(MONDAY.minusWeeks(2), MONDAY.minusWeeks(1), MONDAY, MONDAY.plusWeeks(1));
+        assertThat(weeks).extracting(GoalsApi.GoalChartWeek::value).containsExactly(0.0, 0.0, 3.0, 1.0);
+        assertThat(weeks).extracting(GoalsApi.GoalChartWeek::underWay).containsExactly(false, false, false, true);
+    }
+
+    @Test
+    void onlyAWeeklyGoalHasAChartOfWeeks() {
+        Spec spec = new Spec(TargetComparator.AT_LEAST, 8000, null, TargetCadence.DAILY, true, STARTED, null, false);
+        var values = new TreeMap<LocalDate, Double>();
+        values.put(MONDAY, 9000.0);
+        assertThat(GoalWeeks.chart(prepared(spec, values, false), MONDAY, TODAY))
+                .isEmpty();
+    }
+
+    @Test
     void aLevelHeadingDownMarksANewLowAndHowFarAheadOfTheLine() {
         LocalDate due = LocalDate.of(2027, 6, 1);
         Spec spec = new Spec(TargetComparator.AT_MOST, 95, null, TargetCadence.BY_DATE, false, STARTED, due, false);

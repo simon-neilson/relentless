@@ -215,7 +215,11 @@ export function TrendChart({ series, from, to, pinned, onPin, goal }: Props) {
                   />
                 )}
                 {s.previous && <Lines points={s.previous} x={xOf} y={y} dash={slot.dash} faint />}
-                <Lines points={s.points} x={xOf} y={y} dash={slot.dash} />
+                {s.weekBars ? (
+                  <WeekBars points={s.points} x={xOf} y={y} />
+                ) : (
+                  <Lines points={s.points} x={xOf} y={y} dash={slot.dash} />
+                )}
               </g>
             );
           })}
@@ -492,6 +496,35 @@ function Lines({
           strokeDasharray={dash}
         />
       )}
+    </g>
+  );
+}
+
+/** A bar for each week from zero; the week under way is outlined, its figure so far (FR-GOAL-16). */
+function WeekBars({ points, x, y }: { points: Point[]; x: (d: Date) => number; y: (v: number) => number }) {
+  return (
+    <g>
+      {points.map((p) => {
+        if (p.value == null) return null;
+        const left = x(p.date);
+        const width = Math.max(2, (x(addDays(p.date, 7)) - left) * 0.6);
+        const top = Math.min(y(p.value), y(0));
+        return (
+          <rect
+            key={p.iso}
+            data-testid={p.soFar ? 'week-so-far' : 'week'}
+            x={left + width / 3}
+            y={top}
+            width={width}
+            height={Math.max(1, Math.abs(y(0) - y(p.value)))}
+            rx={1}
+            fill={p.soFar ? 'none' : 'currentColor'}
+            fillOpacity={0.45}
+            stroke={p.soFar ? 'currentColor' : 'none'}
+            strokeWidth={1.2}
+          />
+        );
+      })}
     </g>
   );
 }

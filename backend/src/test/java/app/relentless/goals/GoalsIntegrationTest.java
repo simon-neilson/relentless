@@ -201,6 +201,37 @@ class GoalsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aWeeklyGoalsChartHasAWeekForEachWeekOfTheWindowAndOnlyForItsOwner() {
+        TestUser user = consentedUser(api);
+        write(api, user, "goals_phases", "Train 4 times a week. Get down to 95 kg.");
+        UUID goals = sectionId(api, user, "goals_phases");
+        String train =
+                create(user, goals, "Train 4 times a week", "training_sessions", "AT_LEAST", 4, "sessions", "WEEKLY");
+        String weight = create(user, goals, "Weight", "weight_kg", "AT_MOST", 95, "kg", "ONGOING");
+        String today = today(user);
+
+        JsonNode weeks = api.body(api.get(
+                        "/api/v1/goals/" + train + "/weeks?date=" + today + "&window=last:30", user.accessToken()))
+                .get("weeks");
+        assertThat(weeks.size()).isBetween(5, 6);
+        assertThat(weeks.get(weeks.size() - 1).get("underWay").booleanValue()).isTrue();
+        assertThat(weeks.get(0).get("underWay").booleanValue()).isFalse();
+        assertThat(weeks.get(0).get("value").doubleValue()).isZero();
+
+        JsonNode level = api.body(
+                api.get("/api/v1/goals/" + weight + "/weeks?date=" + today + "&window=last:30", user.accessToken()));
+        assertThat(level.get("weeks")).isEmpty();
+
+        assertThat(api.get("/api/v1/goals/" + train + "/weeks?date=" + today + "&window=soon", user.accessToken()))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        TestUser other = consentedUser(api);
+        assertThat(api.get(
+                        "/api/v1/goals/" + train + "/weeks?date=" + today(other) + "&window=last:30",
+                        other.accessToken()))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void anotherUsersGoalCantBeTicked() {
         TestUser owner = consentedUser(api);
         write(api, owner, "goals_phases", "Stretch every day.");

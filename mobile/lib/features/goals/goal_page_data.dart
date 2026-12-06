@@ -30,6 +30,28 @@ final goalPageProvider = StreamProvider.autoDispose
       ).map((page) => goalPageIn(page, body));
     }, retry: (_, _) => null);
 
+/// A weekly goal's figure for each week of a window, for its chart
+/// (FR-GOAL-16), worked out by the server by the goal's own rule. Reloads
+/// when an entry, a sync or a goal changes.
+final goalWeeksProvider = FutureProvider.autoDispose
+    .family<GoalChartWeeks, ({String id, String date, String window})>((
+      ref,
+      query,
+    ) {
+      ref
+        ..watch(entriesChangedProvider)
+        ..watch(deviceDataChangedProvider)
+        ..watch(goalsChangedProvider);
+      return ref
+          .watch(apiProvider)
+          .goals
+          .getGoalsByIdWeeks(
+            id: query.id,
+            date: query.date,
+            window: query.window,
+          );
+    }, retry: (_, _) => null);
+
 /// The ranges a goal's chart offers (FR-GOAL-16): 1M, 3M, 6M, 1Y and All.
 enum GoalRange { month, quarter, half, year, all }
 

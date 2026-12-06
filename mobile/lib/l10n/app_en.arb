@@ -3790,6 +3790,34 @@
   "@readingsShowFewer": {"description": "Back to the latest few readings."},
   "readingsVsTrend": "{change} vs trend",
   "@readingsVsTrend": {"description": "How far a reading sits from the trend that day, signed.", "placeholders": {"change": {"type": "String"}}},
+  "goalChartEachWeek": "Each week",
+  "@goalChartEachWeek": {
+    "description": "Over a weekly goal's chart, which has a bar for each week (FR-GOAL-16)."
+  },
+  "goalChartWeekOf": "Week of {day} · {figure}",
+  "@goalChartWeekOf": {
+    "description": "Over a weekly goal's chart while a week is scrubbed: the week's first day and its figure.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "figure": {
+        "type": "String"
+      }
+    }
+  },
+  "goalWeeksChartSemantics": "{name} chart, a bar for each week. This week so far {latest}.",
+  "@goalWeeksChartSemantics": {
+    "description": "Screen-reader summary of a weekly goal's chart.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "latest": {
+        "type": "String"
+      }
+    }
+  },
   "metricLatestTrend": "Latest trend",
   "@metricLatestTrend": {
     "description": "Metric tile."
