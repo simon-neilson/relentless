@@ -1,7 +1,7 @@
 plugins {
     id("com.android.application") version "9.5.3"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.5.0"
     // Screenshots of the screens, rendered on the JVM with Robolectric (SPEC §8.9).
     id("io.github.takahirom.roborazzi") version "1.81.0"
 }
@@ -85,13 +85,13 @@ dependencies {
     implementation("androidx.core:core-ktx:1.19.0")
     // Play services brings Fragment 1.1, which asks for permissions the old way; the activity's
     // permission request needs 1.3 or later.
-    implementation("androidx.fragment:fragment:1.8.9")
+    implementation("androidx.fragment:fragment:1.9.1")
     // The tile (FR-WATCH-10).
-    implementation("androidx.wear.tiles:tiles:1.6.1")
+    implementation("androidx.wear.tiles:tiles:1.6.2")
     implementation("androidx.concurrent:concurrent-futures:1.2.0")
-    implementation("androidx.wear:wear-ongoing:1.1.0")
-    implementation("androidx.wear.protolayout:protolayout:1.4.1")
-    implementation("androidx.wear.protolayout:protolayout-expression:1.4.1")
+    implementation("androidx.wear:wear-ongoing:1.1.1")
+    implementation("androidx.wear.protolayout:protolayout:1.4.2")
+    implementation("androidx.wear.protolayout:protolayout-expression:1.4.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     testImplementation("junit:junit:4.13.2")
