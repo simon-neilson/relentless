@@ -25,6 +25,7 @@ Every copy runs the same cases, so they can't drift silently.
 | Rule | Copies | Cases |
 | --- | --- | --- |
 | Places a figure shows in its unit; which units are counts ("1 to go") | phone `StatsFormat.places`, `isCount` (`mobile/lib/features/stats/stats_format.dart`); web `places`, `isCount` (`web/src/lib/format.ts`) | `testdata/unit_places.json` |
+| The energy card's steps to the balance: rows, axis and target (FR-TRD-01) | phone `today/energy_steps.dart`; web `features/today/energySteps.ts` | `testdata/energy_steps.json` |
 | Calorie budget sums (FR-TRD-07) | server `stats/CalorieBudgets.java`; phone `today/energy_budget.dart`; web `features/today/budget.ts` | `testdata/calorie_budget.json` |
 | Set maths: volume, against last time, the session overview (§5.6) | server `training/TrainingMaths.java`; phone `train/overview_math.dart` | `testdata/set_maths.json` |
 | Beat last time (FR-TRN-30) | phone `train/beat_last_time.dart`; watch `wear/flow/BeatLastTime.kt` | `mobile/test/fixtures/set_flow/beat_last_time.json` |

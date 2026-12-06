@@ -35,7 +35,8 @@ import { useTrends, type TrendResponse } from '../trends/data';
 import { goalsLineParts } from './goalsLine';
 import { milestoneReachedText, milestoneText } from './milestones';
 import { MilestoneTrack } from './MilestoneTrack';
-import { Ring } from './Ring';
+import { EnergyStepsChart } from './EnergyStepsChart';
+import { energySteps } from './energySteps';
 import { settingsPath } from '../settings/settingsIndex';
 import styles from './Today.module.css';
 
@@ -465,7 +466,7 @@ function BudgetBar({ budget, tone }: { budget: EnergyBudget; tone: Tone }) {
   );
 }
 
-// ---- Energy ring ----------------------------------------------------------------------------
+// ---- Energy balance -------------------------------------------------------------------------
 
 interface EnergyProps {
   day: DayResponse;
@@ -474,62 +475,88 @@ interface EnergyProps {
   holding: boolean;
 }
 
-/** The day's energy (FR-TRD-01): the balance so far in the ring, then what went in and out. */
+/** The day's energy (FR-TRD-01): the balance so far, then the steps that made it, with the target. */
 export function EnergyCard({ day, share, holding }: EnergyProps) {
-  const partial = !!day.partial;
+  const { balance, bmrSoFar, bmrNote } = soFar(day, share);
+  const surplus = isUnplannedSurplus(day, balance, holding);
+  const target = stepsTarget(day, holding);
+  const parts = day.activeParts;
+  const steps = energySteps({
+    eaten: day.intake?.kcal ?? null,
+    resting: bmrSoFar,
+    active: day.activeKcal,
+    parts: parts && { steps: parts.stepsKcal, workouts: parts.workoutsKcal, other: parts.otherKcal },
+    balance,
+    target,
+  });
+  return (
+    <GlassCard className={styles.card} aria-label="Energy">
+      <div className={styles.energyHead}>
+        <BalanceFigure balance={balance} partial={!!day.partial} holding={holding} surplus={surplus} />
+        {target != null && !holding && <span className={styles.energyTarget}>· target {whole(target)}</span>}
+      </div>
+      <EnergyStepsChart steps={steps} surplus={surplus} holding={holding} />
+      {bmrNote && (
+        <p className={`${styles.statNote} ${day.estimatedBmr?.lowConfidence ? styles.warning : ''}`}>
+          Resting burn: {bmrNote}
+        </p>
+      )}
+    </GlassCard>
+  );
+}
+
+/**
+ * The day's balance and resting burn so far: on an open day only `share` of the resting burn counts
+ * yet. With the few words its working says beside the resting burn (SPEC §5.3): the server writes
+ * them, so Today and the working never differ.
+ */
+function soFar(day: DayResponse, share: number) {
   const bmr = day.estimatedBmr;
   const fullBmr = bmr?.value ?? null;
   const notYet = fullBmr == null ? 0 : fullBmr * (1 - share);
-  const intake = day.intake?.kcal ?? null;
-  const out = day.out == null ? null : day.out - notYet;
-  const balance = day.balance == null ? null : day.balance + notYet;
-  const bmrSoFar = fullBmr == null ? null : fullBmr * share;
-  const fraction = intake == null || out == null || out <= 0 ? 0 : intake / out;
-
-  // The few words its working says beside the figure (SPEC §5.3). The server writes them, so Today
-  // and the working never differ.
   let bmrNote: string | null = bmr?.note ?? null;
   if (share < 1 && fullBmr != null) {
     const ofDay = `so far, of ${whole(fullBmr)} today`;
     bmrNote = bmrNote ? `${ofDay} · ${bmrNote}` : ofDay;
   }
+  return {
+    balance: day.balance == null ? null : day.balance + notYet,
+    bmrSoFar: fullBmr == null ? null : fullBmr * share,
+    bmrNote,
+  };
+}
 
+/** The balance, large, with which way it goes; red for a surplus nobody aimed for. */
+function BalanceFigure(props: {
+  balance: number | null;
+  partial: boolean;
+  holding: boolean;
+  surplus: boolean;
+}) {
+  const { balance, partial, holding, surplus } = props;
   const caption = ringCaption(balance, partial, holding);
   const label =
     balance == null
       ? 'No balance yet'
       : `${whole(Math.abs(balance))} kcal ${caption.replace(/^kcal,? ?/, '')}`;
-  const parts = day.activeParts;
   return (
-    <GlassCard className={styles.card} aria-label="Energy">
-      <div className={styles.energy}>
-        <Ring
-          fraction={fraction}
-          value={whole(balance == null ? null : Math.abs(balance))}
-          caption={caption}
-          label={label}
-          surplus={isUnplannedSurplus(day, balance, holding)}
-        />
-        <dl className={styles.statLines}>
-          <StatLine label="Eaten" value={whole(intake)} />
-          <StatLine label="Active burn" value={whole(day.activeKcal)} />
-          <StatLine
-            label="Resting burn"
-            value={whole(bmrSoFar)}
-            note={bmrNote}
-            warning={!!bmr?.lowConfidence}
-          />
-        </dl>
-      </div>
-      {parts && (
-        <dl className={styles.parts}>
-          <StatLine label="Steps burn" value={whole(parts.stepsKcal)} />
-          <StatLine label="Workouts" value={whole(parts.workoutsKcal)} />
-          <StatLine label="Other" value={whole(parts.otherKcal)} />
-        </dl>
-      )}
-    </GlassCard>
+    <div
+      className={`${styles.energyFigure} ${surplus ? styles.energySurplus : ''}`}
+      role="img"
+      aria-label={label}
+      data-surplus={surplus || undefined}
+    >
+      <span className={styles.ringValue}>{whole(balance == null ? null : Math.abs(balance))}</span>
+      <span className="muted">{caption}</span>
+    </div>
   );
+}
+
+/** The deficit the day aims for, as a mark on the steps: zero when holding steady, the target deficit when the budget comes from one, none otherwise. */
+function stepsTarget(day: DayResponse, holding: boolean): number | null {
+  if (holding) return 0;
+  const budget = energyBudget(day);
+  return budget?.basis === 'deficit' ? budget.targetDeficit : null;
 }
 
 function ringCaption(balance: number | null, partial: boolean, holding: boolean): string {
@@ -542,28 +569,6 @@ function ringCaption(balance: number | null, partial: boolean, holding: boolean)
   }
   if (balance > 0) return partial ? 'kcal surplus so far' : 'kcal surplus';
   return partial ? 'kcal deficit so far' : 'kcal deficit';
-}
-
-function StatLine({
-  label,
-  value,
-  note,
-  warning,
-}: {
-  label: string;
-  value: string;
-  note?: string | null;
-  warning?: boolean;
-}) {
-  return (
-    <div className={styles.statLine}>
-      <dt className="muted">{label}</dt>
-      <dd>
-        <span className={styles.statValue}>{value}</span> <span className="muted">kcal</span>
-        {note && <span className={`${styles.statNote} ${warning ? styles.warning : ''}`}>{note}</span>}
-      </dd>
-    </div>
-  );
 }
 
 // ---- Macros ---------------------------------------------------------------------------------

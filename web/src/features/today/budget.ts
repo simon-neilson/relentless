@@ -80,7 +80,7 @@ export function isHoldingSteady(day: DayResponse, goals: readonly GoalProgress[]
 }
 
 /**
- * Whether the energy ring shows the balance as a surplus the person isn't aiming for, in red: a
+ * Whether the energy card shows the balance as a surplus the person isn't aiming for, in red: a
  * surplus, unless they're holding steady or their target deficit is negative, so a surplus is the
  * plan. As the phone's isUnplannedSurplus.
  */

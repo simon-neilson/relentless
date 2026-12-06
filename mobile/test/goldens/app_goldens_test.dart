@@ -193,7 +193,7 @@ void main() {
       overrides: [clockProvider.overrideWithValue(() => monday)],
     );
     await tester.skipSplash();
-    await tester.tap(find.text('Resting burn'));
+    await tester.tapCentred(find.text('Resting burn'));
     await tester.settle();
 
     await expectLater(
@@ -238,7 +238,7 @@ void main() {
         overrides: [clockProvider.overrideWithValue(() => monday)],
       );
       await tester.skipSplash();
-      await tester.tap(find.text('Active burn'));
+      await tester.tap(find.text('Steps burn'));
       await tester.settle();
 
       await expectLater(
