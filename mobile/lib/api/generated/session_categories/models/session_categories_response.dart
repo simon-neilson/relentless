@@ -8,6 +8,7 @@ class SessionCategoriesResponse {
     this.attendanceMetric,
     required this.categories,
     required this.olderMetrics,
+    this.setupNeeds,
     this.additionalProperties = const {},
   });
 
@@ -28,6 +29,13 @@ class SessionCategoriesResponse {
                   SessionMetricAlias.fromJson(item as Map<String, Object?>),
             )
             .toList(),
+        setupNeeds: json.containsKey("setupNeeds")
+            ? json["setupNeeds"] == null
+                  ? null
+                  : (json["setupNeeds"] as List<Object?>)
+                        .map((item) => item as String)
+                        .toList()
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -40,10 +48,13 @@ class SessionCategoriesResponse {
 
   final List<SessionMetricAlias> olderMetrics;
 
+  final List<String>? setupNeeds;
+
   static const _knownKeys = <String>{
     "attendanceMetric",
     "categories",
     "olderMetrics",
+    "setupNeeds",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -55,5 +66,7 @@ class SessionCategoriesResponse {
       "attendanceMetric": this.attendanceMetric,
     "categories": this.categories.map((item) => item.toJson()).toList(),
     "olderMetrics": this.olderMetrics.map((item) => item.toJson()).toList(),
+    if (this.setupNeeds != null)
+      "setupNeeds": this.setupNeeds?.map((item) => item).toList(),
   };
 }

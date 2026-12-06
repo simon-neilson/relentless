@@ -111,6 +111,9 @@ abstract final class DeviceKeys {
   static const gettingStarted = 'gettingStarted.shown';
   static const gettingStartedLogged = 'gettingStarted.logged';
 
+  /// Bring in your past workouts has been opened (FR-ACC-11, D81).
+  static const gettingStartedImport = 'gettingStarted.import';
+
   /// Settings → Advanced shows the owner's tools (app review,
   /// recommendation 6).
   static const advancedTools = 'settings.advancedTools';
@@ -206,6 +209,7 @@ abstract final class DeviceKeys {
     setupStep,
     gettingStarted,
     gettingStartedLogged,
+    gettingStartedImport,
     logQueue,
     logChat,
     favourites,

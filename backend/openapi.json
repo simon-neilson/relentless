@@ -19743,6 +19743,15 @@
               "$ref": "#/components/schemas/SessionMetricAlias"
             },
             "type": "array"
+          },
+          "setupNeeds": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -19866,6 +19875,12 @@
               "$ref": "#/components/schemas/SessionCategoryPrompt"
             },
             "type": "array"
+          },
+          "setup": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "types": {
             "items": {

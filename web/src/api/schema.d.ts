@@ -11587,6 +11587,7 @@ export interface components {
             attendanceMetric?: string | null;
             categories: components["schemas"]["SessionCategoryView"][];
             olderMetrics: components["schemas"]["SessionMetricAlias"][];
+            setupNeeds?: string[] | null;
         };
         SessionCategoryInput: {
             burnsEnergy: boolean;
@@ -11618,6 +11619,7 @@ export interface components {
             name?: string;
             panel?: string | null;
             prompts: components["schemas"]["SessionCategoryPrompt"][];
+            setup?: boolean | null;
             types: components["schemas"]["SessionTypeView"][];
         };
         SessionHeadline: {

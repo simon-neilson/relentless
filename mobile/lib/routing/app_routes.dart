@@ -282,6 +282,9 @@ abstract final class AppRoutes {
   /// The tour again, from Settings (FR-ACC-09).
   static const tour = '/tour';
 
+  /// Sign-in with the demo profiles open, from the tour (FR-ACC-12).
+  static const signInDemo = '$signIn?demo=1';
+
   /// Onboarding's last steps (SPEC §7.4): what you do, connect your
   /// devices, then build your coach.
   static const setupKinds = '/setup/kinds';

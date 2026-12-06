@@ -24,7 +24,10 @@ import 'session.dart';
 /// Google sign-in can still sign in with its password until it's linked. On success the router
 /// moves on by itself: to linking, consent or Today.
 class SignInScreen extends ConsumerStatefulWidget {
-  const SignInScreen({super.key});
+  const SignInScreen({super.key, this.demo = false});
+
+  /// Opens with the demo profiles showing, from the tour (FR-ACC-08).
+  final bool demo;
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
@@ -32,6 +35,17 @@ class SignInScreen extends ConsumerStatefulWidget {
 
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _form = GlobalKey<FormState>();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.demo) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showDemoSheet(context, timezone: _timezone);
+      });
+    }
+  }
+
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _withPassword = false;

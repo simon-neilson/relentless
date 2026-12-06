@@ -167,7 +167,7 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final catalog = ref.watch(sessionCategoriesProvider);
+    final catalog = ref.watch(sessionCatalogProvider);
     return FormPage(
       title: l10n.setupKindsTitle,
       intro: l10n.setupKindsIntro,
@@ -195,46 +195,53 @@ class _SetupKindsState extends ConsumerState<SetupKindsScreen> {
 
   List<Widget> _choices(
     AppLocalizations l10n,
-    List<SessionCategoryView> value,
-  ) => [
-    for (final category in liveCategories(value)) ...[
-      _categoryCard(l10n, category),
-      const SizedBox(height: TokenSpace.s12),
-    ],
-    // Money sits beside the categories until it's turned on; then its
-    // own category is listed above (FR-MON-01).
-    if (ref.watch(moneyOfferedProvider) &&
-        !value.any((c) => c.panel == moneyPanel)) ...[
-      _moneyCard(l10n),
-      const SizedBox(height: TokenSpace.s12),
-    ],
-    Align(
-      alignment: Alignment.centerLeft,
-      child: ActionChip(
-        avatar: const Icon(LucideIcons.plus, size: 16),
-        label: Text(l10n.setupKindsSomethingElse),
-        onPressed: _saving ? null : () => _addOwn(null),
+    SessionCategoriesResponse catalog,
+  ) {
+    final value = catalog.categories;
+    return [
+      // Only the starters offered at setup, and any of the person's own
+      // (D81); the rest are in Settings → Menu.
+      for (final category in liveCategories(value))
+        if (category.setup != false) ...[
+          _categoryCard(l10n, category),
+          const SizedBox(height: TokenSpace.s12),
+        ],
+      // Money sits beside the categories, while setup offers it, until it's
+      // turned on; then its own category is listed above (FR-MON-01).
+      if (ref.watch(moneyOfferedProvider) &&
+          (catalog.setupNeeds ?? const []).contains(moneyPanel) &&
+          !value.any((c) => c.panel == moneyPanel)) ...[
+        _moneyCard(l10n),
+        const SizedBox(height: TokenSpace.s12),
+      ],
+      Align(
+        alignment: Alignment.centerLeft,
+        child: ActionChip(
+          avatar: const Icon(LucideIcons.plus, size: 16),
+          label: Text(l10n.setupKindsSomethingElse),
+          onPressed: _saving ? null : () => _addOwn(null),
+        ),
       ),
-    ),
-    if (_ticked.length > 1) ...[
-      const SizedBox(height: TokenSpace.s16),
-      _mainRow(l10n, value),
-    ],
-    const SizedBox(height: TokenSpace.s24),
-    GradientButton(
-      label: l10n.setupKindsContinue,
-      onPressed: _saving || (_ticked.isEmpty && !_money)
-          ? null
-          : () => _save(menuFromTicks(value, _ticked, _main)),
-    ),
-    const SizedBox(height: TokenSpace.s8),
-    Center(
-      child: TextButton(
-        onPressed: _saving ? null : () => _save(const []),
-        child: Text(l10n.setupKindsNone),
+      if (_ticked.length > 1) ...[
+        const SizedBox(height: TokenSpace.s16),
+        _mainRow(l10n, value),
+      ],
+      const SizedBox(height: TokenSpace.s24),
+      GradientButton(
+        label: l10n.setupKindsContinue,
+        onPressed: _saving || (_ticked.isEmpty && !_money)
+            ? null
+            : () => _save(menuFromTicks(value, _ticked, _main)),
       ),
-    ),
-  ];
+      const SizedBox(height: TokenSpace.s8),
+      Center(
+        child: TextButton(
+          onPressed: _saving ? null : () => _save(const []),
+          child: Text(l10n.setupKindsNone),
+        ),
+      ),
+    ];
+  }
 
   /// A category, with a chip to tick for each of its types.
   Widget _categoryCard(

@@ -19,6 +19,7 @@ class SessionCategoryView {
     this.name,
     this.panel,
     required this.prompts,
+    this.setup,
     required this.types,
     this.additionalProperties = const {},
   });
@@ -50,6 +51,7 @@ class SessionCategoryView {
               SessionCategoryPrompt.fromJson(item as Map<String, Object?>),
         )
         .toList(),
+    setup: json.containsKey("setup") ? json["setup"] as bool? : null,
     types: (json["types"] as List<Object?>)
         .map((item) => SessionTypeView.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -85,6 +87,8 @@ class SessionCategoryView {
 
   final List<SessionCategoryPrompt> prompts;
 
+  final bool? setup;
+
   final List<SessionTypeView> types;
 
   static const _knownKeys = <String>{
@@ -101,6 +105,7 @@ class SessionCategoryView {
     "name",
     "panel",
     "prompts",
+    "setup",
     "types",
   };
 
@@ -122,6 +127,7 @@ class SessionCategoryView {
     if (this.name != null) "name": this.name,
     if (this.panel != null) "panel": this.panel,
     "prompts": this.prompts.map((item) => item.toJson()).toList(),
+    if (this.setup != null) "setup": this.setup,
     "types": this.types.map((item) => item.toJson()).toList(),
   };
 }

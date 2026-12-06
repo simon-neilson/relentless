@@ -29,6 +29,16 @@ describe('sign-in', () => {
     render(<SignInPage reason="locked" />);
 
     expect(screen.getByRole('heading', { name: 'Locked after 30 minutes away' })).toBeInTheDocument();
+    // The lock shows only the wordmark and the sign-in buttons (FR-WEB-03).
+    expect(screen.queryByText('Make your data mean something.')).not.toBeInTheDocument();
+  });
+
+  it('says what Relentless is beside sign-in (D81)', () => {
+    server = fakeApi({ 'GET /api/v1/auth/providers': () => NONE });
+    render(<SignInPage reason={undefined} />);
+
+    expect(screen.getByRole('heading', { name: 'Make your data mean something.' })).toBeInTheDocument();
+    expect(screen.getByText('Goals at the centre')).toBeInTheDocument();
   });
 
   it('says so when nothing is set up, rather than showing a broken button', async () => {

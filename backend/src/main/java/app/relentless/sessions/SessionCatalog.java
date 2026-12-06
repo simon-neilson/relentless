@@ -104,6 +104,26 @@ public final class SessionCatalog {
         return types;
     }
 
+    /**
+     * Whether setup offers the starter category with this key (FR-TRN-46, D81), or null when no
+     * starter has it: the person's own, which setup always shows.
+     */
+    public @Nullable Boolean offeredAtSetup(String key) {
+        return categories.stream()
+                .filter(c -> c.key().equals(key))
+                .map(CategorySeed::setup)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** The parts of the app, such as money, whose starter category setup offers to turn on. */
+    public List<String> setupNeeds() {
+        return categories.stream()
+                .filter(c -> c.setup() && c.needs() != null)
+                .map(CategorySeed::needs)
+                .toList();
+    }
+
     /** The key of the type everything recorded before categories existed becomes. */
     public String existing() {
         return existing;
@@ -378,7 +398,8 @@ public final class SessionCatalog {
             List<Prompt> prompts,
             boolean clinicianPlans,
             @Nullable String panel,
-            @Nullable String needs) {
+            @Nullable String needs,
+            boolean setup) {
 
         public CategorySeed {
             icon = icon == null ? "" : icon;
