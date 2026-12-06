@@ -48,12 +48,15 @@ metrics:
 
   - match: energy.steps
     from: [activity.steps]
+    about: "Worked out from your steps"
 
   - match: energy.workouts
     from: [activity.activeKcal]
+    about: "Worked out from the workouts you log and your devices record"
 
   - match: energy.other
     from: [activity.activeKcal]
+    about: "Worked out from what your devices measure, beyond steps and workouts"
 
   - match: activity.activeMinutes
     devices: [steps]
@@ -77,48 +80,60 @@ metrics:
 
   - match: gym.days
     always: true
+    about: "Counted from the sessions you log"
 
   - match: runs.*
     always: true
+    about: "Counted from the sessions you log"
 
   - match: sport.minutes
     always: true
+    about: "Added up from the sessions you log"
 
   - match: sessions.*
     always: true
+    about: "Counted from the sessions you log"
 
   - match: training.*
     always: true
+    about: "Worked out from the sessions and sets you log"
 
   # Food and drink
   - match: intake.*
     logged: true
     group: food
+    about: "Added up from the food and drink you log"
 
   - match: alcohol.*
     logged: true
     group: food
+    about: "Added up from the drinks you log"
 
   - match: meals.*
     logged: true
     group: food
+    about: "Counted from the meals you log"
 
   # Energy
   - match: bmr.*
     from: [intake.kcal, measurement.weight]
     group: food
+    about: "Worked out from the food you log and how your weight changes"
 
   - match: energy.out
     from: [bmr.estimate, activity.activeKcal]
     needs: any
+    about: "Worked out from your resting burn and your activity"
 
   - match: energy.balance
     from: [intake.kcal, energy.out]
     group: food
+    about: "Worked out from what you ate and what you burned"
 
   - match: energy.balanceSmoothed
     from: [intake.kcal, energy.out]
     group: food
+    about: "Worked out from what you ate and what you burned, smoothed over several days"
 
   # Body. Every measurement.<key> is fed by logging and by the device type with that measurementType.
   - match: measurement.*
@@ -139,6 +154,7 @@ metrics:
   - match: measurement.resting_hr
     logged: true
     plausible: { min: 25, max: 130 }
+    about: "Logged by you, or from a smart device"
 
   # Heart
   - match: heart.*

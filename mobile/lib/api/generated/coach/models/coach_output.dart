@@ -18,6 +18,7 @@ class CoachOutput {
     this.periodStart,
     required this.proposals,
     this.question,
+    this.staleAt,
     this.startedAt,
     required this.stats,
     this.status,
@@ -52,6 +53,11 @@ class CoachOutput {
         .map((item) => item as String)
         .toList(),
     question: json.containsKey("question") ? json["question"] as String? : null,
+    staleAt: json.containsKey("staleAt")
+        ? json["staleAt"] == null
+              ? null
+              : DateTime.parse(json["staleAt"] as String).toUtc()
+        : null,
     startedAt: json.containsKey("startedAt")
         ? DateTime.parse(json["startedAt"] as String).toUtc()
         : null,
@@ -96,6 +102,8 @@ class CoachOutput {
 
   final String? question;
 
+  final DateTime? staleAt;
+
   final DateTime? startedAt;
 
   final List<StatRef> stats;
@@ -119,6 +127,7 @@ class CoachOutput {
     "periodStart",
     "proposals",
     "question",
+    "staleAt",
     "startedAt",
     "stats",
     "status",
@@ -143,6 +152,8 @@ class CoachOutput {
     if (this.periodStart != null) "periodStart": this.periodStart,
     "proposals": this.proposals.map((item) => item).toList(),
     if (this.question != null) "question": this.question,
+    if (this.staleAt != null)
+      "staleAt": this.staleAt?.toUtc().toIso8601String(),
     if (this.startedAt != null)
       "startedAt": this.startedAt?.toUtc().toIso8601String(),
     "stats": this.stats.map((item) => item.toJson()).toList(),

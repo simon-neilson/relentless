@@ -19,6 +19,12 @@ import tools.jackson.databind.JsonNode;
  * @param coverage share of the window with data, 0 to 1 (SPEC §5)
  * @param provenanceMix share of precise, estimated and reconstructed data behind it
  * @param result the tool's result as Claude saw it, without any daily series
+ * @param name what the figure is, in plain words, such as "Protein, daily average"; added when
+ *     the output is read, so older outputs have it too
+ * @param origin where the figure comes from, in plain words, such as "Counted by your phone or
+ *     watch"; added when the output is read
+ * @param quality what kind of data mostly stands behind it, from {@code provenanceMix}; null when
+ *     there's no mix
  */
 public record StatRef(
         String id,
@@ -31,4 +37,14 @@ public record StatRef(
         @Schema(nullable = true) LocalDate to,
         @Schema(nullable = true) Double coverage,
         @Schema(nullable = true) java.util.Map<String, Double> provenanceMix,
-        JsonNode result) {}
+        JsonNode result,
+        @Schema(nullable = true) String name,
+        @Schema(nullable = true) String origin,
+        @Schema(nullable = true) StatQuality quality) {
+
+    /** This reference with its plain words. */
+    public StatRef withWords(String name, String origin, StatQuality quality) {
+        return new StatRef(
+                id, tool, label, input, value, unit, from, to, coverage, provenanceMix, result, name, origin, quality);
+    }
+}

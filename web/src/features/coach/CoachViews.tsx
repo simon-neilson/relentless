@@ -13,6 +13,26 @@ import styles from './CoachViews.module.css';
 // Pieces of the coach shared by its pages (WEB.md §4 "Coach"): today's briefing, a run as it's
 // written, an output and a warning sign.
 
+/** How old an output is, in words, once the server says it's old (its `staleAt`). */
+export function ageInWords(finishedAt: string, now: Date): string {
+  const hours = Math.floor((now.getTime() - new Date(finishedAt).getTime()) / 3_600_000);
+  if (hours < 1) return 'under an hour old';
+  if (hours < 48) return hours === 1 ? 'an hour old' : `${hours} hours old`;
+  return `${Math.floor(hours / 24)} days old`;
+}
+
+/** When it was written, and how old it is once it's old (the coach.staleAfterHours setting). */
+function WrittenAt({ output }: { output: CoachOutput }) {
+  const now = new Date();
+  const stale = output.staleAt != null && now >= new Date(output.staleAt);
+  const time = formatClock(output.finishedAt!);
+  return (
+    <span className={stale ? `caption ${styles.stale}` : 'muted caption'}>
+      {stale ? `${time} · ${ageInWords(output.finishedAt!, now)}` : time}
+    </span>
+  );
+}
+
 /**
  * Today's briefing. Opening it writes it if it isn't written yet, as opening Coach does on the
  * phone (FR-COACH-01).
@@ -59,7 +79,7 @@ export function Briefing() {
           <p className="label">Your coach</p>
           <h2 id="briefing-title">Today’s briefing</h2>
         </div>
-        {ready?.finishedAt && <span className="muted caption">{formatClock(ready.finishedAt)}</span>}
+        {ready?.finishedAt && <WrittenAt output={ready} />}
         {state?.availability === 'AVAILABLE' && ready && (
           <IconButton label="Write again" onClick={() => void write(true)} disabled={run.running}>
             <RefreshCw aria-hidden />
