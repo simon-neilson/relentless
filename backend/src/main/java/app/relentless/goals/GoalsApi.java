@@ -667,6 +667,8 @@ public final class GoalsApi {
     public enum TodayLineFix {
         /** {@code amount} still to go today. */
         SHORT_TODAY,
+        /** {@code amount} short of the day's target, and the day's figure is final (FR-GOAL-04). */
+        SHORT_FINAL,
         /** {@code amount} over today's limit. */
         OVER_TODAY,
         /** {@code amount} still to go this week. */

@@ -411,7 +411,8 @@ public class GoalsService {
                 figures.additive(),
                 startedOn,
                 t.cadence() == TargetCadence.BY_DATE ? t.validTo() : null,
-                habit);
+                habit,
+                figures.metric() != null && metrics.wholeOnArrival(figures.metric()));
         boolean monthly = t.cadence() == TargetCadence.MONTHLY;
         GoalMaths.Days days = new GoalMaths.Days(
                 figures.values(),
@@ -434,7 +435,8 @@ public class GoalsService {
                             pf.additive(),
                             startedOn,
                             spec.due(),
-                            false);
+                            false,
+                            metrics.wholeOnArrival(part.metric()));
                     GoalMaths.Days pd = new GoalMaths.Days(
                             pf.values(),
                             days.today(),

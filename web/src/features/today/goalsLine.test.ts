@@ -18,6 +18,9 @@ describe('goalsLine', () => {
 
   it('says what would put each goal right today', () => {
     expect(goalsLineItemText(item('SHORT_TODAY', { amount: 2400 }))).toBe('Steps: 2,400 steps to go today.');
+    expect(goalsLineItemText(item('SHORT_FINAL', { amount: 2400 }))).toBe(
+      'Steps: 2,400 steps short for the day.',
+    );
     expect(goalsLineItemText(item('UNDER_A_DAY_THIS_WEEK', { name: 'Sleep', amount: 50, unit: 'min' }))).toBe(
       'Sleep: 50 min a day under this week.',
     );

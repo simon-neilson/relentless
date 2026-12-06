@@ -47,6 +47,8 @@ export function goalsLineItemText(item: TodayLineItem): string {
   switch (item.fix) {
     case 'SHORT_TODAY':
       return `${name}: ${amount} to go today.`;
+    case 'SHORT_FINAL':
+      return `${name}: ${amount} short for the day.`;
     case 'OVER_TODAY':
       return `${name}: ${amount} over today.`;
     case 'SHORT_THIS_WEEK':

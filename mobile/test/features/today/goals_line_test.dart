@@ -40,6 +40,10 @@ void main() {
       'Steps: 2,400 steps to go today.',
     );
     expect(
+      goalsLineItemText(l10n, item('SHORT_FINAL', amount: 2400)),
+      'Steps: 2,400 steps short for the day.',
+    );
+    expect(
       goalsLineItemText(
         l10n,
         item('UNDER_A_DAY_THIS_WEEK', name: 'Sleep', amount: 50, unit: 'min'),

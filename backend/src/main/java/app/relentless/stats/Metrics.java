@@ -143,6 +143,11 @@ public class Metrics {
         return providers.stream().anyMatch(p -> p.supports(metric) && p.stopsWhereComplete(metric));
     }
 
+    /** Whether a day's value is one whole reading, final once it arrives, such as a night's sleep. */
+    public boolean wholeOnArrival(String metric) {
+        return providers.stream().anyMatch(p -> p.supports(metric) && p.wholeOnArrival(metric));
+    }
+
     /** The equation behind an estimate metric ({@code estimate.<key>}, FR-MEAS-06), if it is one. */
     public static Optional<EstimateCatalog.Equation> estimate(String metric) {
         Matcher matcher = ESTIMATE.matcher(metric);

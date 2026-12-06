@@ -29,4 +29,12 @@ public interface MetricProvider {
     default boolean stopsWhereComplete(String metric) {
         return false;
     }
+
+    /**
+     * Whether a day's value is one whole reading, final once it arrives, such as a night's sleep
+     * (FR-GOAL-04). A day with its value is then closed for a daily goal, even today.
+     */
+    default boolean wholeOnArrival(String metric) {
+        return false;
+    }
 }

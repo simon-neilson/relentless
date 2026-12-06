@@ -39,6 +39,41 @@ class GoalMathsTest {
     }
 
     @Test
+    void aWholeReadingClosesTodaySoShortOfTargetIsBehindNotToGo() {
+        var values = new TreeMap<LocalDate, Double>();
+        values.put(TODAY, 7.0);
+        Spec whole = new Spec(
+                TargetComparator.AT_LEAST,
+                8,
+                null,
+                TargetCadence.DAILY,
+                false,
+                LocalDate.of(2026, 1, 1),
+                null,
+                false,
+                true);
+        assertThat(GoalMaths.judge(whole, days(values), TODAY).status()).isEqualTo(GoalStatus.BEHIND);
+        values.put(TODAY, 8.5);
+        assertThat(GoalMaths.judge(whole, days(values), TODAY).status()).isEqualTo(GoalStatus.DONE);
+    }
+
+    @Test
+    void aWholeReadingNotYetInLeavesTodayWithNoData() {
+        Spec whole = new Spec(
+                TargetComparator.AT_LEAST,
+                8,
+                null,
+                TargetCadence.DAILY,
+                false,
+                LocalDate.of(2026, 1, 1),
+                null,
+                false,
+                true);
+        assertThat(GoalMaths.judge(whole, days(new TreeMap<>()), TODAY).status())
+                .isEqualTo(GoalStatus.NO_DATA);
+    }
+
+    @Test
     void aClosedDayShortOfTargetRunsFromBehindToOffTrack() {
         var values = new TreeMap<LocalDate, Double>();
         LocalDate yesterday = TODAY.minusDays(1);

@@ -60,7 +60,7 @@ class TodayLinesTest {
                 .extracting(TodayLineItem::name, TodayLineItem::fix, TodayLineItem::amount)
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple("Alcohol", TodayLineFix.OVER_THIS_WEEK, 4.0),
-                        org.assertj.core.groups.Tuple.tuple("Protein", TodayLineFix.SHORT_TODAY, 30.0));
+                        org.assertj.core.groups.Tuple.tuple("Protein", TodayLineFix.SHORT_FINAL, 30.0));
     }
 
     @Test
@@ -73,6 +73,19 @@ class TodayLinesTest {
             assertThat(item.amount()).isEqualTo(2400.0);
             assertThat(item.unit()).isEqualTo("steps");
         });
+    }
+
+    @Test
+    void aClosedDayShortOfItsTargetIsFinalNotStillToGo() {
+        GoalProgress closed = goal("Rest", TargetCadence.DAILY, TargetComparator.AT_LEAST, 8, "h")
+                .status(GoalStatus.BEHIND, 0.2)
+                .value(7.0)
+                .build();
+
+        TodayLineItem item = TodayLines.of(List.of(closed)).items().getFirst();
+
+        assertThat(item.fix()).isEqualTo(TodayLineFix.SHORT_FINAL);
+        assertThat(item.amount()).isEqualTo(1.0);
     }
 
     @Test

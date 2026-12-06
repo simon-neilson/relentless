@@ -59,6 +59,8 @@ final class GoalMaths {
      * @param startedOn the day the goal started from: its first valid day, or the day it was added
      * @param due a by-date goal's due date
      * @param counted a day with no figure counts as 0, as an unticked habit day does
+     * @param wholeOnArrival a day's figure is one whole reading, such as a night's sleep: a day
+     *     with it is closed, even today (FR-GOAL-04)
      */
     record Spec(
             TargetComparator comparator,
@@ -68,7 +70,21 @@ final class GoalMaths {
             boolean additive,
             LocalDate startedOn,
             LocalDate due,
-            boolean counted) {}
+            boolean counted,
+            boolean wholeOnArrival) {
+
+        Spec(
+                TargetComparator comparator,
+                double target,
+                Double targetHigh,
+                TargetCadence cadence,
+                boolean additive,
+                LocalDate startedOn,
+                LocalDate due,
+                boolean counted) {
+            this(comparator, target, targetHigh, cadence, additive, startedOn, due, counted, false);
+        }
+    }
 
     /**
      * The day's figures and where they stand.
@@ -239,7 +255,8 @@ final class GoalMaths {
             return none(date, date);
         }
         Double value = days.values().get(date);
-        boolean open = days.open(date);
+        // A whole reading, such as a night's sleep, is final once it's in: nothing more comes today.
+        boolean open = days.open(date) && !(spec.wholeOnArrival() && value != null);
         if (value == null
                 && (spec.counted() || (spec.additive() && (open || spec.comparator() == TargetComparator.AT_MOST)))) {
             // Nothing yet on an open day is 0 so far, and nothing at all under a limit keeps it. A
