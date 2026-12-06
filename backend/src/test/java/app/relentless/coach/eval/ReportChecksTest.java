@@ -158,7 +158,10 @@ class ReportChecksTest {
                         null,
                         null,
                         null,
-                        json.createObjectNode()))
+                        json.createObjectNode(),
+                        null,
+                        null,
+                        null))
                 .toList();
         return new CoachApi.CoachOutput(
                 UUID.randomUUID(),
@@ -176,6 +179,7 @@ class ReportChecksTest {
                 List.of(),
                 null,
                 Instant.parse("2026-11-29T00:00:00Z"),
+                null,
                 null);
     }
 }

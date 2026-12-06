@@ -81,14 +81,86 @@ void main() {
       await tester.tap(find.text('Where the figure comes from'));
       await tester.pumpAndSettle();
 
-      expect(find.text('weight.trend · delta · last 7 days'), findsOneWidget);
+      // In plain words: what it is and where it comes from, never the tool.
+      expect(find.text('Weight trend, change'), findsOneWidget);
+      expect(find.text('weight.trend · delta · last 7 days'), findsNothing);
       expect(find.text('-0.6 kg'), findsOneWidget);
+      expect(find.text('From your scales, or logged by you'), findsOneWidget);
       expect(find.text('Data on 86% of days'), findsOneWidget);
       expect(
-        find.text('100% precise, 0% estimated, 0% filled in later'),
+        find.text('Measured, weighed or recorded by a device'),
         findsOneWidget,
       );
     });
+
+    testWidgets('figures the coach could not check are explained in the same '
+        'sheet', (tester) async {
+      final backend = FakeBackend();
+      serveCoach(
+        backend,
+        today: todayBriefing(briefing: coachOutput(uncited: ['12 sessions'])),
+      );
+
+      await openCoach(tester, backend);
+      final line = find.text(
+        "One figure here couldn't be checked against "
+        'your data.',
+      );
+      await tester.ensureVisible(line);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      await tester.tap(line);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining("so the app couldn't check them"),
+        findsOneWidget,
+      );
+      expect(find.text('• 12 sessions'), findsOneWidget);
+    });
+
+    testWidgets('says when it was written, and offers to write it again once '
+        'it is old', (tester) async {
+      final backend = FakeBackend();
+      serveCoach(
+        backend,
+        today: todayBriefing(
+          briefing: coachOutput(staleAt: '2026-11-29T22:01:00Z'),
+        ),
+      );
+      backend.handlers['POST /api/v1/briefings/today'] = (_) =>
+          sse([('done', coachOutput())]);
+
+      await openCoach(tester, backend);
+
+      expect(find.textContaining('Written '), findsOneWidget);
+      expect(find.textContaining('days old'), findsOneWidget);
+      await tester.tap(find.text('Refresh'));
+      await tester.pumpAndSettle();
+
+      final sent = backend.sentTo('POST /api/v1/briefings/today');
+      expect(sent, hasLength(1));
+      expect(sent.single.options.queryParameters['regenerate'], isTrue);
+    });
+
+    testWidgets(
+      'a briefing that is not old yet only says when it was written',
+      (tester) async {
+        final backend = FakeBackend();
+        serveCoach(
+          backend,
+          today: todayBriefing(
+            briefing: coachOutput(staleAt: '2999-01-01T00:00:00Z'),
+          ),
+        );
+
+        await openCoach(tester, backend);
+
+        expect(find.textContaining('Written '), findsOneWidget);
+        expect(find.textContaining(' old'), findsNothing);
+        expect(find.text('Refresh'), findsNothing);
+      },
+    );
 
     testWidgets('without consent to AI processing it says what to do', (
       tester,

@@ -7784,6 +7784,8 @@ export interface components {
             proposals: string[];
             question?: string | null;
             /** Format: date-time */
+            staleAt?: string | null;
+            /** Format: date-time */
             startedAt?: string;
             stats: components["schemas"]["StatRef"][];
             /** @enum {string} */
@@ -12183,9 +12185,13 @@ export interface components {
             id?: string;
             input?: components["schemas"]["JsonNode"];
             label?: string;
+            name?: string | null;
+            origin?: string | null;
             provenanceMix?: {
                 [key: string]: number;
             } | null;
+            /** @enum {string|null} */
+            quality?: "MEASURED" | "MOSTLY_MEASURED" | "MOSTLY_ESTIMATED" | "MOSTLY_FILLED_IN" | null;
             result?: components["schemas"]["JsonNode"];
             /** Format: date */
             to?: string | null;

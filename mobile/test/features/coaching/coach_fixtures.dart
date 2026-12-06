@@ -15,6 +15,8 @@ Map<String, Object?> coachOutput({
       'Protein floor is 160 g {{ctx:nutrition}}.',
   String? question,
   List<Map<String, Object?>> alerts = const [],
+  List<String> uncited = const [],
+  String? staleAt,
 }) => {
   'id': id,
   'task': task,
@@ -36,7 +38,10 @@ Map<String, Object?> coachOutput({
       'to': '2026-11-28',
       'coverage': 0.86,
       'provenanceMix': {'precise': 1.0, 'estimated': 0.0, 'reconstructed': 0.0},
-      'result': {'value': -0.6},
+      'result': {'value': -0.6, 'label': 'Weight trend'},
+      'name': 'Weight trend, change',
+      'origin': 'From your scales, or logged by you',
+      'quality': 'MEASURED',
     },
   ],
   'alerts': alerts,
@@ -44,10 +49,11 @@ Map<String, Object?> coachOutput({
     {'kind': 'body-energy', 'from': '2026-11-01', 'to': '2026-11-28'},
   ],
   'proposals': <String>[],
-  'uncitedFigures': <String>[],
+  'uncitedFigures': uncited,
   'failure': null,
   'startedAt': '2026-11-29T20:00:00Z',
   'finishedAt': '2026-11-29T20:01:00Z',
+  'staleAt': staleAt,
 };
 
 Map<String, Object?> todayBriefing({

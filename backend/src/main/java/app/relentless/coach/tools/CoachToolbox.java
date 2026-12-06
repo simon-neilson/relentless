@@ -49,6 +49,14 @@ public final class CoachToolbox {
         }
     }
 
+    /** The names of the tools whose results are figures the coach may quote (FR-COACH-06). */
+    public List<String> citableNames() {
+        return byName.values().stream()
+                .filter(CoachTool::citable)
+                .map(CoachTool::name)
+                .toList();
+    }
+
     /** The task's tools, in the order its settings list them (SPEC §6.3). */
     public List<CoachTool> forTask(CoachTaskSettings settings) {
         return settings.tools().stream().map(byName::get).toList();

@@ -1,0 +1,55 @@
+# Plain words for the figures the coach cites (FR-COACH-06), shown in "Where the figures come from".
+# Loaded and checked at start-up by StatRefWords; every citable tool needs an entry.
+#
+# Each tool has:
+#   name    what a figure from it is, when its result doesn't name itself
+#   origin  where its figures come from. A figure about one metric takes its metric's own line
+#           from stats/metric-sources.yml (about) instead, so this is the fallback.
+#
+# Keep the words general: no session category, source, device or person is named here.
+
+version: 1
+
+tools:
+  get_stats:
+    name: "A figure from your data"
+    origin: "From what you log and what your devices record"
+  get_trend:
+    name: "A trend in your data"
+    origin: "From what you log and what your devices record"
+  get_day:
+    name: "One day"
+    origin: "From what you logged that day and what your devices recorded"
+  get_entries:
+    name: "Your logged entries"
+    origin: "From what you've logged"
+  get_program:
+    name: "Your plan"
+    origin: "From the plan you set up"
+  get_session:
+    name: "A session"
+    origin: "From the session you logged"
+  compare_sessions:
+    name: "Two sessions compared"
+    origin: "Compared from the sessions you logged"
+  get_exercise_history:
+    name: "An exercise's history"
+    origin: "From the sets you've logged"
+  get_goal_progress:
+    name: "Progress on a goal"
+    origin: "Worked out from your goal and what you've logged"
+  get_working:
+    name: "A calculation, step by step"
+    origin: "Worked out by the app from your data, step by step"
+  get_money:
+    name: "Your spending"
+    origin: "From your bank files or feeds"
+  get_money_records:
+    name: "Your transactions"
+    origin: "From your bank files or feeds"
+  get_body_photos:
+    name: "Your body photos"
+    origin: "From the body photos you've taken"
+  analyse_body_photos:
+    name: "Two body photos compared"
+    origin: "Compared from two of your body photos"

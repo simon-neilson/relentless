@@ -126,7 +126,10 @@ class _BriefingCardState extends ConsumerState<BriefingCard> {
       CoachOutputStatus.ready => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CoachOutputView(output: briefing),
+          CoachOutputView(
+            output: briefing,
+            onRefresh: () => _write(regenerate: true),
+          ),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(

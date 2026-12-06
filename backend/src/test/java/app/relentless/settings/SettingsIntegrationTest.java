@@ -21,7 +21,7 @@ class SettingsIntegrationTest extends IntegrationTest {
 
         JsonNode response = api.body(api.get("/api/v1/settings", user.accessToken()));
 
-        assertThat(response.get("version").intValue()).isEqualTo(11);
+        assertThat(response.get("version").intValue()).isEqualTo(12);
         JsonNode cutoff = setting(response, "day.cutoffHour");
         assertThat(cutoff.get("value").intValue()).isEqualTo(3);
         assertThat(cutoff.get("defaultValue").intValue()).isEqualTo(3);

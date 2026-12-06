@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/generated/relentless_api.dart';
+import '../../core/clock.dart';
 import '../../l10n/app_localizations.dart';
 import '../../routing/app_routes.dart';
 import '../../theme/tokens.g.dart';
@@ -17,13 +19,21 @@ import '../trends/body_energy_chart.dart';
 import '../trends/trends_data.dart';
 import 'coach_markdown.dart';
 
-/// A finished output: any prompt to seek care first (FR-COACH-08), then the
-/// text and its charts, then a button listing where its figures come from
-/// (FR-COACH-06).
+/// A finished output: any prompt to seek care first (FR-COACH-08), when it was
+/// written and whether it's old, then the text and its charts, then a button
+/// listing where its figures come from (FR-COACH-06).
 class CoachOutputView extends StatelessWidget {
-  const CoachOutputView({super.key, required this.output, this.previewBuilder});
+  const CoachOutputView({
+    super.key,
+    required this.output,
+    this.previewBuilder,
+    this.onRefresh,
+  });
 
   final CoachOutput output;
+
+  /// Writes it again; offered once it's old. Without it, it only says so.
+  final VoidCallback? onRefresh;
 
   /// Draws a setting change the coach offers (FR-TRD-11); without it, none
   /// are shown.
@@ -39,6 +49,11 @@ class CoachOutputView extends StatelessWidget {
       children: [
         for (final alert in output.alerts) ...[
           MedicalAlertCard(alert: alert),
+          const SizedBox(height: TokenSpace.s12),
+        ],
+        // Only on outputs that go out of date: briefings, reviews, answers.
+        if (output.finishedAt != null && output.staleAt != null) ...[
+          WrittenLine(output: output, onRefresh: onRefresh),
           const SizedBox(height: TokenSpace.s12),
         ],
         CoachMarkdown(
@@ -63,22 +78,78 @@ class CoachOutputView extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              onPressed: () => showStats(context, stats),
+              onPressed: () => showStats(context, stats, uncited),
               icon: const Icon(LucideIcons.listChecks, size: 18),
               label: Text(l10n.coachSources(stats.length)),
             ),
           ),
         ],
         if (uncited.isNotEmpty) ...[
-          const SizedBox(height: TokenSpace.s12),
-          Text(
-            l10n.coachUncited(uncited.length),
-            style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+          const SizedBox(height: TokenSpace.s4),
+          // Opens the same sheet, which says why they couldn't be checked.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => showStats(context, stats, uncited),
+              icon: const Icon(LucideIcons.info, size: 16),
+              label: Text(
+                l10n.coachUncited(uncited.length),
+                style: TokenText.caption.copyWith(color: TokenColors.textMuted),
+              ),
+            ),
           ),
         ],
       ],
     );
   }
+}
+
+/// When an output was written. Once the server says it's old (its `staleAt`,
+/// from the coach.staleAfterHours setting), it also says how old, and offers to
+/// write it again where that's possible.
+class WrittenLine extends ConsumerWidget {
+  const WrittenLine({super.key, required this.output, this.onRefresh});
+
+  final CoachOutput output;
+  final VoidCallback? onRefresh;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final finished = output.finishedAt?.toLocal();
+    if (finished == null) return const SizedBox.shrink();
+    final now = ref.watch(clockProvider)();
+    final staleAt = output.staleAt;
+    final stale = staleAt != null && !now.isBefore(staleAt);
+    final color = stale ? TokenColors.statusWarning : TokenColors.textMuted;
+    final words = [
+      _written(l10n, finished, now),
+      if (stale) _age(l10n, now.difference(finished)),
+    ].join(' · ');
+    return Row(
+      children: [
+        Icon(LucideIcons.clock, size: 16, color: color),
+        const SizedBox(width: TokenSpace.s8),
+        Expanded(
+          child: Text(words, style: TokenText.caption.copyWith(color: color)),
+        ),
+        if (stale && onRefresh != null)
+          TextButton(onPressed: onRefresh, child: Text(l10n.coachRefresh)),
+      ],
+    );
+  }
+
+  static String _written(AppLocalizations l10n, DateTime at, DateTime now) {
+    final time = DateFormat.jm().format(at);
+    final today = DateUtils.isSameDay(at, now.toLocal());
+    return today
+        ? l10n.coachWrittenAt(time)
+        : l10n.coachWrittenOn(DateFormat.MMMd().format(at), time);
+  }
+
+  static String _age(AppLocalizations l10n, Duration age) => age.inHours < 48
+      ? l10n.coachAgeHours(age.inHours)
+      : l10n.coachAgeDays(age.inDays);
 }
 
 /// A clear prompt to seek medical care, with the standard words for its level.
@@ -225,9 +296,14 @@ class ChartEmbed extends ConsumerWidget {
   }
 }
 
-/// Shows where cited figures come from (FR-COACH-06): what was asked for, the
-/// value, the window, and how much data stood behind it.
-Future<void> showStats(BuildContext context, List<StatRef> stats) {
+/// Shows where cited figures come from (FR-COACH-06): what each is, its value,
+/// where it comes from, the window, and how much and what kind of data stood
+/// behind it. Then any figures the coach couldn't back with your data, and why.
+Future<void> showStats(
+  BuildContext context,
+  List<StatRef> stats, [
+  List<String> uncited = const [],
+]) {
   final l10n = AppLocalizations.of(context);
   return showAppSheet<void>(
     context: context,
@@ -245,12 +321,13 @@ Future<void> showStats(BuildContext context, List<StatRef> stats) {
         children: [
           SectionLabel(l10n.coachStatsTitle),
           const SizedBox(height: TokenSpace.s12),
-          if (stats.isEmpty)
+          if (stats.isEmpty && uncited.isEmpty)
             Text(l10n.coachStatsMissing, style: TokenText.body),
           for (final stat in stats) ...[
             _StatDetail(stat: stat),
             const SizedBox(height: TokenSpace.s16),
           ],
+          if (uncited.isNotEmpty) _Unchecked(figures: uncited),
         ],
       ),
     ),
@@ -267,42 +344,62 @@ class _StatDetail extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final value = stat.value;
     final coverage = stat.coverage;
-    final mix = stat.provenanceMix ?? const <String, num>{};
+    final quality = stat.quality;
+    final muted = TokenText.bodyS.copyWith(color: TokenColors.textMuted);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(stat.label ?? stat.tool ?? '', style: TokenText.bodyS),
+        Text(stat.name ?? stat.label ?? '', style: TokenText.bodyS),
         if (value != null)
           Text(
             '${_number(value)} ${stat.unit ?? ''}'.trim(),
             style: TokenText.displayM,
           ),
+        if (stat.origin case final origin?) Text(origin, style: TokenText.body),
         if (stat.from != null && stat.to != null)
-          Text(
-            l10n.coachStatWindow(stat.from!, stat.to!),
-            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-          ),
+          Text(l10n.coachStatWindow(stat.from!, stat.to!), style: muted),
         if (coverage != null)
-          Text(
-            l10n.coachStatCoverage((coverage * 100).round()),
-            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-          ),
-        if (mix.isNotEmpty)
-          Text(
-            l10n.coachStatMix(
-              _percent(mix['precise']),
-              _percent(mix['estimated']),
-              _percent(mix['reconstructed']),
-            ),
-            style: TokenText.bodyS.copyWith(color: TokenColors.textMuted),
-          ),
+          Text(l10n.coachStatCoverage((coverage * 100).round()), style: muted),
+        if (quality != null) Text(_quality(l10n, quality), style: muted),
       ],
     );
   }
 
+  static String _quality(AppLocalizations l10n, StatRefQuality quality) =>
+      switch (quality) {
+        StatRefQuality.measured => l10n.coachStatMeasured,
+        StatRefQuality.mostlyMeasured => l10n.coachStatMostlyMeasured,
+        StatRefQuality.mostlyEstimated => l10n.coachStatMostlyEstimated,
+        StatRefQuality.mostlyFilledIn => l10n.coachStatMostlyFilledIn,
+      };
+
   static String _number(num value) =>
       value == value.roundToDouble() ? value.toInt().toString() : '$value';
+}
 
-  static int _percent(Object? share) =>
-      share is num ? (share * 100).round() : 0;
+/// Figures in the text the coach couldn't back with a tool result, and why
+/// that matters.
+class _Unchecked extends StatelessWidget {
+  const _Unchecked({required this.figures});
+
+  final List<String> figures;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionLabel(l10n.coachUncheckedTitle),
+        const SizedBox(height: TokenSpace.s8),
+        Text(l10n.coachUncheckedWhy, style: TokenText.body),
+        const SizedBox(height: TokenSpace.s8),
+        for (final figure in figures)
+          Padding(
+            padding: const EdgeInsets.only(bottom: TokenSpace.s4),
+            child: Text('• $figure', style: TokenText.bodyS),
+          ),
+      ],
+    );
+  }
 }
