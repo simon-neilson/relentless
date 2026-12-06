@@ -6,7 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,9 +40,9 @@ import androidx.wear.compose.material3.Text
 import app.relentless.wear.R
 
 /**
- * The rest after a set (FR-WATCH-05): a ring that empties, the time left, the rest's whole length
- * under it ("of 2:30"), the set up next, −15 s, +15 s and Skip. The bezel moves it by 15 s too, a
- * tick on the wrist each.
+ * A rest with no set to show under it (FR-WATCH-05): a ring that empties, the time left, the rest's
+ * whole length under it ("of 2:30"), −15 s, +15 s and Skip. The bezel moves it by 15 s too, a tick
+ * on the wrist each. A rest before a set shows over that set instead ([SetScreen]).
  */
 @Composable
 fun RestScreen(
@@ -56,7 +61,9 @@ fun RestScreen(
     // gets focus back, say after a permission prompt.
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(windowFocused) { runCatching { focus.requestFocus() } }
-    ScreenScaffold { padding ->
+    ScreenScaffold(timeText = {}) { padding ->
+        // The ring runs round the very edge of the display (Simon, 6 Dec: use the whole round).
+        RestRing(RestShown(secondsLeft, total, onChange, onSkip))
         Box(
             Modifier
                 .fillMaxSize()
@@ -75,11 +82,6 @@ fun RestScreen(
                 .focusable(),
             contentAlignment = Alignment.Center,
         ) {
-            CircularProgressIndicator(
-                progress = { if (total <= 0) 0f else secondsLeft.coerceAtLeast(0) / total.toFloat() },
-                modifier = Modifier.fillMaxSize().padding(2.dp),
-                strokeWidth = 6.dp,
-            )
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -122,5 +124,44 @@ fun RestScreen(
                 Text(stringResource(R.string.skip))
             }
         }
+    }
+}
+
+/** A rest shown over the set after it (FR-WATCH-05): what's left of it, its whole length, and what changes it. */
+data class RestShown(val secondsLeft: Int, val total: Int, val onChange: (Int) -> Unit, val onSkip: () -> Unit)
+
+/** The rest's ring round the very edge of the display, emptying as the rest runs. */
+@Composable
+fun RestRing(rest: RestShown) {
+    CircularProgressIndicator(
+        progress = { if (rest.total <= 0) 0f else rest.secondsLeft.coerceAtLeast(0) / rest.total.toFloat() },
+        modifier = Modifier.fillMaxSize().padding(1.dp),
+        strokeWidth = 6.dp,
+    )
+}
+
+/**
+ * The time left of a rest, over the set after it, with the rest's whole length beside it and the
+ * live heart rate before it: ringed like a figure while the bezel moves it, and a tap rings it again
+ * after a figure was ringed.
+ */
+@Composable
+fun RestFigure(rest: RestShown, ringed: Boolean, heartRate: Int?, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .border(2.dp, if (ringed) colors.primary else Color.Transparent, RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 1.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HeartRateLine(heartRate)
+        Text(Format.clock(rest.secondsLeft), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.rest_of, Format.clock(rest.total)),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant,
+        )
     }
 }
