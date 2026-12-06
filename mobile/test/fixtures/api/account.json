@@ -146,7 +146,7 @@
     "body" : null,
     "status" : 200,
     "response" : {
-      "version" : 11,
+      "version" : 12,
       "settings" : [ {
         "key" : "appLock.enabled",
         "type" : "BOOLEAN",
@@ -196,6 +196,23 @@
         "category" : "COACH",
         "level" : "EVERYDAY",
         "also" : [ "reaction", "feedback", "comment", "reply" ],
+        "clients" : [ "PHONE", "WEB" ],
+        "home" : null
+      }, {
+        "key" : "coach.staleAfterHours",
+        "type" : "INTEGER",
+        "value" : 2,
+        "defaultValue" : 2,
+        "overridden" : false,
+        "min" : 1,
+        "max" : 168,
+        "choices" : [ ],
+        "nullable" : false,
+        "description" : "How long after it's written a briefing, weekly review or answer is shown as old, with a way to write it again where there is one",
+        "title" : "Say a coach report is old after (hours)",
+        "category" : "COACH",
+        "level" : "EVERYDAY",
+        "also" : [ "stale", "old", "out of date", "briefing", "review", "refresh", "age" ],
         "clients" : [ "PHONE", "WEB" ],
         "home" : null
       }, {

@@ -83,7 +83,8 @@ public final class StatRefWords {
         if (label == null) {
             return words != null ? words.name() : ref.label();
         }
-        String aggregation = AGGREGATIONS.get(text(ref.input(), "aggregation"));
+        String key = text(ref.input(), "aggregation");
+        String aggregation = key == null ? null : AGGREGATIONS.get(key);
         return aggregation == null ? label : label + ", " + aggregation;
     }
 

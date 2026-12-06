@@ -36,6 +36,17 @@ class StatRefWordsTest {
     }
 
     @Test
+    void aLabelledResultWithNoAggregationIsNamedByItsLabel() {
+        StatRef ref = words.describe(ref(
+                "get_stats",
+                json.createObjectNode().put("figure", "bmr.estimate"),
+                json.createObjectNode().put("label", "Resting burn"),
+                null));
+
+        assertThat(ref.name()).isEqualTo("Resting burn");
+    }
+
+    @Test
     void aMetricTheMapDoesNotKnowIsFedByLogging() {
         StatRef ref = words.describe(ref(
                 "get_stats", json.createObjectNode().put("metric", "unknown.thing"), json.createObjectNode(), null));
