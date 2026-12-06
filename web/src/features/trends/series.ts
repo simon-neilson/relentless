@@ -6,6 +6,8 @@ export interface Point {
   iso: string;
   value: number | null;
   trend: number | null;
+  /** The period is still under way, so the value is its figure so far: an outlined bar. */
+  soFar?: boolean;
 }
 
 export interface Series {
@@ -18,6 +20,8 @@ export interface Series {
   previous?: Point[];
   /** Your normal, as a band behind the line (FR-TRD-13). */
   normal?: { low: number; high: number };
+  /** Each point is a week's figure, drawn as a bar from zero (FR-GOAL-16). */
+  weekBars?: boolean;
 }
 
 /**
@@ -92,6 +96,7 @@ export function extentOf(series: Series): [number, number] {
   }
   if (values.length === 0) return [0, 1];
   if (series.normal) values.push(series.normal.low, series.normal.high);
+  if (series.weekBars) values.push(0);
   const low = Math.min(...values);
   const high = Math.max(...values);
   if (low === high) return [low - 1, high + 1];

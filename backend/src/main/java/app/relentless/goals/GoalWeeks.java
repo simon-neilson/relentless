@@ -214,6 +214,27 @@ final class GoalWeeks {
                 reached);
     }
 
+    /**
+     * A weekly goal's figure for each week from the one holding {@code from} to the one holding
+     * {@code to} (no later than today), for its chart (FR-GOAL-16). Empty for any other goal.
+     */
+    static List<GoalsApi.GoalChartWeek> chart(GoalsService.Prepared p, LocalDate from, LocalDate to) {
+        if (!p.measurable() || p.spec().cadence() != TargetCadence.WEEKLY) {
+            return List.of();
+        }
+        LocalDate today = p.days().today();
+        LocalDate last = to.isAfter(today) ? today : to;
+        List<GoalsApi.GoalChartWeek> weeks = new ArrayList<>();
+        for (LocalDate start = GoalMaths.weekOf(from, p.days().weekStart());
+                !start.isAfter(last);
+                start = start.plusWeeks(1)) {
+            LocalDate end = start.plusDays(6);
+            Double value = GoalMaths.judge(p.spec(), p.days(), end).value();
+            weeks.add(new GoalsApi.GoalChartWeek(start, value, !end.isBefore(today)));
+        }
+        return weeks;
+    }
+
     /** Whether a streak this long plays a moment: 3, 5, 10 or any multiple of 10. */
     static boolean worthAMoment(int streak) {
         return STREAK_MOMENTS.contains(streak) || (streak >= 10 && streak % 10 == 0);

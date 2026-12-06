@@ -10076,6 +10076,42 @@
         ],
         "type": "object"
       },
+      "GoalChartWeek": {
+        "properties": {
+          "start": {
+            "format": "date",
+            "type": "string"
+          },
+          "underWay": {
+            "type": "boolean"
+          },
+          "value": {
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "underWay"
+        ],
+        "type": "object"
+      },
+      "GoalChartWeeks": {
+        "properties": {
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/GoalChartWeek"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "weeks"
+        ],
+        "type": "object"
+      },
       "GoalLifecycleRequest": {
         "properties": {
           "action": {
@@ -31470,7 +31506,7 @@
     },
     "/api/v1/goals/{id}/page": {
       "get": {
-        "description": "The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart is GET /trends on the goal's metric.",
+        "description": "The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart is GET /trends on the goal's metric, or GET /goals/{id}/weeks for a weekly goal.",
         "operationId": "getGoalPage",
         "parameters": [
           {
@@ -31571,6 +31607,57 @@
           }
         },
         "summary": "Tick a habit goal off for a day (FR-GOAL-07)",
+        "tags": [
+          "Goals"
+        ]
+      }
+    },
+    "/api/v1/goals/{id}/weeks": {
+      "get": {
+        "description": "Each week the window touches, oldest first, on your week-start day, with the week's figure as the goal judges it and whether it's the week under way (FR-GOAL-16). Empty for a goal that isn't weekly.",
+        "operationId": "getGoalWeeks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "last:30, range:2026-01-01..2026-02-14 or all",
+            "in": "query",
+            "name": "window",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalChartWeeks"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "A weekly goal's figure for each week of a window, for its chart",
         "tags": [
           "Goals"
         ]

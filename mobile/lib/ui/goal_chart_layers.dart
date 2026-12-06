@@ -61,6 +61,13 @@ extension _Layers on GoalChartPainter {
       if (v == null) continue;
       if (bars) {
         final top = y(0) + (y(v) - y(0)) * readings;
+        final bar = Paint()
+          ..color = TokenColors.accentLight.withValues(alpha: 0.45);
+        if (points[i].soFar) {
+          bar
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2;
+        }
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromPoints(
@@ -69,7 +76,7 @@ extension _Layers on GoalChartPainter {
             ),
             const Radius.circular(1),
           ),
-          Paint()..color = TokenColors.accentLight.withValues(alpha: 0.45),
+          bar,
         );
       } else {
         _reading(canvas, Offset(xAt(i), y(v)), readings, dense: n > 120);

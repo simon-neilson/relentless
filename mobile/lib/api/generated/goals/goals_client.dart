@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/goal_chart_weeks.dart' as models show GoalChartWeeks;
 import 'models/goal_lifecycle_request.dart' as models show GoalLifecycleRequest;
 import 'models/goal_page.dart' as models show GoalPage;
 import 'models/goals_response.dart' as models show GoalsResponse;
@@ -301,7 +302,7 @@ class GoalsClient {
 
   /// A goal's page: how it stands on a day, and what's moving with it
   ///
-  /// The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart is GET /trends on the goal's metric.
+  /// The goal as GET /goals gives it, and the figures that tend to move a goal of its kind, each judged against your own last 8 weeks, worked out by code (FR-GOAL-16, FR-GOAL-17). Its chart is GET /trends on the goal's metric, or GET /goals/{id}/weeks for a weekly goal.
   Future<models.GoalPage> getGoalsByIdPage({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -417,6 +418,50 @@ class GoalsClient {
           Uri.encodeComponent(date),
       options: _options,
       cancelToken: cancelToken,
+    );
+  }
+
+  /// A weekly goal's figure for each week of a window, for its chart
+  ///
+  /// Each week the window touches, oldest first, on your week-start day, with the week's figure as the goal judges it and whether it's the week under way (FR-GOAL-16). Empty for a goal that isn't weekly.
+  Future<models.GoalChartWeeks> getGoalsByIdWeeks({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "http://localhost", "description": "Generated server url"},
+      ],
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String date,
+
+    /// last:30, range:2026-01-01..2026-02-14 or all
+    required String window,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/goals/" + Uri.encodeComponent(id) + "/weeks",
+      options: _options,
+      queryParameters: <String, Object?>{"date": date, "window": window},
+      cancelToken: cancelToken,
+    );
+    return models.GoalChartWeeks.fromJson(
+      response.data as Map<String, Object?>,
     );
   }
 

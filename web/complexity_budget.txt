@@ -12,7 +12,6 @@ src/features/coach/CoachViews.tsx Briefing 18 53
 src/features/entries/EntryDetails.tsx EntryDetails 21 85
 src/features/entries/EntryDetails.tsx figures 21 34
 src/features/entries/entryClass.ts kindOf 19 29
-src/features/goals/GoalPage.tsx GoalChart 21 56
 src/features/imports/DraftReviewPage.tsx (anonymous) 19 55
 src/features/imports/DraftReviewPage.tsx DraftReviewPage 44 186
 src/features/imports/ImportPage.tsx ImportPage 54 181

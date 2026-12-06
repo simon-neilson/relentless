@@ -17,11 +17,14 @@ import app.relentless.metrics.MetricStatesApi.MetricStateView;
 import app.relentless.money.MoneyService;
 import app.relentless.settings.SettingsService;
 import app.relentless.stats.CalorieBudgets;
+import app.relentless.stats.InvalidWindowException;
 import app.relentless.stats.MetricSeries;
 import app.relentless.stats.Metrics;
+import app.relentless.stats.ResolvedWindow;
 import app.relentless.stats.Snapshot;
 import app.relentless.stats.SnapshotLoader;
 import app.relentless.stats.StatsApi.CalorieBudget;
+import app.relentless.stats.Window;
 import app.relentless.stats.source.DailyValue;
 import app.relentless.stats.source.DayRecord;
 import app.relentless.stats.source.DerivedTargets;
@@ -222,6 +225,30 @@ public class GoalsService {
         return new GoalsApi.GoalPage(date, goal, moving);
     }
 
+    /**
+     * A weekly goal's figure for each week of a window, for its chart (FR-GOAL-16): the goal as it
+     * applies on {@code date}, judged week by week by its own rule.
+     */
+    @Transactional(readOnly = true)
+    public GoalsApi.GoalChartWeeks chartWeeks(UUID userId, UUID goalId, LocalDate date, String window) {
+        rowLevelSecurity.bindUser(userId);
+        Goal goal = targets.goalsBound(userId, date).stream()
+                .filter(g -> goalId.equals(g.target().id()))
+                .findFirst()
+                .orElseThrow(() -> Problems.notFound("No such goal on that day."));
+        Snapshot snapshot = loader.load(userId);
+        ResolvedWindow resolved;
+        try {
+            resolved = snapshot.resolve(Window.parse(window));
+        } catch (InvalidWindowException e) {
+            throw Problems.badRequest(e.getMessage());
+        }
+        LocalDate to = resolved.to().isAfter(snapshot.today()) ? snapshot.today() : resolved.to();
+        LocalDate from = GoalMaths.weekOf(resolved.from(), snapshot.weekStart());
+        Prepared p = prepare(userId, goal, snapshot, to, null, from);
+        return new GoalsApi.GoalChartWeeks(GoalWeeks.chart(p, resolved.from(), to));
+    }
+
     /** Sets the goals' order and whether each shows on Today (FR-GOAL-06). */
     public void place(UUID userId, GoalsApi.PlaceGoalsRequest request) {
         targets.place(
@@ -388,20 +415,21 @@ public class GoalsService {
 
     /** Reads a goal's figures from its start (or 8 weeks back) to {@code date} and sets up its rule. */
     Prepared prepare(UUID userId, Goal goal, Snapshot snapshot, LocalDate date, MilestoneStore.Stored plan) {
+        return prepare(userId, goal, snapshot, date, plan, null);
+    }
+
+    /** As {@link #prepare}, reading back to {@code readFrom} too when it's earlier. */
+    Prepared prepare(
+            UUID userId,
+            Goal goal,
+            Snapshot snapshot,
+            LocalDate date,
+            MilestoneStore.@Nullable Stored plan,
+            @Nullable LocalDate readFrom) {
         TargetsApi.Target t = goal.target();
         boolean habit = TargetService.isHabit(t.metric());
         LocalDate startedOn = startedOn(goal, snapshot);
-        // Far enough back for the history: 8 weeks, or 8 money months.
-        LocalDate back = t.cadence() == TargetCadence.MONTHLY
-                ? date.minusMonths(GoalMaths.HISTORY + 1)
-                : date.minusDays(LOOKBACK_DAYS);
-        LocalDate from = startedOn.isBefore(back) ? startedOn : back;
-        if (plan != null && plan.start().due().isBefore(from)) {
-            from = plan.start().due();
-        }
-        if (from.isBefore(date.minusDays(3660))) {
-            from = date.minusDays(3660);
-        }
+        LocalDate from = readsFrom(t, startedOn, date, plan, readFrom);
         Figures figures = figures(userId, t, snapshot, from, date);
         GoalMaths.Spec spec = new GoalMaths.Spec(
                 t.comparator(),
@@ -440,6 +468,30 @@ public class GoalsService {
                 "weight.trend".equals(figures.metric()) && GoalMaths.level(spec)
                         ? onDeficit(userId, snapshot, from, date)
                         : null);
+    }
+
+    /**
+     * How far back a goal's figures are read: far enough for its history (8 weeks, or 8 money
+     * months), its start, its milestone plan's start and {@code readFrom}, but no more than 10 years.
+     */
+    private static LocalDate readsFrom(
+            TargetsApi.Target t,
+            LocalDate startedOn,
+            LocalDate date,
+            MilestoneStore.@Nullable Stored plan,
+            @Nullable LocalDate readFrom) {
+        LocalDate back = t.cadence() == TargetCadence.MONTHLY
+                ? date.minusMonths(GoalMaths.HISTORY + 1)
+                : date.minusDays(LOOKBACK_DAYS);
+        LocalDate from = startedOn.isBefore(back) ? startedOn : back;
+        if (plan != null && plan.start().due().isBefore(from)) {
+            from = plan.start().due();
+        }
+        if (readFrom != null && readFrom.isBefore(from)) {
+            from = readFrom;
+        }
+        LocalDate earliest = date.minusDays(3660);
+        return from.isBefore(earliest) ? earliest : from;
     }
 
     /** The parts a goal's metric is made of, each judged like the goal on its own figures. */
