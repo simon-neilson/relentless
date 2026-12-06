@@ -393,9 +393,12 @@ class _LastActions extends StatelessWidget {
         children: [
           GradientButton(
             label: noGoals ? l10n.recapSetGoals : l10n.recapReadReview,
-            onPressed: () => context.push(
-              noGoals ? AppRoutes.yourCoach : AppRoutes.coachWeekly,
-            ),
+            // The review lives inside the Coach tab, so it's gone to rather
+            // than pushed: pushing a tab's screen over this one builds the
+            // tab shell a second time, and that page shows blank.
+            onPressed: () => noGoals
+                ? context.push(AppRoutes.yourCoach)
+                : context.go(AppRoutes.coachWeekly),
           ),
           const SizedBox(height: TokenSpace.s8),
           Row(
