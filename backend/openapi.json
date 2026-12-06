@@ -5284,6 +5284,13 @@
               "null"
             ]
           },
+          "staleAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "startedAt": {
             "format": "date-time",
             "type": "string"
@@ -21888,6 +21895,18 @@
           "label": {
             "type": "string"
           },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "origin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "provenanceMix": {
             "additionalProperties": {
               "format": "double",
@@ -21895,6 +21914,19 @@
             },
             "type": [
               "object",
+              "null"
+            ]
+          },
+          "quality": {
+            "enum": [
+              "MEASURED",
+              "MOSTLY_MEASURED",
+              "MOSTLY_ESTIMATED",
+              "MOSTLY_FILLED_IN",
+              null
+            ],
+            "type": [
+              "string",
               "null"
             ]
           },

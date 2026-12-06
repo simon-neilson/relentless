@@ -3,13 +3,17 @@ package app.relentless.coach.output;
 import app.relentless.ai.MedicalAlert;
 import app.relentless.coach.CoachTask;
 import app.relentless.coach.tools.StatRef;
+import app.relentless.coach.tools.StatRefWords;
 import app.relentless.common.crypto.FieldCipher;
 import app.relentless.common.db.RowLevelSecurity;
+import app.relentless.settings.SettingsService;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
@@ -35,24 +39,34 @@ public class CoachOutputStore {
     static final String QUESTION_FIELD = "coach_output.question";
     static final String BODY_FIELD = "coach_output.body_md";
     static final String TRANSCRIPT_FIELD = "coach_output.transcript";
+    static final String STALE_AFTER_SETTING = "coach.staleAfterHours";
+
+    /** The outputs that go out of date as the day goes on; a session review or a reaction doesn't. */
+    private static final Set<CoachTask> AGEING = Set.of(CoachTask.BRIEFING, CoachTask.WEEKLY_REVIEW, CoachTask.ASK);
 
     private final CoachOutputRepository outputs;
     private final RowLevelSecurity rowLevelSecurity;
     private final FieldCipher cipher;
     private final JsonMapper json;
     private final Clock clock;
+    private final StatRefWords statWords;
+    private final SettingsService settings;
 
     CoachOutputStore(
             CoachOutputRepository outputs,
             RowLevelSecurity rowLevelSecurity,
             FieldCipher cipher,
             JsonMapper json,
-            Clock clock) {
+            Clock clock,
+            StatRefWords statWords,
+            SettingsService settings) {
         this.outputs = outputs;
         this.rowLevelSecurity = rowLevelSecurity;
         this.cipher = cipher;
         this.json = json;
         this.clock = clock;
+        this.statWords = statWords;
+        this.settings = settings;
     }
 
     /** A new output, being written. What a finished run stores with it. */
@@ -233,14 +247,25 @@ public class CoachOutputStore {
                 output.getSubjectId(),
                 output.getQuestion().length == 0 ? null : open(userId, QUESTION_FIELD, output.getQuestion()),
                 body,
-                json.readValue(output.getStatsRefs(), new TypeReference<List<StatRef>>() {}),
+                statWords.describe(json.readValue(output.getStatsRefs(), new TypeReference<List<StatRef>>() {})),
                 json.readValue(output.getAlerts(), new TypeReference<List<MedicalAlert>>() {}),
                 ReportMarkup.charts(body),
                 json.readValue(output.getProposals(), new TypeReference<List<UUID>>() {}),
                 json.readValue(output.getUncitedFigures(), new TypeReference<List<String>>() {}),
                 output.getFailure(),
                 output.getStartedAt(),
-                output.getFinishedAt());
+                output.getFinishedAt(),
+                staleAt(output));
+    }
+
+    /** When the apps start showing it as old; null when it doesn't go out of date. */
+    private Instant staleAt(CoachOutputEntity output) {
+        Instant finished = output.getFinishedAt();
+        if (finished == null || output.getStatus() != CoachOutputStatus.READY || !AGEING.contains(output.getTask())) {
+            return null;
+        }
+        return finished.plus(Duration.ofHours(
+                settings.value(output.getUserId(), STALE_AFTER_SETTING).longValue()));
     }
 
     private CoachApi.CoachOutputSummary summary(CoachOutputEntity output) {

@@ -7,6 +7,7 @@ import { PanelProvider } from '../../shell/panel';
 import { CoachConversationProvider } from './conversation';
 import { json, signedInApi, testClient, type FakeApi, type Handler } from '../../test/fakeApi';
 import CoachPage, { periodText, shortDate } from './CoachPage';
+import { ageInWords } from './CoachViews';
 
 // The Coach page against a fake API: the list, a review written again, a question asked, and a
 // suggested change decided. Made-up reviews and answers.
@@ -218,5 +219,17 @@ describe('dates on the Coach page', () => {
     expect(shortDate('2024-03-03', now)).toBe('3 Mar 2024');
     expect(shortDate(null, now)).toBe('');
     expect(periodText({ task: 'session_review', startedAt: '2025-03-05T09:00:00Z' })).toContain('Mar');
+  });
+});
+
+describe('how old an output is', () => {
+  const written = '2025-03-06T09:00:00Z';
+  const after = (hours: number) => new Date(new Date(written).getTime() + hours * 3_600_000);
+
+  it('counts hours, then days', () => {
+    expect(ageInWords(written, after(0.5))).toBe('under an hour old');
+    expect(ageInWords(written, after(1))).toBe('an hour old');
+    expect(ageInWords(written, after(5))).toBe('5 hours old');
+    expect(ageInWords(written, after(72))).toBe('3 days old');
   });
 });

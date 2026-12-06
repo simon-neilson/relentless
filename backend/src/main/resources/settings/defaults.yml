@@ -13,7 +13,7 @@
 # both when left out) and home (the anchor of a screen's own control for it; without one it's
 # listed under More on its category's page). A new setting is then searchable and listed by itself.
 
-version: 11
+version: 12
 
 settings:
   # --- User settings (FR-SET-01). Units, timezone and week start are on the profile. ---
@@ -50,6 +50,19 @@ settings:
     type: boolean
     default: true
     description: A short reaction from the coach after each log (FR-COACH-02)
+
+  - key: coach.staleAfterHours
+    title: "Say a coach report is old after (hours)"
+    category: coach
+    level: everyday
+    also: ["stale", "old", "out of date", "briefing", "review", "refresh", "age"]
+    type: integer
+    default: 2
+    min: 1
+    max: 168
+    description: >-
+      How long after it's written a briefing, weekly review or answer is shown as old, with a way
+      to write it again where there is one
 
   - key: photos.retention
     title: "Keep food photos"

@@ -27,6 +27,14 @@ class MetricSourceMapTest {
     }
 
     @Test
+    void everyEntrySaysWhereItsFiguresComeFrom() {
+        // The coach's "Where the figures come from" shows this line (FR-COACH-06).
+        assertThat(map.all())
+                .allSatisfy(
+                        source -> assertThat(source.about()).as(source.match()).isNotBlank());
+    }
+
+    @Test
     void anExactEntryWinsOverItsFamily() {
         assertThat(map.sourceOf("sleep.duration").key()).isEqualTo(2);
         assertThat(map.sourceOf("sleep.deep").devices()).containsExactly("sleep");

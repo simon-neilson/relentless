@@ -45,7 +45,10 @@ public final class StatRefs {
                                 ? result.get("coverage").doubleValue()
                                 : null,
                         provenanceMix(result.get("provenanceMix")),
-                        compact));
+                        compact,
+                        null,
+                        null,
+                        null));
         ObjectNode seen = result.objectNode();
         seen.put("ref", id);
         Iterator<Map.Entry<String, JsonNode>> fields = result.properties().iterator();

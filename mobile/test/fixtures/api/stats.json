@@ -296,7 +296,7 @@
         "notTracked" : false,
         "plausibleMin" : null,
         "plausibleMax" : null,
-        "about" : null
+        "about" : "Added up from the food and drink you log"
       }, {
         "metric" : "activity.steps",
         "label" : "Steps",

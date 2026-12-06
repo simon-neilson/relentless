@@ -30,6 +30,10 @@ public final class CoachApi {
      * @param proposals context edits and targets the coach proposed, awaiting you (FR-CTX-06, FR-CTX-08)
      * @param uncitedFigures figures the coach couldn't back with a tool result; the app marks them
      * @param failure why it couldn't be written, when status is FAILED
+     * @param finishedAt when it was written
+     * @param staleAt when the apps start showing it as old (the {@code coach.staleAfterHours}
+     *     setting after it was written); null for an output that doesn't go out of date, such as a
+     *     session review, or one not ready
      */
     public record CoachOutput(
             UUID id,
@@ -47,7 +51,8 @@ public final class CoachApi {
             List<String> uncitedFigures,
             @Schema(nullable = true) String failure,
             Instant startedAt,
-            @Schema(nullable = true) Instant finishedAt) {}
+            @Schema(nullable = true) Instant finishedAt,
+            @Schema(nullable = true) Instant staleAt) {}
 
     /**
      * An output in a list.
