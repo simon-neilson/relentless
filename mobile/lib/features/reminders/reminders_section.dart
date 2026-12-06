@@ -354,6 +354,7 @@ class RemindersSection extends ConsumerWidget {
     messenger.showSnackBar(
       SnackBar(
         content: Text(l10n.reminderNotificationsDenied),
+        persist: false,
         action: SnackBarAction(
           label: l10n.reminderOpenSettings,
           onPressed: gateway.openNotificationSettings,

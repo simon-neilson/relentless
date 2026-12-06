@@ -121,6 +121,7 @@ Future<String?> compareAndMerge(
   messenger.showSnackBar(
     SnackBar(
       content: Text(l10n.trainMergedInto(keep.name ?? '')),
+      persist: false,
       action: SnackBarAction(
         label: l10n.logUndo,
         onPressed: () async {

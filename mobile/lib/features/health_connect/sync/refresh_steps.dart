@@ -36,6 +36,7 @@ Future<void> refreshSteps(BuildContext context, WidgetRef ref) async {
         SnackBar(
           content: Text(text),
           duration: const Duration(seconds: 6),
+          persist: false,
           action: SnackBarAction(
             label: setUp ? l10n.stepsSetUp : l10n.stepsSyncDetails,
             onPressed: () => context.push(AppRoutes.healthConnect),

@@ -56,6 +56,7 @@ Future<void> openMilestones(
         content: Text(
           choice.remove ? l10n.milestoneRemoved : l10n.milestoneSaved,
         ),
+        persist: false,
         action: SnackBarAction(
           label: l10n.logUndo,
           onPressed: () => unawaited(restore()),

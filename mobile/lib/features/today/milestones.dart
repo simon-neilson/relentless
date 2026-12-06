@@ -401,6 +401,7 @@ Future<void> answerGoal(
     messenger.showSnackBar(
       SnackBar(
         content: Text(retired ? l10n.goalRetired : l10n.goalAnswered),
+        persist: false,
         action: retired
             ? SnackBarAction(
                 label: l10n.logUndo,
