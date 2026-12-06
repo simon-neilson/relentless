@@ -130,6 +130,25 @@ public class Metrics {
                 || SessionCatalog.starter().metricName(metric).isPresent();
     }
 
+    /** Which way a metric is better, where that holds for everyone. */
+    public enum Better {
+        HIGHER,
+        LOWER
+    }
+
+    /**
+     * Which way a metric is better for everyone, such as more steps (FR-TRD-04). Most metrics have
+     * none: whether less weight or more sleep is better depends on the person's goals, so both a new
+     * low and a new high count there.
+     */
+    public static Optional<Better> better(String metric) {
+        return switch (metric) {
+            case "activity.steps", "activity.activeMinutes", "activity.activeHours" -> Optional.of(Better.HIGHER);
+            case "activity.longestStillHours" -> Optional.of(Better.LOWER);
+            default -> Optional.empty();
+        };
+    }
+
     /** Whether the metric is a trend line rather than raw daily values. */
     public static boolean isTrend(String metric) {
         return metric.equals("weight.trend") || (metric.startsWith("measurement.") && metric.endsWith(".trend"));
