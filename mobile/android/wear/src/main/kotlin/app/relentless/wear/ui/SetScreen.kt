@@ -90,6 +90,12 @@ fun step(figures: Figures, field: Field, clicks: Int, exercise: Exercise): Figur
  * with a dot for each of its sets at the left edge; a set already logged can be changed and saved. A tap rings another figure; tapping the ringed one, or pressing and holding any, opens the
  * number pad. Done at the bottom edge logs the set as shown. A timed set has a timer: it counts
  * down to its time and buzzes ([onTimerEnd]), or counts up when it has none.
+ *
+ * During the rest before it ([rest]), the set shows under the rest rather than behind a screen of
+ * its own (FR-WATCH-05): a ring round the edge of the display empties, and the time left is ringed
+ * first at the top, so the bezel moves the rest by 15 s a click as before. A tap on a figure rings
+ * it instead, so the set's figures, the pad, its Rest tick and the swipes all work while resting.
+ * The bottom edge says Skip until the rest is over.
  */
 @Composable
 fun SetScreen(
@@ -103,13 +109,18 @@ fun SetScreen(
     clock: () -> Long = System::currentTimeMillis,
     timerStartedAt: Long? = null,
     onSwipe: (Int) -> Unit = {},
+    rest: RestShown? = null,
+    onFigures: (Figures) -> Unit = {},
 ) {
     val fields = remember(exercise.id) { fieldsOf(exercise) }
     var figures by remember(exercise.id, set.setNo, target) { mutableStateOf(target) }
     var touched by remember(exercise.id, set.setNo, target) { mutableStateOf(false) }
+    LaunchedEffect(figures) { onFigures(figures) }
     // Reps are ringed first, where the set has them: the figure that changes most from set to set.
     var ringed by remember(exercise.id, set.setNo) { mutableStateOf(fields.firstOrNull { it == Field.REPS } ?: fields.firstOrNull()) }
     var pad by remember(exercise.id, set.setNo) { mutableStateOf<Field?>(null) }
+    // While resting, the time left is ringed first: the bezel moves the rest, as it always has.
+    var restRinged by remember(exercise.id, set.setNo, rest != null) { mutableStateOf(rest != null) }
     // The timer: when it started, and the time it aims for, if any.
     var timerFrom by remember(exercise.id, set.setNo) { mutableStateOf(timerStartedAt) }
     var aim by remember(exercise.id, set.setNo) { mutableStateOf(target.seconds) }
@@ -151,23 +162,33 @@ fun SetScreen(
         null
     }
 
-    ScreenScaffold { padding ->
+    // The countdown stands where the clock would, so the clock gives way to it while resting.
+    ScreenScaffold(timeText = if (rest != null) ({}) else null) { padding ->
         Box(Modifier.fillMaxSize()) {
-            if (ringed != null && Field.TIME !in fields) BezelCue()
-            SetDots(exercise, set.setNo, Modifier.align(Alignment.CenterStart).padding(start = 5.dp))
+            if (rest != null) {
+                RestRing(rest)
+            } else if (ringed != null && Field.TIME !in fields) {
+                BezelCue()
+            }
+            SetDots(exercise, set.setNo, Modifier.align(Alignment.CenterStart).padding(start = if (rest != null) 13.dp else 5.dp))
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(start = 12.dp, end = 12.dp, bottom = 36.dp)
+                    .padding(start = 6.dp, end = 6.dp, bottom = 36.dp)
                     .onRotaryScrollEvent { event ->
-                        val field = ringed ?: return@onRotaryScrollEvent false
                         val clicks = bezel.of(event.verticalScrollPixels, event.uptimeMillis)
-                        if (clicks != 0) {
-                            figures = step(figures, field, clicks, exercise)
-                            touched = true
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        val field = ringed
+                        when {
+                            clicks == 0 -> {}
+                            rest != null && restRinged -> rest.onChange(clicks * 15)
+                            field == null -> return@onRotaryScrollEvent false
+                            else -> {
+                                figures = step(figures, field, clicks, exercise)
+                                touched = true
+                            }
                         }
+                        if (clicks != 0) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         true
                     }
                     .pointerInput(exercise.id, set.setNo) {
@@ -197,7 +218,14 @@ fun SetScreen(
                 chip?.let {
                     Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                HeartRateLine(heartRate)
+                if (rest == null) {
+                    HeartRateLine(heartRate)
+                } else {
+                    RestFigure(rest, ringed = restRinged, heartRate = heartRate) {
+                        restRinged = true
+                        runCatching { focus.requestFocus() }
+                    }
+                }
                 Text(
                     exercise.name,
                     style = MaterialTheme.typography.titleSmall,
@@ -215,18 +243,23 @@ fun SetScreen(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = if (rest != null) 3.dp else 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     fields.forEach { field ->
                         FigureBox(
                             text = figureText(field, shown),
                             label = labelOf(field, exercise),
-                            ringed = ringed == field,
+                            ringed = ringed == field && !(rest != null && restRinged),
                             target = !touched && !set.done && elapsed == null,
+                            modifier = Modifier.weight(1f, fill = false),
+                            // Smaller while resting, so the rest fits above them.
+                            small = rest != null,
                             onClick = {
-                                if (ringed == field && (elapsed == null || field != Field.TIME)) pad = field else ringed = field
+                                val ringedNow = ringed == field && !(rest != null && restRinged)
+                                restRinged = false
+                                if (ringedNow && (elapsed == null || field != Field.TIME)) pad = field else ringed = field
                                 // The bezel turns the ringed figure only while the set has focus.
                                 runCatching { focus.requestFocus() }
                             },
@@ -255,7 +288,8 @@ fun SetScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (!touched && !set.done && elapsed == null) {
+                    // While resting, the colour alone says target: the rest takes that line's room.
+                    if (!touched && !set.done && elapsed == null && rest == null) {
                         Text(
                             stringResource(R.string.target),
                             style = MaterialTheme.typography.labelSmall,
@@ -281,15 +315,16 @@ fun SetScreen(
                     null -> {}
                 }
             }
-            // Done at the bottom edge logs the set as shown.
+            // Done at the bottom edge logs the set as shown; while resting, it skips the rest.
             EdgeButton(
-                onClick = { onDone(stopTimer()) },
+                onClick = { if (rest != null) rest.onSkip() else onDone(stopTimer()) },
                 modifier = Modifier.align(Alignment.BottomCenter),
                 buttonSize = EdgeButtonSize.Small,
             ) {
                 Text(
                     stringResource(
                         when {
+                            rest != null -> R.string.skip
                             !set.done -> R.string.done
                             touched -> R.string.save
                             else -> R.string.logged
@@ -373,19 +408,22 @@ private fun FigureBox(
     target: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    small: Boolean = false,
 ) {
     val ring = if (ringed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer
     Column(
-        modifier = Modifier
+        modifier = modifier
             .border(2.dp, ring, RoundedCornerShape(16.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text,
-            style = MaterialTheme.typography.displaySmall,
+            style = if (small) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
             color = if (target) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
         )
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

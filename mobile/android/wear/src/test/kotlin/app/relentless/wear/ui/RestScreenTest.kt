@@ -90,4 +90,43 @@ class RestScreenTest {
         rule.onNodeWithText("62.5 × 8").performClick()
         assertEquals(1, opened)
     }
+
+    @Test
+    fun theNextSetShowsUnderTheRestAndStaysUsable() {
+        var total = 120
+        var skipped = 0
+        var figures: Figures? = null
+        rule.setContent {
+            click = ViewConfiguration.get(LocalContext.current).scaledVerticalScrollFactor
+            var shown by remember { mutableIntStateOf(total) }
+            val rest = RestShown(secondsLeft = shown - 37, total = shown, onChange = { total += it; shown = total }, onSkip = { skipped++ })
+            RelentlessTheme {
+                AppScaffold {
+                    SetScreen(press, press.sets[1], Figures(load = 62.5, reps = 8), chip = null, onDone = {}, rest = rest, onFigures = { figures = it })
+                }
+            }
+        }
+        rule.onNodeWithText("1:23").assertExists()
+        rule.onNodeWithText("62.5").assertExists()
+
+        // The rest is ringed first: the bezel moves it.
+        rule.onRoot().performRotaryScrollInput {
+            advanceEventTime(200)
+            rotateToScrollVertically(click)
+        }
+        rule.onNodeWithText("of 2:15").assertExists()
+
+        // A tap rings the reps instead, and the bezel moves them, not the rest.
+        rule.onNodeWithText("8").performClick()
+        rule.onRoot().performRotaryScrollInput {
+            advanceEventTime(200)
+            rotateToScrollVertically(click)
+        }
+        rule.waitForIdle()
+        assertEquals(9, figures?.reps)
+        rule.onNodeWithText("of 2:15").assertExists()
+
+        rule.onNodeWithText("Skip").performClick()
+        assertEquals(1, skipped)
+    }
 }

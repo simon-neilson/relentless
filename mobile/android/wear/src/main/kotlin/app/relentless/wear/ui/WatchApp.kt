@@ -30,7 +30,10 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import app.relentless.wear.R
+import app.relentless.wear.flow.SetPlans
+import app.relentless.wear.link.Exercise
 import app.relentless.wear.link.Place
+import app.relentless.wear.link.SetRow
 import app.relentless.wear.session.Figures
 import app.relentless.wear.session.Targets
 import app.relentless.wear.session.UPDATE_PHONE
@@ -163,68 +166,7 @@ fun WatchApp(
                                     onDiscard = actions::discard,
                                 )
                             } else {
-                                val rest = view.rest
-                                if (rest != null) {
-                                    var now by remember { mutableLongStateOf(clock()) }
-                                    LaunchedEffect(rest) {
-                                        while (true) {
-                                            now = clock()
-                                            if (now >= rest.endsAt) {
-                                                restOver = view.at
-                                                actions.restEnded()
-                                                break
-                                            }
-                                            delay(250)
-                                        }
-                                    }
-                                    val next = view.at?.let { at ->
-                                        session.exercises.getOrNull(at.exercise)?.let { e ->
-                                            stringResource(R.string.up_next_set, e.name, at.setNo)
-                                        }
-                                    }
-                                    Box(Modifier.fillMaxSize()) {
-                                    RestScreen(
-                                        secondsLeft = ((rest.endsAt - now + 999) / 1000).toInt(),
-                                        total = rest.seconds,
-                                        upNext = next,
-                                        chip = chip,
-                                        onChange = actions::changeRest,
-                                        onSkip = actions::skipRest,
-                                        heartRate = heart.live,
-                                    )
-                                    effort?.let { ask ->
-                                        EffortPicker(
-                                            scale = ask.scale,
-                                            onPick = { actions.effort(ask.entryId, ask.setNo, it) },
-                                            onClose = actions::closeEffort,
-                                        )
-                                    }
-                                    }
-                                } else {
-                                    val at = view.at
-                                    val exercise = at?.let { session.exercises.getOrNull(it.exercise) }
-                                    val set = exercise?.sets?.firstOrNull { it.setNo == at.setNo }
-                                    if (exercise == null || set == null) {
-                                        Message(stringResource(R.string.all_done), "")
-                                    } else if (restOver == at) {
-                                        RestOver(exercise, set, Targets.of(exercise, set, view.plans), onDone = { restOver = null })
-                                    } else {
-                                        SetScreen(
-                                            exercise = exercise,
-                                            set = set,
-                                            target = Targets.of(exercise, set, view.plans),
-                                            chip = chip,
-                                            onDone = { figures -> actions.done(at.exercise, set.setNo, figures) },
-                                            heartRate = heart.live,
-                                            onTimerEnd = actions::timerEnded,
-                                            clock = clock,
-                                            onSwipe = { by ->
-                                                val i = exercise.sets.indexOfFirst { it.setNo == set.setNo }
-                                                exercise.sets.getOrNull(i + by)?.let { actions.goTo(at.exercise, it.setNo) }
-                                            },
-                                        )
-                                    }
-                                }
+                                RestAndSet(state, heart, effort, chip, actions, clock, restOver, onRestOver = { restOver = it }, clearRestOver = { restOver = null })
                             }
                         }
                     }
@@ -232,6 +174,100 @@ fun WatchApp(
             }
         }
     }
+}
+
+/**
+ * The set in view, with the rest before it over it while one runs (FR-WATCH-05): the set's figures
+ * stay usable through the rest. "Rest over" shows for a moment when it runs out.
+ */
+@Composable
+private fun RestAndSet(
+    state: WatchState,
+    heart: HeartShown,
+    effort: EffortAsk?,
+    chip: String?,
+    actions: WatchActions,
+    clock: () -> Long,
+    restOver: Place?,
+    onRestOver: (Place?) -> Unit,
+    clearRestOver: () -> Unit,
+) {
+    val view = state.view
+    val session = view.session ?: return
+    val at = view.at
+    val exercise = at?.let { session.exercises.getOrNull(it.exercise) }
+    val set = exercise?.sets?.firstOrNull { it.setNo == at.setNo }
+    val run = view.rest
+    var shown: RestShown? = null
+    if (run != null) {
+        var now by remember { mutableLongStateOf(clock()) }
+        LaunchedEffect(run) {
+            while (true) {
+                now = clock()
+                if (now >= run.endsAt) {
+                    onRestOver(view.at)
+                    actions.restEnded()
+                    break
+                }
+                delay(250)
+            }
+        }
+        shown = RestShown(((run.endsAt - now + 999) / 1000).toInt(), run.seconds, actions::changeRest, actions::skipRest)
+    }
+    Box(Modifier.fillMaxSize()) {
+        if (at == null || exercise == null || set == null) {
+            if (shown != null) {
+                RestScreen(shown.secondsLeft, shown.total, upNext = null, chip = chip, onChange = shown.onChange, onSkip = shown.onSkip, heartRate = heart.live)
+            } else {
+                Message(stringResource(R.string.all_done), "")
+            }
+        } else {
+            SetUnderRest(at, exercise, set, view.plans, chip, heart, actions, clock, shown, restOver == at && shown == null, clearRestOver)
+        }
+        if (run != null) {
+            effort?.let { ask ->
+                EffortPicker(scale = ask.scale, onPick = { actions.effort(ask.entryId, ask.setNo, it) }, onClose = actions::closeEffort)
+            }
+        }
+    }
+}
+
+/** The set in view, the rest over it while one runs, and "Rest over" over it as the rest runs out. */
+@Composable
+private fun SetUnderRest(
+    at: Place,
+    exercise: Exercise,
+    set: SetRow,
+    plans: SetPlans,
+    chip: String?,
+    heart: HeartShown,
+    actions: WatchActions,
+    clock: () -> Long,
+    rest: RestShown?,
+    restOver: Boolean,
+    clearRestOver: () -> Unit,
+) {
+    // The figures as the set shows them, changed or not, for "Rest over" to name.
+    var figures by remember(at) { mutableStateOf<Figures?>(null) }
+    val target = Targets.of(exercise, set, plans)
+    // The set stays put under "Rest over", so what was changed during the rest is kept.
+    SetScreen(
+        exercise = exercise,
+        set = set,
+        target = target,
+        chip = chip,
+        onDone = { f -> actions.done(at.exercise, set.setNo, f) },
+        heartRate = heart.live,
+        onTimerEnd = actions::timerEnded,
+        clock = clock,
+        onSwipe = { by ->
+            val i = exercise.sets.indexOfFirst { it.setNo == set.setNo }
+            exercise.sets.getOrNull(i + by)?.let { actions.goTo(at.exercise, it.setNo) }
+        },
+        rest = rest,
+        onFigures = { figures = it },
+    )
+    if (restOver) RestOver(exercise, set, figures ?: target, onDone = clearRestOver)
 }
 
 /** How long Starting… shows before the watch says what it waits for. */
