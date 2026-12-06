@@ -479,9 +479,7 @@ public class TargetService {
                 } catch (OptimisticLockingFailureException e) {
                     throw new TargetChangedException(null);
                 }
-                versions.save(DerivedTargetVersion.of(replaced, TargetOrigin.USER, clock.instant()));
-                retireSameGoals(replaced, TargetOrigin.USER);
-                return read(userId, List.of(replaced), sections(userId)).getFirst();
+                return savedByUser(userId, replaced);
             }
         }
         apply(target, section, wanted);
@@ -496,6 +494,11 @@ public class TargetService {
         } catch (OptimisticLockingFailureException e) {
             throw new TargetChangedException(null);
         }
+        return savedByUser(userId, target);
+    }
+
+    /** Keeps a person's change as a version, retires what it replaces, and reads it back. */
+    private TargetsApi.Target savedByUser(UUID userId, DerivedTarget target) {
         versions.save(DerivedTargetVersion.of(target, TargetOrigin.USER, clock.instant()));
         retireSameGoals(target, TargetOrigin.USER);
         return read(userId, List.of(target), sections(userId)).getFirst();
