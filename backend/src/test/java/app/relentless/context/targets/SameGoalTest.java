@@ -51,4 +51,37 @@ class SameGoalTest {
                         existing, proposal("sleep_h", TargetComparator.AT_LEAST, TargetCadence.DAILY)))
                 .isNull();
     }
+
+    @Test
+    void aConfirmedGoalRetiresAnOlderOneOnTheSameMeasureInAnySection() {
+        var kept = target(TargetStatus.CONFIRMED, "protein_g", TargetComparator.AT_LEAST, TargetCadence.DAILY);
+        var other = new DerivedTarget(
+                UUID.randomUUID(), USER, UUID.randomUUID(), TargetOrigin.USER, TargetStatus.CONFIRMED, 1);
+        other.setMeasure("PROTEIN_G", TargetComparator.AT_LEAST, BigDecimal.ONE, null, "g", TargetCadence.DAILY);
+
+        assertThat(TargetService.sameMeasure(other, kept)).isTrue();
+        assertThat(TargetService.sameMeasure(
+                        target(TargetStatus.CONFIRMED, "protein_g", TargetComparator.AT_LEAST, TargetCadence.WEEKLY),
+                        kept))
+                .isFalse();
+        assertThat(TargetService.sameMeasure(
+                        target(TargetStatus.RETIRED, "protein_g", TargetComparator.AT_LEAST, TargetCadence.DAILY),
+                        kept))
+                .isFalse();
+    }
+
+    @Test
+    void datedStagesOfOnePlanAreLeftAlone() {
+        var stageTwo = target(TargetStatus.CONFIRMED, "protein_g", TargetComparator.AT_LEAST, TargetCadence.DAILY);
+        stageTwo.setValidity(java.time.LocalDate.of(2026, 3, 1), null);
+        var stageOne = target(TargetStatus.CONFIRMED, "protein_g", TargetComparator.AT_LEAST, TargetCadence.DAILY);
+        stageOne.setValidity(null, java.time.LocalDate.of(2026, 2, 28));
+        var byDate = target(TargetStatus.CONFIRMED, "weight_kg", TargetComparator.AT_MOST, TargetCadence.BY_DATE);
+
+        assertThat(TargetService.sameMeasure(stageOne, stageTwo)).isFalse();
+        assertThat(TargetService.sameMeasure(
+                        target(TargetStatus.CONFIRMED, "weight_kg", TargetComparator.AT_MOST, TargetCadence.BY_DATE),
+                        byDate))
+                .isFalse();
+    }
 }

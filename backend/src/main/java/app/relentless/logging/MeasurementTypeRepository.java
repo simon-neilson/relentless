@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 interface MeasurementTypeRepository extends JpaRepository<MeasurementType, UUID> {
-    List<MeasurementType> findByUserIdOrderByCreatedAtAsc(UUID userId);
+    List<MeasurementType> findByUserIdOrderByCreatedAtAscKeyAsc(UUID userId);
 
     Optional<MeasurementType> findByUserIdAndKey(UUID userId, String key);
 

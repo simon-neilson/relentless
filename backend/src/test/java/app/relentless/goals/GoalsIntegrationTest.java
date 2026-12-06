@@ -169,15 +169,16 @@ class GoalsIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void theSameGoalConfirmedTwiceShowsOnce() {
+    void theSameGoalAddedTwiceKeepsTheNewerOne() {
         TestUser user = consentedUser(api);
         write(api, user, "goals_phases", "Get down to 95 kg.");
         UUID goals = sectionId(api, user, "goals_phases");
         create(user, goals, "Target weight", "weight_kg", "AT_MOST", 95, "kg", "ONGOING");
         create(user, goals, "Target weight 95kg", "weight_kg", "AT_MOST", 95, "kg", "ONGOING");
 
+        // The newer one retires the older (FR-CTX-06).
         JsonNode list = progress(user, today(user));
-        assertThat(list.findValuesAsString("name")).containsExactly("Target weight");
+        assertThat(list.findValuesAsString("name")).containsExactly("Target weight 95kg");
         assertThat(list.get(0).get("sectionId").stringValue()).isEqualTo(goals.toString());
     }
 

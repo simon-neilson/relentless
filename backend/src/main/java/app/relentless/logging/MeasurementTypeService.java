@@ -66,9 +66,10 @@ public class MeasurementTypeService {
      */
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public MeasurementTypesApi.MeasurementTypesResponse listBound(UUID userId) {
-        return new MeasurementTypesApi.MeasurementTypesResponse(types.findByUserIdOrderByCreatedAtAsc(userId).stream()
-                .map(this::view)
-                .toList());
+        return new MeasurementTypesApi.MeasurementTypesResponse(
+                types.findByUserIdOrderByCreatedAtAscKeyAsc(userId).stream()
+                        .map(this::view)
+                        .toList());
     }
 
     @Transactional
@@ -78,7 +79,7 @@ public class MeasurementTypeService {
         // A type of the person's own gets a random key, so its id doesn't show its name (SPEC
         // FR-KEY-01). The key the app suggests is ignored; it reads the type's key back.
         String label = request.label().strip();
-        if (types.findByUserIdOrderByCreatedAtAsc(userId).stream()
+        if (types.findByUserIdOrderByCreatedAtAscKeyAsc(userId).stream()
                 .anyMatch(t -> t.getLabel().equalsIgnoreCase(label))) {
             throw Problems.conflict("You already have a measurement type with that name.");
         }
@@ -175,7 +176,7 @@ public class MeasurementTypeService {
     @Transactional(propagation = Propagation.MANDATORY)
     List<MeasurementType> all(UUID userId) {
         seed(userId);
-        return types.findByUserIdOrderByCreatedAtAsc(userId);
+        return types.findByUserIdOrderByCreatedAtAscKeyAsc(userId);
     }
 
     /** A type by key, after seeding. */
