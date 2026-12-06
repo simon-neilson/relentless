@@ -7,6 +7,7 @@ import '../../api/generated/relentless_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.g.dart';
 import '../log/entry_class.dart';
+import '../log/entry_view.dart';
 import '../../ui/glass_card.dart';
 import '../../ui/section_label.dart';
 import '../../routing/app_routes.dart';
@@ -104,15 +105,16 @@ class _EntryRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final amount = switch (entry.kind) {
       EntryKind.food => '${StatsFormat.whole(entry.food?.kcal)} ${l10n.kcal}',
-      // A session that burned nothing shows its minutes (FR-TRN-41).
-      EntryKind.activity =>
-        entry.activity?.activeKcal != null
-            ? '−${StatsFormat.whole(entry.activity!.activeKcal)} ${l10n.kcal}'
-            : entry.activity?.steps != null
-            ? '${StatsFormat.whole(entry.activity!.steps)} ${l10n.stepsUnit}'
-            : entry.activity?.durationMin != null
-            ? l10n.logMinutes(StatsFormat.whole(entry.activity!.durationMin))
-            : '',
+      // A session that burned nothing shows its steps or minutes (FR-TRN-41).
+      EntryKind.activity => switch (burnShown(entry.activity)) {
+        final kcal? => '−${StatsFormat.whole(kcal)} ${l10n.kcal}',
+        null =>
+          entry.activity?.steps != null
+              ? '${StatsFormat.whole(entry.activity!.steps)} ${l10n.stepsUnit}'
+              : entry.activity?.durationMin != null
+              ? l10n.logMinutes(StatsFormat.whole(entry.activity!.durationMin))
+              : '',
+      },
       EntryKind.measurement =>
         '${StatsFormat.oneDp(entry.measurement?.value)} ${entry.measurement?.unit ?? ''}',
       _ => '',
