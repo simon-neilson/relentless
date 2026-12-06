@@ -175,7 +175,7 @@ fun SetScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(start = 6.dp, end = 6.dp, bottom = 36.dp)
+                    .padding(start = 6.dp, end = 6.dp, bottom = if (rest != null) 50.dp else 36.dp)
                     .onRotaryScrollEvent { event ->
                         val clicks = bezel.of(event.verticalScrollPixels, event.uptimeMillis)
                         val field = ringed
@@ -319,12 +319,14 @@ fun SetScreen(
             EdgeButton(
                 onClick = { if (rest != null) rest.onSkip() else onDone(stopTimer()) },
                 modifier = Modifier.align(Alignment.BottomCenter),
-                buttonSize = EdgeButtonSize.Small,
+                // A size up while resting: the edge widens with it, so "Skip recovery" fits.
+                buttonSize = if (rest != null) EdgeButtonSize.Medium else EdgeButtonSize.Small,
             ) {
                 Text(
-                    stringResource(
+                    maxLines = 1,
+                    text = stringResource(
                         when {
-                            rest != null -> R.string.skip
+                            rest != null -> R.string.skip_recovery
                             !set.done -> R.string.done
                             touched -> R.string.save
                             else -> R.string.logged

@@ -119,9 +119,9 @@ fun RestScreen(
             EdgeButton(
                 onClick = onSkip,
                 modifier = Modifier.align(Alignment.BottomCenter),
-                buttonSize = EdgeButtonSize.Small,
+                buttonSize = EdgeButtonSize.Medium,
             ) {
-                Text(stringResource(R.string.skip))
+                Text(stringResource(R.string.skip_recovery), maxLines = 1)
             }
         }
     }

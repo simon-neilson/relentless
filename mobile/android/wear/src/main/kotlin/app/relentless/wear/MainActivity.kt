@@ -13,7 +13,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import app.relentless.wear.health.HealthServicesRecorder
 import app.relentless.wear.health.WorkoutRecorder
@@ -25,6 +30,7 @@ import app.relentless.wear.session.SessionActions
 import app.relentless.wear.session.WatchController
 import app.relentless.wear.session.WatchState
 import app.relentless.wear.ui.HeartShown
+import app.relentless.wear.ui.Splash
 import app.relentless.wear.ui.StartChoice
 import app.relentless.wear.ongoing.OngoingSession
 import app.relentless.wear.tile.SessionTile
@@ -104,15 +110,20 @@ class MainActivity : ComponentActivity(), WatchActions {
             } else {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
-            WatchApp(
-                state,
-                near,
-                this,
-                heart = HeartShown(live, average, asking != null),
-                effort = effort,
-                chooseOpen = choose,
-                explainPermissions = explain,
-            )
+            // The splash plays once as the app opens, over the app as it loads (NFR-UX-07).
+            var splashed by rememberSaveable { mutableStateOf(false) }
+            Box(Modifier.fillMaxSize()) {
+                WatchApp(
+                    state,
+                    near,
+                    this@MainActivity,
+                    heart = HeartShown(live, average, asking != null),
+                    effort = effort,
+                    chooseOpen = choose,
+                    explainPermissions = explain,
+                )
+                if (!splashed) Splash { splashed = true }
+            }
         }
         // A session that burns energy is recorded as a workout while it runs (FR-WATCH-08).
         lifecycleScope.launch { controller.state.collect(::record) }

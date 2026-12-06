@@ -126,7 +126,7 @@ class RestScreenTest {
         assertEquals(9, figures?.reps)
         rule.onNodeWithText("of 2:15").assertExists()
 
-        rule.onNodeWithText("Skip").performClick()
+        rule.onNodeWithText("Skip recovery").performClick()
         assertEquals(1, skipped)
     }
 }
