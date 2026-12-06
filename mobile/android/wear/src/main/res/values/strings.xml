@@ -21,7 +21,7 @@
     <string name="number_label">number</string>
     <string name="count_label">count</string>
 
-    <string name="skip">Skip</string>
+    <string name="skip_recovery">Skip recovery</string>
     <string name="minus_15">−15</string>
     <string name="plus_15">+15</string>
     <string name="rest_pill">Rest</string>
