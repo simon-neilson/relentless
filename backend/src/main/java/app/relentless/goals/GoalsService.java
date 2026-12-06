@@ -422,33 +422,9 @@ public class GoalsService {
                 monthly ? money.monthStartDay(userId) : 1,
                 monthly ? settings.value(userId, "money.earlyRoomShare").asDouble() : 0,
                 figures.judgedTo());
-        List<PreparedPart> parts = new ArrayList<>();
-        if (figures.metric() != null && figures.measurable()) {
-            for (GoalParts source : partSources) {
-                for (GoalParts.Part part : source.parts(userId, figures.metric())) {
-                    Figures pf = series(part.metric(), false, snapshot, from, date);
-                    GoalMaths.Spec ps = new GoalMaths.Spec(
-                            spec.comparator(),
-                            part.target(),
-                            null,
-                            spec.cadence(),
-                            pf.additive(),
-                            startedOn,
-                            spec.due(),
-                            false,
-                            metrics.wholeOnArrival(part.metric()));
-                    GoalMaths.Days pd = new GoalMaths.Days(
-                            pf.values(),
-                            days.today(),
-                            days.weekStart(),
-                            pf.readings(),
-                            days.monthStartDay(),
-                            days.earlyRoom(),
-                            pf.judgedTo());
-                    parts.add(new PreparedPart(part, ps, pd));
-                }
-            }
-        }
+        List<PreparedPart> parts = figures.metric() != null && figures.measurable()
+                ? parts(userId, figures.metric(), spec, days, snapshot, from, date)
+                : List.of();
         return new Prepared(
                 goal,
                 t,
@@ -464,6 +440,43 @@ public class GoalsService {
                 "weight.trend".equals(figures.metric()) && GoalMaths.level(spec)
                         ? onDeficit(userId, snapshot, from, date)
                         : null);
+    }
+
+    /** The parts a goal's metric is made of, each judged like the goal on its own figures. */
+    private List<PreparedPart> parts(
+            UUID userId,
+            String metric,
+            GoalMaths.Spec spec,
+            GoalMaths.Days days,
+            Snapshot snapshot,
+            LocalDate from,
+            LocalDate date) {
+        List<PreparedPart> parts = new ArrayList<>();
+        for (GoalParts source : partSources) {
+            for (GoalParts.Part part : source.parts(userId, metric)) {
+                Figures pf = series(part.metric(), false, snapshot, from, date);
+                GoalMaths.Spec ps = new GoalMaths.Spec(
+                        spec.comparator(),
+                        part.target(),
+                        null,
+                        spec.cadence(),
+                        pf.additive(),
+                        spec.startedOn(),
+                        spec.due(),
+                        false,
+                        metrics.wholeOnArrival(part.metric()));
+                GoalMaths.Days pd = new GoalMaths.Days(
+                        pf.values(),
+                        days.today(),
+                        days.weekStart(),
+                        pf.readings(),
+                        days.monthStartDay(),
+                        days.earlyRoom(),
+                        pf.judgedTo());
+                parts.add(new PreparedPart(part, ps, pd));
+            }
+        }
+        return parts;
     }
 
     /**

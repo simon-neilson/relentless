@@ -40,37 +40,31 @@ function dueOf(item: TodayLineItem): string {
   return item.due ? dueFormat.format(new Date(`${item.due}T00:00:00`)) : '';
 }
 
+/** The words after a fix's amount, for the fixes that are just an amount and words. */
+const AMOUNT_WORDS: Partial<Record<NonNullable<TodayLineItem['fix']>, string>> = {
+  SHORT_TODAY: 'to go today',
+  SHORT_FINAL: 'short for the day',
+  OVER_TODAY: 'over today',
+  SHORT_THIS_WEEK: 'to go this week',
+  OVER_THIS_WEEK: 'over this week',
+  SHORT_THIS_MONTH: 'to go this month',
+  OVER_THIS_MONTH: 'over this month',
+  UNDER_A_DAY_THIS_WEEK: 'a day under this week',
+  OVER_A_DAY_THIS_WEEK: 'a day over this week',
+  ABOVE_TARGET: 'above your target now',
+  BELOW_TARGET: 'below your target now',
+};
+
 /** One goal in the line, with what would put it right today. */
 export function goalsLineItemText(item: TodayLineItem): string {
   const name = item.name ?? '';
-  const amount = amountOf(item);
+  const words = item.fix ? AMOUNT_WORDS[item.fix] : undefined;
+  if (words) return `${name}: ${amountOf(item)} ${words}.`;
   switch (item.fix) {
-    case 'SHORT_TODAY':
-      return `${name}: ${amount} to go today.`;
-    case 'SHORT_FINAL':
-      return `${name}: ${amount} short for the day.`;
-    case 'OVER_TODAY':
-      return `${name}: ${amount} over today.`;
-    case 'SHORT_THIS_WEEK':
-      return `${name}: ${amount} to go this week.`;
-    case 'OVER_THIS_WEEK':
-      return `${name}: ${amount} over this week.`;
-    case 'SHORT_THIS_MONTH':
-      return `${name}: ${amount} to go this month.`;
-    case 'OVER_THIS_MONTH':
-      return `${name}: ${amount} over this month.`;
-    case 'UNDER_A_DAY_THIS_WEEK':
-      return `${name}: ${amount} a day under this week.`;
-    case 'OVER_A_DAY_THIS_WEEK':
-      return `${name}: ${amount} a day over this week.`;
     case 'ABOVE_LINE':
-      return `${name}: ${amount} above the line to ${dueOf(item)}.`;
+      return `${name}: ${amountOf(item)} above the line to ${dueOf(item)}.`;
     case 'BELOW_LINE':
-      return `${name}: ${amount} below the line to ${dueOf(item)}.`;
-    case 'ABOVE_TARGET':
-      return `${name}: ${amount} above your target now.`;
-    case 'BELOW_TARGET':
-      return `${name}: ${amount} below your target now.`;
+      return `${name}: ${amountOf(item)} below the line to ${dueOf(item)}.`;
     case 'TICK_TODAY':
       return `${name}: not ticked yet today.`;
     case 'NO_DATA':
