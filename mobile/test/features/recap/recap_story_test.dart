@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show MediaQuery;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:relentless/core/clock.dart';
+import 'package:relentless/features/coaching/output_screen.dart';
 import 'package:relentless/features/privacy/share_file.dart';
 import 'package:relentless/features/recap/recap_share.dart';
 import 'package:relentless/features/recap/recap_story_screen.dart';
@@ -171,5 +172,25 @@ void main() {
     expect(shared.single.mimeType, 'image/png');
     expect(shared.single.size, greaterThan(1000));
     expect(find.byType(RecapShareDialog), findsNothing);
+  });
+
+  testWidgets("the last card's button opens the coach's weekly review", (
+    tester,
+  ) async {
+    await pumpToday(tester);
+    await tester.tap(find.text('1 of 2 goals on track'));
+    await tester.settle();
+    for (var i = 0; i < 4; i++) {
+      await tester.tapAt(const Offset(350, 400));
+      await tester.settle();
+    }
+
+    await tester.tap(find.text("Read your coach's review"));
+    await tester.settle();
+
+    // Pushed over the story, the review built the tab shell a second time
+    // and showed nothing.
+    expect(tester.takeException(), isNull);
+    expect(find.byType(WeeklyReviewScreen), findsOneWidget);
   });
 }
