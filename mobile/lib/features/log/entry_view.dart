@@ -31,8 +31,8 @@ String entryAmount(
       return kcal == null ? '' : l10n.logKcal(shownNumber(kcal.round()));
     case EntryKind.activity:
       final activity = entry.activity;
-      final kcal = activity?.activeKcal;
-      if (kcal != null) return l10n.logKcalBurned(shownNumber(kcal.round()));
+      final kcal = burnShown(activity);
+      if (kcal != null) return l10n.logKcalBurned(shownNumber(kcal));
       final steps = activity?.steps;
       if (steps != null) return l10n.logSteps(shownNumber(steps));
       final minutes = activity?.durationMin;
@@ -52,6 +52,14 @@ String entryAmount(
     case null:
       return '';
   }
+}
+
+/// The burn an activity entry shows, in whole kcal, or null when it has none
+/// or it rounds to nothing: a day's activity whose device sent no active
+/// burn then shows its steps rather than "0 kcal burned".
+int? burnShown(EntryActivity? activity) {
+  final kcal = activity?.activeKcal?.round();
+  return kcal == null || kcal == 0 ? null : kcal;
 }
 
 /// How sure the numbers are (FR-FOOD-01, FR-BACK-03), in an icon and in
