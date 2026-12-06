@@ -143,6 +143,27 @@ void main() {
       expect(sent.single.options.queryParameters['regenerate'], isTrue);
     });
 
+    testWidgets('one written while the tab is open still offers to write it '
+        'again once it is old', (tester) async {
+      final backend = FakeBackend();
+      serveCoach(backend);
+      final old = coachOutput(staleAt: '2026-11-29T22:01:00Z');
+      backend.handlers['POST /api/v1/briefings/today'] = (_) {
+        serveCoach(backend, today: todayBriefing(briefing: old));
+        return sse([('done', old)]);
+      };
+
+      await openCoach(tester, backend);
+
+      expect(find.textContaining('days old'), findsOneWidget);
+      await tester.tap(find.text('Refresh'));
+      await tester.pumpAndSettle();
+
+      final sent = backend.sentTo('POST /api/v1/briefings/today');
+      expect(sent, hasLength(2));
+      expect(sent.last.options.queryParameters['regenerate'], isTrue);
+    });
+
     testWidgets(
       'a briefing that is not old yet only says when it was written',
       (tester) async {

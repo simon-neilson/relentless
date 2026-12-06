@@ -18,6 +18,7 @@ class LiveRun extends StatefulWidget {
     required this.run,
     required this.onRetry,
     this.onFinished,
+    this.onRefresh,
     this.previewBuilder,
   });
 
@@ -26,6 +27,9 @@ class LiveRun extends StatefulWidget {
 
   /// Called once, when the output is written.
   final VoidCallback? onFinished;
+
+  /// Writes it again, offered once the written output is old (FR-COACH-01).
+  final VoidCallback? onRefresh;
 
   /// Draws a setting change the coach offers, once the answer is written.
   final Widget Function(PreviewMarker preview)? previewBuilder;
@@ -56,6 +60,7 @@ class _LiveRunState extends State<LiveRun> {
           }
           return CoachOutputView(
             output: output,
+            onRefresh: widget.onRefresh,
             previewBuilder: widget.previewBuilder,
           );
         }
