@@ -59,9 +59,14 @@ class _BriefingCardState extends ConsumerState<BriefingCard> {
   Stream<CoachRun>? _run;
   bool _started = false;
 
+  /// Whether the run on screen writes a new briefing. Trying again keeps it,
+  /// or a failed rewrite would bring back the old briefing as if it were new.
+  bool _regenerate = false;
+
   void _write({bool regenerate = false}) {
     setState(() {
       _started = true;
+      _regenerate = regenerate;
       _run = follow(
         ref.read(coachStreamsProvider).briefing(regenerate: regenerate),
       );
@@ -85,7 +90,7 @@ class _BriefingCardState extends ConsumerState<BriefingCard> {
               key: ObjectKey(run),
               run: run,
               onFinished: () => ref.invalidate(todayBriefingProvider),
-              onRetry: _write,
+              onRetry: () => _write(regenerate: _regenerate),
             )
           else
             switch (today) {

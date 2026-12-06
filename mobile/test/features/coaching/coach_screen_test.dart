@@ -143,6 +143,37 @@ void main() {
       expect(sent.single.options.queryParameters['regenerate'], isTrue);
     });
 
+    testWidgets('trying again after a failed rewrite writes a new one, not '
+        'the old one', (tester) async {
+      final backend = FakeBackend();
+      serveCoach(
+        backend,
+        today: todayBriefing(
+          briefing: coachOutput(staleAt: '2026-11-29T22:01:00Z'),
+        ),
+      );
+      var calls = 0;
+      backend.handlers['POST /api/v1/briefings/today'] = (_) => calls++ == 0
+          // The stream ends without done or error: the connection dropped.
+          ? sse([
+              ('phase', {'phase': 'THINKING'}),
+            ])
+          : sse([('done', coachOutput())]);
+
+      await openCoach(tester, backend);
+      await tester.tap(find.text('Refresh'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+
+      final sent = backend.sentTo('POST /api/v1/briefings/today');
+      expect(sent, hasLength(2));
+      expect(
+        sent.map((r) => r.options.queryParameters['regenerate']),
+        everyElement(isTrue),
+      );
+    });
+
     testWidgets(
       'a briefing that is not old yet only says when it was written',
       (tester) async {
