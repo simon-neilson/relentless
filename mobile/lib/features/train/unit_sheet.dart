@@ -187,6 +187,7 @@ Future<void> askAboutEarlierSets(
     messenger.showSnackBar(
       SnackBar(
         content: Text(l10n.trainSetsRelabelled(ids.length, to.symbol(l10n))),
+        persist: false,
         action: ids.isEmpty
             ? null
             : SnackBarAction(

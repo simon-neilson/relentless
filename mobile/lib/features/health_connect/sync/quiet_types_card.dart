@@ -38,6 +38,7 @@ Future<void> ignoreQuietTypes(
           joinNames(l10n, [for (final t in types) t.label(l10n)]),
         ),
       ),
+      persist: false,
       action: SnackBarAction(
         label: l10n.logUndo,
         onPressed: () async {

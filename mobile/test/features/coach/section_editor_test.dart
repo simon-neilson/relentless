@@ -110,9 +110,7 @@ void main() {
       await tester.enterText(body(), 'Reach 93 kg by the end of June.');
       await tester.pump();
       await tester.tap(save);
-      await tester.pumpAndSettle();
       // The snackbar saying it was saved gives way to what was found.
-      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
 
       final section = backend.sections[1]['id'];
@@ -124,6 +122,11 @@ void main() {
       );
       expect(find.text('2 goal changes to confirm on Today'), findsOneWidget);
       expect(find.text('Show'), findsOneWidget);
+
+      // And it goes on its own, rather than staying over the screen.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('2 goal changes to confirm on Today'), findsNothing);
     });
 
     testWidgets('the title can change too, but not to nothing', (tester) async {

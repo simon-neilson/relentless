@@ -47,6 +47,7 @@ Future<void> checkGoalsAfterSave(
                 ? l10n.goalChangesWaiting(waiting)
                 : l10n.goalChangesNone,
           ),
+          persist: false,
           action: waiting > 0
               ? SnackBarAction(
                   label: l10n.goalChangesShow,
