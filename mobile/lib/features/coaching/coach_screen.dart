@@ -85,6 +85,9 @@ class _BriefingCardState extends ConsumerState<BriefingCard> {
               key: ObjectKey(run),
               run: run,
               onFinished: () => ref.invalidate(todayBriefingProvider),
+              // The tab stays alive, so this output can still be on show
+              // hours later: it offers a rewrite once old, like the rest.
+              onRefresh: () => _write(regenerate: true),
               onRetry: _write,
             )
           else
