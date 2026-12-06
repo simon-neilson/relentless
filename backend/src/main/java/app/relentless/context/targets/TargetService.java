@@ -332,6 +332,7 @@ public class TargetService {
         check(wanted);
         DerivedTarget target =
                 insert(userId, section, wanted, TargetOrigin.USER, TargetStatus.CONFIRMED, TargetOrigin.USER);
+        retireSameGoals(target, TargetOrigin.USER);
         return read(userId, List.of(target), sections(userId)).getFirst();
     }
 
@@ -479,6 +480,7 @@ public class TargetService {
                     throw new TargetChangedException(null);
                 }
                 versions.save(DerivedTargetVersion.of(replaced, TargetOrigin.USER, clock.instant()));
+                retireSameGoals(replaced, TargetOrigin.USER);
                 return read(userId, List.of(replaced), sections(userId)).getFirst();
             }
         }
@@ -495,7 +497,48 @@ public class TargetService {
             throw new TargetChangedException(null);
         }
         versions.save(DerivedTargetVersion.of(target, TargetOrigin.USER, clock.instant()));
+        retireSameGoals(target, TargetOrigin.USER);
         return read(userId, List.of(target), sections(userId)).getFirst();
+    }
+
+    /**
+     * Retires the person's other confirmed goals that measure the same thing, the same way and as
+     * often as one just confirmed, in any section, so an old figure never stands beside a new one
+     * (FR-CTX-06). Goals with an end date, and goals whose dates don't overlap, are left: they can be
+     * stages of one plan.
+     */
+    private void retireSameGoals(DerivedTarget kept, TargetOrigin changedBy) {
+        if (kept.getStatus() != TargetStatus.CONFIRMED) {
+            return;
+        }
+        List<DerivedTarget> older = targets.findByUserIdOrderByCreatedAtAscIdAsc(kept.getUserId()).stream()
+                .filter(t -> !Objects.equals(t.getId(), kept.getId()) && sameMeasure(t, kept))
+                .toList();
+        for (DerivedTarget t : older) {
+            t.setStatus(TargetStatus.RETIRED);
+            t.nextVersion();
+            DerivedTarget saved = targets.saveAndFlush(t);
+            versions.save(DerivedTargetVersion.of(saved, changedBy, clock.instant()));
+        }
+    }
+
+    /** Whether a confirmed goal is the same goal as another: same measure, direction and cadence, overlapping dates. */
+    static boolean sameMeasure(DerivedTarget t, DerivedTarget kept) {
+        return t.getStatus() == TargetStatus.CONFIRMED
+                && kept.getCadence() != TargetCadence.BY_DATE
+                && t.getMetric().equalsIgnoreCase(kept.getMetric())
+                && t.getComparator() == kept.getComparator()
+                && t.getCadence() == kept.getCadence()
+                && overlap(t, kept);
+    }
+
+    private static boolean overlap(DerivedTarget a, DerivedTarget b) {
+        return (a.getValidTo() == null
+                        || b.getValidFrom() == null
+                        || !a.getValidTo().isBefore(b.getValidFrom()))
+                && (b.getValidTo() == null
+                        || a.getValidFrom() == null
+                        || !b.getValidTo().isBefore(a.getValidFrom()));
     }
 
     /** Deletes a target and its history. Rejecting a proposal keeps it, so it isn't proposed again. */
