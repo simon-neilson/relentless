@@ -359,14 +359,16 @@ public class StatsService {
         double low = Double.POSITIVE_INFINITY;
         double high = Double.NEGATIVE_INFINITY;
         boolean any = false;
+        // Only a new best is called out where one way is better for everyone (FR-TRD-04).
+        Metrics.Better better = Metrics.better(metric).orElse(null);
         LocalDate end = resolved.to().isAfter(snapshot.today()) ? snapshot.today() : resolved.to();
         for (LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
             Double value = rawByDate.get(day);
             boolean newLow = false;
             boolean newHigh = false;
             if (value != null) {
-                newLow = any && value < low;
-                newHigh = any && value > high;
+                newLow = any && value < low && better != Metrics.Better.HIGHER;
+                newHigh = any && value > high && better != Metrics.Better.LOWER;
                 low = Math.min(low, value);
                 high = Math.max(high, value);
                 any = true;

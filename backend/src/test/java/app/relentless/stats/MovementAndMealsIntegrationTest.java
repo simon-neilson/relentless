@@ -127,6 +127,24 @@ class MovementAndMealsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void stepsCallOutANewHighButNeverANewLow() {
+        deviceDay(D1, 6000);
+        deviceDay(D2, 8000);
+        deviceDay(D3, 3000);
+
+        Map<String, String> flags = new java.util.TreeMap<>();
+        for (JsonNode point :
+                get("/api/v1/trends?metric=activity.steps" + WINDOW).get("series")) {
+            flags.put(
+                    point.get("date").stringValue(),
+                    (point.get("newLow").booleanValue() ? "low" : "")
+                            + (point.get("newHigh").booleanValue() ? "high" : ""));
+        }
+        // More steps is better for everyone, so D3's fewest isn't called out (FR-TRD-04).
+        assertThat(flags).isEqualTo(Map.of(D1.toString(), "", D2.toString(), "high", D3.toString(), ""));
+    }
+
+    @Test
     void aGoalCanUseMeals() {
         log(food(D1, "BREAKFAST"), food(D1, "LUNCH"), food(D1, "DINNER"));
         JsonNode avg = get("/api/v1/stats?metric=meals.count&window=range:" + D1 + ".." + D1 + "&aggregation=mean");
@@ -153,11 +171,16 @@ class MovementAndMealsIntegrationTest extends IntegrationTest {
 
     /** The device's totals for a day. */
     private void deviceDay(LocalDate on) {
+        deviceDay(on, 6000);
+    }
+
+    /** The device's totals for a day, with these steps. */
+    private void deviceDay(LocalDate on, int steps) {
         WaitingValues.insertActivity(
                 ownerJdbc(),
                 user.id(),
                 on,
-                Map.of("type", "device_day", "description", "Watch", "steps", 6000, "active_kcal", 300));
+                Map.of("type", "device_day", "description", "Watch", "steps", steps, "active_kcal", 300));
     }
 
     private void watch(LocalDate on, String type, int minutes, Double km) {

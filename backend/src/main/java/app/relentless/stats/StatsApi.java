@@ -64,8 +64,9 @@ public final class StatsApi {
 
     /**
      * @param value the day's raw value (a weigh-in), or null
-     * @param newLow the raw value is the lowest so far (FR-TRD-04)
-     * @param newHigh the raw value is the highest so far
+     * @param newLow the raw value is the lowest so far, unless higher is better for everyone
+     *     ({@link Metrics#better}, FR-TRD-04)
+     * @param newHigh the raw value is the highest so far, unless lower is better for everyone
      */
     public record TrendPoint(
             LocalDate date,
