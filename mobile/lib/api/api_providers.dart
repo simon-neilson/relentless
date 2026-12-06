@@ -14,6 +14,7 @@ import 'auth_interceptor.dart';
 import 'generated/relentless_api.dart';
 import 'key_interceptor.dart';
 import 'problem_interceptor.dart';
+import 'retry_interceptor.dart';
 import '../core/secure_storage.dart';
 
 final tokenStoreProvider = Provider<TokenStore>(
@@ -29,6 +30,8 @@ final dioProvider = Provider<Dio>((ref) {
     onLocked: () => ref.read(keyLockProvider.notifier).locked(),
   );
   withReachability(ref, dio);
+  // A read that got no answer goes once more before anything sees it (D82).
+  dio.interceptors.insert(0, RetryOnceInterceptor(dio: dio));
   // Every failed request is a problem the owner should see (FR-ADM-15).
   dio.interceptors.add(ProblemInterceptor());
   ref.onDispose(dio.close);

@@ -50,6 +50,41 @@ void main() {
 
     expect(reporter.waiting, hasLength(3));
   });
+
+  group('no answer', () {
+    var now = DateTime.utc(2026, 1, 1, 9);
+    late ProblemInterceptor interceptor;
+
+    setUp(() => interceptor = ProblemInterceptor(now: () => now));
+
+    void offline(String path) {
+      final options = RequestOptions(method: 'GET', path: path);
+      interceptor.onError(
+        DioException.connectionError(requestOptions: options, reason: 'x'),
+        _PassOn(),
+      );
+    }
+
+    test('a burst across routes is one offline problem, with no route', () {
+      offline('/api/v1/goals');
+      offline('/api/v1/entries');
+      now = now.add(const Duration(seconds: 59));
+      offline('/api/v1/sync/status');
+
+      final problem = reporter.waiting.single;
+      expect(problem.route, isEmpty);
+      expect(problem.message, ProblemInterceptor.offlineMessage);
+      expect(problem.count, 1);
+    });
+
+    test('a later burst counts again', () {
+      offline('/api/v1/goals');
+      now = now.add(ProblemInterceptor.offlineGap);
+      offline('/api/v1/goals');
+
+      expect(reporter.waiting.single.count, 2);
+    });
+  });
 }
 
 /// Passes the error on to nobody: there's no caller waiting in these tests.
