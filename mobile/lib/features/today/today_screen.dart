@@ -39,7 +39,7 @@ import 'today_energy_card.dart';
 import 'today_macros_card.dart';
 import 'today_timeline.dart';
 
-/// Today (FR-TRD-01, SPEC §7.4): the energy ring with energy in, active burn,
+/// Today (FR-TRD-01, SPEC §7.4): the energy card with energy in, active burn,
 /// Estimated BMR and the balance; the calories left in the day's budget
 /// against the target deficit (FR-TRD-07); macros against derived targets; the
 /// metrics you choose (FR-TRD-09); and the timeline of entries. Swipe or use the

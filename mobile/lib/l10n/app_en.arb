@@ -54,7 +54,7 @@
       }
     }
   },
-  "todayPlaceholder": "Your energy ring, macros, timeline and watch metrics will live here.",
+  "todayPlaceholder": "Your energy balance, macros, timeline and watch metrics will live here.",
   "logPlaceholder": "Chat with your coach to log food, drink, activity and measurements, for any day.",
   "trainPlaceholder": "Your next session, live logging with the rest timer, and your training blocks.",
   "goalsPlaceholder": "Each goal with its chart and what's moving with it, then every other chart.",
@@ -3257,6 +3257,41 @@
   "@burnOther": {
     "description": "Active burn from other activities, and what the devices measured beyond the rest, on Today's energy card (§5.4)."
   },
+  "energyAxisSurplus": "← surplus",
+  "@energyAxisSurplus": {
+    "description": "Above the left end of the energy card's steps (FR-TRD-01): the direction a surplus grows."
+  },
+  "energyAxisDeficit": "deficit →",
+  "@energyAxisDeficit": {
+    "description": "Above the right end of the energy card's steps (FR-TRD-01): the direction a deficit grows."
+  },
+  "energyAxisOver": "← over level",
+  "@energyAxisOver": {
+    "description": "Above the left end of the energy card's steps when holding steady (NFR-UX-12): over level, never a surplus."
+  },
+  "energyAxisUnder": "under level →",
+  "@energyAxisUnder": {
+    "description": "Above the right end of the energy card's steps when holding steady (NFR-UX-12): under level, never a deficit."
+  },
+  "energyBalanceRow": "Balance",
+  "@energyBalanceRow": {
+    "description": "The last row of the energy card's steps: where the day's balance lands, with zero and the target marked."
+  },
+  "energyTarget": "· target {amount}",
+  "@energyTarget": {
+    "description": "Beside the balance on the energy card: the target deficit in kcal, in the target colour.",
+    "placeholders": {"amount": {"type": "String", "example": "500"}}
+  },
+  "energyStepSemantics": "{label}, {amount} kcal. Show the working",
+  "@energyStepSemantics": {
+    "description": "Screen-reader label for a row of the energy card's steps, such as eaten or steps burn.",
+    "placeholders": {"label": {"type": "String", "example": "Eaten"}, "amount": {"type": "String", "example": "1,100"}}
+  },
+  "energyRestingNote": "Resting burn: {note}",
+  "@energyRestingNote": {
+    "description": "Under the energy card's steps: the resting burn's note, such as how much of the whole day's it is so far.",
+    "placeholders": {"note": {"type": "String", "example": "so far, of 1,871 today"}}
+  },
   "kcal": "kcal",
   "@kcal": {
     "description": "The unit for energy."
@@ -3275,27 +3310,27 @@
   },
   "balanceCaption": "kcal balance",
   "@balanceCaption": {
-    "description": "Under the balance in the energy ring."
+    "description": "Beside the balance on the energy card."
   },
   "balanceSoFar": "kcal so far",
   "@balanceSoFar": {
-    "description": "Under the balance in the energy ring while the day is still open."
+    "description": "Beside the balance on the energy card while the day is still open."
   },
   "balanceDeficitCaption": "kcal deficit",
   "@balanceDeficitCaption": {
-    "description": "Under the balance in the energy ring when more is burnt than eaten. The number above it has no sign."
+    "description": "Beside the balance on the energy card when more is burnt than eaten. The number above it has no sign."
   },
   "balanceSurplusCaption": "kcal surplus",
   "@balanceSurplusCaption": {
-    "description": "Under the balance in the energy ring when more is eaten than burnt."
+    "description": "Beside the balance on the energy card when more is eaten than burnt."
   },
   "balanceDeficitSoFar": "kcal deficit so far",
   "@balanceDeficitSoFar": {
-    "description": "Under the balance in the energy ring while the day is still open, in deficit."
+    "description": "Beside the balance on the energy card while the day is still open, in deficit."
   },
   "balanceSurplusSoFar": "kcal surplus so far",
   "@balanceSurplusSoFar": {
-    "description": "Under the balance in the energy ring while the day is still open, in surplus."
+    "description": "Beside the balance on the energy card while the day is still open, in surplus."
   },
   "chartBalance": "Balance",
   "@chartBalance": {
@@ -3321,11 +3356,11 @@
   },
   "balanceNone": "No balance yet: nothing logged",
   "@balanceNone": {
-    "description": "Screen-reader label for the energy ring with no balance."
+    "description": "Screen-reader label for the energy card's balance with none yet."
   },
   "balanceSemantics": "Energy balance {amount} kcal {kind}. Show the working",
   "@balanceSemantics": {
-    "description": "Screen-reader label for the energy ring.",
+    "description": "Screen-reader label for the energy card's balance.",
     "placeholders": {
       "amount": {
         "type": "String"
@@ -5374,19 +5409,19 @@
   },
   "balanceUnderLevelCaption": "kcal under level",
   "@balanceUnderLevelCaption": {
-    "description": "Under the balance in the energy ring, holding steady, in deficit (NFR-UX-12)."
+    "description": "Beside the balance on the energy card, holding steady, in deficit (NFR-UX-12)."
   },
   "balanceOverLevelCaption": "kcal over level",
   "@balanceOverLevelCaption": {
-    "description": "Under the balance in the energy ring, holding steady, in surplus."
+    "description": "Beside the balance on the energy card, holding steady, in surplus."
   },
   "balanceUnderLevelSoFar": "kcal under level so far",
   "@balanceUnderLevelSoFar": {
-    "description": "Under the balance in the energy ring, holding steady, while the day is still open, in deficit."
+    "description": "Beside the balance on the energy card, holding steady, while the day is still open, in deficit."
   },
   "balanceOverLevelSoFar": "kcal over level so far",
   "@balanceOverLevelSoFar": {
-    "description": "Under the balance in the energy ring, holding steady, while the day is still open, in surplus."
+    "description": "Beside the balance on the energy card, holding steady, while the day is still open, in surplus."
   },
   "balanceLevelCaption": "kcal, level",
   "@balanceLevelCaption": {
@@ -6218,7 +6253,7 @@
   "@editTodaySaveFailed": {
     "description": "Snack bar when saving Edit Today fails."
   },
-  "todayCardEnergy": "Energy ring",
+  "todayCardEnergy": "Energy balance",
   "@todayCardEnergy": {
     "description": "Edit Today: the energy card."
   },

@@ -42,7 +42,6 @@ src/features/settings/settingsIndex.ts searchEntries 18 38
 src/features/sharing/PersonPage.tsx PersonPage 19 32
 src/features/today/Cards.tsx (anonymous) 18 41
 src/features/today/Cards.tsx CoachCard 19 53
-src/features/today/Cards.tsx EnergyCard 17 50
 src/features/today/Cards.tsx GoalRow 42 84
 src/features/today/budget.ts holdsWeight 20 26
 src/features/train/BlockBuilderPage.tsx BlockBuilderPage 23 97

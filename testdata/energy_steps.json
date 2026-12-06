@@ -1,0 +1,57 @@
+{
+  "about": "The energy card's steps to the balance (FR-TRD-01): eating moves the day towards a surplus, each part of the burn back towards a deficit, each row starting where the last stopped. Positions run along one axis, a deficit positive and a surplus negative, from low to high in whole steps of 250 kcal that hold zero, every row, the balance and the target. A row that rounds to nothing is left out; parts replace the active burn when the day has them. The phone (today/energy_steps.dart) and the web (features/today/energySteps.ts) both run these cases. Figures are made up.",
+  "cases": [
+    {
+      "name": "a deficit short of its target, active burn in its parts, no other",
+      "in": { "eaten": 1100, "resting": 1000, "parts": { "steps": 300, "workouts": 120, "other": 0 }, "balance": -320, "target": 500 },
+      "out": {
+        "rows": [
+          { "kind": "eaten", "kcal": 1100, "from": 0, "to": -1100 },
+          { "kind": "resting", "kcal": 1000, "from": -1100, "to": -100 },
+          { "kind": "steps", "kcal": 300, "from": -100, "to": 200 },
+          { "kind": "workouts", "kcal": 120, "from": 200, "to": 320 }
+        ],
+        "deficit": 320, "target": 500, "low": -1250, "high": 500
+      }
+    },
+    {
+      "name": "a surplus with no target, the active burn whole",
+      "in": { "eaten": 2600, "resting": 1800, "active": 400, "balance": 400 },
+      "out": {
+        "rows": [
+          { "kind": "eaten", "kcal": 2600, "from": 0, "to": -2600 },
+          { "kind": "resting", "kcal": 1800, "from": -2600, "to": -800 },
+          { "kind": "active", "kcal": 400, "from": -800, "to": -400 }
+        ],
+        "deficit": -400, "target": null, "low": -2750, "high": 0
+      }
+    },
+    {
+      "name": "early morning, holding steady: eating that rounds to nothing is left out, the target on zero",
+      "in": { "eaten": 0.3, "resting": 400.4, "balance": -400.1, "target": 0 },
+      "out": {
+        "rows": [
+          { "kind": "resting", "kcal": 400.4, "from": 0, "to": 400.4 }
+        ],
+        "deficit": 400.1, "target": 0, "low": 0, "high": 500
+      }
+    },
+    {
+      "name": "a planned surplus: the target left of zero",
+      "in": { "eaten": 2000, "resting": 1500, "active": 200, "balance": 300, "target": -300 },
+      "out": {
+        "rows": [
+          { "kind": "eaten", "kcal": 2000, "from": 0, "to": -2000 },
+          { "kind": "resting", "kcal": 1500, "from": -2000, "to": -500 },
+          { "kind": "active", "kcal": 200, "from": -500, "to": -300 }
+        ],
+        "deficit": -300, "target": -300, "low": -2000, "high": 0
+      }
+    },
+    {
+      "name": "nothing yet: no rows, no balance, one step of axis",
+      "in": {},
+      "out": { "rows": [], "deficit": null, "target": null, "low": 0, "high": 250 }
+    }
+  ]
+}

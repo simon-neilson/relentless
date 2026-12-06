@@ -110,7 +110,7 @@ describe('Energy', () => {
         />,
       ),
     );
-    expect(screen.getByText('so far, of 1,800 today · Early read')).toBeInTheDocument();
+    expect(screen.getByText('Resting burn: so far, of 1,800 today · Early read')).toBeInTheDocument();
     unmount();
 
     render(
@@ -122,7 +122,7 @@ describe('Energy', () => {
         />,
       ),
     );
-    expect(screen.getByText('Last checked 21 April')).toBeInTheDocument();
+    expect(screen.getByText('Resting burn: Last checked 21 April')).toBeInTheDocument();
   });
 
   it('says nothing of a figure with nothing to qualify, and warns of one that’s flagged', () => {
@@ -145,7 +145,7 @@ describe('Energy', () => {
         />,
       ),
     );
-    expect(screen.getByText('Looks too low')).toBeInTheDocument();
+    expect(screen.getByText('Resting burn: Looks too low')).toBeInTheDocument();
   });
 
   it('shows a surplus nobody aimed for in red, and a deficit or a planned surplus in blue', () => {

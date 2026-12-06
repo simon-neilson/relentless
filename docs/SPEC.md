@@ -882,7 +882,7 @@ Not every session is lifting. People also run, play sport, study, and do exercis
 ### 4.10 Today and trends
 
 - **FR-TRD-01** (Must) Today shows:
-  - energy in, active burn, Estimated BMR and balance
+  - energy in, active burn, Estimated BMR and balance, as steps to the balance (Simon, 6 Dec 2026): one row per part of the day on a shared axis, a surplus to the left and a deficit to the right. Eaten moves the day towards a surplus, then the resting burn so far and the active burn in its parts (steps, workouts, other; the whole active burn where the day has no parts) each move it back, every row starting where the last stopped. A row that rounds to nothing is left out. The last row is the balance, from zero, with the target deficit marked (zero when holding steady, NFR-UX-12, and no mark without a deficit target). The axis runs in whole steps of 250 kcal and holds every row, the balance and the target. Each row opens its Show the working. The phone and the web both draw it, so `testdata/energy_steps.json` pins the rule (docs/RULES.md)
   - the calories left in the day's budget and the target deficit, with how the day is going (FR-TRD-07)
   - your goals first, one row each in your order, with how each is going (FR-GOAL-05), and what changed on top (FR-TRD-15)
   - what's waiting on your answer (FR-TRD-16)
@@ -974,7 +974,7 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - **Active burn:** its three categories with their kcal, adding up to the figure (§5.4, FR-DEV-06): **Steps** (all the day's steps, the distance or steps rate, the bodyweight and the floors); **Workouts**, each gym session (the coach's total and what the devices measured, the larger counting, §5.6) and each workout a device recorded on its own; **Other activities**, each other logged activity, plus "More your devices saw" when the devices' all-day figure goes past the rest, the difference being movement nothing else records, such as housework. With another `activity.activeKcalSource`, the sources are listed and marked counted or not as before. An override shows as set by hand.
   - **Eaten:** meal by meal, each with its kcal and macros, then each entry in it with its own.
   - **Resting burn:** how it's estimated (FR-TRD-06), and on an open day what's been burnt so far, what's still to come and the whole day.
-  - **Deficit (the ring):** the sum, eaten − resting burn − active burn = the deficit or surplus. On an open day it uses the resting burn so far, as the ring does, so the sheet and the ring agree.
+  - **Deficit (the energy card's balance):** the sum, eaten − resting burn − active burn = the deficit or surplus. On an open day it uses the resting burn so far, as the card does, so the sheet and the card agree.
 - **FR-TRD-09** (Must) Your metrics on Today (Simon, 1 Dec 2026). Today's **Metrics** card is a grid of tiles, three to a row, and you choose which metrics it shows, adding, removing and reordering them.
   - **Defaults.** Weight, waist, steps, last night's sleep and resting heart rate, the five Today showed before. The card replaces the two it grew from (weight, waist and steps; sleep and resting heart rate). A layout saved before has its tiles worked out from those two: the first three if the first card showed, the last two if the second did.
   - **What can be added.** Any figure the stats service has for a day (§5.5), in groups: **Body** (weight, waist and every other measurement type in use), **Activity** (steps, active burn, workouts, gym day), **Food and drink** (energy in, protein, carbs, fat, fibre, sugar, alcohol), **Energy** (resting burn, energy out, the day's balance), **Sleep** (sleep, time in bed, deep, light and REM sleep, awake) and **Heart** (resting, average, lowest and highest heart rate). Metrics that are coming in are listed (FR-MET-02); the rest are listed under **Needs a source**, each with how to connect it, and can still be added, so a tile can be set up before a device sends anything. Its tile shows once data arrives (5 Dec 2026, replacing No recent data).
@@ -998,7 +998,7 @@ Not every session is lifting. People also run, play sport, study, and do exercis
   - **Resting burn.** The coach is given the sheet as the person reads it, top to bottom, so its answers can't differ from the sheet's. It answers the question asked in two to four sentences and doesn't walk through the sheet: "why is it this?" is the sheet's why, and "what should I do?" is its next step. It keeps the two numbers apart, the person's resting burn and where a stretch of days puts it on their own, and it never gives a flagged figure a give or take or calls it firm.
   - Medical questions follow the rules for qualified medical opinion (FR-COACH-08), and other questions are passed to the coach's normal Ask.
 - **FR-TRD-12** (Must) Food is optional depth (Simon, 3 Dec 2026, D50). The app is worth using with no typing, so Today doesn't show food figures to someone who doesn't log food.
-  - **When food shows.** Calories left (FR-TRD-07), the energy-balance ring and Macros show when food is part of how the person uses the app: food logged on any day in the last `today.foodRecentDays` (14) days, or an active goal on energy, a deficit or a macro. Otherwise they're left out, never shown empty, and Today is Your goals, Today's line (FR-GOAL-13), the coach card, metrics, the next session and the timeline.
+  - **When food shows.** Calories left (FR-TRD-07), the energy balance and Macros show when food is part of how the person uses the app: food logged on any day in the last `today.foodRecentDays` (14) days, or an active goal on energy, a deficit or a macro. Otherwise they're left out, never shown empty, and Today is Your goals, Today's line (FR-GOAL-13), the coach card, metrics, the next session and the timeline.
   - **Your choice wins.** Edit Today (FR-GOAL-06) still lists the three cards. Switching one on shows it whatever the rule says; switching it off hides it. Only a card the person hasn't set follows the rule.
   - **Coming back.** Once food is logged, the cards take their default places the same day. Nothing is lost while they're hidden.
   - **Trends.** The body and energy chart (FR-TRD-05) lists the balance, the smoothed deficit and resting burn in its legend only when food was logged in the chart's range. Weight, waist and goal lines are always there.
@@ -1453,14 +1453,14 @@ Goals make the app personal: what Today shows, what Trends leads with and what t
     - **Ongoing:** On track when the day's deficit is moving the weight toward the target by more than `goals.steadyKcal` (100) kcal a day, Behind within that of zero, and Behind to Off track when it moves the weight away.
     - The status says it's from the deficit ("On track on today's deficit"), and once there are enough weigh-ins, they decide as above.
   - **A goal's name agrees with its target** (D75). A goal on a range whose name states one number inside the range (a name of "Train 5 days a week" on a target of 4 to 6 a week) shows its name with the range in place of that number ("Train 4 to 6 days a week"), everywhere it's named. Other names are left as they are, since a number in one may be in another unit or part of a date. A training goal set from a plan takes the plan's range, so it's on track from the range's low end. The coach writes names that match their targets.
-- **FR-GOAL-05** (Must) Today opens on **Your goals**, above the energy ring: one row per active goal shown on Today, in priority order.
+- **FR-GOAL-05** (Must) Today opens on **Your goals**, above the energy balance: one row per active goal shown on Today, in priority order.
   - A row has the name, the figure against the target ("142 / 200 g", "3 of 4 sessions", "98.4 → 95 kg"), a bar, and the status.
   - Tapping a row opens it in place: the period and its dates, the pace needed ("0.4 kg a week to make 1 June"), the starting point, the last 7 periods as dots, Show the working, and a link to its chart in Trends.
   - A habit row has a tick button for the shown day. Tapping again unticks. The opened row ticks an earlier day this week.
   - A goal a standard card already shows (a calorie deficit or limit in Calories left, a macro in Macros) shows there with its status, not again as a row. Hiding that card moves the goal into Your goals.
   - On a past day, each goal shows as it stood that day.
   - With no goals, the card offers to set them with the coach.
-- **FR-GOAL-06** (Must) Edit Today. Your goals and the standard cards (energy ring, calories left, macros, metrics, next session, coach, timeline, and Your week while it shows, FR-COACH-11) are listed with switches and drag handles, then the Metrics card's tiles, which can be added, removed and reordered (FR-TRD-09). Standard cards are on by default; hiding one is undone in the same list. The layout is saved to the account, so it follows the user to a new phone.
+- **FR-GOAL-06** (Must) Edit Today. Your goals and the standard cards (energy balance, calories left, macros, metrics, next session, coach, timeline, and Your week while it shows, FR-COACH-11) are listed with switches and drag handles, then the Metrics card's tiles, which can be added, removed and reordered (FR-TRD-09). Standard cards are on by default; hiding one is undone in the same list. The layout is saved to the account, so it follows the user to a new phone.
 - **FR-GOAL-07** (Must) Logging habits. "Did my stretching" in Log ticks the matching habit for the right day, shown as a processed message with Undo (§7.4). If it could be two habits, the coach asks which. A tick is an entry like any other: it can be back-dated (FR-BACK-01), and it's in the day's history with undo (D15). Measured goals need nothing new: every log already feeds them.
 - **FR-GOAL-08** (Must) Trends opens with a **Goals** section, in priority order, above the body and energy chart. Each goal is a small chart of its figure per period with its target line (and, for a by-date goal, the line from the starting point), coloured by status, and its hit rate and current streak over the range ("22 of 30 days"). A habit is a strip of ticked and missed days. Tapping opens the full chart (FR-TRD-02).
 - **FR-GOAL-09** (Must) Coaching leads with goals.
@@ -2631,7 +2631,7 @@ It's run on demand before changing prompts or models. It costs money, so it's ne
 ### 7.1 Direction
 
 - **Signature style:** blue-to-white gradients on black or a very deep midnight blue.
-  - The gradients carry the brand: the splash screen, the energy ring, chart lines, highlights and key buttons.
+  - The gradients carry the brand: the splash screen, the energy balance, chart lines, highlights and key buttons.
   - Everything else stays calm and dark, so the gradients and the data stand out.
 - **Theme:** dark is the primary theme. A light theme is optional.
 - **Typography:** confident and modern, with tabular numbers for data.
@@ -2663,11 +2663,11 @@ On the web (§4.19), the same are a sidebar on wide windows and a rail on medium
   - Getting started, for someone new (FR-ACC-11)
   - Your goals first: a row per goal with its status, habit ticks, and Edit Today (FR-GOAL-05, FR-GOAL-06), with what changed on top (FR-TRD-15), then Today's line (FR-GOAL-13)
   - To check: what's waiting on your answer, when anything is (FR-TRD-16)
-  - Calories left, the energy ring and macros only while food is part of how the person uses the app (FR-TRD-12)
+  - Calories left, the energy balance and macros only while food is part of how the person uses the app (FR-TRD-12)
   - then the standard cards, in this default order, each of which Edit Today can move or hide. What's left comes first because it's what people act on:
     1. calories left in the day's budget, against the target deficit (FR-TRD-07), with the hero glow when it's first
     2. the coach card: once today's briefing is written, the one thing to act on (its callout, or else its first paragraph or bullet, never a table) and the parts it covers, with a link to read it; a note when the briefing has a health alert; or a way to Coach, which writes it. Today never starts a briefing itself. Today only.
-    3. energy-balance ring
+    3. energy balance
     4. macro bars against targets, with defaults from the day's budget where none is set (FR-TRD-17)
     5. your metrics: the tiles you choose (FR-TRD-09), by default weight, waist, steps, last night's sleep and resting heart rate
     6. the next gym session and its volume to beat, or that watch workouts count on their own. Today only.

@@ -186,9 +186,9 @@ void main() {
     // No sign on the ring's number: the caption says which way it goes.
     expect(find.text('kcal surplus so far'), findsOneWidget);
     expect(find.text('1,954 kcal', findRichText: true), findsOneWidget);
-    expect(find.text('1,155 kcal', findRichText: true), findsOneWidget);
+    // Active burn shows in its parts (the energy card's categories test).
     expect(find.text('771 kcal', findRichText: true), findsOneWidget);
-    expect(find.text('so far, of 1,851 today'), findsOneWidget);
+    expect(find.text('Resting burn: so far, of 1,851 today'), findsOneWidget);
     expect(find.text('14-day average: 780 kcal deficit a day'), findsOneWidget);
   });
 
@@ -378,7 +378,7 @@ void main() {
     await tester.skipSplash();
 
     expect(
-      find.text('so far, of 1,851 today · Last checked 21 April'),
+      find.text('Resting burn: so far, of 1,851 today · Last checked 21 April'),
       findsOneWidget,
     );
   });
@@ -591,7 +591,7 @@ void main() {
   testWidgets('Active burn shows what it is made of', (tester) async {
     await pumpToday(tester);
 
-    await tester.tap(find.text('Active burn'));
+    await tester.tapCentred(find.text('Steps burn'));
     await tester.settle();
 
     expect(find.byType(WorkingPanel), findsOneWidget);

@@ -324,6 +324,124 @@
 
 /* Energy */
 
+.ringValue {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.heroTop .ringCaption {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.heroLine {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in oklab, var(--color-border-glass), transparent 30%);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.heroLine strong {
+  font-weight: 700;
+}
+
+.watch svg {
+  width: 15px;
+  height: 15px;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1.5px solid var(--color-border-glass);
+  background: none;
+  color: var(--color-text-on-gradient);
+  cursor: pointer;
+}
+
+.tick[aria-checked='true'] {
+  background: var(--gradient-brand);
+  border-color: transparent;
+}
+
+.tick svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Calories left */
+
+.bigFigure {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--color-status-good);
+}
+
+.bigFigure[data-tone='warn'] {
+  color: color-mix(
+    in oklab,
+    var(--color-status-behind),
+    var(--color-status-error) calc(var(--severity) * 100%)
+  );
+}
+
+.bigFigure > :last-child {
+  color: var(--color-text-muted);
+}
+
+.bigValue {
+  font-family: var(--font-display);
+  font-size: var(--type-display-x-l-size);
+  font-weight: var(--type-display-x-l-weight);
+  line-height: 1;
+}
+
+.budgetBar {
+  position: relative;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-track);
+  border: 1px solid var(--color-border-glass);
+}
+
+.budgetBar::before {
+  content: '';
+  position: absolute;
+  inset: -1px auto -1px -1px;
+  width: var(--eaten);
+  border-radius: inherit;
+  background: var(--color-status-good);
+}
+
+.budgetBar[data-tone='warn']::before {
+  background: color-mix(
+    in oklab,
+    var(--color-status-behind),
+    var(--color-status-error) calc(var(--severity) * 100%)
+  );
+}
+
+.budgetMark {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: calc(var(--mark) - 2px);
+  width: 4px;
+  border-radius: 2px;
+  background: var(--color-text-primary);
+}
+
+/* Energy */
+
 .energy {
   display: flex;
   align-items: center;
@@ -394,30 +512,164 @@
   color: var(--color-text-muted);
 }
 
-.statLines {
-  flex: 1;
-  min-width: 160px;
-  margin: 0;
+.energyHead {
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
-.parts {
+.energyFigure {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.energyFigure .ringValue {
+  font-size: var(--type-display-x-l-size);
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* A surplus nobody aimed for: red, not the brand gradient. */
+.energySurplus .ringValue {
+  background: none;
+  color: var(--color-status-error);
+}
+
+.energyTarget {
+  color: var(--color-text-target);
+}
+
+/* The steps to the balance: labels in a column, then one shared axis for every bar. */
+.steps {
+  --steps-label: 132px;
+  margin-top: 12px;
+}
+
+.stepsAxis {
+  margin-left: var(--steps-label);
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--type-caption-size);
+  color: var(--color-text-muted);
+}
+
+.stepsRows {
   margin: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-border-glass);
 }
 
-.statLine dt {
+.stepsRow {
+  display: grid;
+  grid-template-columns: var(--steps-label) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  min-height: 44px;
+}
+
+.stepsRow dt {
+  grid-column: 1;
   font-size: var(--type-caption-size);
 }
 
-.statLine dd {
+.stepsRow dd {
+  grid-column: 1;
   margin: 0;
+}
+
+.stepsTrack {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  position: relative;
+  height: 18px;
+}
+
+.stepsZero {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 1px;
+  background: color-mix(in oklab, var(--color-text-muted), transparent 40%);
+}
+
+.stepsBar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 5px;
+  transition:
+    left var(--motion-slow) ease,
+    width var(--motion-slow) ease;
+}
+
+.stepsBar[data-kind='eaten'] {
+  background: var(--color-entry-in);
+}
+
+.stepsBar[data-kind='resting'] {
+  background: color-mix(in oklab, var(--color-entry-out), transparent 55%);
+}
+
+.stepsBar[data-kind='steps'] {
+  background: color-mix(in oklab, var(--color-entry-out), transparent 35%);
+}
+
+.stepsBar[data-kind='workouts'],
+.stepsBar[data-kind='active'] {
+  background: color-mix(in oklab, var(--color-entry-out), transparent 15%);
+}
+
+.stepsBar[data-kind='other'] {
+  background: var(--color-entry-out);
+}
+
+.stepsBalance {
+  height: 12px;
+  margin-bottom: 18px;
+  border-radius: 6px;
+  background: var(--color-surface-track);
+}
+
+.stepsBar[data-kind='balance'] {
+  background: var(--gradient-brand);
+}
+
+.stepsBar[data-kind='balance'][data-surplus] {
+  background: linear-gradient(
+    90deg,
+    var(--color-status-error),
+    color-mix(in oklab, var(--color-status-error), var(--color-text-primary) 45%)
+  );
+}
+
+.stepsTarget {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--color-text-target);
+}
+
+.stepsMark {
+  position: absolute;
+  top: 16px;
+  transform: translateX(-50%);
+  font-size: var(--type-caption-size);
+  color: var(--color-text-muted);
+}
+
+.stepsTargetMark {
+  color: var(--color-text-target);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepsBar {
+    transition: none;
+  }
 }
 
 .statValue {

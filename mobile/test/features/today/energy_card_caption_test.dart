@@ -5,7 +5,7 @@ import '../../helpers/fake_stats.dart';
 import '../../helpers/app_harness.dart';
 import '../../helpers/fake_backend.dart';
 
-/// The energy ring's caption and spoken label on Today (FR-TRD-01, NFR-UX-12)
+/// The energy card's caption and spoken label on Today (FR-TRD-01, NFR-UX-12)
 /// for every way a day's balance can read: none yet, level, over or under
 /// level when holding steady, a surplus or a deficit, on an open day ("so
 /// far") and a closed one. Made-up figures.
