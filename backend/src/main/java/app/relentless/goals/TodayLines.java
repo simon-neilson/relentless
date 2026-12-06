@@ -115,8 +115,22 @@ final class TodayLines {
         double high = goal.comparator() == TargetComparator.BETWEEN && goal.targetHigh() != null
                 ? goal.targetHigh().doubleValue()
                 : low;
+        return byCadence(goal, value, low, high);
+    }
+
+    /** What would put a measured goal right, by its period. */
+    private static Fix byCadence(GoalProgress goal, double value, double low, double high) {
         return switch (goal.cadence()) {
-            case DAILY -> gap(value, low, high, goal.comparator(), TodayLineFix.SHORT_TODAY, TodayLineFix.OVER_TODAY);
+            case DAILY ->
+                // Short on an open day is still to go; on a closed one, such as a night's sleep
+                // once it's in, it's final.
+                gap(
+                        value,
+                        low,
+                        high,
+                        goal.comparator(),
+                        goal.status() == GoalStatus.TO_GO ? TodayLineFix.SHORT_TODAY : TodayLineFix.SHORT_FINAL,
+                        TodayLineFix.OVER_TODAY);
             case WEEKLY ->
                 // A weekly total carries the week's pace; a weekly average, such as a night's
                 // sleep, has none.

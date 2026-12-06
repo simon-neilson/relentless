@@ -23125,6 +23125,7 @@
           "fix": {
             "enum": [
               "SHORT_TODAY",
+              "SHORT_FINAL",
               "OVER_TODAY",
               "SHORT_THIS_WEEK",
               "OVER_THIS_WEEK",

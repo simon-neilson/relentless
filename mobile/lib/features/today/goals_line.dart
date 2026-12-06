@@ -68,6 +68,7 @@ String? _amountText(AppLocalizations l10n, TodayLineItem item, String name) {
   };
   return switch (item.fix) {
     TodayLineItemFix.shortToday => l10n.todayLineShortToday(name, amount, unit),
+    TodayLineItemFix.shortFinal => l10n.todayLineShortFinal(name, amount, unit),
     TodayLineItemFix.overToday => l10n.todayLineOverToday(name, amount, unit),
     TodayLineItemFix.shortThisWeek => l10n.todayLineShortWeek(
       name,

@@ -41,8 +41,6 @@ src/main/java/app/relentless/goals/GoalMaths.java GoalMaths::period 22 67
 src/main/java/app/relentless/goals/GoalMaths.java GoalMaths::point 20 45
 src/main/java/app/relentless/goals/GoalWeeks.java GoalWeeks::level 18 44
 src/main/java/app/relentless/goals/GoalsService.java GoalsService::judge 23 84
-src/main/java/app/relentless/goals/GoalsService.java GoalsService::prepare 16 75
-src/main/java/app/relentless/goals/TodayLines.java TodayLines::fix 19 59
 src/main/java/app/relentless/history/ChangesetService.java ChangesetService::revert 20 81
 src/main/java/app/relentless/imports/GymGrid.java GymGrid::sessions 17 59
 src/main/java/app/relentless/imports/ImportRows.java ImportRows::read 21 70

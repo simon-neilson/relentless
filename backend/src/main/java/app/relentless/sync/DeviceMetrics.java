@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 class DeviceMetrics implements MetricProvider {
 
-    private record Metric(MetricInfo info, Function<SyncApi.DeviceDailySummary, Double> read) {}
+    private record Metric(MetricInfo info, Function<SyncApi.DeviceDailySummary, Double> read, boolean wholeOnArrival) {}
 
     private static final Map<String, Metric> METRICS = Map.of(
             "heart.min", heart("Lowest heart rate", h -> number(h.minBpm())),
@@ -57,6 +57,12 @@ class DeviceMetrics implements MetricProvider {
         return METRICS.get(metric).info();
     }
 
+    /** A night's sleep arrives whole once it ends; heart rate keeps coming through the day. */
+    @Override
+    public boolean wholeOnArrival(String metric) {
+        return METRICS.get(metric).wholeOnArrival();
+    }
+
     @Override
     @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
     public List<DailyValue> daily(UUID userId, String metric, LocalDate from, LocalDate to) {
@@ -83,12 +89,13 @@ class DeviceMetrics implements MetricProvider {
     private static Metric heart(String label, Function<SyncApi.HeartRateSummary, Double> read) {
         return new Metric(
                 new MetricInfo(label, "bpm", false),
-                day -> day.heartRate() == null ? null : read.apply(day.heartRate()));
+                day -> day.heartRate() == null ? null : read.apply(day.heartRate()),
+                false);
     }
 
     private static Metric sleep(String label, String unit, Function<SyncApi.SleepSummary, Double> read) {
         return new Metric(
-                new MetricInfo(label, unit, false), day -> day.sleep() == null ? null : read.apply(day.sleep()));
+                new MetricInfo(label, unit, false), day -> day.sleep() == null ? null : read.apply(day.sleep()), true);
     }
 
     private static Double number(Integer value) {

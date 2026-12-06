@@ -45,7 +45,6 @@ src/features/today/Cards.tsx CoachCard 19 53
 src/features/today/Cards.tsx EnergyCard 17 50
 src/features/today/Cards.tsx GoalRow 42 84
 src/features/today/budget.ts holdsWeight 20 26
-src/features/today/goalsLine.ts goalsLineItemText 19 38
 src/features/train/BlockBuilderPage.tsx BlockBuilderPage 23 97
 src/features/train/BlockBuilderPage.tsx Row 6 122
 src/features/train/BlockBuilderPage.tsx SessionCard 7 116

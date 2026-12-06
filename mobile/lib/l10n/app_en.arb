@@ -5560,6 +5560,21 @@
       }
     }
   },
+  "todayLineShortFinal": "{name}: {amount} {unit} short for the day.",
+  "@todayLineShortFinal": {
+    "description": "Today's line under Your goals (FR-GOAL-13): a day's figure that's final, such as a night's sleep once it's in, short of its target.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "todayLineOverToday": "{name}: {amount} {unit} over today.",
   "@todayLineOverToday": {
     "description": "Today's line under Your goals (FR-GOAL-13), worked out by code from goal progress.",

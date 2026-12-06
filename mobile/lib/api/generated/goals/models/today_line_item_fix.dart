@@ -2,6 +2,7 @@
 
 enum TodayLineItemFix {
   shortToday("SHORT_TODAY"),
+  shortFinal("SHORT_FINAL"),
   overToday("OVER_TODAY"),
   shortThisWeek("SHORT_THIS_WEEK"),
   overThisWeek("OVER_THIS_WEEK"),
